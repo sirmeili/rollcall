@@ -26,8 +26,7 @@ if (appVersion != null) {
 def keystoreFile = System.getenv('ANDROID_KEYSTORE_FILE')
 
 android {
-    // The Kotlin package keeps the old name until the code rename; the app ID is RollCall's.
-    namespace = "io.github.sirmeili.filamenttracker"
+    namespace = "io.github.sirmeili.rollcall"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "io.github.sirmeili.rollcall"
