@@ -1,14 +1,14 @@
 /** A small client for the server's JSON API under /api/v1.
  *
  * The session cookie is sent automatically (same origin). Every request carries the
- * `X-Requested-With: filament-tracker` header, which the server requires on changes made
+ * `X-Requested-With: rollcall` header, which the server requires on changes made
  * with the cookie and which pages on other sites cannot add.
  */
 
 export const API_PREFIX = "/api/v1";
 /** How long a page waits for the server before saying it cannot be reached. */
 export const API_TIMEOUT_MS = 15_000;
-export const CSRF_HEADER = { "X-Requested-With": "filament-tracker" } as const;
+export const CSRF_HEADER = { "X-Requested-With": "rollcall" } as const;
 
 export class ApiError extends Error {
   constructor(

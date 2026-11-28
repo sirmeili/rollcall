@@ -127,7 +127,7 @@ describe("uploadModel", () => {
     expect(xhr.withCredentials).toBe(true);
     expect(xhr.headers).toMatchObject({
       "Content-Type": "application/octet-stream",
-      "X-Requested-With": "filament-tracker",
+      "X-Requested-With": "rollcall",
     });
     xhr.answer(201, { id: "u1", name: "my part.stl", size: 10, kind: "stl" });
     await expect(handle.done).resolves.toEqual({

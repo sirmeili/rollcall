@@ -28,7 +28,7 @@ describe("api", () => {
     expect(url).toBe("/api/v1/auth/me");
     expect(init.method).toBe("GET");
     expect(init.credentials).toBe("same-origin");
-    expect(init.headers["X-Requested-With"]).toBe("filament-tracker");
+    expect(init.headers["X-Requested-With"]).toBe("rollcall");
     expect(init.body).toBeUndefined();
   });
 
