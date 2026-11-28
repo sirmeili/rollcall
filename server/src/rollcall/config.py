@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     # Errors never echo the input, which may be a secret (the salt, an access code).
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
-    database_url: str = "sqlite:///./data/filament.db"
+    database_url: str = "sqlite:///./data/rollcall.db"
     # Encrypts the secrets saved in the app: 32 random bytes in base64. Unset: a key file
     # (settings.key) is created beside the database. Never logged.
     settings_key: SecretStr | None = None

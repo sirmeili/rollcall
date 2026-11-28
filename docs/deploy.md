@@ -282,7 +282,7 @@ Steps 1 to 4 work the same in Portainer, through its web UI:
 
 ## Backups
 
-Every night at 03:00 in the server's time zone, RollCall copies its database to the backup volume with SQLite's online backup, and keeps the newest 14. Files are named by their UTC time, like `filament-20261110T090000Z.db`. A failed backup is logged and tried again the next night, and each Admin who chose Backup failed in the Notifications list on Account is emailed the reason.
+Every night at 03:00 in the server's time zone, RollCall copies its database to the backup volume with SQLite's online backup, and keeps the newest 14. Files are named by their UTC time, like `rollcall-20261110T090000Z.db`; those from before the RollCall names, `filament-<time>.db`, are counted among the 14 and age out with them. A failed backup is logged and tried again the next night, and each Admin who chose Backup failed in the Notifications list on Account is emailed the reason.
 
 ```sh
 docker compose exec rollcall ls -l /backups          # list them
@@ -316,15 +316,15 @@ Backups never contain the settings key. With `SETTINGS_KEY` in `.env`, keep `.en
 
 ```sh
 cd /opt/rollcall
-docker compose exec rollcall ls /backups      # choose one, e.g. filament-20261110T090000Z.db
+docker compose exec rollcall ls /backups      # choose one, e.g. rollcall-20261110T090000Z.db
 docker compose stop rollcall
 docker run --rm --user 10001 --entrypoint sh \
   -v rollcall-data:/data -v rollcall-backups:/backups ghcr.io/sirmeili/rollcall:latest \
-  -c 'mkdir -p /data/before-restore && mv /data/filament.db* /data/before-restore/ && cp /backups/filament-20261110T090000Z.db /data/filament.db'
+  -c 'mkdir -p /data/before-restore && mv /data/rollcall.db* /data/filament.db* /data/before-restore/ 2>/dev/null; cp /backups/rollcall-20261110T090000Z.db /data/rollcall.db'
 docker compose start rollcall
 ```
 
-The database that was replaced is kept in `/data/before-restore/`. The server upgrades a restored database from an older version on start.
+The database that was replaced, `rollcall.db` or, from before the RollCall names, `filament.db`, is kept in `/data/before-restore/` with its `-wal` and `-shm` files. A `filament-<time>.db` backup is restored the same way, to `/data/rollcall.db`. The server upgrades a restored database from an older version on start.
 
 `rc-admin restore --for-test <backups directory>` is a test-server command, never for the live server. It replaces the database at `DATABASE_URL` with the newest backup in that directory, without keeping the old one, and leaves the backups untouched. It then removes what could reach the household:
 
