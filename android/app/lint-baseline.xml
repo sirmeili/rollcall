@@ -7,7 +7,7 @@
         errorLine1="        NotificationManagerCompat.from(context).notify(id, built)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/io/github/sirmeili/filamenttracker/push/Notifier.kt"
+            file="src/main/java/io/github/sirmeili/rollcall/push/Notifier.kt"
             line="69"
             column="9"/>
     </issue>
@@ -106,7 +106,7 @@
         errorLine1="        prefs.edit().putString(name, value).apply()"
         errorLine2="        ~~~~~~~~~~~~">
         <location
-            file="src/main/java/io/github/sirmeili/filamenttracker/storage/AndroidStorage.kt"
+            file="src/main/java/io/github/sirmeili/rollcall/storage/AndroidStorage.kt"
             line="37"
             column="9"/>
     </issue>
@@ -117,7 +117,7 @@
         errorLine1="        prefs.edit().remove(name).apply()"
         errorLine2="        ~~~~~~~~~~~~">
         <location
-            file="src/main/java/io/github/sirmeili/filamenttracker/storage/AndroidStorage.kt"
+            file="src/main/java/io/github/sirmeili/rollcall/storage/AndroidStorage.kt"
             line="41"
             column="9"/>
     </issue>

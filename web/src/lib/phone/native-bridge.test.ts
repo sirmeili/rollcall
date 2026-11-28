@@ -1,11 +1,19 @@
+import { registerPlugin } from "@capacitor/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bridge, browserBridge, setBridge } from "#lib/phone/bridge.ts";
 import {
   installNativeBridge,
   nativeBridge,
   type AppPlugin,
-  type FilamentTrackerPlugin,
+  type RollCallPlugin,
 } from "#lib/phone/native-bridge.ts";
+
+// Capacitor's registerPlugin only reaches a plugin inside the Android app, so the tests watch
+// which name it is asked for.
+vi.mock("@capacitor/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@capacitor/core")>()),
+  registerPlugin: vi.fn(),
+}));
 
 const READ = { tagUid: "01020304", blocks: ["00".repeat(16)], readOk: true };
 const ENDPOINT = { url: "https://ntfy.example.com/upAbc", p256dh: "BKey", auth: "secret" };
@@ -52,7 +60,7 @@ function fakePlugin() {
       listeners.set(event, set);
       return { remove: async () => void set.delete(listener) };
     }),
-  } satisfies FilamentTrackerPlugin;
+  } satisfies RollCallPlugin;
   return {
     plugin,
     storage,
@@ -347,6 +355,13 @@ describe("installing the bridge", () => {
       true,
     );
     expect(bridge().app).toBe(true);
+  });
+
+  it("registers the Kotlin plugin by its name, RollCall", async () => {
+    const fake = fakePlugin();
+    vi.mocked(registerPlugin).mockReturnValue(fake.plugin as never);
+    await installNativeBridge({ isNativePlatform: () => true }, undefined, () => fakeApp().app);
+    expect(registerPlugin).toHaveBeenCalledWith("RollCall");
   });
 
   it("uses Capacitor by default, which is not native under test", async () => {

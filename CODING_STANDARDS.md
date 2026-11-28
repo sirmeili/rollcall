@@ -18,7 +18,7 @@ The rules every change in this repo follows. `/code-review` checks a branch agai
 - A change that touches authentication, input handling or secrets also comes with security tests.
 - Each branch holds unit test coverage at 90% or higher in the full test run before a review. If it falls below, add tests before asking for a review.
 - A test, skip marker, timeout or coverage threshold changes only when the issue's behaviour change needs it, never to get a pass or save time. The commit that changes one says why.
-- The Kotlin plugin is the contract for `FilamentTrackerPlugin` (`web/src/lib/phone/native-bridge.ts`): each method's return type covers every `call.resolve(...)` in `FilamentTrackerPlugin.kt`, and `call.resolve()` with no data reaches the web as `undefined`. The test's fake plugin resolves with what Kotlin sends, and a test covers each of those shapes.
+- The Kotlin plugin is the contract for `RollCallPlugin` (`web/src/lib/phone/native-bridge.ts`): each method's return type covers every `call.resolve(...)` in `RollCallPlugin.kt`, and `call.resolve()` with no data reaches the web as `undefined`. The test's fake plugin resolves with what Kotlin sends, and a test covers each of those shapes.
 - Code is left out of coverage only as listed in [docs/testing.md, Coverage exclusions](docs/testing.md#coverage-exclusions): code that cannot run without real hardware, covered by a manual checklist instead. A change to an exclusion updates that page.
 
 ## Dependencies
