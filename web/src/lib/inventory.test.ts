@@ -19,7 +19,6 @@ import {
   totals,
   typeCounts,
   typeSummary,
-  VIEW_KEY,
   type InventoryFilter,
 } from "#lib/inventory.ts";
 import { product, summary } from "../test/fixtures.ts";
@@ -193,11 +192,17 @@ describe("text and the saved view", () => {
     expect(spoolsLink("Black PLA & more")).toBe("/spools?q=Black+PLA+%26+more");
   });
 
+  it("ignores a view saved under the old ft- key", () => {
+    const storage = memoryStorage();
+    storage.setItem("ft-inventory-view", "list");
+    expect(savedView(storage)).toBe("cards");
+  });
+
   it("remembers the cards or list view", () => {
     const storage = memoryStorage();
     expect(savedView(storage)).toBe("cards");
     saveView("list", storage);
-    expect(storage.getItem(VIEW_KEY)).toBe("list");
+    expect(storage.getItem("rc-inventory-view")).toBe("list");
     expect(savedView(storage)).toBe("list");
     expect(savedView(blocked)).toBe("cards");
     expect(() => saveView("list", blocked)).not.toThrow();

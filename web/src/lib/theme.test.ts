@@ -46,10 +46,16 @@ describe("Theme", () => {
     expect(root.dataset.theme).toBe("light");
 
     theme.set("dark");
-    expect(saved.getItem(THEME_KEY)).toBe("dark");
+    expect(saved.getItem("rc-theme")).toBe("dark");
     expect(theme.resolved).toBe("dark");
     screen.change(false);
     expect(root.dataset.theme).toBe("dark");
+  });
+
+  it("ignores a theme saved under the old ft- key", () => {
+    const root = document.createElement("html");
+
+    expect(new Theme(root, storage({ "ft-theme": "dark" }), undefined).choice).toBe("system");
   });
 
   it("ignores a bad saved value and blocked storage", () => {
