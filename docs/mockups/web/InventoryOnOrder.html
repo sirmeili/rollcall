@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory, on order · RollCall (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Inventory with each product's on order (the spools ordered and not yet received).
+ * Tokens from tokens.css. On order is drawn with a dashed outline: coming, not here. */
+:root, :root[data-theme="light"] {
+  --bg:#f4f2ee; --surface:#ffffff; --line:#ddd8cf; --text:#1c1b19; --muted:#5e5a53;
+  --accent:#b45309; --onaccent:#ffffff; --chip:#ece8e1; --lowbg:#fdecd3; --lowtext:#7c3500;
+  --track:#e9e5de; --fill:#3f3b35; --fillLow:#c2410c;
+  --ringShadow:0 1px 3px rgba(0,0,0,.22),0 4px 12px rgba(0,0,0,.16);
+  --holeShadow:inset 0 1px 3px rgba(0,0,0,.18);
+  --font-head:"Space Grotesk",system-ui,sans-serif; --font-body:Inter,system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+:root[data-theme="dark"] {
+  --bg:#121212; --surface:#1c1c1b; --line:#34322e; --text:#f2efe9; --muted:#a9a49b;
+  --accent:#f59e0b; --onaccent:#1a1205; --chip:#262523; --lowbg:#3a2608; --lowtext:#fbbf5c;
+  --track:#2c2b28; --fill:#d9d4cb; --fillLow:#fb923c;
+  --ringShadow:0 0 0 1.5px var(--surface),0 0 0 2.5px rgba(255,255,255,.3),0 0 10px 2px rgba(255,255,255,.1);
+  --holeShadow:inset 0 0 0 1.5px var(--surface),inset 0 0 0 2.5px rgba(255,255,255,.3),inset 0 0 6px 1px rgba(255,255,255,.1);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+.mono{font-family:var(--font-mono)}
+.muted{color:var(--muted)}
+
+/* Header */
+.hdr{background:var(--surface);border-bottom:1px solid var(--line)}
+.hdr .inner{max-width:1240px;margin:0 auto;padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-head);font-weight:700;font-size:20px}
+.mainnav ul{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}
+.mainnav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;color:var(--muted);font-weight:500;font-size:15px}
+.mainnav a[aria-current=page]{background:var(--text);color:var(--bg)}
+
+/* Page */
+main{max-width:1240px;margin:0 auto;padding:32px 24px 56px;display:flex;flex-direction:column;gap:20px}
+h1{margin:0;font-family:var(--font-head);font-size:40px;letter-spacing:-.02em}
+.lede{margin:6px 0 0;color:var(--muted);font-size:15px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.controls .left{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.search{min-height:44px;min-width:240px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip .count{background:var(--accent);color:var(--onaccent);border-radius:999px;font-size:12px;padding:1px 7px}
+.seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.seg button{min-height:40px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--text);color:var(--bg)}
+.totals{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;font-size:14px}
+.totals span{font-family:var(--font-mono);font-weight:600}
+.totals .oo{border-bottom:1.5px dashed var(--muted)}
+
+/* Ring swatch */
+.ring{border-radius:50%;background:var(--bg);box-shadow:var(--ringShadow),var(--holeShadow);flex:none}
+
+/* Cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.card .head{display:flex;align-items:center;gap:16px}
+.card h2{margin:0;font-family:var(--font-head);font-size:19px;font-weight:600;line-height:1.25}
+.card .meta{margin-top:4px;font-size:13px;color:var(--muted);display:flex;gap:6px}
+.badge-low{align-self:flex-start;margin-left:auto;background:var(--lowbg);color:var(--lowtext);font-size:12px;font-weight:700;padding:4px 9px;border-radius:6px;white-space:nowrap}
+.counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;margin:0}
+.counts div{padding:10px 12px;border-right:1px solid var(--line);display:flex;flex-direction:column-reverse}
+.counts div:last-child{border-right:0}
+.counts dt{font-size:12px;color:var(--muted);font-weight:500}
+.counts dd{margin:0;font-family:var(--font-mono);font-size:24px;font-weight:700}
+.counts .used dd{color:var(--muted)}
+/* On order: inset dashed outline, so it reads as beside the stock, not part of it. */
+.counts .onorder{border-radius:0 9px 9px 0;outline:1.5px dashed var(--muted);outline-offset:-5px;background:transparent}
+.counts .onorder.none dd{color:var(--muted)}
+.grams{margin:0;font-size:14px;color:var(--muted)}
+.label{margin:0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.spool{display:flex;align-items:center;gap:10px;min-height:24px}
+.bar{flex:1;height:8px;border-radius:999px;background:var(--track);overflow:hidden}
+.bar>span{display:block;height:100%;background:var(--fill);border-radius:999px}
+.bar.low>span{background:var(--fillLow)}
+.pct{font-family:var(--font-mono);font-size:13px;font-weight:700;width:40px;text-align:right}
+.foot{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-top:auto}
+.badge-hand{border:1px dashed var(--muted);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
+
+/* Table */
+.tablebox{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:980px}
+th,td{padding:12px 16px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:middle}
+thead th{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
+.num{text-align:right;font-family:var(--font-mono);font-weight:700;font-size:16px}
+td.oo,th.oo{background-image:linear-gradient(to bottom,var(--muted) 50%,transparent 50%);background-size:1.5px 8px;background-repeat:repeat-y;background-position:left}
+tr.sum td{font-size:14px;color:var(--muted)}
+.prod{display:flex;align-items:center;gap:12px}
+.prod .nm{display:block;white-space:nowrap;font-family:var(--font-head);font-weight:600;font-size:16px}
+.prod .hx{display:block;font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+
+/* Phone: compact list */
+.phone{width:390px;max-width:100%;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.clist{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.crow{display:grid;grid-template-columns:28px 1fr repeat(4,38px);align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.crow:last-child{border-bottom:0}
+.crow.header{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.crow .n{font-family:var(--font-mono);font-weight:700;text-align:right}
+.crow .n.used{color:var(--muted)}
+.crow .n.oo{border-left:1.5px dashed var(--muted);padding-left:4px}
+.crow .n.oo.none{color:var(--muted)}
+.crow .nm{font-family:var(--font-head);font-weight:600;font-size:15px;line-height:1.2}
+.crow .sub{font-size:12px;color:var(--muted)}
+.crow .low{color:var(--lowtext);font-weight:700}
+
+/* Filter sheet */
+.dim{position:fixed;inset:0;background:rgba(0,0,0,.4)}
+.sheet{position:fixed;right:0;top:0;bottom:0;width:380px;max-width:100%;background:var(--surface);border-left:1px solid var(--line);padding:24px;display:flex;flex-direction:column;gap:22px;overflow:auto}
+.sheet h2{margin:0;font-family:var(--font-head)}
+.sheet section{display:flex;flex-direction:column;gap:10px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.check .hint{display:block;font-size:13px;color:var(--muted)}
+.new{font-size:11px;font-weight:700;background:var(--accent);color:var(--onaccent);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px}
+.sheet .footbtns{margin-top:auto;display:flex;gap:10px;justify-content:flex-end}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+
+/* Notes */
+.notes{background:var(--surface);border:1px dashed var(--accent);border-radius:12px;padding:14px 18px;font-size:14px;line-height:1.5}
+.notes ul{margin:6px 0 0;padding-left:18px}
+
+/* ---- Mockup controls (not part of the design) ---- */
+.mock{background:#37352f;color:#f2efe9;padding:8px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;font-size:12px}
+.mock strong{font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.7}
+.mock .mrow{display:flex;align-items:center;gap:8px}
+.mock .mseg{display:inline-flex;gap:2px;padding:2px;border-radius:9px;background:rgba(255,255,255,.12)}
+.mock button{min-height:32px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:inherit;font-size:12px;cursor:pointer}
+.mock button[aria-pressed=true]{background:#f2efe9;color:#1c1b19}
+</style>
+</head>
+<body>
+<aside class="mock" aria-label="Mockup controls">
+<strong>Mockup controls</strong>
+<div class="mrow"><span>View</span><div class="mseg" role="group" aria-label="View"><button type="button" data-view="cards" aria-pressed="true">Cards</button><button type="button" data-view="list" aria-pressed="false">List</button><button type="button" data-view="phone" aria-pressed="false">Phone</button></div></div>
+<div class="mrow"><span>Filter</span><div class="mseg" role="group" aria-label="Filter"><button type="button" data-oo="off" aria-pressed="true">Everything</button><button type="button" data-oo="on" aria-pressed="false">On order only</button><button type="button" data-act="sheet" aria-pressed="false">Open the filter sheet</button></div></div>
+<div class="mrow"><span>Theme</span><div class="mseg" role="group" aria-label="Theme"><button type="button" data-theme="light" aria-pressed="true">Light</button><button type="button" data-theme="dark" aria-pressed="false">Dark</button></div></div>
+</aside>
+
+<header class="hdr"><div class="inner">
+<a class="brand" href="#"><svg width="30" height="30" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="62" fill="#C8324B"></circle><circle cx="70" cy="70" r="30" fill="#FFF7F5"></circle><polyline points="56,71 66,81 85,60" fill="none" stroke="#C8324B" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"></polyline></svg>RollCall</a>
+<nav class="mainnav" aria-label="Main"><ul>
+<li><a href="#" aria-current="page">Inventory</a></li><li><a href="#">Spools</a></li><li><a href="#">Products</a></li><li><a href="#">Catalog</a></li><li><a href="#">Shopping list</a></li><li><a href="#">Requests</a></li><li><a href="#">Review</a></li>
+</ul></nav>
+</div></header>
+
+<main>
+<div>
+<h1>Inventory</h1>
+<p class="lede">Every product on hand, by spool state, and what's on order.</p>
+</div>
+
+<div class="notes" id="notes">
+<strong>What this mockup shows</strong>
+<ul>
+<li><b>On order</b> is a fourth count after Used up, always shown, even at 0. A dashed outline marks it as coming, not here. It is never added to the stock totals.</li>
+<li><b>Hot Pink PLA Basic</b> has no spools and 2 on order, and <b>Red PLA Basic</b> is all used up with 1 on order. Both are listed because something is on order. Today's on-hand rule (a Sealed or Open spool) hides them.</li>
+<li><b>Black PLA Basic</b> and <b>Ash Gray PLA Matte</b> are low and have spools on order: LOW stays, and the count beside it shows what's coming.</li>
+<li>The filter sheet gets <b>On order only</b> under Show.</li>
+</ul>
+</div>
+
+<div class="controls">
+<div class="left">
+<input class="search" type="search" placeholder="Search name or #hex" aria-label="Search products">
+<button type="button" class="chip" data-act="sheet">Filter<span class="count" id="fcount" hidden>1</span></button>
+</div>
+<div class="seg" role="group" aria-label="View" id="appseg"><button type="button" data-view="cards" aria-pressed="true">Cards</button><button type="button" data-view="list" aria-pressed="false">List</button></div>
+</div>
+
+<div id="out"></div>
+</main>
+
+<div id="sheetwrap" hidden>
+<div class="dim" data-act="close"></div>
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="filter-h">
+<h2 id="filter-h">Filter</h2>
+<section aria-labelledby="type-h"><h3 id="type-h" class="label">Type</h3>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="chip">PLA</button><button type="button" class="chip">PETG</button></div></section>
+<section aria-labelledby="show-h"><h3 id="show-h" class="label">Show</h3>
+<label class="check"><input type="checkbox"> Low stock only</label>
+<label class="check"><input type="checkbox"> Nearly out only</label>
+<label class="check"><input type="checkbox" id="oo-check"><span>On order only<span class="new">NEW</span><span class="hint">Products with spools ordered and not yet received</span></span></label>
+</section>
+<section aria-labelledby="sort-h"><h3 id="sort-h" class="label">Sort</h3>
+<div class="seg" role="group" aria-labelledby="sort-h"><button type="button" aria-pressed="true">Name</button><button type="button" aria-pressed="false">Low first</button><button type="button" aria-pressed="false">Most</button></div></section>
+<div class="footbtns"><button type="button" class="btn" data-act="close">Clear</button><button type="button" class="btn primary" data-act="apply" id="applybtn">Show 4 products</button></div>
+</div>
+</div>
+
+<script>
+// Sample data is fake. onOrder: spools ordered and not yet received.
+var PRODUCTS = [
+  { name: "Ash Gray PLA Matte", type: "PLA", hex: "9B9EA0", sealed: 0, open: 1, empty: 1, threshold: 1, onOrder: 1, pct: [null], grams: "grams available unknown" },
+  { name: "Bambu Green PLA Basic", type: "PLA", hex: "00AE42", sealed: 2, open: 0, empty: 1, threshold: 1, onOrder: 0, pct: [], grams: "about 2000 g available" },
+  { name: "Black PLA Basic", type: "PLA", hex: "000000", sealed: 1, open: 1, empty: 3, threshold: 2, onOrder: 2, pct: [62], grams: "about 1620 g available" },
+  { name: "Cyan PLA Basic", type: "PLA", hex: "0086D6", sealed: 2, open: 1, empty: 4, threshold: 1, onOrder: 0, pct: [7], grams: "about 2070 g available" },
+  { name: "Dark Gray PETG HF", type: "PETG", hex: "515151", sealed: 3, open: 0, empty: 0, threshold: 0, onOrder: 0, pct: [], grams: "about 3000 g available" },
+  { name: "Hot Pink PLA Basic", type: "PLA", hex: "F5547C", sealed: 0, open: 0, empty: 0, threshold: 0, onOrder: 2, pct: [], grams: "None in stock yet", source: "From the catalog" },
+  { name: "Jade White PLA Basic", type: "PLA", hex: "FFFFFF", sealed: 4, open: 1, empty: 2, threshold: 2, onOrder: 0, pct: [18], grams: "about 4180 g available" },
+  { name: "Red PLA Basic", type: "PLA", hex: "C12E1F", sealed: 0, open: 0, empty: 2, threshold: 1, onOrder: 1, pct: [], grams: "None in stock" }
+];
+var state = { view: "cards", ooOnly: false };
+
+function low(p) { return p.threshold > 0 && p.sealed <= p.threshold; }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function ring(p, size, w) { return '<span class="ring" aria-hidden="true" style="width:' + size + 'px;height:' + size + 'px;border:' + w + 'px solid #' + p.hex + '"></span>'; }
+function shown() { return PRODUCTS.filter(function (p) { return !state.ooOnly || p.onOrder > 0; }); }
+function sums(list) {
+  return list.reduce(function (s, p) { s.sealed += p.sealed; s.open += p.open; s.empty += p.empty; s.oo += p.onOrder; return s; }, { sealed: 0, open: 0, empty: 0, oo: 0 });
+}
+function countText(list) { return list.length === PRODUCTS.length ? "All " + list.length : list.length + " of " + PRODUCTS.length; }
+function bars(p) {
+  return p.pct.map(function (v) {
+    if (v === null) return '<div class="spool"><span class="muted" style="font-size:13px">Not seen by the AMS</span></div>';
+    var l = v <= 15 ? " low" : "";
+    return '<div class="spool"><div class="bar' + l + '" aria-hidden="true"><span style="width:' + v + '%"></span></div><span class="pct">' + v + '%</span></div>';
+  }).join("");
+}
+
+function cards(list) {
+  var t = sums(PRODUCTS);
+  var h = '<p class="totals"><strong>' + countText(list) + '</strong><span>' + t.sealed + ' sealed</span><span>' + t.open + ' open</span><span class="muted">' + t.empty + ' used</span><span class="oo">' + t.oo + ' on order</span></p>';
+  h += '<div class="cards">';
+  list.forEach(function (p) {
+    h += '<article class="card"><div class="head">' + ring(p, 58, 15) + '<div><h2>' + esc(p.name) + '</h2><div class="meta mono"><span>' + p.type + '</span><span>·</span><span>#' + p.hex + '</span></div></div>' + (low(p) ? '<span class="badge-low">LOW</span>' : '') + '</div>';
+    h += '<dl class="counts"><div><dt>Sealed</dt><dd>' + p.sealed + '</dd></div><div><dt>Open</dt><dd>' + p.open + '</dd></div><div class="used"><dt>Used up</dt><dd>' + p.empty + '</dd></div>';
+    h += '<div class="onorder' + (p.onOrder ? '' : ' none') + '"><dt>On order</dt><dd>' + p.onOrder + '</dd></div></dl>';
+    h += '<p class="grams">' + p.grams + '</p>';
+    if (p.pct.length) h += '<div style="display:flex;flex-direction:column;gap:8px"><h3 class="label">Open spools · left</h3>' + bars(p) + '</div>';
+    h += '<div class="foot"><span>' + (p.threshold > 0 ? 'Low at ' + p.threshold + ' sealed or fewer' : 'Low-stock alert off') + '</span>' + (p.source ? '<span class="badge-hand">' + p.source + '</span>' : '') + '</div></article>';
+  });
+  return h + '</div>';
+}
+
+function table(list) {
+  var t = sums(PRODUCTS);
+  var h = '<div class="tablebox"><table><thead><tr><th scope="col">Product</th><th scope="col">Type</th><th scope="col" class="num">Sealed</th><th scope="col" class="num">Open</th><th scope="col" class="num">Used up</th><th scope="col" class="num oo">On order</th><th scope="col" class="num">Available</th><th scope="col" style="width:200px">Open spools · left</th><th scope="col">Status</th></tr></thead><tbody>';
+  h += '<tr class="sum"><td colspan="2"><strong>' + countText(list) + '</strong></td><td class="num">' + t.sealed + '</td><td class="num">' + t.open + '</td><td class="num muted">' + t.empty + '</td><td class="num oo">' + t.oo + '</td><td colspan="3"></td></tr>';
+  list.forEach(function (p) {
+    h += '<tr><th scope="row"><a href="#" class="prod">' + ring(p, 30, 8) + '<span><span class="nm">' + esc(p.name) + '</span><span class="hx">#' + p.hex + '</span></span></a></th>';
+    h += '<td class="mono muted">' + p.type + '</td><td class="num">' + p.sealed + '</td><td class="num">' + p.open + '</td><td class="num muted">' + p.empty + '</td>';
+    h += '<td class="num oo' + (p.onOrder ? '' : ' muted') + '">' + p.onOrder + '</td>';
+    h += '<td class="muted">' + p.grams.replace(" available", "") + '</td><td>' + (p.pct.length ? bars(p) : '<span class="muted">—</span>') + '</td>';
+    h += '<td style="white-space:nowrap">' + (low(p) ? '<span class="badge-low" style="margin:0">LOW · ≤' + p.threshold + '</span>' : '<span class="muted">' + (p.threshold > 0 ? 'OK' : 'Alert off') + '</span>') + '</td></tr>';
+  });
+  return h + '</tbody></table></div>';
+}
+
+function phone(list) {
+  var t = sums(PRODUCTS);
+  var h = '<div class="phone"><div class="clist"><div class="crow header"><span></span><span>' + countText(list) + '</span><span class="n">Seal</span><span class="n">Open</span><span class="n used">Used</span><span class="n oo">Order</span></div>';
+  h += '<div class="crow header"><span></span><span>Total</span><span class="n">' + t.sealed + '</span><span class="n">' + t.open + '</span><span class="n used">' + t.empty + '</span><span class="n oo">' + t.oo + '</span></div>';
+  list.forEach(function (p) {
+    h += '<a href="#" class="crow">' + ring(p, 26, 7) + '<span><span class="nm" style="display:block">' + esc(p.name) + '</span><span class="sub">' + (low(p) ? '<span class="low">LOW</span> · ' : '') + p.type + '</span></span>';
+    h += '<span class="n" aria-label="' + p.sealed + ' sealed">' + p.sealed + '</span><span class="n" aria-label="' + p.open + ' open">' + p.open + '</span><span class="n used" aria-label="' + p.empty + ' used up">' + p.empty + '</span>';
+    h += '<span class="n oo' + (p.onOrder ? '' : ' none') + '" aria-label="' + p.onOrder + ' on order">' + p.onOrder + '</span></a>';
+  });
+  return h + '</div></div>';
+}
+
+function render() {
+  var list = shown();
+  var out = document.getElementById("out");
+  out.innerHTML = state.view === "list" ? table(list) : state.view === "phone" ? phone(list) : cards(list);
+  document.getElementById("fcount").hidden = !state.ooOnly;
+  document.getElementById("appseg").hidden = state.view === "phone";
+  document.querySelectorAll("[data-view]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.view === state.view)); });
+  document.querySelectorAll("[data-oo]").forEach(function (b) { b.setAttribute("aria-pressed", String((b.dataset.oo === "on") === state.ooOnly)); });
+}
+function pick(btn) { btn.parentNode.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); }); }
+function openSheet(on) {
+  document.getElementById("sheetwrap").hidden = !on;
+  if (on) { document.getElementById("oo-check").checked = state.ooOnly; updateApply(); }
+}
+function updateApply() {
+  var n = document.getElementById("oo-check").checked ? PRODUCTS.filter(function (p) { return p.onOrder > 0; }).length : PRODUCTS.length;
+  document.getElementById("applybtn").textContent = "Show " + n + (n === 1 ? " product" : " products");
+}
+document.getElementById("oo-check").addEventListener("change", updateApply);
+document.addEventListener("click", function (e) {
+  var t = e.target.closest("button, a, .dim");
+  if (!t) return;
+  if (t.tagName === "A") e.preventDefault();
+  var d = t.dataset;
+  if (d.view) { state.view = d.view; render(); }
+  else if (d.oo) { state.ooOnly = d.oo === "on"; render(); }
+  else if (d.theme) { pick(t); document.documentElement.setAttribute("data-theme", d.theme); }
+  else if (d.act === "sheet") openSheet(true);
+  else if (d.act === "close") openSheet(false);
+  else if (d.act === "apply") { state.ooOnly = document.getElementById("oo-check").checked; openSheet(false); render(); }
+});
+render();
+</script>
+</body>
+</html>
