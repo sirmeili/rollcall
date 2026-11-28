@@ -31,10 +31,11 @@ EXPECTED_VERSION = os.environ.get("ROLLCALL_EXPECTED_VERSION", "dev")
 ADMIN_TOKEN = "compose-test-admin-token-0123456789"  # noqa: S105 - deploy/test/compose.yaml's
 ADMIN = {"Authorization": f"Bearer {ADMIN_TOKEN}"}
 PASSWORD = "correct horse battery"  # noqa: S105 - test value
+BACKUP_WRITTEN = re.compile(r"backup written: /backups/(rollcall|filament)-")
 CODE = re.compile(r"setup code: ([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})")
 # Counts the test server's push registrations, in its database.
 PUSH_REGISTRATIONS = (
-    "import sqlite3; db = sqlite3.connect('file:/data/filament.db?mode=ro', uri=True);"
+    "import sqlite3; db = sqlite3.connect('file:/data/rollcall.db?mode=ro', uri=True);"
     " print(db.execute('SELECT count(*) FROM push_endpoint').fetchone()[0])"
 )
 
@@ -153,7 +154,8 @@ def use_the_previous_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> d
     # The backup the test server restores, then the previous image stops.
     # Images before the RollCall names have ft-admin, later ones rc-admin.
     backup = "command -v rc-admin >/dev/null && exec rc-admin backup || exec ft-admin backup"
-    assert "backup written: /backups/filament-" in PREVIOUS.run_in("rollcall", "sh", "-c", backup)
+    # Images before the RollCall names write filament- backups, later ones rollcall-.
+    assert BACKUP_WRITTEN.search(PREVIOUS.run_in("rollcall", "sh", "-c", backup))
     PREVIOUS.compose("stop")
     return {"scanner": scanner["token"], "machine": token["token"], "phone": phone["token"]}
 
@@ -165,7 +167,7 @@ def test_the_new_image_upgrades_the_previous_images_data(
 
     # prepare restores the backup with the new image, then the new image serves it.
     CANDIDATE.up("candidate")
-    assert "restored filament-" in CANDIDATE.logs("prepare")
+    assert re.search(r"restored (rollcall|filament)-", CANDIDATE.logs("prepare"))
     assert httpx.get(f"{CANDIDATE.api}/health").json()["version"] == EXPECTED_VERSION
 
     # The data added on the previous image is all there, and setup stays closed.
