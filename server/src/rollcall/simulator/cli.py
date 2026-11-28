@@ -1,9 +1,9 @@
-"""ft-sim: the command-line scan simulator.
+"""rc-sim: the command-line scan simulator.
 
-    ft-sim generate black-pla.bin [--color 000000FF ...]
-    ft-sim scan black-pla.bin --action received
-    ft-sim scan C:\\tag-dumps\\*.zip --action lookup
-    ft-sim check-salt C:\\tag-dumps\\*.zip
+    rc-sim generate black-pla.bin [--color 000000FF ...]
+    rc-sim scan black-pla.bin --action received
+    rc-sim scan C:\\tag-dumps\\*.zip --action lookup
+    rc-sim check-salt C:\\tag-dumps\\*.zip
 
 The server, token and device ID come from options or from the FT_SERVER, FT_TOKEN and
 FT_DEVICE_ID environment variables. Output never includes tag or tray UIDs.
@@ -34,7 +34,7 @@ _UID_PREFIX = re.compile(r"^[0-9A-Fa-f]{8}(?=[-_.])")
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="ft-sim", description="RollCall scan simulator")
+    parser = argparse.ArgumentParser(prog="rc-sim", description="RollCall scan simulator")
     commands = parser.add_subparsers(dest="command", required=True)
 
     scan = commands.add_parser("scan", help="send tag dumps to the server as scans")

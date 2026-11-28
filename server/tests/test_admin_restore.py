@@ -1,4 +1,4 @@
-"""`ft-admin restore --for-test`: a test server's copy of the newest live backup, scrubbed so
+"""`rc-admin restore --for-test`: a test server's copy of the newest live backup, scrubbed so
 it can't reach the household."""
 
 import shutil

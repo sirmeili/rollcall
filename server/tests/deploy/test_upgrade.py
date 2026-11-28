@@ -19,7 +19,7 @@ import httpx
 import pytest
 from compose_stacks import CSRF, DEPLOY, Stack, signed_in
 
-from filament_tracker.simulator.cli import main as ft_sim
+from rollcall.simulator.cli import main as rc_sim
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("FT_COMPOSE_STACK"), reason="set FT_COMPOSE_STACK to run the image"
@@ -111,10 +111,10 @@ def use_the_previous_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> d
     monkeypatch.setenv("FT_TOKEN", scanner["token"])
     monkeypatch.setenv("FT_DEVICE_ID", "upgrade-sim")
     dump = tmp_path / "spool.bin"
-    assert ft_sim(["generate", str(dump)]) == 0
+    assert rc_sim(["generate", str(dump)]) == 0
     server = PREVIOUS.api.removesuffix("/api/v1")
     for action in ("received", "opened"):
-        assert ft_sim(["scan", str(dump), "--action", action, "--server", server]) == 0
+        assert rc_sim(["scan", str(dump), "--action", action, "--server", server]) == 0
     [product] = http.get("/products").json()
 
     # Rita's print request, and her phone, registered for phone notifications.
@@ -151,7 +151,9 @@ def use_the_previous_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> d
     _saved(http.put("/settings/phone-notifications", json={"values": firebase}))
 
     # The backup the test server restores, then the previous image stops.
-    assert "backup written: /backups/filament-" in PREVIOUS.run_in("rollcall", "ft-admin", "backup")
+    # Images before the RollCall names have ft-admin, later ones rc-admin.
+    backup = "command -v rc-admin >/dev/null && exec rc-admin backup || exec ft-admin backup"
+    assert "backup written: /backups/filament-" in PREVIOUS.run_in("rollcall", "sh", "-c", backup)
     PREVIOUS.compose("stop")
     return {"scanner": scanner["token"], "machine": token["token"], "phone": phone["token"]}
 

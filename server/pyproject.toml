@@ -21,11 +21,11 @@ dependencies = [
 ]
 
 [project.scripts]
-ft-admin = "rollcall.admin_cli:main"
-ft-sim = "rollcall.simulator.cli:main"
-ft-fakeprinter = "rollcall.simulator.fakeprinter:main"
-ft-printer = "rollcall.printer.check:main"
-ft-ha = "rollcall.ha.cli:main"
+rc-admin = "rollcall.admin_cli:main"
+rc-sim = "rollcall.simulator.cli:main"
+rc-fakeprinter = "rollcall.simulator.fakeprinter:main"
+rc-printer = "rollcall.printer.check:main"
+rc-ha = "rollcall.ha.cli:main"
 
 [dependency-groups]
 dev = [

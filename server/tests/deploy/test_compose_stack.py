@@ -22,7 +22,7 @@ import httpx
 import pytest
 
 from rollcall.ha.entities import TOTALS_TOPIC
-from rollcall.simulator.cli import main as ft_sim
+from rollcall.simulator.cli import main as rc_sim
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("FT_COMPOSE_STACK"), reason="set FT_COMPOSE_STACK to run the image"
@@ -118,7 +118,7 @@ def test_the_image_end_to_end(stack: None, tmp_path: Path, monkeypatch: pytest.M
     monkeypatch.setenv("FT_TOKEN", device.json()["token"])
     monkeypatch.setenv("FT_DEVICE_ID", "compose-sim")
     dump = tmp_path / "spool.bin"
-    assert ft_sim(["generate", str(dump)]) == 0
+    assert rc_sim(["generate", str(dump)]) == 0
 
     expected = [
         ("received", {"spools": 1, "sealed": 1, "open": 0}),
@@ -126,7 +126,7 @@ def test_the_image_end_to_end(stack: None, tmp_path: Path, monkeypatch: pytest.M
         ("empty", {"sealed": 0, "open": 0}),
     ]
     for action, counts in expected:
-        assert ft_sim(["scan", str(dump), "--action", action, "--server", SERVER]) == 0
+        assert rc_sim(["scan", str(dump), "--action", action, "--server", SERVER]) == 0
 
         def matches(latest: dict, counts: dict = counts) -> bool:
             return all(latest.get(key) == value for key, value in counts.items())
@@ -134,7 +134,7 @@ def test_the_image_end_to_end(stack: None, tmp_path: Path, monkeypatch: pytest.M
         assert matches(totals(matches)), f"Home Assistant totals after {action}"
 
     # A backup on demand lands in the backup volume.
-    out = compose("exec", "-T", "rollcall", "ft-admin", "backup")
+    out = compose("exec", "-T", "rollcall", "rc-admin", "backup")
     assert "backup written: /backups/filament-" in out
 
     # A restart keeps the data and does not reopen setup.

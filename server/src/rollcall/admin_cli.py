@@ -1,12 +1,12 @@
-"""`ft-admin`: manage web app accounts from the server's command line.
+"""`rc-admin`: manage web app accounts from the server's command line.
 
 The first Admin is created here, so the app never has a default account. Passwords are
 always prompted for, never passed as arguments, so they stay out of shell history.
 
-    ft-admin create-user USERNAME [--role viewer|editor|admin] [--requester]
-    ft-admin reset-password USERNAME
-    ft-admin backup
-    ft-admin restore --for-test BACKUPS_DIR   (test servers only, never the live server)
+    rc-admin create-user USERNAME [--role viewer|editor|admin] [--requester]
+    rc-admin reset-password USERNAME
+    rc-admin backup
+    rc-admin restore --for-test BACKUPS_DIR   (test servers only, never the live server)
 """
 
 import argparse
@@ -37,7 +37,7 @@ Prompt = Callable[[str], str]
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="ft-admin", description="Manage web app accounts.")
+    parser = argparse.ArgumentParser(prog="rc-admin", description="Manage web app accounts.")
     commands = parser.add_subparsers(dest="command", required=True)
     create = commands.add_parser("create-user", help="create an account")
     create.add_argument("username")
@@ -76,7 +76,7 @@ def _new_password(prompt: Prompt) -> str:
 def _backup(settings: Settings) -> int:
     source = database_file(settings.database_url)
     if settings.backup_dir is None or source is None or not source.exists():
-        print("ft-admin: set BACKUP_DIR, and use a database file that exists", file=sys.stderr)
+        print("rc-admin: set BACKUP_DIR, and use a database file that exists", file=sys.stderr)
         return 1
     path = backup_database(source, settings.backup_dir, utcnow())
     removed = prune(settings.backup_dir)
@@ -88,7 +88,7 @@ def _restore(settings: Settings, backups_dir: Path) -> int:
     try:
         report = restore_for_test(backups_dir, settings.database_url)
     except NoBackup as exc:
-        print(f"ft-admin: {exc}", file=sys.stderr)
+        print(f"rc-admin: {exc}", file=sys.stderr)
         return 1
     print(report)
     return 0
@@ -131,7 +131,7 @@ def main(
             requester = ", requester" if user.requester else ""
             print(f"{verb} {user.username} ({user.role.value}{requester})")
     except AccountError as exc:
-        print(f"ft-admin: {exc}", file=sys.stderr)
+        print(f"rc-admin: {exc}", file=sys.stderr)
         return 1
     finally:
         engine.dispose()

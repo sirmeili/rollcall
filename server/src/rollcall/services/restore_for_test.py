@@ -1,5 +1,5 @@
 """A test server's database: the newest live backup, scrubbed so it can't reach the
-household (`ft-admin restore --for-test`).
+household (`rc-admin restore --for-test`).
 
 It never migrates: a backup from an older release keeps its schema, so that release's image
 starts on it, and the candidate's migrations run at the upgrade.

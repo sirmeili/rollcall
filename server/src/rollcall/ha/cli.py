@@ -1,6 +1,6 @@
-"""ft-ha: check the Home Assistant link against a real Home Assistant.
+"""rc-ha: check the Home Assistant link against a real Home Assistant.
 
-`ft-ha check` uses the Home Assistant settings the server uses (a value saved on the
+`rc-ha check` uses the Home Assistant settings the server uses (a value saved on the
 Settings page wins over server/.env), reads the server's retained messages from the broker
 and compares them with the entities Home Assistant shows. It prints counts and states only,
 never an address, user name, password or token, and changes nothing unless `--event` asks
@@ -97,7 +97,7 @@ def run_check(
             report.ok = report.ok and sub.ok
         if fire_event:
             try:
-                config.rest.fire(CHECK_EVENT, {"source": "ft-ha check"})
+                config.rest.fire(CHECK_EVENT, {"source": "rc-ha check"})
             except HaRestError:
                 report.add(f"Event: {CHECK_EVENT} could not be fired", False)
             else:
@@ -109,7 +109,7 @@ def run_check(
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="ft-ha", description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(prog="rc-ha", description=__doc__.split("\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("check", help="compare the broker with Home Assistant")
     check.add_argument("--event", action="store_true", help=f"also fire one {CHECK_EVENT} event")

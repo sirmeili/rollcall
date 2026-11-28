@@ -284,7 +284,7 @@ def test_start_and_stop_run_a_real_thread(tmp_path: Path) -> None:
     assert not scheduler._thread.is_alive()  # noqa: SLF001
 
 
-# --- The server and ft-admin ----------------------------------------------------------------
+# --- The server and rc-admin ----------------------------------------------------------------
 
 
 def test_the_server_runs_backups_only_with_a_backup_dir(

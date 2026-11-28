@@ -1,5 +1,5 @@
-"""The settings in use, for command-line tools that run beside the server (`ft-ha check`,
-`ft-sim check-salt`, `ft-printer check`): a value saved in the app wins over `.env`, as in
+"""The settings in use, for command-line tools that run beside the server (`rc-ha check`,
+`rc-sim check-salt`, `rc-printer check`): a value saved in the app wins over `.env`, as in
 the server.
 
 The server's database and key are only read. Nothing is created or upgraded, and without

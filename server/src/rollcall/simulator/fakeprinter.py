@@ -1,11 +1,11 @@
-"""ft-fakeprinter: play a Bambu printer on an MQTT broker, for testing the printer link.
+"""rc-fakeprinter: play a Bambu printer on an MQTT broker, for testing the printer link.
 
 A real printer is its own MQTT broker. Here a Mosquitto container stands in for the
 broker (see server/fakeprinter/) and this command is the printer: it publishes report
 messages from files to `device/{serial}/report`, and answers every `pushall` on
 `device/{serial}/request` with the full report.
 
-    ft-fakeprinter --serial FAKE01 --report pushall.json --then remain-delta.json
+    rc-fakeprinter --serial FAKE01 --report pushall.json --then remain-delta.json
 
 The access code is read from FT_ACCESS_CODE, never from the command line.
 """
@@ -95,7 +95,7 @@ class FakePrinter:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="ft-fakeprinter", description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(prog="rc-fakeprinter", description=__doc__.split("\n")[0])
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8883)
     parser.add_argument("--serial", required=True)

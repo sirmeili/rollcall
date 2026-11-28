@@ -84,7 +84,7 @@ class HaRest:
         self._request("GET", "/api/")
 
     def states(self) -> list[dict[str, Any]]:
-        """Every entity's state, for `ft-ha check`."""
+        """Every entity's state, for `rc-ha check`."""
         result = self._request("GET", "/api/states", max_bytes=MAX_STATES_BODY)
         if not isinstance(result, list):
             raise HaRestError(Problem.ERROR)
