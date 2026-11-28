@@ -5,7 +5,7 @@ import com.getcapacitor.BridgeActivity
 
 class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        registerPlugin(FilamentTrackerPlugin::class.java)
+        registerPlugin(RollCallPlugin::class.java)
         super.onCreate(savedInstanceState)
     }
 }

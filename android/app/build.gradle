@@ -151,7 +151,7 @@ kotlin {
 // coverageCheckFoss, ...); coverageReport and coverageCheck run both.
 def coverageExcludes = [
     '**/R.class', '**/R$*.class', '**/BuildConfig.*', '**/Manifest*.*',
-    '**/MainActivity*', '**/FilamentTrackerPlugin*', '**/AndroidMifare*',
+    '**/MainActivity*', '**/RollCallPlugin*', '**/AndroidMifare*',
     '**/KeystoreKey*', '**/PrefsValues*',
     '**/UnifiedPush*', '**/Notifier*',
     '**/flavor/Flavor*', '**/GmsQrScanner*', '**/ZxingQrScanner*',

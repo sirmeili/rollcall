@@ -48,10 +48,10 @@ private const val NOTIFICATIONS = "notifications"
  * Nothing here logs tag contents, the salt or stored values.
  */
 @CapacitorPlugin(
-    name = "FilamentTracker",
+    name = "RollCall",
     permissions = [Permission(strings = [Manifest.permission.POST_NOTIFICATIONS], alias = NOTIFICATIONS)],
 )
-class FilamentTrackerPlugin : Plugin() {
+class RollCallPlugin : Plugin() {
     private val store by lazy { SecureStore(KeystoreKey::get, PrefsValues(context)) }
     private val push by lazy { PushBridge(context) }
     private var pending: PluginCall? = null
