@@ -78,9 +78,9 @@ def test_publishes_entities_once_and_then_only_changes(
         assert ha.status is MqttStatus.CONNECTED
         topics = broker.topics()
         assert topics[0] == AVAILABILITY_TOPIC
-        assert topics.index(
-            "homeassistant/sensor/rollcall/total_spools/config"
-        ) < topics.index(TOTALS_TOPIC)
+        assert topics.index("homeassistant/sensor/rollcall/total_spools/config") < topics.index(
+            TOTALS_TOPIC
+        )
         assert json.loads(broker.last(LOW_STOCK_TOPIC) or "{}")["low"] is False
         first = len(broker.published)
         await asyncio.sleep(TICK * 5)
@@ -186,7 +186,7 @@ def test_clears_the_old_filament_tracker_node_on_every_connect(
 
     async def scenario(ha: HaPublisher, _: asyncio.Event) -> None:
         for connection in (0, 1):
-            await until(lambda: len(broker.clients) > connection, "a connection")
+            await until(lambda n=connection: len(broker.clients) > n, "a connection")
             client = broker.clients[connection]
             for topic in OLD_NODE:  # left by the server before the rename
                 client.send(topic, b"online" if topic.endswith("status") else b"{}", retain=True)

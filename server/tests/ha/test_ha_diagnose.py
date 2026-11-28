@@ -118,9 +118,7 @@ def test_reads_only_retained_messages_until_quiet() -> None:
 
 def test_subscribes_to_the_discovery_messages_under_the_prefix() -> None:
     assert topics("ha2")[0] == "ha2/+/rollcall/+/config"
-    assert config_topic("ha2", ENTITIES[-1]) == (
-        "ha2/binary_sensor/rollcall/low_filament/config"
-    )
+    assert config_topic("ha2", ENTITIES[-1]) == "ha2/binary_sensor/rollcall/low_filament/config"
 
 
 # --- the broker report ---------------------------------------------------------------
