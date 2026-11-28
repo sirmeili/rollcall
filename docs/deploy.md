@@ -363,6 +363,26 @@ docker compose up -d
 
 The server upgrades the database on start. Account then shows the server's version, such as **RollCall server 1.4.0**, as does `/api/v1/health`. To go back to an earlier release, set `ROLLCALL_TAG` in `.env` to its version and run `docker compose up -d`; a database already upgraded by a newer version may need the backup made before the update.
 
+## Upgrading to the RollCall names
+
+The first release with the RollCall names renames what the code called Filament Tracker. Update as usual ([Updating](#updating)), making the backup first, then do these by hand:
+
+1. **Home Assistant automations**: the events are now `rollcall_spool_received`, `rollcall_spool_opened`, `rollcall_spool_emptied` and `rollcall_low_stock`, in place of the `filament_tracker_…` ones, and `rc-ha check --event` fires `rollcall_check`. Edit each automation that triggers on an old event name; the [example low-stock automation](home-assistant/low-stock-automation.yaml) already uses the new one.
+2. **Home Assistant entities**: the device moves to the `rollcall` node, and the server clears the old `filament_tracker` node by itself, so Home Assistant removes the old entities and adds new ones. **Spools in review** is now **Items in review**, so its entity ID follows the new name. Check the dashboards and automations that use these entities, and redo any name, area or icon you changed on the old ones.
+3. **Sign in again**: the session cookie is renamed, so everyone is signed out once, in each browser and on each phone.
+4. **Theme and Inventory view**: each browser's saved theme and Inventory view go back to their defaults once. Choose them again.
+5. **Your own scripts**: the commands are now `rc-admin`, `rc-sim`, `rc-printer`, `rc-ha` and `rc-fakeprinter` (a scheduled `docker compose exec rollcall ft-admin backup`, for example, becomes `rc-admin backup`), and the variables they read start `RC_` in place of `FT_`, such as `RC_TOKEN`, `RC_SERVER` and `RC_DEVICE_ID`; the old names are not read. A script that writes to the API with a machine token can send `X-Requested-With: rollcall`; `filament-tracker` still works for now.
+6. **Phones**: update the app through the release, in Obtainium, as with any release. It installs over the current app and keeps its pairing, settings and queued scans.
+
+Nothing else needs a change:
+
+- **The database moves itself**: on its first start, the server renames `/data/filament.db`, with its `-wal` and `-shm` files, to `/data/rollcall.db`. If both exist, it uses `rollcall.db`, leaves `filament.db` untouched and says so in the log. If the move fails, the server doesn't start, and the log names the file. A `DATABASE_URL` of your own that names another file is left alone. `settings.key` keeps its name.
+- **Backups**: new ones are named `rollcall-<time>.db`; the `filament-<time>.db` ones are kept and age out with them ([Backups](#backups)).
+- **Tokens**: paired phones and scanners, and Home Assistant's machine token, keep working. New device tokens start `rcd_` and new machine tokens `rcm_`, in place of `ftd_` and `ftm_` ([ADR 0026](adr/0026-old-and-new-token-prefixes-and-write-header-side-by-side.md)).
+- **Settings**: the server's own settings in `.env` and the Compose file keep their names. The examples now use `MQTT_USER=rollcall`, but the MQTT user you already have keeps working.
+
+Going back to a release from before the RollCall names: that server reads `/data/filament.db`, not `rollcall.db`, so it would start empty. Restore the backup made before the update instead, as in [Restoring a backup](#restoring-a-backup), copying it to `/data/filament.db`.
+
 ## Logs and health
 
 - `docker compose logs -f rollcall` shows requests, warnings and errors. The setup code appears there while setup is open. Passwords, tokens, access codes and the salt never do.
