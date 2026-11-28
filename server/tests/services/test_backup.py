@@ -58,7 +58,7 @@ def test_a_backup_is_a_complete_copy_named_in_utc(tmp_path: Path) -> None:
 
     path = backup_database(source, tmp_path / "backups", at("2026-11-10T03:00:00-06:00"))
 
-    assert path.name == "filament-20261110T090000Z.db"
+    assert path.name == "rollcall-20261110T090000Z.db"
     assert _count(path) == 3
     assert not list((tmp_path / "backups").glob("*.partial"))
 
@@ -115,6 +115,27 @@ def test_prune_keeps_the_newest_and_leaves_other_files(tmp_path: Path) -> None:
     assert [p.name for p in backups(tmp_path)] == names[3:]
     assert (tmp_path / "notes.txt").exists()
     assert (tmp_path / "filament-old.db").exists()
+
+
+def test_old_filament_backups_are_listed_and_pruned_with_new_ones_by_time(
+    tmp_path: Path,
+) -> None:
+    # An older release's image (a test server, say) can still write a filament- backup.
+    names = [
+        "filament-20261101T090000Z.db",
+        "rollcall-20261102T090000Z.db",
+        "filament-20261103T090000Z.db",
+        "rollcall-20261104T090000Z.db",
+    ]
+    for name in reversed(names):
+        (tmp_path / name).write_text("x")
+
+    assert [p.name for p in backups(tmp_path)] == names
+
+    removed = prune(tmp_path, keep=2)
+
+    assert [p.name for p in removed] == names[:2]
+    assert [p.name for p in backups(tmp_path)] == names[2:]
 
 
 def test_prune_handles_a_missing_folder_and_keep_zero(tmp_path: Path) -> None:
@@ -202,8 +223,8 @@ def test_backups_run_each_night_at_three_and_keep_the_newest(tmp_path: Path) -> 
     # It wakes at least hourly, to notice a new time zone.
     assert max(fake.waits) == CHECK_SECONDS
     assert [p.name for p in backups(tmp_path / "backups")] == [
-        "filament-20261111T090000Z.db",
-        "filament-20261112T090000Z.db",
+        "rollcall-20261111T090000Z.db",
+        "rollcall-20261112T090000Z.db",
     ]
 
 
@@ -333,7 +354,7 @@ def test_a_nightly_backup_never_copies_the_settings_key(tmp_path: Path, db_url: 
 
     assert scheduler.run_once(at("2026-11-10T03:00:00Z")) is not None
 
-    assert [p.name for p in (tmp_path / "b").iterdir()] == ["filament-20261110T030000Z.db"]
+    assert [p.name for p in (tmp_path / "b").iterdir()] == ["rollcall-20261110T030000Z.db"]
 
 
 def test_ft_admin_backup_never_copies_the_settings_key(tmp_path: Path, db_url: str) -> None:

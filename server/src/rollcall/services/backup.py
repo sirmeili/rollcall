@@ -3,7 +3,8 @@
 At 03:00 in the server's time zone (the app's saved TZ, else `.env`), the database is
 copied to BACKUP_DIR with SQLite's online backup API, so the server keeps running and the
 copy is consistent. The newest 14 are kept. File names use UTC, like
-`filament-20261110T080000Z.db`, so they sort in order whatever the time zone.
+`rollcall-20261110T080000Z.db`, so they sort in order whatever the time zone. Backups from
+before the rename, `filament-<time>.db`, are listed and pruned with them, by time.
 
 The settings key is never copied into the backups: a backup holds the saved secrets only in
 their encrypted form. Keep the key (or SETTINGS_KEY) somewhere else.
@@ -27,11 +28,11 @@ BACKUP_TIME = time(3, 0)
 KEEP = 14
 # How often the scheduler wakes to notice a changed time zone.
 CHECK_SECONDS = 3600.0
-NAME = re.compile(r"^filament-\d{8}T\d{6}Z\.db$")
+NAME = re.compile(r"^(?:rollcall|filament)-(?P<time>\d{8}T\d{6}Z)\.db$")
 
 
 def backup_name(now: datetime) -> str:
-    return f"filament-{now.astimezone(UTC):%Y%m%dT%H%M%SZ}.db"
+    return f"rollcall-{now.astimezone(UTC):%Y%m%dT%H%M%SZ}.db"
 
 
 def backup_database(source: Path, folder: Path, now: datetime) -> Path:
@@ -60,7 +61,12 @@ def backups(folder: Path) -> list[Path]:
     """The backups in `folder`, oldest first. Other files are left alone."""
     if not folder.is_dir():
         return []
-    return sorted(p for p in folder.iterdir() if p.is_file() and NAME.fullmatch(p.name))
+    timed = []
+    for path in folder.iterdir():
+        match = NAME.fullmatch(path.name)
+        if match and path.is_file():
+            timed.append((match["time"], path))
+    return [path for _, path in sorted(timed)]
 
 
 def prune(folder: Path, keep: int = KEEP) -> list[Path]:
