@@ -42,7 +42,7 @@ STATES = [
         ("Total spools", "2"),
         ("Total open", "1"),
         ("Total sealed", "1"),
-        ("Spools in review", "0"),
+        ("Items in review", "0"),
         ("Low filament", "off"),
     ]
 ]
@@ -113,12 +113,12 @@ def test_everything_passes_and_no_secret_is_printed(ha: FakeHa) -> None:
     assert "Broker: connected" in lines
     assert "Home Assistant: token accepted" in lines
     assert "  Low filament: off (matches the broker)" in lines
-    assert lines[-2] == "Event: filament_tracker_check fired (see Developer tools > Events)"
+    assert lines[-2] == "Event: rollcall_check fired (see Developer tools > Events)"
     assert lines[-1] == "Result: all checks passed"
     text = "\n".join(lines)
     for secret in (TOKEN, PASSWORD, "broker.local", "ha.local", "ha-user"):
         assert secret not in text
-    assert ("POST", "/api/events/filament_tracker_check") in ha.seen
+    assert ("POST", "/api/events/rollcall_check") in ha.seen
 
 
 def test_nothing_set() -> None:
@@ -176,11 +176,11 @@ def test_home_assistant_refuses_the_token(ha: FakeHa) -> None:
 
 def test_states_or_event_fail(ha: FakeHa) -> None:
     ha.answers["/api/states"] = {"not": "a list"}
-    ha.answers["/api/events/filament_tracker_check"] = OSError("down")
+    ha.answers["/api/events/rollcall_check"] = OSError("down")
     ok, lines = run(env_store(**HA_ENV), event=True)
     assert not ok
     assert "  Could not read the entity states  <-- problem" in lines
-    assert "Event: filament_tracker_check could not be fired  <-- problem" in lines
+    assert "Event: rollcall_check could not be fired  <-- problem" in lines
 
 
 def test_states_skip_odd_entries(ha: FakeHa) -> None:
