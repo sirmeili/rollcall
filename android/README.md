@@ -12,7 +12,7 @@ npm run build
 npx cap sync android
 
 # From android/, with JAVA_HOME set to JDK 21
-./gradlew coverageCheck    # Kotlin tests of both flavors, each with the 90% coverage gate
+./gradlew coverageCheck    # Kotlin tests of both flavors, each with the 90% coverage gate; ends with each flavor's test counts and line coverage
 ./gradlew checkFossHasNoGoogleServices   # foss holds no Google services (Flavors, below)
 ./gradlew assembleDebug    # Writes app/build/outputs/apk/<flavor>/debug/app-<flavor>-debug.apk for google and foss
 ```
