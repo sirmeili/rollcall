@@ -10,10 +10,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from filament_tracker.config import Settings
-from filament_tracker.domain.enums import Role
-from filament_tracker.main import create_app
-from filament_tracker.services.cooldown import TEST_EMAIL_GAP, Cooldown
+from rollcall.config import Settings
+from rollcall.domain.enums import Role
+from rollcall.main import create_app
+from rollcall.services.cooldown import TEST_EMAIL_GAP, Cooldown
 
 URL = "/api/v1/settings/email"
 TEST_URL = f"{URL}/test"

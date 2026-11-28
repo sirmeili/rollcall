@@ -7,9 +7,9 @@ from argon2 import PasswordHasher
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.engine import create_db_engine, create_session_factory
-from filament_tracker.db.migrate import upgrade
-from filament_tracker.services import accounts
+from rollcall.db.engine import create_db_engine, create_session_factory
+from rollcall.db.migrate import upgrade
+from rollcall.services import accounts
 
 
 @pytest.fixture(scope="session")

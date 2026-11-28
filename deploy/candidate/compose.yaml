@@ -11,7 +11,7 @@ name: rollcall-candidate
 services:
   # Runs once, with the candidate's image, before the server starts. With RESTORE=1 it
   # replaces the test server's database with the newest live backup and scrubs it
-  # (ft-admin restore --for-test, docs/deploy.md); otherwise it changes nothing.
+  # (rc-admin restore --for-test, docs/deploy.md); otherwise it changes nothing.
   prepare:
     image: ${CANDIDATE_IMAGE:-ghcr.io/sirmeili/rollcall:${CANDIDATE_TAG:?set CANDIDATE_TAG}}
     environment:
@@ -20,7 +20,7 @@ services:
       - sh
       - -c
       - >-
-        if [ "$$RESTORE" = 1 ]; then exec ft-admin restore --for-test /live-backups;
+        if [ "$$RESTORE" = 1 ]; then exec rc-admin restore --for-test /live-backups;
         else echo "RESTORE is not 1: the test server's data is left as it is"; fi
     volumes:
       - data:/data
@@ -51,7 +51,7 @@ services:
       - -u
       - BACKUP_DIR
       - uvicorn
-      - filament_tracker.main:create_app
+      - rollcall.main:create_app
       - --factory
       - --host
       - 0.0.0.0

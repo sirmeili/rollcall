@@ -36,7 +36,7 @@ These apply to npm, Python, Android (Gradle) packages and base images alike.
 
 ## Secrets and tag data
 
-Never commit secrets, `.env` files, tag dumps or printer captures (`ft-printer check --save`). Settings are listed in `docs/configuration.md`.
+Never commit secrets, `.env` files, tag dumps or printer captures (`rc-printer check --save`). Settings are listed in `docs/configuration.md`.
 
 ## Architecture decision records
 

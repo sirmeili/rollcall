@@ -4,7 +4,7 @@ from api_helpers import CSRF, admin, browser, login, make_user, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from filament_tracker.domain.enums import Role
+from rollcall.domain.enums import Role
 
 NEW = {"username": "nora", "password": "noras long password", "role": "viewer"}
 

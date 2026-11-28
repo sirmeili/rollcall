@@ -8,7 +8,7 @@ from fake_outbox import FakeOutbox
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from filament_tracker.mail.message import Email
+from rollcall.mail.message import Email
 
 PUBLIC_URL = "https://rollcall.example.com"
 SETUP = {

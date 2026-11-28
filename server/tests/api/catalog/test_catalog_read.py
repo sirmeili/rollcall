@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import FakeSource, export, gz, ok, refresh, status, variant
 
-from filament_tracker.domain.enums import Role
+from rollcall.domain.enums import Role
 
 CATALOG = "/api/v1/catalog"
 

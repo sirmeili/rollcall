@@ -5,11 +5,11 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.models import Device, Event, Product, Spool, SpoolHold
-from filament_tracker.domain.enums import EventSource, EventType, ReleaseReason, SpoolState
-from filament_tracker.domain.state import Outcome
-from filament_tracker.services import holds
-from filament_tracker.services.events import RevertError, append_event, revert_event
+from rollcall.db.models import Device, Event, Product, Spool, SpoolHold
+from rollcall.domain.enums import EventSource, EventType, ReleaseReason, SpoolState
+from rollcall.domain.state import Outcome
+from rollcall.services import holds
+from rollcall.services.events import RevertError, append_event, revert_event
 
 T0 = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
 T1 = T0 + timedelta(days=1)
@@ -135,7 +135,7 @@ def test_recorded_at_always_increases(session: Session, spool: Spool) -> None:
 def test_events_recorded_in_the_same_instant_keep_arrival_order(
     session: Session, spool: Spool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("filament_tracker.services.events.utcnow", lambda: T2)
+    monkeypatch.setattr("rollcall.services.events.utcnow", lambda: T2)
 
     first = append_event(session, spool, EventType.RECEIVED, SCANNER, T0).event
     second = append_event(session, spool, EventType.OPENED, SCANNER, T0).event

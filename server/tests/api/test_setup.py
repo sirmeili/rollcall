@@ -22,11 +22,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from filament_tracker.config import Settings
-from filament_tracker.db.models import Setting, User
-from filament_tracker.domain.enums import Role
-from filament_tracker.main import create_app
-from filament_tracker.services.setup import ALPHABET, SetupGate, new_code, normalize
+from rollcall.config import Settings
+from rollcall.db.models import Setting, User
+from rollcall.domain.enums import Role
+from rollcall.main import create_app
+from rollcall.services.setup import ALPHABET, SetupGate, new_code, normalize
 
 CODE_PATTERN = re.compile(rf"setup code: ([{ALPHABET}]{{4}}-[{ALPHABET}]{{4}}-[{ALPHABET}]{{4}})")
 SALT = "0A1B2C3D4E5F60718293A4B5C6D7E8F9"
@@ -50,7 +50,7 @@ def _codes(caplog: pytest.LogCaptureFixture) -> list[str]:
 @pytest.fixture
 def start(caplog: pytest.LogCaptureFixture, db_url: str) -> Iterator[Any]:
     """Start the app (again, on the same database) with these settings."""
-    caplog.set_level(logging.WARNING, logger="filament_tracker.services.setup")
+    caplog.set_level(logging.WARNING, logger="rollcall.services.setup")
     clients: list[TestClient] = []
 
     def started(**settings: Any) -> Started:

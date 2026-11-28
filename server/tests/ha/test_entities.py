@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from filament_tracker.ha.entities import (
+from rollcall.ha.entities import (
     AVAILABILITY_TOPIC,
     LOW_STOCK_TOPIC,
     TOTALS_TOPIC,
@@ -12,7 +12,7 @@ from filament_tracker.ha.entities import (
     messages,
     owned_topics,
 )
-from filament_tracker.ha.snapshot import ProductState, Snapshot
+from rollcall.ha.snapshot import ProductState, Snapshot
 
 BLACK = ProductState(7, "Black PLA Basic", "PLA", "000000ff", 1, 2, True, 2)
 WHITE = ProductState(8, "White PETG", "PETG", "FFFFFFFF", 4, 0, False, 1)

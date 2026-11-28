@@ -12,8 +12,8 @@ from ofdb_fake import LAST_MODIFIED, SYNC, Answer, FakeSource, ok, refresh, stat
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.catalog_models import BambuColorCode
-from filament_tracker.services import catalog_sync
+from rollcall.db.catalog_models import BambuColorCode
+from rollcall.services import catalog_sync
 
 
 def _codes(db: Session) -> set[tuple[str, str, str]]:

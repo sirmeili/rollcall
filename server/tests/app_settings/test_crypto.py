@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from pydantic import SecretStr
 
-from filament_tracker.app_settings.crypto import (
+from rollcall.app_settings.crypto import (
     KEY_FILE,
     SecretBox,
     SettingsKeyError,

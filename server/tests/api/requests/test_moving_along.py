@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import REQUESTS, move, person, put_in, submitted
 
-from filament_tracker.domain.enums import Role
+from rollcall.domain.enums import Role
 
 # The moves from Submitted that reach each status, one way. Approve with nothing in stock
 # moves on by itself to Waiting on Filament.

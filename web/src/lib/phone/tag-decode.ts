@@ -1,7 +1,7 @@
 /** What the phone decodes itself, for the screen when the server cannot be reached.
  *
  * A port of the product, type and color fields of the server's decoder
- * (server/src/filament_tracker/decoder/decode.py). The server stays the authority: this is
+ * (server/src/rollcall/decoder/decode.py). The server stays the authority: this is
  * only for offline use, and the queued scan carries the raw blocks for it to decode.
  */
 

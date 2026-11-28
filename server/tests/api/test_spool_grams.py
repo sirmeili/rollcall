@@ -9,17 +9,17 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.catalog_models import (
+from rollcall.db.catalog_models import (
     CatalogBrand,
     CatalogFilament,
     CatalogSize,
     CatalogVariant,
 )
-from filament_tracker.db.models import Printer
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import Role
-from filament_tracker.printer.report import TrayReport
-from filament_tracker.services.ams import ingest
+from rollcall.db.models import Printer
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import Role
+from rollcall.printer.report import TrayReport
+from rollcall.services.ams import ingest
 
 T0 = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
 

@@ -4,8 +4,8 @@ ones the app can set."""
 import re
 from pathlib import Path
 
-from filament_tracker.app_settings.registry import DEFINITIONS
-from filament_tracker.config import Settings
+from rollcall.app_settings.registry import DEFINITIONS
+from rollcall.config import Settings
 
 DOC = Path(__file__).parents[2] / "docs" / "configuration.md"
 

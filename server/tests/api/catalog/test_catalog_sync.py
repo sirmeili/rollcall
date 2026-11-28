@@ -35,15 +35,15 @@ from ofdb_fake import (
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.catalog_models import (
+from rollcall.db.catalog_models import (
     CatalogBrand,
     CatalogFilament,
     CatalogSize,
     CatalogVariant,
 )
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import Role
-from filament_tracker.services import catalog_export, catalog_sync
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import Role
+from rollcall.services import catalog_export, catalog_sync
 
 INVENTORY = ("/api/v1/products", "/api/v1/spools", "/api/v1/events", "/api/v1/inventory")
 

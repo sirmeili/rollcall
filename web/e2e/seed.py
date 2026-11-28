@@ -8,13 +8,13 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.engine import create_db_engine, create_session_factory
-from filament_tracker.db.migrate import upgrade
-from filament_tracker.db.models import Printer, PrinterSlot, Product, Spool
-from filament_tracker.domain.enums import EventSource, EventType, Role
-from filament_tracker.services.accounts import create_user
-from filament_tracker.services.edits import add_placeholder, record_action
-from filament_tracker.services.events import append_event
+from rollcall.db.engine import create_db_engine, create_session_factory
+from rollcall.db.migrate import upgrade
+from rollcall.db.models import Printer, PrinterSlot, Product, Spool
+from rollcall.domain.enums import EventSource, EventType, Role
+from rollcall.services.accounts import create_user
+from rollcall.services.edits import add_placeholder, record_action
+from rollcall.services.events import append_event
 
 PASSWORD = "e2e password 123"  # noqa: S105 - test value for a throwaway database
 

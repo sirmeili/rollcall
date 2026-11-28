@@ -4,7 +4,7 @@ told to fail."""
 import threading
 from email.message import EmailMessage
 
-from filament_tracker.mail.transport import MailError, SmtpServer
+from rollcall.mail.transport import MailError, SmtpServer
 
 
 class FakeOutbox:

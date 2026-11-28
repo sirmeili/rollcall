@@ -19,14 +19,14 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from filament_tracker.auth import TOKEN_PREFIX, hash_token
-from filament_tracker.config import Settings
-from filament_tracker.db.models import Device
-from filament_tracker.db.push_models import PushEndpoint
-from filament_tracker.db.types import utcnow
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import PushRoute, Role
-from filament_tracker.main import create_app
+from rollcall.auth import TOKEN_PREFIX, hash_token
+from rollcall.config import Settings
+from rollcall.db.models import Device
+from rollcall.db.push_models import PushEndpoint
+from rollcall.db.types import utcnow
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import PushRoute, Role
+from rollcall.main import create_app
 
 
 def test_registration_returns_a_token_once_and_stores_only_its_hash(

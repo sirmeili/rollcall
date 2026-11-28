@@ -2,7 +2,7 @@
 setup, the scan simulator driving Received, Opened and Empty, Home Assistant entities
 updating on the broker, a backup, and a restart that keeps the data.
 
-Runs only when FT_COMPOSE_STACK is set (CI's image job sets it), with the image named by
+Runs only when RC_COMPOSE_STACK is set (CI's image job sets it), with the image named by
 ROLLCALL_IMAGE (default `rollcall:test`); build it first with `docker build -t rollcall:test .`
 from the repository root. Docker must be running. ROLLCALL_EXPECTED_VERSION is the version the
 image was built to report (default `dev`, for a build without version or commit).
@@ -21,11 +21,11 @@ import aiomqtt
 import httpx
 import pytest
 
-from filament_tracker.ha.entities import TOTALS_TOPIC
-from filament_tracker.simulator.cli import main as ft_sim
+from rollcall.ha.entities import TOTALS_TOPIC
+from rollcall.simulator.cli import main as rc_sim
 
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("FT_COMPOSE_STACK"), reason="set FT_COMPOSE_STACK to run the image"
+    not os.environ.get("RC_COMPOSE_STACK"), reason="set RC_COMPOSE_STACK to run the image"
 )
 
 COMPOSE_FILE = Path(__file__).parents[3] / "deploy" / "test" / "compose.yaml"
@@ -115,10 +115,10 @@ def test_the_image_end_to_end(stack: None, tmp_path: Path, monkeypatch: pytest.M
         f"{API}/devices", json={"id": "compose-sim", "name": "Compose test"}, headers=ADMIN
     )
     assert device.status_code == 201, device.text
-    monkeypatch.setenv("FT_TOKEN", device.json()["token"])
-    monkeypatch.setenv("FT_DEVICE_ID", "compose-sim")
+    monkeypatch.setenv("RC_TOKEN", device.json()["token"])
+    monkeypatch.setenv("RC_DEVICE_ID", "compose-sim")
     dump = tmp_path / "spool.bin"
-    assert ft_sim(["generate", str(dump)]) == 0
+    assert rc_sim(["generate", str(dump)]) == 0
 
     expected = [
         ("received", {"spools": 1, "sealed": 1, "open": 0}),
@@ -126,7 +126,7 @@ def test_the_image_end_to_end(stack: None, tmp_path: Path, monkeypatch: pytest.M
         ("empty", {"sealed": 0, "open": 0}),
     ]
     for action, counts in expected:
-        assert ft_sim(["scan", str(dump), "--action", action, "--server", SERVER]) == 0
+        assert rc_sim(["scan", str(dump), "--action", action, "--server", SERVER]) == 0
 
         def matches(latest: dict, counts: dict = counts) -> bool:
             return all(latest.get(key) == value for key, value in counts.items())
@@ -134,7 +134,7 @@ def test_the_image_end_to_end(stack: None, tmp_path: Path, monkeypatch: pytest.M
         assert matches(totals(matches)), f"Home Assistant totals after {action}"
 
     # A backup on demand lands in the backup volume.
-    out = compose("exec", "-T", "rollcall", "ft-admin", "backup")
+    out = compose("exec", "-T", "rollcall", "rc-admin", "backup")
     assert "backup written: /backups/filament-" in out
 
     # A restart keeps the data and does not reopen setup.

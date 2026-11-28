@@ -7,9 +7,9 @@ from alembic.util import CommandError
 from sqlalchemy import Engine, inspect, text
 from sqlalchemy.exc import IntegrityError
 
-from filament_tracker.db.engine import create_db_engine
-from filament_tracker.db.migrate import downgrade, upgrade
-from filament_tracker.db.models import Base
+from rollcall.db.engine import create_db_engine
+from rollcall.db.migrate import downgrade, upgrade
+from rollcall.db.models import Base
 
 TABLES = {"product", "spool", "spool_hold", "tag", "event", "device", "printer", "user", "session"}
 

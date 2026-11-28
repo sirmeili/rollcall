@@ -3,7 +3,7 @@ sRGB to CIELAB (D65)."""
 
 import pytest
 
-from filament_tracker.domain.color import ciede2000, hex_to_lab
+from rollcall.domain.color import ciede2000, hex_to_lab
 
 # Sharma, Wu and Dalal (2005), "The CIEDE2000 color-difference formula: implementation
 # notes, supplementary test data, and mathematical observations", Table 1:

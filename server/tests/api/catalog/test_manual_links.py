@@ -9,8 +9,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import FakeSource, changed_export, export, gz, ok, refresh, variant
 
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import Role
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import Role
 
 BLACK = SyntheticTag(variant_id="A00-K0")
 

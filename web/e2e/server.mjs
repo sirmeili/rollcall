@@ -28,7 +28,7 @@ const uvicorn = spawn(
     "--project",
     server,
     "uvicorn",
-    "filament_tracker.main:create_app",
+    "rollcall.main:create_app",
     "--factory",
     "--host",
     "127.0.0.1",

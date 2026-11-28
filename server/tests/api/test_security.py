@@ -10,9 +10,9 @@ import pytest
 from api_helpers import BASE_URL, LAN_CLIENT, admin, bearer, register, scan, scan_body
 from fastapi.testclient import TestClient
 
-from filament_tracker.config import Settings
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.main import create_app
+from rollcall.config import Settings
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.main import create_app
 
 PROTECTED = [
     ("post", "/api/v1/scans"),
@@ -157,7 +157,7 @@ def test_uids_do_appear_at_debug_level(
     client: TestClient, token: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     tag = SyntheticTag()
-    caplog.set_level(logging.DEBUG, logger="filament_tracker")
+    caplog.set_level(logging.DEBUG, logger="rollcall")
 
     scan(client, token, tag, "received")
 

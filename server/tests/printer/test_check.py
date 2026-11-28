@@ -7,10 +7,10 @@ import aiomqtt
 import pytest
 from pydantic import SecretStr
 
-from filament_tracker.config import PrinterConfig, Settings
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.printer import check
-from filament_tracker.printer.check import Capture, TagIds, describe, keep, redact
+from rollcall.config import PrinterConfig, Settings
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.printer import check
+from rollcall.printer.check import Capture, TagIds, describe, keep, redact
 
 REPORTS = Path(__file__).parent / "reports"
 SERIAL = "01P00A000000001"
@@ -313,9 +313,9 @@ def test_main_finds_printers_saved_in_the_app(
 ) -> None:
     import base64
 
-    from filament_tracker.app_settings.crypto import SecretBox
-    from filament_tracker.db.engine import create_db_engine, create_session_factory
-    from filament_tracker.services.printers import seed_printers
+    from rollcall.app_settings.crypto import SecretBox
+    from rollcall.db.engine import create_db_engine, create_session_factory
+    from rollcall.services.printers import seed_printers
 
     key = bytes(range(32))
     key_file = Path(db_url.removeprefix("sqlite:///")).parent / "settings.key"

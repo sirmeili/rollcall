@@ -128,7 +128,7 @@ The server needs Python 3.12 and [uv](https://docs.astral.sh/uv/). From `server/
 uv sync                # Install dependencies
 uv run pytest          # Run tests with the 90% coverage gate
 uv run ruff check .    # Lint
-uv run uvicorn filament_tracker.main:create_app --factory --reload
+uv run uvicorn rollcall.main:create_app --factory --reload
 ```
 
 The web app needs Node.js 24. From `web/`:
@@ -153,11 +153,11 @@ To build and run the Docker image, from the repository root:
 
 ```sh
 docker build -t rollcall:test .
-cd server && FT_COMPOSE_STACK=1 uv run pytest tests/deploy --no-cov   # The end-to-end test stack and the upgrade test
+cd server && RC_COMPOSE_STACK=1 uv run pytest tests/deploy --no-cov   # The end-to-end test stack and the upgrade test
 ```
 
 To run it on a server, see [docs/deploy.md](docs/deploy.md).
 
-To create accounts (`ft-admin`), run behind a reverse proxy, register a scanner and use the scan simulator (`ft-sim`) with your own tag dumps, see [server/README.md](server/README.md).
+To create accounts (`rc-admin`), run behind a reverse proxy, register a scanner and use the scan simulator (`rc-sim`) with your own tag dumps, see [server/README.md](server/README.md).
 
 The server keeps its SQLite database in `server/data/` by default (set `DATABASE_URL` to change it) and applies migrations on startup.

@@ -1,7 +1,7 @@
 import pytest
 
-from filament_tracker.decoder.blocks import IMAGE_SIZE, is_trailer
-from filament_tracker.decoder.synthetic import SyntheticTag
+from rollcall.decoder.blocks import IMAGE_SIZE, is_trailer
+from rollcall.decoder.synthetic import SyntheticTag
 
 
 def test_image_is_a_full_1k_tag_with_trailers() -> None:

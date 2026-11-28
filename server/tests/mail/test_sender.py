@@ -11,9 +11,9 @@ import pytest
 from fake_outbox import FakeOutbox, html_of, text_of
 from pydantic import SecretStr
 
-from filament_tracker.mail.message import Email
-from filament_tracker.mail.sender import RETRIES, MailSender
-from filament_tracker.mail.transport import MailError, SmtpServer
+from rollcall.mail.message import Email
+from rollcall.mail.sender import RETRIES, MailSender
+from rollcall.mail.transport import MailError, SmtpServer
 
 PASSWORD = "smtp-password-value-1234"  # noqa: S105 - test value
 SERVER = SmtpServer(

@@ -9,7 +9,7 @@ from fake_push_outbox import FakePushOutbox, TestPhone
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from filament_tracker.push.webpush import PushMessage
+from rollcall.push.webpush import PushMessage
 
 CONFIG = "/api/v1/push/config"
 

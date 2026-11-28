@@ -6,8 +6,8 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.models import Product, Spool
-from filament_tracker.domain.enums import SpoolState
+from rollcall.db.models import Product, Spool
+from rollcall.domain.enums import SpoolState
 
 
 def add_product(session: Session, name: str = "Black PLA Basic", **fields: Any) -> Product:

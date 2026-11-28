@@ -26,12 +26,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from test_devices import salted_app
 
-from filament_tracker.api.devices import MAX_OWN_DEVICES
-from filament_tracker.auth import REFUSED_HEADER, TOKEN_PREFIX, hash_token
-from filament_tracker.db.models import Device, Event, User
-from filament_tracker.db.types import utcnow
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import Role
+from rollcall.api.devices import MAX_OWN_DEVICES
+from rollcall.auth import REFUSED_HEADER, TOKEN_PREFIX, hash_token
+from rollcall.db.models import Device, Event, User
+from rollcall.db.types import utcnow
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import Role
 
 MINE = "/api/v1/devices/mine"
 
@@ -232,7 +232,7 @@ def test_provisioning_tells_a_phone_whether_it_is_a_users_phone(db_url: str) -> 
 
 
 def _expire_in(app: FastAPI, days: float) -> None:
-    from filament_tracker.db.models import UserSession
+    from rollcall.db.models import UserSession
 
     with app.state.session_factory() as session:
         for found in session.scalars(select(UserSession)):
@@ -241,7 +241,7 @@ def _expire_in(app: FastAPI, days: float) -> None:
 
 
 def _expiry(app: FastAPI) -> timedelta:
-    from filament_tracker.db.models import UserSession
+    from rollcall.db.models import UserSession
 
     with app.state.session_factory() as session:
         found = session.scalars(select(UserSession)).one()

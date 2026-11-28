@@ -8,14 +8,14 @@ import pytest
 from pydantic import SecretStr
 from sqlalchemy.orm import sessionmaker
 
-from filament_tracker.app_settings import offline
-from filament_tracker.app_settings.crypto import SecretBox
-from filament_tracker.app_settings.store import SettingsStore
-from filament_tracker.config import Settings
-from filament_tracker.db.engine import create_db_engine, create_session_factory
-from filament_tracker.ha import cli
-from filament_tracker.ha.diagnose import ENTITIES, config_topic
-from filament_tracker.ha.entities import AVAILABILITY_TOPIC, LOW_STOCK_TOPIC, TOTALS_TOPIC
+from rollcall.app_settings import offline
+from rollcall.app_settings.crypto import SecretBox
+from rollcall.app_settings.store import SettingsStore
+from rollcall.config import Settings
+from rollcall.db.engine import create_db_engine, create_session_factory
+from rollcall.ha import cli
+from rollcall.ha.diagnose import ENTITIES, config_topic
+from rollcall.ha.entities import AVAILABILITY_TOPIC, LOW_STOCK_TOPIC, TOTALS_TOPIC
 
 TOKEN = "ha-token-value-1234"  # noqa: S105 - test value
 PASSWORD = "broker-pass-5678"  # noqa: S105 - test value

@@ -5,10 +5,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from filament_tracker.api.account_schemas import MAX_PASSWORD
-from filament_tracker.config import PrinterConfig, Settings
-from filament_tracker.domain.enums import Role
-from filament_tracker.main import create_app
+from rollcall.api.account_schemas import MAX_PASSWORD
+from rollcall.config import PrinterConfig, Settings
+from rollcall.domain.enums import Role
+from rollcall.main import create_app
 
 SECRET = "s3cret-value-"  # noqa: S105 - test value
 

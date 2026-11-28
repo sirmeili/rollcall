@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import JADE_WHITE, REQUESTS, person, stock, submit, submitted
 
-from filament_tracker.domain.enums import Role
+from rollcall.domain.enums import Role
 
 
 def test_a_requester_submits_a_request_and_reads_it_back(

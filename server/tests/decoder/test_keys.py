@@ -1,7 +1,7 @@
 import pytest
 
-from filament_tracker.decoder.keys import hkdf_sha256, matching_keys, sector_keys
-from filament_tracker.decoder.synthetic import SyntheticTag
+from rollcall.decoder.keys import hkdf_sha256, matching_keys, sector_keys
+from rollcall.decoder.synthetic import SyntheticTag
 
 # A made-up salt: the real constant is configuration and never in the repo.
 SALT = bytes(range(16))

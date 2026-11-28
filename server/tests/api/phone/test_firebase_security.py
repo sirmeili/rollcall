@@ -12,9 +12,9 @@ from fastapi.testclient import TestClient
 from phone_helpers import CONFIG, endpoint_path, pushed, set_up_phone
 from request_helpers import person, submitted
 
-from filament_tracker.app_settings.crypto import SecretBox, Unreadable, new_key_text, parse_key
-from filament_tracker.db.models import Setting
-from filament_tracker.domain.enums import Role
+from rollcall.app_settings.crypto import SecretBox, Unreadable, new_key_text, parse_key
+from rollcall.db.models import Setting
+from rollcall.domain.enums import Role
 
 URL = "/api/v1/settings/phone-notifications"
 KEY = "firebase_service_account"

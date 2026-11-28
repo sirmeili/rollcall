@@ -13,8 +13,8 @@ from httpx import Response
 from ofdb_fake import FakeSource, changed_export, gz, ok, refresh, variant
 from request_helpers import BLACK, JADE_WHITE, REQUESTS, person, stock, submitted
 
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import Role
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import Role
 
 TITLE = "Lithophane lamp shade"
 
