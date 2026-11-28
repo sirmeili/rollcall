@@ -177,7 +177,7 @@ export function spoolLabel(pct: number | null): string {
 }
 
 export type InventoryView = "cards" | "list";
-export const VIEW_KEY = "ft-inventory-view";
+export const VIEW_KEY = "rc-inventory-view";
 
 export function savedView(storage: Storage | undefined = globalThis.localStorage): InventoryView {
   try {

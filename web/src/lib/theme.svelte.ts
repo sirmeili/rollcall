@@ -5,7 +5,7 @@
 export type ThemeChoice = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
-export const THEME_KEY = "ft-theme";
+export const THEME_KEY = "rc-theme";
 export const THEME_CHOICES: readonly ThemeChoice[] = ["light", "dark", "system"];
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
