@@ -23,7 +23,7 @@ from rollcall.ha.diagnose import Report, broker_report, entities_report, read_re
 from rollcall.ha.link import ha_config
 from rollcall.ha.rest import HaRestError
 
-CHECK_EVENT = "filament_tracker_check"
+CHECK_EVENT = "rollcall_check"
 
 
 def settings_report(store: SettingsStore, found_db: bool) -> Report:
