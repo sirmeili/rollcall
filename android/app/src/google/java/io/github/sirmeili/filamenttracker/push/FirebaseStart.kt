@@ -76,7 +76,7 @@ private class FirebaseFcm(private val context: Context) : FcmClient {
         messaging()?.token
             ?.addOnSuccessListener { token -> token?.let(onToken) }
             // The reason only (such as SERVICE_NOT_AVAILABLE), never a token.
-            ?.addOnFailureListener { error -> Log.w("RollCall", "FCM token request failed: $error") }
+            ?.addOnFailureListener { error -> Log.w(PUSH_LOG_TAG,"FCM token request failed: $error") }
     }
 
     override fun deleteToken() {

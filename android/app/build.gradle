@@ -45,6 +45,16 @@ android {
     // Two builds of the app (android/README.md, Flavors): google may use Google's services,
     // foss holds no Google code. They share the app ID and the release key, so a phone switches
     // by installing the other over the top and keeps its pairing.
+    // Android Lint fails the build on an error or a new warning. The baseline holds the warnings
+    // it found when CI started running it; fixing one removes it from the baseline. The checks
+    // for newer Gradle, plugin and library versions are off: they look online, so they fail on
+    // the day a release ships, not on a change. Updates follow CODING_STANDARDS.md, Dependencies.
+    lint {
+        baseline = file("lint-baseline.xml")
+        warningsAsErrors = true
+        checkDependencies = false
+        disable += ["AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable"]
+    }
     flavorDimensions = ["distribution"]
     productFlavors {
         google {
@@ -79,6 +89,21 @@ android {
             resValue "string", "title_activity_main", "RollCall"
             if (keystoreFile) {
                 signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+
+// Each variant's unit tests get its merged manifest, as the system property mergedManifest
+// (BackupRulesTest checks the app's data stays out of Android backup and device transfer).
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST.INSTANCE)
+        def testTask = "test${variant.name.capitalize()}UnitTest"
+        tasks.withType(Test).configureEach { task ->
+            if (task.name == testTask) {
+                task.inputs.file(manifest).withPathSensitivity(PathSensitivity.NONE)
+                task.jvmArgumentProviders.add({ ["-DmergedManifest=${manifest.get().asFile}"] } as CommandLineArgumentProvider)
             }
         }
     }
@@ -197,8 +222,42 @@ tasks.register('coverageReport') {
     dependsOn 'coverageReportGoogle', 'coverageReportFoss'
 }
 
+// Each flavor's test counts and line coverage, read from the last run's reports, for the test
+// report AGENTS.md asks for before a PR. It declares no outputs, so it prints even when the
+// tests were up to date.
+tasks.register('testSummary') {
+    def build = layout.buildDirectory
+    doLast {
+        ['google', 'foss'].each { flavor ->
+            def Flavor = flavor.capitalize()
+            def results = build.dir("test-results/test${Flavor}DebugUnitTest").get().asFile
+            def report = build.file("reports/jacoco/coverageReport$Flavor/coverageReport${Flavor}.xml").get().asFile
+            if (!results.exists() || !report.exists()) {
+                logger.lifecycle("$flavor: no test results or coverage report yet")
+                return
+            }
+            int tests = 0, failed = 0, skipped = 0
+            results.eachFileMatch(~/TEST-.*\.xml/) { file ->
+                def suite = new groovy.xml.XmlSlurper().parse(file)
+                tests += suite.@tests.text().toInteger()
+                failed += suite.@failures.text().toInteger() + suite.@errors.text().toInteger()
+                skipped += suite.@skipped.text().toInteger()
+            }
+            // The report's own LINE counter is the last one in the file.
+            def line = (report.text =~ /<counter type="LINE" missed="(\d+)" covered="(\d+)"\/>/).collect { it }.last()
+            def missed = line[1] as int
+            def covered = line[2] as int
+            def passed = tests - failed - skipped
+            def percent = sprintf('%.1f', 100.0d * covered / (covered + missed))
+            logger.lifecycle("$flavor: $passed passed / $failed failed / $skipped skipped; " +
+                "lines $covered of ${covered + missed} covered ($percent%)")
+        }
+    }
+}
+
 tasks.register('coverageCheck') {
     dependsOn 'coverageCheckGoogle', 'coverageCheckFoss'
+    finalizedBy 'testSummary'
 }
 
 try {

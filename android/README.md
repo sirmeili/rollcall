@@ -4,7 +4,13 @@ The phone app: a Capacitor wrapper around the web app in `web/`, with a Kotlin p
 
 ## Build
 
-The build needs JDK 21 (newer JDKs fail with Gradle 8.14) with `JAVA_HOME` pointing at it, and the Android SDK in `ANDROID_HOME`. Android Studio installs the SDK. Run the checks before requesting a review. CI runs the same checks on every PR that changes `android/` or `web/`, and on every merge to `main`.
+The build needs JDK 21 (newer JDKs fail with Gradle 8.14) with `JAVA_HOME` pointing at it, and the Android SDK in `ANDROID_HOME`. Android Studio installs the SDK, at `%LOCALAPPDATA%\Android\Sdk` on Windows, `~/Library/Android/sdk` on macOS and `~/Android/Sdk` on Linux, but sets no `ANDROID_HOME`. When Gradle says "SDK location not found", set it once for your user, then open a new shell (PowerShell):
+
+```powershell
+[Environment]::SetEnvironmentVariable('ANDROID_HOME', "$env:LOCALAPPDATA\Android\Sdk", 'User')
+```
+
+Run the checks before requesting a review. CI runs the same checks on every PR that changes `android/` or `web/`, and on every merge to `main`.
 
 ```sh
 # From web/
@@ -12,8 +18,10 @@ npm run build
 npx cap sync android
 
 # From android/, with JAVA_HOME set to JDK 21
-./gradlew coverageCheck    # Kotlin tests of both flavors, each with the 90% coverage gate
+./gradlew coverageCheck    # Kotlin tests of both flavors, each with the 90% coverage gate; ends with each flavor's test counts and line coverage
+./gradlew lintGoogleDebug lintFossDebug   # Android Lint, with app/lint-baseline.xml holding the warnings it found when it was added
 ./gradlew checkFossHasNoGoogleServices   # foss holds no Google services (Flavors, below)
+! grep -rnE 'Log\.[vdiwe]\("' app/src   # Log calls name a tag constant, such as PUSH_LOG_TAG, not a string
 ./gradlew assembleDebug    # Writes app/build/outputs/apk/<flavor>/debug/app-<flavor>-debug.apk for google and foss
 ```
 
