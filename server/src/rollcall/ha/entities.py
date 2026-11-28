@@ -5,9 +5,13 @@ state whenever it (re)connects. One device, "RollCall", holds five entities:
 
 - Total spools (sealed and open, not used up), Total open, Total sealed;
 - Low filament, on while any product is low on stock, listing those products;
-- Spools in review (the Review page's count, possible duplicates included).
+- Items in review (the Review page's count: flagged events, unidentified tags, likely-empty
+  suggestions and possible duplicates).
 
 The entities are unavailable while the server is not connected to the broker.
+
+Before the rename the node was `filament_tracker`. Its topics still count as ours, so every
+connect clears whatever retained messages it left behind (nothing to do once they are gone).
 """
 
 import json
@@ -16,8 +20,9 @@ from typing import Any
 from rollcall.ha.snapshot import Snapshot
 from rollcall.services.stock_snapshot import ProductState
 
-NODE = "filament_tracker"
-BASE = "filament_tracker"
+NODE = "rollcall"
+BASE = "rollcall"
+OLD_NODES = ("filament_tracker",)  # the node and base topic before the rename
 AVAILABILITY_TOPIC = f"{BASE}/status"
 ONLINE, OFFLINE = "online", "offline"
 TOTALS_TOPIC = f"{BASE}/totals"
@@ -35,7 +40,7 @@ TOTALS = (
     ("total_spools", "Total spools", "spools", "mdi:printer-3d-nozzle"),
     ("total_open", "Total open", "open", "mdi:package-variant"),
     ("total_sealed", "Total sealed", "sealed", "mdi:package-variant-closed"),
-    ("in_review", "Spools in review", "in_review", "mdi:clipboard-alert-outline"),
+    ("in_review", "Items in review", "in_review", "mdi:clipboard-alert-outline"),
 )
 
 
@@ -46,19 +51,24 @@ def birth_topic(prefix: str) -> str:
 
 def owned_topics(prefix: str) -> list[str]:
     """Subscriptions that cover every retained message this server could have published,
-    including ones from older versions, so stale ones can be cleared."""
-    return [f"{prefix}/+/{NODE}/+/config", f"{BASE}/#"]
+    including ones from older versions and the old node, so stale ones can be cleared."""
+    return [
+        topic
+        for node in (NODE, *OLD_NODES)
+        for topic in (f"{prefix}/+/{node}/+/config", f"{node}/#")
+    ]
 
 
 def is_owned(topic: str, prefix: str) -> bool:
     parts = topic.split("/")
-    if topic.startswith(f"{BASE}/"):
+    nodes = (NODE, *OLD_NODES)
+    if parts[0] in nodes and len(parts) > 1:
         return True
     head = prefix.split("/")
     return (
         len(parts) == len(head) + 4
         and parts[: len(head)] == head
-        and parts[len(head) + 1] == NODE
+        and parts[len(head) + 1] in nodes
         and parts[-1] == "config"
     )
 

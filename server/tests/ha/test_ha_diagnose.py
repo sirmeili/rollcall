@@ -42,7 +42,7 @@ def ha_states(**overrides: str) -> list[dict[str, Any]]:
         "Total spools": "12",
         "Total open": "7.0",
         "Total sealed": "5",
-        "Spools in review": "0",
+        "Items in review": "0",
         "Low filament": "on",
     } | overrides
     return [
@@ -117,9 +117,9 @@ def test_reads_only_retained_messages_until_quiet() -> None:
 
 
 def test_subscribes_to_the_discovery_messages_under_the_prefix() -> None:
-    assert topics("ha2")[0] == "ha2/+/filament_tracker/+/config"
+    assert topics("ha2")[0] == "ha2/+/rollcall/+/config"
     assert config_topic("ha2", ENTITIES[-1]) == (
-        "ha2/binary_sensor/filament_tracker/low_filament/config"
+        "ha2/binary_sensor/rollcall/low_filament/config"
     )
 
 
@@ -139,7 +139,7 @@ def test_everything_published() -> None:
 
 def test_missing_and_old_entities_are_problems() -> None:
     topic = config_topic(PREFIX, ENTITIES[0])
-    old = f"{PREFIX}/sensor/filament_tracker/black_pla_sealed/config"
+    old = f"{PREFIX}/sensor/rollcall/black_pla_sealed/config"
     report = broker_report(retained(**{topic: None, old: "{}"}), PREFIX)
     assert not report.ok
     assert "  Discovery: 4 of 5 entities  <-- problem" in report.lines
@@ -178,7 +178,7 @@ def test_expected_states() -> None:
 
 
 def test_finds_entities_by_name_or_id() -> None:
-    by_id = [{"entity_id": "sensor.filament_tracker_spools_in_review", "state": "0"}]
+    by_id = [{"entity_id": "sensor.rollcall_items_in_review", "state": "0"}]
     assert find_entity(by_id, ENTITIES[3]) == by_id[0]
     assert find_entity([{"entity_id": "x", "attributes": "odd"}], ENTITIES[0]) is None
 
@@ -195,7 +195,7 @@ def test_differences_and_missing_entities_are_problems() -> None:
     report = entities_report(states, retained())
     assert not report.ok
     assert "  Total sealed: 4, the broker has 5  <-- problem" in report.lines
-    assert "  Spools in review: not found in Home Assistant  <-- problem" in report.lines
+    assert "  Items in review: not found in Home Assistant  <-- problem" in report.lines
     assert entities_report(ha_states(**{"Total spools": "abc"}), retained()).ok is False
 
 

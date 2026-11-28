@@ -79,7 +79,7 @@ def test_publishes_entities_once_and_then_only_changes(
         topics = broker.topics()
         assert topics[0] == AVAILABILITY_TOPIC
         assert topics.index(
-            "homeassistant/sensor/filament_tracker/total_spools/config"
+            "homeassistant/sensor/rollcall/total_spools/config"
         ) < topics.index(TOTALS_TOPIC)
         assert json.loads(broker.last(LOW_STOCK_TOPIC) or "{}")["low"] is False
         first = len(broker.published)
@@ -121,6 +121,8 @@ def test_publishes_entities_once_and_then_only_changes(
     )
     assert broker.clients[0].subscribed == [
         "homeassistant/status",
+        "homeassistant/+/rollcall/+/config",
+        "rollcall/#",
         "homeassistant/+/filament_tracker/+/config",
         "filament_tracker/#",
     ]
@@ -148,24 +150,55 @@ def test_clears_retained_entities_it_no_longer_publishes(
 ) -> None:
     broker = FakeBroker()
     ha = publisher(sessions, broker)
-    old = "homeassistant/sensor/filament_tracker/product_1_sealed/config"
+    old = "homeassistant/sensor/rollcall/product_1_sealed/config"
 
     async def scenario(ha: HaPublisher, _: asyncio.Event) -> None:
         await until(lambda: broker.last(TOTALS_TOPIC) is not None)
         client = broker.clients[0]
         client.send(old, b'{"name": "old"}', retain=True)  # left by an earlier version
-        client.send("filament_tracker/product/1", b"{}", retain=True)
+        client.send("rollcall/product/1", b"{}", retain=True)
         client.send(AVAILABILITY_TOPIC, b"online", retain=True)  # ours: kept
-        client.send("homeassistant/sensor/filament_tracker/total_open/config", b"x", retain=True)
+        client.send("homeassistant/sensor/rollcall/total_open/config", b"x", retain=True)
         client.send(TOTALS_TOPIC, b"{}")  # an echo of our own message: not retained
-        client.send("filament_tracker/product/2", b"", retain=True)  # already cleared
+        client.send("rollcall/product/2", b"", retain=True)  # already cleared
         await until(lambda: broker.last(old) == "", "cleared")
         await asyncio.sleep(TICK * 3)
 
     run(scenario, ha)
 
     cleared = [t for t, payload, *_ in broker.published if payload == ""]
-    assert sorted(cleared) == sorted([old, "filament_tracker/product/1"])
+    assert sorted(cleared) == sorted([old, "rollcall/product/1"])
+
+
+OLD_NODE = (
+    "homeassistant/sensor/filament_tracker/total_spools/config",
+    "homeassistant/binary_sensor/filament_tracker/low_filament/config",
+    "filament_tracker/status",
+    "filament_tracker/totals",
+)
+
+
+def test_clears_the_old_filament_tracker_node_on_every_connect(
+    sessions: sessionmaker[Session],
+) -> None:
+    broker = FakeBroker()
+    ha = publisher(sessions, broker)
+
+    async def scenario(ha: HaPublisher, _: asyncio.Event) -> None:
+        for connection in (0, 1):
+            await until(lambda: len(broker.clients) > connection, "a connection")
+            client = broker.clients[connection]
+            for topic in OLD_NODE:  # left by the server before the rename
+                client.send(topic, b"online" if topic.endswith("status") else b"{}", retain=True)
+            await until(lambda: all(broker.last(t) == "" for t in OLD_NODE), "cleared")
+            if connection == 0:
+                for topic in OLD_NODE:
+                    broker.published.remove((topic, "", 1, True))
+                client.drop()
+
+    run(scenario, ha)
+
+    assert broker.last(AVAILABILITY_TOPIC) == "offline"
 
 
 def test_reconnects_after_a_refusal_or_a_lost_connection(
