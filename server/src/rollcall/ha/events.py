@@ -1,8 +1,8 @@
 """Fire Home Assistant events for automations (see ADR-0009).
 
-- `filament_tracker_spool_received`, `_spool_opened` and `_spool_emptied`, for each such
+- `rollcall_spool_received`, `_spool_opened` and `_spool_emptied`, for each such
   event recorded while the server runs, from any source (scanner, phone, web app, printer);
-- `filament_tracker_low_stock`, when a product goes from not low to low.
+- `rollcall_low_stock`, when a product goes from not low to low.
 
 Every few seconds the sender reads what is new and fires it through Home Assistant's REST
 API. Low stock comes from the database poll (poll.py), which tells the sender what it saw.
@@ -41,11 +41,11 @@ RETRIES = (1.0, 4.0, 15.0)
 STOP_TIMEOUT = 5.0
 
 SPOOL_EVENTS = {
-    EventType.RECEIVED: "filament_tracker_spool_received",
-    EventType.OPENED: "filament_tracker_spool_opened",
-    EventType.EMPTY: "filament_tracker_spool_emptied",
+    EventType.RECEIVED: "rollcall_spool_received",
+    EventType.OPENED: "rollcall_spool_opened",
+    EventType.EMPTY: "rollcall_spool_emptied",
 }
-LOW_STOCK_EVENT = "filament_tracker_low_stock"
+LOW_STOCK_EVENT = "rollcall_low_stock"
 
 
 class EventsStatus(StrEnum):

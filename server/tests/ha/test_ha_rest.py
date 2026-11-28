@@ -57,17 +57,17 @@ def server() -> Iterator[str]:
 
 
 def test_fires_an_event_with_the_token(server: str) -> None:
-    Recorder.answers["/api/events/filament_tracker_low_stock"] = (
+    Recorder.answers["/api/events/rollcall_low_stock"] = (
         200,
-        b'{"message": "Event filament_tracker_low_stock fired."}',
+        b'{"message": "Event rollcall_low_stock fired."}',
         {},
     )
 
-    HaRest(server + "/", TOKEN).fire("filament_tracker_low_stock", {"product": "Black PLA"})
+    HaRest(server + "/", TOKEN).fire("rollcall_low_stock", {"product": "Black PLA"})
 
     [request] = Recorder.seen
     assert request["method"] == "POST"
-    assert request["path"] == "/api/events/filament_tracker_low_stock"
+    assert request["path"] == "/api/events/rollcall_low_stock"
     assert request["auth"] == f"Bearer {TOKEN.get_secret_value()}"
     assert json.loads(request["body"]) == {"product": "Black PLA"}
 
