@@ -50,7 +50,7 @@ def test_a_new_token_is_shown_once_and_stored_hashed(
 
     assert response.status_code == 201
     made = response.json()
-    assert made["token"].startswith("ftm_")
+    assert made["token"].startswith("rcm_")
     assert len(made["token"]) > 40
     assert made["name"] == "Home Assistant"
     assert made["role"] == "editor"
@@ -160,6 +160,16 @@ def test_an_admin_token_can_revoke_itself(client: TestClient) -> None:
 
     assert client.delete(f"/api/v1/tokens/{made['id']}", headers=own).status_code == 204
     assert client.get("/api/v1/tokens", headers=own).status_code == 401
+
+
+def test_a_machine_token_from_before_the_rename_still_works(
+    client: TestClient, db: Session
+) -> None:
+    old_token = "ftm_" + "B" * 43  # noqa: S105 - test value
+    db.add(MachineToken(name="Home Assistant", role=Role.VIEWER, token_hash=hash_token(old_token)))
+    db.commit()
+
+    assert client.get("/api/v1/inventory", headers=bearer(old_token)).status_code == 200
 
 
 def test_an_unknown_machine_token_is_refused(client: TestClient) -> None:

@@ -75,10 +75,14 @@ describe("pairing codes", () => {
       error: expect.stringMatching(/full address/),
     });
     expect(checkPairing(PAIRING.url, "secret", "phone-1")).toEqual({
-      error: expect.stringMatching(/ftd_/),
+      error: expect.stringMatching(/starts with rcd_\./),
     });
     expect(checkPairing(PAIRING.url, PAIRING.token, "Phone 1")).toEqual({
       error: expect.stringMatching(/lower-case/),
+    });
+    const oldToken = "ftd_abcdefghijklmnopqrstuvwxyz0123456789";
+    expect(checkPairing(PAIRING.url, oldToken, "phone-1")).toEqual({
+      pairing: { ...PAIRING, token: oldToken },
     });
     expect(checkPairing(` ${PAIRING.url} `, ` ${PAIRING.token} `, " phone-1 ")).toEqual({
       pairing: PAIRING,
