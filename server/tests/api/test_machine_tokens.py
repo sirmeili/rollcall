@@ -94,14 +94,14 @@ def test_the_list_shows_tokens_in_use_first(client: TestClient) -> None:
         {"name": "x" * 101, "role": "viewer"},
         {"name": "HA", "role": "owner"},
         {"name": "HA"},
-        {"name": "HA", "role": "viewer", "token": "ftm_mine"},
+        {"name": "HA", "role": "viewer", "token": "rcm_mine"},
     ],
 )
 def test_bad_requests_are_refused_without_echoing_them(client: TestClient, body: dict) -> None:
     response = client.post("/api/v1/tokens", json=body, headers=admin())
 
     assert response.status_code == 422
-    assert "ftm_mine" not in response.text
+    assert "rcm_mine" not in response.text
     assert "owner" not in response.text
 
 
@@ -173,7 +173,7 @@ def test_a_machine_token_from_before_the_rename_still_works(
 
 
 def test_an_unknown_machine_token_is_refused(client: TestClient) -> None:
-    response = client.get("/api/v1/inventory", headers=bearer("ftm_" + "A" * 43))
+    response = client.get("/api/v1/inventory", headers=bearer("rcm_" + "A" * 43))
 
     assert response.status_code == 401
 

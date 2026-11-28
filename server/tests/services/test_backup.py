@@ -54,7 +54,7 @@ def at(text: str) -> datetime:
 
 
 def test_a_backup_is_a_complete_copy_named_in_utc(tmp_path: Path) -> None:
-    source = _database(tmp_path / "filament.db")
+    source = _database(tmp_path / "rollcall.db")
 
     path = backup_database(source, tmp_path / "backups", at("2026-11-10T03:00:00-06:00"))
 
@@ -64,7 +64,7 @@ def test_a_backup_is_a_complete_copy_named_in_utc(tmp_path: Path) -> None:
 
 
 def test_a_backup_includes_writes_still_in_the_wal(tmp_path: Path) -> None:
-    source = _database(tmp_path / "filament.db")
+    source = _database(tmp_path / "rollcall.db")
     writer = sqlite3.connect(source)
     writer.execute("PRAGMA wal_autocheckpoint=0")
     writer.execute("INSERT INTO spool (name) VALUES ('new')")
@@ -78,7 +78,7 @@ def test_a_backup_includes_writes_still_in_the_wal(tmp_path: Path) -> None:
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissions")
 def test_a_backup_is_readable_only_by_the_server(tmp_path: Path) -> None:
-    source = _database(tmp_path / "filament.db")
+    source = _database(tmp_path / "rollcall.db")
 
     path = backup_database(source, tmp_path / "backups", at("2026-11-10T09:00:00Z"))
 
@@ -86,7 +86,7 @@ def test_a_backup_is_readable_only_by_the_server(tmp_path: Path) -> None:
 
 
 def test_a_left_over_partial_file_is_replaced(tmp_path: Path) -> None:
-    source = _database(tmp_path / "filament.db")
+    source = _database(tmp_path / "rollcall.db")
     folder = tmp_path / "backups"
     folder.mkdir()
     now = at("2026-11-10T09:00:00Z")
@@ -197,7 +197,7 @@ def _scheduler(
     fake = FakeTime(start, runs, nights)
     zones = zone or ["America/Chicago"]
     scheduler = BackupScheduler(
-        _database(tmp_path / "filament.db"),
+        _database(tmp_path / "rollcall.db"),
         tmp_path / "backups",
         lambda: zones[0],
         keep=2,
@@ -249,7 +249,7 @@ def test_a_failed_backup_is_logged_and_tried_the_next_night(
 ) -> None:
     folder = tmp_path / "backups"
     folder.write_text("a file where the folder should be")
-    scheduler = BackupScheduler(_database(tmp_path / "filament.db"), folder, lambda: "UTC")
+    scheduler = BackupScheduler(_database(tmp_path / "rollcall.db"), folder, lambda: "UTC")
 
     assert scheduler.run_once(at("2026-11-10T03:00:00Z")) is None
     assert "nightly backup failed" in caplog.text
@@ -257,7 +257,7 @@ def test_a_failed_backup_is_logged_and_tried_the_next_night(
 
 def test_a_failed_backup_tells_the_reason_in_one_line(tmp_path: Path) -> None:
     told: list[str] = []
-    database = tmp_path / "filament.db"
+    database = tmp_path / "rollcall.db"
     database.write_text("not a database\nat all")
     scheduler = BackupScheduler(database, tmp_path / "b", lambda: "UTC", on_failure=told.append)
 
@@ -275,7 +275,7 @@ def test_telling_never_affects_the_backups(
     folder = tmp_path / "backups"
     folder.write_text("a file where the folder should be")
     scheduler = BackupScheduler(
-        _database(tmp_path / "filament.db"), folder, lambda: "UTC", on_failure=broken
+        _database(tmp_path / "rollcall.db"), folder, lambda: "UTC", on_failure=broken
     )
 
     assert scheduler.run_once(at("2026-11-10T03:00:00Z")) is None
@@ -296,7 +296,7 @@ def test_the_reason_is_the_first_line_without_a_full_stop(error: Exception, reas
 
 
 def test_start_and_stop_run_a_real_thread(tmp_path: Path) -> None:
-    scheduler = BackupScheduler(_database(tmp_path / "filament.db"), tmp_path, lambda: "UTC")
+    scheduler = BackupScheduler(_database(tmp_path / "rollcall.db"), tmp_path, lambda: "UTC")
 
     scheduler.start()
     scheduler.stop()

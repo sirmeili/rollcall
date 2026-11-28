@@ -78,20 +78,20 @@ def test_keys_must_be_32_bytes_of_base64() -> None:
 
 
 def test_the_key_file_sits_beside_the_database(tmp_path: Path) -> None:
-    assert key_file_for(f"sqlite:///{tmp_path}/data/filament.db") == tmp_path / "data" / KEY_FILE
+    assert key_file_for(f"sqlite:///{tmp_path}/data/rollcall.db") == tmp_path / "data" / KEY_FILE
     assert key_file_for("sqlite://") is None
     assert key_file_for("sqlite:///:memory:") is None
     assert key_file_for("postgresql://db/filament") is None
 
 
 def test_settings_key_wins_over_the_key_file(tmp_path: Path) -> None:
-    url = f"sqlite:///{tmp_path}/filament.db"
+    url = f"sqlite:///{tmp_path}/rollcall.db"
     assert load_key(SecretStr(base64.b64encode(KEY).decode()), url) == KEY
     assert not (tmp_path / KEY_FILE).exists()
 
 
 def test_the_key_file_is_made_once_and_kept(tmp_path: Path) -> None:
-    url = f"sqlite:///{tmp_path}/data/filament.db"
+    url = f"sqlite:///{tmp_path}/data/rollcall.db"
     first = load_key(None, url)
     second = load_key(SecretStr("  "), url)  # blank SETTINGS_KEY: the file
     assert first == second

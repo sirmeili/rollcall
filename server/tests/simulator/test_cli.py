@@ -135,7 +135,7 @@ def test_tag_uids_in_file_names_are_masked(tmp_path: Path, token: str, transport
 def test_server_errors_are_reported(tmp_path: Path, transport, capsys) -> None:
     tag = str(_tag_file(tmp_path / "t.bin"))
 
-    assert _sim(transport, "ftd_wrong", tag) == 1
+    assert _sim(transport, "rcd_wrong", tag) == 1
 
     assert "HTTP 401" in capsys.readouterr().err
 
