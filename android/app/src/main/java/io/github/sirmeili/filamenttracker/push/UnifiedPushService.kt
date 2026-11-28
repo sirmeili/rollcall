@@ -35,16 +35,12 @@ class UnifiedPushService : PushService() {
     }
 
     override fun onRegistrationFailed(reason: FailedReason, instance: String) {
-        Log.w(TAG, "UnifiedPush registration failed: $reason")
+        Log.w(PUSH_LOG_TAG, "UnifiedPush registration failed: $reason")
     }
 
     override fun onUnregistered(instance: String) {
         endpoints.clear()
         PushEvents.endpointChanged(null)
-    }
-
-    private companion object {
-        const val TAG = "RollCallPush"
     }
 }
 
