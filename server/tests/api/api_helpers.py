@@ -76,7 +76,7 @@ def scan(
 # --- Web app users ------------------------------------------------------------------------
 
 PASSWORD = "correct horse battery"  # noqa: S105 - test value
-CSRF = {"X-Requested-With": "filament-tracker"}
+CSRF = {"X-Requested-With": "rollcall"}
 
 
 def make_user(

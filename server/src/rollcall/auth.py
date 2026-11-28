@@ -3,8 +3,8 @@
 Three kinds of caller:
 
 - A web app user, signed in with the `ft_session` cookie. Their role decides what they
-  may do. Requests that change something must also send `X-Requested-With:
-  filament-tracker`, which a page on another site cannot add.
+  may do. Requests that change something must also send `X-Requested-With: rollcall`,
+  which a page on another site cannot add.
 - A scanner, with a device token: random, shown once at registration, stored only as a
   SHA-256 hash and refused once revoked. A phone that belongs to a user is also refused
   once that user is disabled, and records actions only if the user's role allows it.
@@ -36,13 +36,18 @@ from rollcall.domain.enums import Role
 from rollcall.net import is_trusted
 from rollcall.services.accounts import find_session, renew_session
 
-TOKEN_PREFIX = "ftd_"  # noqa: S105 - a public marker on device tokens, not a secret
-MACHINE_TOKEN_PREFIX = "ftm_"  # noqa: S105 - a public marker on machine tokens
+TOKEN_PREFIX = "rcd_"  # noqa: S105 - a public marker on device tokens, not a secret
+MACHINE_TOKEN_PREFIX = "rcm_"  # noqa: S105 - a public marker on machine tokens
+# Tokens issued before the rename keep working; #298 stops accepting them (see ADR-0026).
+DEVICE_TOKEN_PREFIXES = (TOKEN_PREFIX, "ftd_")
+MACHINE_TOKEN_PREFIXES = (MACHINE_TOKEN_PREFIX, "ftm_")
 # A machine token's last use is saved at most this often, not on every request.
 LAST_USED_STEP = timedelta(minutes=1)
 SESSION_COOKIE = "ft_session"
 CSRF_HEADER = "x-requested-with"
-CSRF_VALUE = "filament-tracker"
+CSRF_VALUE = "rollcall"
+# The old value, still sent by phones not yet updated; #298 stops accepting it (ADR-0026).
+CSRF_VALUES = frozenset({CSRF_VALUE, "filament-tracker"})
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 # Where a renewed session's cookie waits for SessionRenewalMiddleware (request.state).
 RENEWED_COOKIE = "renewed_session_cookie"
@@ -116,7 +121,7 @@ def settings_of(request: Request) -> Settings:
 
 def check_csrf(request: Request) -> None:
     """Refuse a state-changing cookie request that lacks the app's header."""
-    if request.method not in SAFE_METHODS and request.headers.get(CSRF_HEADER) != CSRF_VALUE:
+    if request.method not in SAFE_METHODS and request.headers.get(CSRF_HEADER) not in CSRF_VALUES:
         raise forbidden(f"missing {CSRF_HEADER} header")
 
 
@@ -128,7 +133,7 @@ def _is_admin_token(settings: Settings, token: str) -> bool:
 
 
 def _device_for(session: Session, token: str) -> Device | None:
-    if not token.startswith(TOKEN_PREFIX):
+    if not token.startswith(DEVICE_TOKEN_PREFIXES):
         return None
     device = session.scalar(select(Device).where(Device.token_hash == hash_token(token)))
     if device is None or device.revoked_at is not None:
@@ -139,7 +144,7 @@ def _device_for(session: Session, token: str) -> Device | None:
 
 
 def _machine_token_for(session: Session, token: str) -> MachineToken | None:
-    if not token.startswith(MACHINE_TOKEN_PREFIX):
+    if not token.startswith(MACHINE_TOKEN_PREFIXES):
         return None
     found = session.scalar(select(MachineToken).where(MachineToken.token_hash == hash_token(token)))
     if found is None or found.revoked_at is not None:

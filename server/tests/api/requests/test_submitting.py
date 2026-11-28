@@ -52,7 +52,7 @@ def test_the_defaults_are_one_copy_at_normal_priority(app: FastAPI, client: Test
         "choices": [{"catalog_color": JADE_WHITE}],
     }
 
-    created = sam.post(REQUESTS, json=body, headers={"X-Requested-With": "filament-tracker"})
+    created = sam.post(REQUESTS, json=body, headers={"X-Requested-With": "rollcall"})
 
     assert created.status_code == 201, created.text
     assert (created.json()["quantity"], created.json()["priority"]) == (1, "normal")

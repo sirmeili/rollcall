@@ -253,6 +253,21 @@ def test_the_csrf_header_must_have_the_right_value(app: FastAPI, client: TestCli
     assert response.status_code == 403
 
 
+@pytest.mark.parametrize("value", ["rollcall", "filament-tracker"])
+def test_cookie_writes_succeed_with_the_new_or_the_old_header_value(
+    app: FastAPI, client: TestClient, value: str
+) -> None:
+    user = signed_in(app, Role.ADMIN)
+
+    response = user.post(
+        "/api/v1/users",
+        json={"username": f"user-{value}", "password": "correct horse battery", "role": "viewer"},
+        headers={"X-Requested-With": value},
+    )
+
+    assert response.status_code == 201
+
+
 def test_bearer_requests_do_not_need_the_csrf_header(client: TestClient) -> None:
     assert client.get("/api/v1/users", headers=admin()).status_code == 200
     assert client.post("/api/v1/users", json={}, headers=admin()).status_code == 422
