@@ -188,9 +188,7 @@ def test_rotating_a_token_replaces_it(client: TestClient, token: str) -> None:
     assert client.post("/api/v1/scans", json=body, headers=bearer(new_token)).status_code == 200
 
 
-def test_a_device_token_from_before_the_rename_still_scans(
-    client: TestClient, db: Session
-) -> None:
+def test_a_device_token_from_before_the_rename_still_scans(client: TestClient, db: Session) -> None:
     old_token = "ftd_" + "A" * 43  # noqa: S105 - test value
     db.add(Device(id="scanner-1", name="Old shelf", token_hash=hash_token(old_token)))
     db.commit()
