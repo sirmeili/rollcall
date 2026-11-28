@@ -45,6 +45,13 @@ android {
     // Two builds of the app (android/README.md, Flavors): google may use Google's services,
     // foss holds no Google code. They share the app ID and the release key, so a phone switches
     // by installing the other over the top and keeps its pairing.
+    // Android Lint fails the build on an error or a new warning. The baseline holds the warnings
+    // it found when CI started running it; fixing one removes it from the baseline.
+    lint {
+        baseline = file("lint-baseline.xml")
+        warningsAsErrors = true
+        checkDependencies = false
+    }
     flavorDimensions = ["distribution"]
     productFlavors {
         google {
