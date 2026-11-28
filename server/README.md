@@ -91,11 +91,11 @@ To sign in from PowerShell (the browser app comes later in M2):
 ```powershell
 $body = '{"username": "frank", "password": "your password"}'
 Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/auth/login -SessionVariable web `
-    -Headers @{ "X-Requested-With" = "filament-tracker" } -ContentType application/json -Body $body
+    -Headers @{ "X-Requested-With" = "rollcall" } -ContentType application/json -Body $body
 Invoke-RestMethod -Uri http://localhost:8000/api/v1/auth/me -WebSession $web
 ```
 
-The session cookie is marked Secure. Browsers accept it over plain HTTP on `localhost`, but from another machine on the LAN over plain HTTP set `$env:COOKIE_SECURE = "false"` before starting the server (development only). Requests that change something with the cookie must send the `X-Requested-With: filament-tracker` header. Five failed sign-ins for one username, or twenty from one address, within 15 minutes give HTTP 429.
+The session cookie is marked Secure. Browsers accept it over plain HTTP on `localhost`, but from another machine on the LAN over plain HTTP set `$env:COOKIE_SECURE = "false"` before starting the server (development only). Requests that change something with the cookie must send the `X-Requested-With: rollcall` header (the server also accepts `filament-tracker`, which phones not yet updated send; see [ADR-0026](../docs/adr/0026-old-and-new-token-prefixes-and-write-header-side-by-side.md)). Five failed sign-ins for one username, or twenty from one address, within 15 minutes give HTTP 429.
 
 ## Backups
 
