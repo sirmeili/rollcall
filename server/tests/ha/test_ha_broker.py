@@ -32,8 +32,8 @@ EXPECTED = {
     AVAILABILITY_TOPIC,
     TOTALS_TOPIC,
     LOW_STOCK_TOPIC,
-    f"{PREFIX}/sensor/filament_tracker/total_spools/config",
-    f"{PREFIX}/binary_sensor/filament_tracker/low_filament/config",
+    f"{PREFIX}/sensor/rollcall/total_spools/config",
+    f"{PREFIX}/binary_sensor/rollcall/low_filament/config",
 }
 
 
@@ -85,7 +85,7 @@ def test_entities_reach_the_broker_and_go_unavailable_on_stop(engine: Engine) ->
         stopping = asyncio.Event()
         task = asyncio.create_task(ha.run(stopping))
         try:
-            seen = await retained([f"{PREFIX}/#", "filament_tracker/#"], done=published)
+            seen = await retained([f"{PREFIX}/#", "rollcall/#"], done=published)
         finally:
             stopping.set()
             await asyncio.wait_for(task, 10)
@@ -102,12 +102,66 @@ def test_entities_reach_the_broker_and_go_unavailable_on_stop(engine: Engine) ->
         loop.close()
 
     assert seen[AVAILABILITY_TOPIC] == "online"
-    assert f"{PREFIX}/sensor/filament_tracker/total_spools/config" in seen
-    assert f"{PREFIX}/binary_sensor/filament_tracker/low_filament/config" in seen
+    assert f"{PREFIX}/sensor/rollcall/total_spools/config" in seen
+    assert f"{PREFIX}/binary_sensor/rollcall/low_filament/config" in seen
     low = json.loads(seen[LOW_STOCK_TOPIC])
     assert (low["low"], [p["name"] for p in low["products"]]) == (True, ["Black PLA Basic"])
     assert json.loads(seen[TOTALS_TOPIC])["sealed"] == 2
     assert seen["after stop"] == "offline"
+
+
+OLD_NODE = (
+    f"{PREFIX}/sensor/filament_tracker/total_spools/config",
+    f"{PREFIX}/sensor/filament_tracker/black_pla_sealed/config",
+    "filament_tracker/status",
+    "filament_tracker/totals",
+)
+
+
+async def leave_old_node() -> None:
+    """Retain what the server published under its old node, before the rename."""
+    config = broker()
+    async with aiomqtt.Client(
+        config.host, config.port, username=USER, password=PASSWORD, timeout=10
+    ) as client:
+        for topic in OLD_NODE:
+            payload = "online" if topic.endswith("/status") else "{}"
+            await client.publish(topic, payload, qos=1, retain=True)
+
+
+def test_the_old_filament_tracker_node_is_cleared_on_connect(engine: Engine) -> None:
+    sessions: sessionmaker[Session] = create_session_factory(engine)
+    with sessions() as session:
+        black = add_product(session, low_stock_threshold=2)
+        add_spools(session, black, SpoolState.SEALED, 2)
+        session.commit()
+    ha = HaPublisher(broker(), PREFIX, sessions, poll_seconds=0.1)
+    old = [f"{PREFIX}/+/filament_tracker/+/config", "filament_tracker/#"]
+
+    async def main() -> tuple[dict[str, str], dict[str, str]]:
+        await leave_old_node()
+        before = await retained(old, done=lambda seen: set(OLD_NODE) <= seen.keys())
+        stopping = asyncio.Event()
+        task = asyncio.create_task(ha.run(stopping))
+        try:
+            seen = await retained([f"{PREFIX}/#", "rollcall/#"], done=published)
+            # Wait for the clearing, then read again as a newly connecting client would.
+            await retained(old, done=lambda s: all(s.get(t) == "" for t in OLD_NODE))
+            after = await retained(old, done=lambda _s: False)
+        finally:
+            stopping.set()
+            await asyncio.wait_for(task, 10)
+        assert set(OLD_NODE) <= before.keys()
+        return seen, after
+
+    loop = asyncio.SelectorEventLoop()
+    try:
+        seen, after = loop.run_until_complete(main())
+    finally:
+        loop.close()
+
+    assert f"{PREFIX}/sensor/rollcall/total_spools/config" in seen
+    assert {t: p for t, p in after.items() if p} == {}  # nothing retained under the old node
 
 
 def test_the_settings_test_connects_and_spots_a_wrong_password() -> None:
@@ -132,7 +186,7 @@ def test_ft_ha_check_reads_what_the_server_published(engine: Engine) -> None:
         stopping = asyncio.Event()
         task = asyncio.create_task(ha.run(stopping))
         try:
-            await retained([f"{PREFIX}/#", "filament_tracker/#"], done=published)
+            await retained([f"{PREFIX}/#", "rollcall/#"], done=published)
             return await _read(broker(), PREFIX, 1.0, aiomqtt.Client)
         finally:
             stopping.set()

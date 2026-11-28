@@ -265,7 +265,7 @@ def test_a_session_in_use_is_renewed_when_half_its_time_is_gone(
 
     assert renewed.status_code == 200
     cookie = renewed.headers["set-cookie"]
-    assert cookie.startswith("ft_session=")
+    assert cookie.startswith("rc_session=")
     assert f"Max-Age={days * 24 * 3600}" in cookie
     assert "HttpOnly" in cookie and "SameSite=strict" in cookie and "Secure" in cookie
     assert _expiry(app) > timedelta(days=days - 1)
@@ -285,7 +285,7 @@ def test_a_renewed_cookie_drops_the_secure_flag_when_cookie_secure_is_false(
 
     assert renewed.status_code == 200
     cookie = renewed.headers["set-cookie"]
-    assert cookie.startswith("ft_session=")
+    assert cookie.startswith("rc_session=")
     assert "HttpOnly" in cookie and "SameSite=strict" in cookie
     assert "secure" not in cookie.lower()
 
@@ -299,7 +299,7 @@ def test_signing_out_is_not_undone_by_a_renewal(app: FastAPI, client: TestClient
     out = web.post("/api/v1/auth/logout", headers=CSRF)
 
     assert out.status_code == 204
-    assert 'ft_session=""' in out.headers["set-cookie"] or "Max-Age=0" in out.headers["set-cookie"]
+    assert 'rc_session=""' in out.headers["set-cookie"] or "Max-Age=0" in out.headers["set-cookie"]
     assert web.get("/api/v1/auth/me").status_code == 401
 
 

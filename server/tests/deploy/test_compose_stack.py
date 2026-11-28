@@ -135,7 +135,7 @@ def test_the_image_end_to_end(stack: None, tmp_path: Path, monkeypatch: pytest.M
 
     # A backup on demand lands in the backup volume.
     out = compose("exec", "-T", "rollcall", "rc-admin", "backup")
-    assert "backup written: /backups/filament-" in out
+    assert "backup written: /backups/rollcall-" in out
 
     # A restart keeps the data and does not reopen setup.
     compose("restart", "rollcall")

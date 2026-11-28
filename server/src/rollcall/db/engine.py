@@ -12,6 +12,8 @@ from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
+from rollcall.db.old_name import move_old_database
+
 BUSY_TIMEOUT_MS = 5000
 
 
@@ -21,7 +23,9 @@ def create_db_engine(url: str) -> Engine:
     is_sqlite = parsed.get_backend_name() == "sqlite"
     in_memory = is_sqlite and parsed.database in (None, "", ":memory:")
     if is_sqlite and not in_memory:
-        Path(parsed.database).parent.mkdir(parents=True, exist_ok=True)
+        database = Path(parsed.database)
+        database.parent.mkdir(parents=True, exist_ok=True)
+        move_old_database(database)
 
     engine = create_engine(url)
     if is_sqlite:

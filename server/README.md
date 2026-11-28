@@ -99,7 +99,7 @@ The session cookie is marked Secure. Browsers accept it over plain HTTP on `loca
 
 ## Backups
 
-With `BACKUP_DIR` set, the server copies its database there every night at 03:00 in its time zone (the one saved on the Settings page, else `TZ`), using SQLite's online backup, and keeps the newest 14. Files are named by their UTC time, like `filament-20261110T090000Z.db`. The settings key is never copied into them. `uv run rc-admin backup` makes one at once. The Docker image sets `BACKUP_DIR=/backups`; see [docs/deploy.md](../docs/deploy.md) for restoring one.
+With `BACKUP_DIR` set, the server copies its database there every night at 03:00 in its time zone (the one saved on the Settings page, else `TZ`), using SQLite's online backup, and keeps the newest 14. Files are named by their UTC time, like `rollcall-20261110T090000Z.db`; older `filament-<time>.db` backups are listed and pruned with them. The settings key is never copied into them. `uv run rc-admin backup` makes one at once. The Docker image sets `BACKUP_DIR=/backups`; see [docs/deploy.md](../docs/deploy.md) for restoring one.
 
 Backups hold the database only. The model files and photos uploaded with print requests are kept beside the database, in a `request-files` folder next to the database file (`/data/request-files` in the Docker image), each under a random name ([ADR 0018](../docs/adr/0018-request-photos-are-files-beside-model-files.md)); [docs/deploy.md](../docs/deploy.md) shows how to copy them. A file or photo uploaded but never saved with a request is deleted once it is a day old, the next time anyone uploads one of the same kind.
 
@@ -213,19 +213,19 @@ The server publishes Home Assistant entities through MQTT discovery, under one d
 
 - **Total spools** (sealed and open, not used up), **Total open** and **Total sealed**;
 - **Low filament**: on while any product's sealed count is at or below its low-stock threshold (set on the Products page; 0 turns it off). Its `products` attribute lists the low products with their name, type, color, sealed count and threshold, and `count` says how many;
-- **Spools in review**: the Review page's count: flagged events, unidentified tags, likely-empty suggestions and possible duplicates.
+- **Items in review**: the Review page's count: flagged events, unidentified tags, likely-empty suggestions and possible duplicates.
 
-Entities from an earlier version of the server (such as per-product sensors) are removed automatically.
+The entities use the `rollcall` node (their discovery topics, unique IDs and the `rollcall/status` availability topic). Entities from an earlier version of the server (such as per-product sensors, or anything under the old `filament_tracker` node) are removed automatically: on every connect the server clears what is still retained there.
 
 Set the broker on the **Settings** page (Admin), or in `server/.env`:
 
 ```sh
 MQTT_URL=mqtt://homeassistant.local:1883   # Home Assistant's address, for the Mosquitto add-on
-MQTT_USER=filament-tracker
+MQTT_USER=rollcall
 MQTT_PASSWORD=...
 ```
 
-- **The MQTT user**: the Mosquitto add-on accepts Home Assistant users (create one under Settings → People, for example `filament-tracker`) or the logins in the add-on's configuration.
+- **The MQTT user**: the Mosquitto add-on accepts Home Assistant users (create one under Settings → People, for example `rollcall`) or the logins in the add-on's configuration.
 - **Updates**: changes reach Home Assistant within about 5 seconds, whatever made them (a scanner, the phone, the web app or the printer).
 - **Unavailable**: while the server is stopped or cannot reach the broker, the entities show as unavailable.
 - **Home Assistant restarts**: everything is published again when Home Assistant restarts.
@@ -242,12 +242,12 @@ HA_URL=http://homeassistant.local:8123
 HA_TOKEN=...   # a long-lived access token: your Home Assistant profile → Security
 ```
 
-- `filament_tracker_spool_received`, `filament_tracker_spool_opened` and `filament_tracker_spool_emptied`, for every such action from any source, with the spool, product, type, color, new state, source and time in the event data.
-- `filament_tracker_low_stock`, once when a product goes low, with its name, type, color, sealed count and threshold.
+- `rollcall_spool_received`, `rollcall_spool_opened` and `rollcall_spool_emptied`, for every such action from any source, with the spool, product, type, color, new state, source and time in the event data.
+- `rollcall_low_stock`, once when a product goes low, with its name, type, color, sealed count and threshold.
 
 Only actions after the server starts are fired (a restart replays nothing), within about 5 seconds. An action undone before then is not fired. A failed request is retried three times and then dropped with a warning in the log; `GET /api/v1/health` reports events as `off`, `ready` or `failing`. The token is never logged, and redirects are not followed so it only goes to `HA_URL`.
 
-To see them, open Developer tools → Events in Home Assistant, listen to `filament_tracker_low_stock` (or another), and record an action.
+To see them, open Developer tools → Events in Home Assistant, listen to `rollcall_low_stock` (or another), and record an action.
 
 ### The Settings page
 
@@ -267,7 +267,7 @@ Secrets are encrypted with a key from `SETTINGS_KEY`, or else from `data/setting
 `rc-ha check` compares what the server published with what Home Assistant shows. It uses the settings the server uses (a value saved on the Settings page wins over `server/.env`), reading them from the server's database and key without changing either, so the server can keep running.
 
 ```powershell
-uv run rc-ha check            # add --event to fire one filament_tracker_check event
+uv run rc-ha check            # add --event to fire one rollcall_check event
 ```
 
 - **Broker**: connects with the MQTT user, then lists the five discovery messages, any old ones still retained, availability, and the published totals and low filament.
@@ -277,12 +277,12 @@ uv run rc-ha check            # add --event to fire one filament_tracker_check e
 Checklist before a release that changes the Home Assistant link:
 
 1. `rc-ha check` passes with no problems.
-2. In Home Assistant, Settings → Devices & services → Devices shows **RollCall** with its five entities.
+2. In Home Assistant, Settings → Devices & services → Devices shows **RollCall** with its five entities (one of them **Items in review**), and no second device or leftover entities from the old `filament_tracker` node.
 3. Record an action (a scan, the phone or the web app): the totals change in Home Assistant within about 5 seconds.
 4. Stop the server: the entities show as unavailable. Start it: they come back.
 5. Restart Home Assistant: the entities come back with their values without restarting the server.
-6. Developer tools → Events, listening to `filament_tracker_spool_opened` (and the others; the listener takes an exact event name, or `*` for every event, not a pattern such as `filament_tracker_*`): each action fires one event with the spool, product, color and source. `rc-ha check --event` fires `filament_tracker_check`.
-7. Set a product's low-stock threshold to its sealed count: `filament_tracker_low_stock` fires once, Low filament turns on and lists it, and the example automation adds it to the shopping list and notifies the phone. Put the threshold back.
+6. Developer tools → Events, listening to `rollcall_spool_opened` (and the others; the listener takes an exact event name, or `*` for every event, not a pattern such as `rollcall_*`): each action fires one event with the spool, product, color and source. `rc-ha check --event` fires `rollcall_check`.
+7. Set a product's low-stock threshold to its sealed count: `rollcall_low_stock` fires once, Low filament turns on and lists it, and the example automation adds it to the shopping list and notifies the phone. Put the threshold back.
 8. On the Settings page, **Test** reports both links working; with a wrong password typed in, it reports the broker refused it. **Save** a change and the link reconnects without a restart.
 
 ## Email

@@ -2,7 +2,7 @@
 
 Three kinds of caller:
 
-- A web app user, signed in with the `ft_session` cookie. Their role decides what they
+- A web app user, signed in with the `rc_session` cookie. Their role decides what they
   may do. Requests that change something must also send `X-Requested-With: rollcall`,
   which a page on another site cannot add.
 - A scanner, with a device token: random, shown once at registration, stored only as a
@@ -43,7 +43,7 @@ DEVICE_TOKEN_PREFIXES = (TOKEN_PREFIX, "ftd_")
 MACHINE_TOKEN_PREFIXES = (MACHINE_TOKEN_PREFIX, "ftm_")
 # A machine token's last use is saved at most this often, not on every request.
 LAST_USED_STEP = timedelta(minutes=1)
-SESSION_COOKIE = "ft_session"
+SESSION_COOKIE = "rc_session"
 CSRF_HEADER = "x-requested-with"
 CSRF_VALUE = "rollcall"
 # The old value, still sent by phones not yet updated; #298 stops accepting it (ADR-0026).

@@ -9,7 +9,7 @@
 # search "mobile_app"). Then give the automation the "Claude" label (three-dot menu >
 # Labels), as every automation made for this project has.
 #
-# It runs once each time a product goes from not low to low (filament_tracker_low_stock),
+# It runs once each time a product goes from not low to low (rollcall_low_stock),
 # so it adds one item per product rather than one per change of the Low filament sensor.
 alias: RollCall - low stock
 description: >-
@@ -18,7 +18,7 @@ description: >-
 mode: queued
 triggers:
   - trigger: event
-    event_type: filament_tracker_low_stock
+    event_type: rollcall_low_stock
 actions:
   - action: todo.add_item
     target:
