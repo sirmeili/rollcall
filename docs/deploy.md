@@ -58,7 +58,7 @@ From a computer on the LAN, open `http://<server>:8000` (with `COOKIE_SECURE=fal
 Five wrong codes in 15 minutes lock setup for a while; restarting the container (`docker compose restart`) clears that and makes a new code. If you ever lose every Admin account, reset one from the server:
 
 ```sh
-docker compose exec rollcall ft-admin reset-password <username>
+docker compose exec rollcall rc-admin reset-password <username>
 ```
 
 ## 5. The reverse proxy
@@ -275,7 +275,7 @@ Steps 1 to 4 work the same in Portainer, through its web UI:
 - **Registry**: Registries › Add registry › Custom registry, with URL `ghcr.io`, authentication on, username `sirmeili` and the `read:packages` token as the password.
 - **Stack**: Stacks › Add stack › Web editor, and paste `deploy/compose.yaml`. Change `env_file: .env` to `env_file: stack.env`: Portainer writes the stack's environment variables to `stack.env`, not `.env`. Add the settings from step 2 under Environment variables (Load variables from .env file accepts a filled-in copy of `.env.example`), then Deploy the stack.
 - **Setup code**: Containers › rollcall › Logs, and search for `setup code`.
-- **Commands** such as `ft-admin backup` or `ft-admin reset-password <username>`: Containers › rollcall › Console, with `/bin/sh`. `ft-admin restore --for-test` is for a test server only, never the live server (see [Restoring a backup](#restoring-a-backup)).
+- **Commands** such as `rc-admin backup` or `rc-admin reset-password <username>`: Containers › rollcall › Console, with `/bin/sh`. `rc-admin restore --for-test` is for a test server only, never the live server (see [Restoring a backup](#restoring-a-backup)).
 - **Changing a setting**: edit it under the stack's Environment variables, then Update the stack.
 - **Updating**: make a backup from the Console, then, if the server is pinned to a version, change `ROLLCALL_TAG` under the stack's Environment variables, and Stacks › rollcall › Update the stack with Re-pull image turned on.
 - **Restoring a backup** needs a shell on the server for the `docker run` command below; stop the stack from Portainer first and start it again afterwards.
@@ -286,7 +286,7 @@ Every night at 03:00 in the server's time zone, RollCall copies its database to 
 
 ```sh
 docker compose exec rollcall ls -l /backups          # list them
-docker compose exec rollcall ft-admin backup          # make one now, e.g. before an upgrade
+docker compose exec rollcall rc-admin backup          # make one now, e.g. before an upgrade
 docker compose cp rollcall:/backups ./backups-copy    # copy them off the server
 ```
 
@@ -326,7 +326,7 @@ docker compose start rollcall
 
 The database that was replaced is kept in `/data/before-restore/`. The server upgrades a restored database from an older version on start.
 
-`ft-admin restore --for-test <backups directory>` is a test-server command, never for the live server. It replaces the database at `DATABASE_URL` with the newest backup in that directory, without keeping the old one, and leaves the backups untouched. It then removes what could reach the household:
+`rc-admin restore --for-test <backups directory>` is a test-server command, never for the live server. It replaces the database at `DATABASE_URL` with the newest backup in that directory, without keeping the old one, and leaves the backups untouched. It then removes what could reach the household:
 
 - the email and Home Assistant settings;
 - printers;
@@ -356,7 +356,7 @@ To update:
 
 ```sh
 cd /opt/rollcall
-docker compose exec rollcall ft-admin backup
+docker compose exec rollcall rc-admin backup
 docker compose pull
 docker compose up -d
 ```
@@ -376,7 +376,7 @@ The server upgrades the database on start. Account then shows the server's versi
 
   ```sh
   docker build -t rollcall:test .
-  cd server && FT_COMPOSE_STACK=1 uv run pytest tests/deploy --no-cov
+  cd server && RC_COMPOSE_STACK=1 uv run pytest tests/deploy --no-cov
   ```
 
 - The same run includes the upgrade test, `server/tests/deploy/test_upgrade.py`: data added on a previous image (`PREVIOUS_IMAGE`, by default the image under test) is backed up, restored and scrubbed by the test server's `prepare` service (`deploy/candidate/compose.yaml`), and served by the image under test ([docs/testing.md](testing.md)).

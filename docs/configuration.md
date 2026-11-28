@@ -6,7 +6,7 @@ Settings marked **Yes** under "In the app" can also be set in the app: on the Se
 
 ## Keeping this table current
 
-The pull request that adds, removes or changes a setting in `server/src/filament_tracker/config.py` updates this table in the same branch. `server/tests/test_configuration_doc.py` fails when the table and the server's settings disagree, both on which settings exist and on which ones the app can set.
+The pull request that adds, removes or changes a setting in `server/src/rollcall/config.py` updates this table in the same branch. `server/tests/test_configuration_doc.py` fails when the table and the server's settings disagree, both on which settings exist and on which ones the app can set.
 
 ## Settings
 
@@ -49,4 +49,4 @@ The image takes these as `docker build --build-arg`, and the server reads them a
 | `ROLLCALL_VERSION` | `1.4.0`, `1.4.0-rc.1` | The release version, which the Release workflow takes from the tag. Empty: the server reports `dev (<short commit>)`, or `dev` without a commit |
 | `ROLLCALL_COMMIT` | `5ad64bf…` (the full commit) | The commit the image was built from; the server reports its first 7 characters when there is no version. The Image workflow passes it |
 
-The command-line tools read a few variables of their own, such as `FT_TOKEN` for the scan simulator. Those are not server settings; see `server/README.md`.
+The command-line tools read a few variables of their own, such as `RC_TOKEN` for the scan simulator. Those are not server settings; see `server/README.md`.
