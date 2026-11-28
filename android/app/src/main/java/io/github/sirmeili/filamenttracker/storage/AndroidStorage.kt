@@ -10,7 +10,11 @@ import javax.crypto.SecretKey
 /** The app's AES key in the Android Keystore, created on first use. */
 object KeystoreKey {
     private const val STORE = "AndroidKeyStore"
-    private const val ALIAS = "filament-tracker-storage"
+
+    // Keeps the app's old name on purpose: the key under this alias decrypts the stored device
+    // token, key-derivation constant and Access token, so renaming it would make an updated phone
+    // lose them and pair again.
+    internal const val ALIAS = "filament-tracker-storage"
 
     fun get(): SecretKey {
         val store = KeyStore.getInstance(STORE).apply { load(null) }
