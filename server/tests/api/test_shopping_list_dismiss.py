@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from test_shopping_list import LIST
 
-from filament_tracker.db.models import Product, Spool
-from filament_tracker.domain.enums import Role, SpoolState
+from rollcall.db.models import Product, Spool
+from rollcall.domain.enums import Role, SpoolState
 
 
 @pytest.fixture

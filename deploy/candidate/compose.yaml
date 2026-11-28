@@ -51,7 +51,7 @@ services:
       - -u
       - BACKUP_DIR
       - uvicorn
-      - filament_tracker.main:create_app
+      - rollcall.main:create_app
       - --factory
       - --host
       - 0.0.0.0

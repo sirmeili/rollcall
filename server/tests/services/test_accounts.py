@@ -5,10 +5,10 @@ from argon2 import PasswordHasher
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.models import User, UserSession
-from filament_tracker.db.types import utcnow
-from filament_tracker.domain.enums import Role
-from filament_tracker.services.accounts import (
+from rollcall.db.models import User, UserSession
+from rollcall.db.types import utcnow
+from rollcall.domain.enums import Role
+from rollcall.services.accounts import (
     SESSION_TOUCH_INTERVAL,
     AccountError,
     UsernameTaken,

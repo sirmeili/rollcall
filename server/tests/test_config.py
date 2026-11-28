@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 from pydantic_settings import SettingsError
 
-from filament_tracker.config import Settings
+from rollcall.config import Settings
 
 
 def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:

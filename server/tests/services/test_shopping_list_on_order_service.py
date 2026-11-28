@@ -9,13 +9,13 @@ from test_ams import printer, trays  # noqa: F401 - the printer fixture
 from test_ams import product as ams_product
 from test_shopping_list_service import product
 
-from filament_tracker.db.models import Printer, Product, Spool
-from filament_tracker.domain.enums import EventSource, EventType, ShoppingAction
-from filament_tracker.services import shopping_list
-from filament_tracker.services.ams import ingest
-from filament_tracker.services.edits import add_placeholder, record_action
-from filament_tracker.services.events import append_event, revert_event
-from filament_tracker.services.shopping_list import (
+from rollcall.db.models import Printer, Product, Spool
+from rollcall.domain.enums import EventSource, EventType, ShoppingAction
+from rollcall.services import shopping_list
+from rollcall.services.ams import ingest
+from rollcall.services.edits import add_placeholder, record_action
+from rollcall.services.events import append_event, revert_event
+from rollcall.services.shopping_list import (
     ShoppingListItem,
     add_by_hand,
     ordered,

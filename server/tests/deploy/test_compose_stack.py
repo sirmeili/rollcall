@@ -21,8 +21,8 @@ import aiomqtt
 import httpx
 import pytest
 
-from filament_tracker.ha.entities import TOTALS_TOPIC
-from filament_tracker.simulator.cli import main as ft_sim
+from rollcall.ha.entities import TOTALS_TOPIC
+from rollcall.simulator.cli import main as ft_sim
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("FT_COMPOSE_STACK"), reason="set FT_COMPOSE_STACK to run the image"

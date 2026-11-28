@@ -22,9 +22,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from filament_tracker.config import Settings
-from filament_tracker.domain.enums import Role
-from filament_tracker.main import create_app
+from rollcall.config import Settings
+from rollcall.domain.enums import Role
+from rollcall.main import create_app
 
 SALT = "00112233445566778899AABBCCDDEEFF"  # made up; the real constant is never in the repo
 # A made-up Cloudflare Access service token, in Cloudflare's format.

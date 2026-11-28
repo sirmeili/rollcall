@@ -22,7 +22,7 @@ from phone_helpers import endpoint_path, pushed, set_up_phone
 from request_helpers import person, submitted
 from test_photos import jpeg, move, printing, uploaded_photo
 
-from filament_tracker.domain.enums import Role
+from rollcall.domain.enums import Role
 
 SETTINGS = "/api/v1/settings/phone-notifications"
 TITLE = "Lithophane lamp shade"

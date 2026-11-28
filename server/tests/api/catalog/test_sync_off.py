@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import FakeSource
 
-from filament_tracker.services.catalog_schedule import CatalogScheduler
+from rollcall.services.catalog_schedule import CatalogScheduler
 
 
 def test_off_never_contacts_either_source(

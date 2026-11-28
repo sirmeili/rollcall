@@ -6,8 +6,8 @@ from typing import Any
 import aiomqtt
 import pytest
 
-from filament_tracker.simulator import fakeprinter
-from filament_tracker.simulator.fakeprinter import FakePrinter, is_pushall
+from rollcall.simulator import fakeprinter
+from rollcall.simulator.fakeprinter import FakePrinter, is_pushall
 
 REPORTS = Path(__file__).parent / "reports"
 PUSHALL = json.dumps({"pushing": {"sequence_id": "0", "command": "pushall"}})

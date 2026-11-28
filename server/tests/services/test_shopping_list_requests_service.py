@@ -9,13 +9,13 @@ import pytest
 from sqlalchemy.orm import Session
 from test_shopping_list_service import catalog_line, product
 
-from filament_tracker.auth import Principal
-from filament_tracker.db.catalog_models import CatalogSize
-from filament_tracker.db.models import Product, Spool, User
-from filament_tracker.domain.enums import Role, ShoppingAction, SpoolState
-from filament_tracker.services import shopping_list
-from filament_tracker.services.accounts import create_user
-from filament_tracker.services.shopping_list import (
+from rollcall.auth import Principal
+from rollcall.db.catalog_models import CatalogSize
+from rollcall.db.models import Product, Spool, User
+from rollcall.domain.enums import Role, ShoppingAction, SpoolState
+from rollcall.services import shopping_list
+from rollcall.services.accounts import create_user
+from rollcall.services.shopping_list import (
     HandAdded,
     ItemSize,
     LowStock,

@@ -12,9 +12,9 @@ from ofdb_fake import refresh
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.shopping_models import ShoppingHistory
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import Role
+from rollcall.db.shopping_models import ShoppingHistory
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import Role
 
 PRODUCTS = "/api/v1/products"
 HAND = "/api/v1/shopping-list/hand-reasons"

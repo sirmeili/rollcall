@@ -19,7 +19,7 @@ from request_helpers import (
     submitted,
 )
 
-from filament_tracker.decoder.synthetic import SyntheticTag
+from rollcall.decoder.synthetic import SyntheticTag
 
 
 @pytest.fixture

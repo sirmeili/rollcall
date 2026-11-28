@@ -1,5 +1,5 @@
 [project]
-name = "filament-tracker"
+name = "rollcall"
 version = "0.1.0"
 description = "Self-hosted server that tracks Bambu Lab filament spools from delivery to empty"
 requires-python = ">=3.12,<3.13"
@@ -21,11 +21,11 @@ dependencies = [
 ]
 
 [project.scripts]
-ft-admin = "filament_tracker.admin_cli:main"
-ft-sim = "filament_tracker.simulator.cli:main"
-ft-fakeprinter = "filament_tracker.simulator.fakeprinter:main"
-ft-printer = "filament_tracker.printer.check:main"
-ft-ha = "filament_tracker.ha.cli:main"
+ft-admin = "rollcall.admin_cli:main"
+ft-sim = "rollcall.simulator.cli:main"
+ft-fakeprinter = "rollcall.simulator.fakeprinter:main"
+ft-printer = "rollcall.printer.check:main"
+ft-ha = "rollcall.ha.cli:main"
 
 [dependency-groups]
 dev = [
@@ -42,7 +42,7 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=filament_tracker --cov-branch --cov-report=term-missing --cov-fail-under=90"
+addopts = "--cov=rollcall --cov-branch --cov-report=term-missing --cov-fail-under=90"
 
 [tool.ruff]
 line-length = 100

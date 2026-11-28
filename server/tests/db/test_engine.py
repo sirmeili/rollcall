@@ -2,7 +2,7 @@ from pathlib import Path
 
 from sqlalchemy import Engine, text
 
-from filament_tracker.db.engine import BUSY_TIMEOUT_MS, create_db_engine
+from rollcall.db.engine import BUSY_TIMEOUT_MS, create_db_engine
 
 
 def _pragma(engine: Engine, name: str) -> object:

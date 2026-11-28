@@ -7,11 +7,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from filament_tracker.api import settings as settings_api
-from filament_tracker.config import Settings
-from filament_tracker.domain.enums import Role
-from filament_tracker.ha.check import CheckResult
-from filament_tracker.main import create_app
+from rollcall.api import settings as settings_api
+from rollcall.config import Settings
+from rollcall.domain.enums import Role
+from rollcall.ha.check import CheckResult
+from rollcall.main import create_app
 
 URL = "/api/v1/settings/home-assistant"
 TOKEN = "ha-token-value-1234"  # noqa: S105 - test value

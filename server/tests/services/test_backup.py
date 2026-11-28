@@ -10,12 +10,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from filament_tracker.admin_cli import main as admin_main
-from filament_tracker.app_settings.crypto import key_file_for, read_or_create_key_file
-from filament_tracker.app_settings.offline import database_file
-from filament_tracker.config import Settings
-from filament_tracker.main import _backups, create_app
-from filament_tracker.services.backup import (
+from rollcall.admin_cli import main as admin_main
+from rollcall.app_settings.crypto import key_file_for, read_or_create_key_file
+from rollcall.app_settings.offline import database_file
+from rollcall.config import Settings
+from rollcall.main import _backups, create_app
+from rollcall.services.backup import (
     CHECK_SECONDS,
     KEEP,
     NAME,
@@ -290,7 +290,7 @@ def test_start_and_stop_run_a_real_thread(tmp_path: Path) -> None:
 def test_the_server_runs_backups_only_with_a_backup_dir(
     tmp_path: Path, db_url: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    caplog.set_level(logging.INFO, logger="filament_tracker.services.backup")
+    caplog.set_level(logging.INFO, logger="rollcall.services.backup")
     with TestClient(create_app(Settings(database_url=db_url, _env_file=None))):
         pass
     assert "nightly backups" not in caplog.text
@@ -309,7 +309,7 @@ def test_the_server_backs_up_in_the_time_zone_saved_in_the_app(
     app = create_app(Settings(database_url=db_url, _env_file=None))
     with TestClient(app):
         app.state.settings_store.save({"tz": "America/Chicago"})  # the Settings page
-    caplog.set_level(logging.INFO, logger="filament_tracker.services.backup")
+    caplog.set_level(logging.INFO, logger="rollcall.services.backup")
 
     settings = Settings(database_url=db_url, backup_dir=tmp_path / "b", _env_file=None)
     with TestClient(create_app(settings)):

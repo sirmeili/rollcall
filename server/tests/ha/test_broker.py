@@ -3,8 +3,8 @@ import ssl
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from filament_tracker.config import Settings
-from filament_tracker.ha.broker import BrokerConfig, broker_config, parse_mqtt_url
+from rollcall.config import Settings
+from rollcall.ha.broker import BrokerConfig, broker_config, parse_mqtt_url
 
 
 @pytest.mark.parametrize(

@@ -6,8 +6,8 @@ from typing import Any
 import aiomqtt
 import pytest
 
-from filament_tracker.config import PrinterConfig
-from filament_tracker.printer.probe import PrinterCheck, check_printer
+from rollcall.config import PrinterConfig
+from rollcall.printer.probe import PrinterCheck, check_printer
 
 CODE = "code1234"  # test value
 CONFIG = PrinterConfig(name="P1S", host="printer.lan", serial="01P00A1", access_code=CODE)

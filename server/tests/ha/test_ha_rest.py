@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from filament_tracker.config import Settings
-from filament_tracker.ha.rest import HaRest, HaRestError, Problem, ha_rest, parse_ha_url
+from rollcall.config import Settings
+from rollcall.ha.rest import HaRest, HaRestError, Problem, ha_rest, parse_ha_url
 
 TOKEN = SecretStr("ha-long-lived-token")
 

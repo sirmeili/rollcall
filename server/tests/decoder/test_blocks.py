@@ -1,6 +1,6 @@
 import pytest
 
-from filament_tracker.decoder.blocks import (
+from rollcall.decoder.blocks import (
     DATA_BLOCK_COUNT,
     IMAGE_SIZE,
     absolute_block,

@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from filament_tracker.admin_cli import main
-from filament_tracker.config import Settings
-from filament_tracker.db.migrate import upgrade
+from rollcall.admin_cli import main
+from rollcall.config import Settings
+from rollcall.db.migrate import upgrade
 
 NOW = "2026-11-20 08:00:00.000000"
 

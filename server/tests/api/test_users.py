@@ -6,8 +6,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.models import UserSession
-from filament_tracker.domain.enums import Role
+from rollcall.db.models import UserSession
+from rollcall.domain.enums import Role
 
 NEW = {"username": "Bob", "password": "bobs long password", "role": "viewer"}
 

@@ -10,8 +10,8 @@ from ofdb_fake import FakeSource, changed_export, gz, ok, refresh
 from request_helpers import BLACK, JADE_WHITE, REQUESTS, edit, person, submitted
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.request_models import PrintRequest
-from filament_tracker.domain.enums import Role
+from rollcall.db.request_models import PrintRequest
+from rollcall.domain.enums import Role
 
 
 @pytest.fixture

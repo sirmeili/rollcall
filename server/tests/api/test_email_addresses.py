@@ -6,7 +6,7 @@ from api_helpers import CSRF, admin, make_user, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from filament_tracker.domain.enums import Role
+from rollcall.domain.enums import Role
 
 ACCOUNT = "/api/v1/auth/me"
 

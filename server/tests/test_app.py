@@ -4,9 +4,9 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from sqlalchemy import inspect
 
-from filament_tracker.config import PrinterConfig, Settings
-from filament_tracker.db.models import Printer
-from filament_tracker.main import create_app
+from rollcall.config import PrinterConfig, Settings
+from rollcall.db.models import Printer
+from rollcall.main import create_app
 
 
 def test_startup_migrates_the_database_and_opens_sessions(tmp_path: Path) -> None:

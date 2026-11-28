@@ -12,8 +12,8 @@ from request_helpers import approve, person, put_in, stock, submitted
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.models import Spool
-from filament_tracker.domain.enums import Role, SpoolState
+from rollcall.db.models import Spool
+from rollcall.domain.enums import Role, SpoolState
 
 INVENTORY = "/api/v1/inventory"
 

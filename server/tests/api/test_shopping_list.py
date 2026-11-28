@@ -7,15 +7,15 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.catalog_models import (
+from rollcall.db.catalog_models import (
     CatalogBrand,
     CatalogFilament,
     CatalogSize,
     CatalogVariant,
 )
-from filament_tracker.db.models import Product
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import Role
+from rollcall.db.models import Product
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import Role
 
 LIST = "/api/v1/shopping-list"
 JADE = "jade-white-uuid"

@@ -9,9 +9,9 @@ from sqlalchemy.orm import Session
 from test_shopping_list import LIST
 from test_shopping_list_by_hand import _black, _items
 
-from filament_tracker.db.models import Product
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import Role
+from rollcall.db.models import Product
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import Role
 
 HAND = f"{LIST}/hand-reasons"
 

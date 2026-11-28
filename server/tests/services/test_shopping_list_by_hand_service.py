@@ -7,12 +7,12 @@ import pytest
 from sqlalchemy.orm import Session
 from test_shopping_list_service import catalog_line, items, product
 
-from filament_tracker.db.models import Product, User
-from filament_tracker.domain.enums import Role, ShoppingAction
-from filament_tracker.services import shopping_list
-from filament_tracker.services.accounts import create_user
-from filament_tracker.services.catalog_links import UnknownColor, catalog_link, set_manual
-from filament_tracker.services.shopping_list import (
+from rollcall.db.models import Product, User
+from rollcall.domain.enums import Role, ShoppingAction
+from rollcall.services import shopping_list
+from rollcall.services.accounts import create_user
+from rollcall.services.catalog_links import UnknownColor, catalog_link, set_manual
+from rollcall.services.shopping_list import (
     HandAdded,
     LowStock,
     NoSuchReason,

@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from filament_tracker.config import Settings
-from filament_tracker.main import create_app
-from filament_tracker.webapp import default_web_dir, inline_script_hashes, page_policy
+from rollcall.config import Settings
+from rollcall.main import create_app
+from rollcall.webapp import default_web_dir, inline_script_hashes, page_policy
 
 BOOT = "\n  window.started = true;\n"
 INDEX = f"""<!doctype html><html><head>

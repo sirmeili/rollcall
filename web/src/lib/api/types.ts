@@ -24,7 +24,7 @@ export interface Me extends UserBase {
   phone_registered: boolean;
 }
 
-/** What a notification is about: server/src/filament_tracker/notifications/kinds.py. */
+/** What a notification is about: server/src/rollcall/notifications/kinds.py. */
 export type NotificationKind =
   | "new_request"
   | "request_update"
@@ -49,7 +49,7 @@ export interface NotificationSetting extends NotificationChoice {
   default: boolean;
 }
 
-/** Response bodies from server/src/filament_tracker/api/read_schemas.py. */
+/** Response bodies from server/src/rollcall/api/read_schemas.py. */
 
 export interface Page<T> {
   items: T[];

@@ -5,17 +5,17 @@ from pydantic import SecretStr
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from filament_tracker.app_settings.crypto import SecretBox
-from filament_tracker.app_settings.registry import HOME_ASSISTANT, group
-from filament_tracker.app_settings.store import (
+from rollcall.app_settings.crypto import SecretBox
+from rollcall.app_settings.registry import HOME_ASSISTANT, group
+from rollcall.app_settings.store import (
     SettingsInvalid,
     SettingsStore,
     Source,
     UnknownSetting,
 )
-from filament_tracker.config import Settings
-from filament_tracker.db.engine import create_session_factory
-from filament_tracker.db.models import Setting
+from rollcall.config import Settings
+from rollcall.db.engine import create_session_factory
+from rollcall.db.models import Setting
 
 KEY = bytes(range(32))
 TOKEN = "ha-token-value-1234"  # noqa: S105 - test value
@@ -197,8 +197,8 @@ def test_changes_are_logged_by_name_never_by_value(
 
 
 def test_who_changed_it_is_kept(sessions: sessionmaker[Session], engine: Engine) -> None:
-    from filament_tracker.domain.enums import Role
-    from filament_tracker.services.accounts import create_user
+    from rollcall.domain.enums import Role
+    from rollcall.services.accounts import create_user
 
     with sessions() as session:
         user = create_user(session, "admin1", "a-long-password-1", Role.ADMIN)

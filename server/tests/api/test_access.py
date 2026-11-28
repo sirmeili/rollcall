@@ -23,11 +23,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from filament_tracker.config import Settings
-from filament_tracker.db.models import Event
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import EventSource, Role
-from filament_tracker.main import create_app
+from rollcall.config import Settings
+from rollcall.db.models import Event
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import EventSource, Role
+from rollcall.main import create_app
 
 # Every route that needs a role, and the lowest role allowed.
 ROUTES = [

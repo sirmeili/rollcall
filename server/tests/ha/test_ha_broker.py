@@ -17,11 +17,11 @@ from pydantic import SecretStr
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from filament_tracker.db.engine import create_session_factory
-from filament_tracker.domain.enums import SpoolState
-from filament_tracker.ha.broker import BrokerConfig
-from filament_tracker.ha.entities import AVAILABILITY_TOPIC, LOW_STOCK_TOPIC, TOTALS_TOPIC
-from filament_tracker.ha.publisher import HaPublisher
+from rollcall.db.engine import create_session_factory
+from rollcall.domain.enums import SpoolState
+from rollcall.ha.broker import BrokerConfig
+from rollcall.ha.entities import AVAILABILITY_TOPIC, LOW_STOCK_TOPIC, TOTALS_TOPIC
+from rollcall.ha.publisher import HaPublisher
 
 BROKER = os.environ.get("FT_HA_BROKER")
 USER = "bblp"
@@ -111,7 +111,7 @@ def test_entities_reach_the_broker_and_go_unavailable_on_stop(engine: Engine) ->
 
 
 def test_the_settings_test_connects_and_spots_a_wrong_password() -> None:
-    from filament_tracker.ha.check import CheckResult, check_broker
+    from rollcall.ha.check import CheckResult, check_broker
 
     assert check_broker(broker()) is CheckResult.OK
     wrong = BrokerConfig(broker().host, broker().port, False, USER, SecretStr("wrong-password"))
@@ -119,7 +119,7 @@ def test_the_settings_test_connects_and_spots_a_wrong_password() -> None:
 
 
 def test_ft_ha_check_reads_what_the_server_published(engine: Engine) -> None:
-    from filament_tracker.ha.diagnose import _read, broker_report, read_retained
+    from rollcall.ha.diagnose import _read, broker_report, read_retained
 
     sessions: sessionmaker[Session] = create_session_factory(engine)
     with sessions() as session:

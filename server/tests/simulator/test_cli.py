@@ -7,11 +7,11 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from filament_tracker.config import Settings
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.main import create_app
-from filament_tracker.simulator.cli import main
-from filament_tracker.simulator.client import Response
+from rollcall.config import Settings
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.main import create_app
+from rollcall.simulator.cli import main
+from rollcall.simulator.client import Response
 
 ADMIN = "sim-admin-token-0123456789abcdef"
 SERVER = "http://testserver"
@@ -263,9 +263,9 @@ def test_check_salt_needs_the_salt(tmp_path: Path, capsys) -> None:
 def test_check_salt_uses_the_salt_saved_in_the_app(tmp_path: Path, db_url: str, capsys) -> None:
     import base64
 
-    from filament_tracker.app_settings.crypto import SecretBox
-    from filament_tracker.app_settings.store import SettingsStore
-    from filament_tracker.db.engine import create_db_engine, create_session_factory
+    from rollcall.app_settings.crypto import SecretBox
+    from rollcall.app_settings.store import SettingsStore
+    from rollcall.db.engine import create_db_engine, create_session_factory
 
     path = tmp_path / "a.bin"
     path.write_bytes(SyntheticTag().image(salt=SALT))
