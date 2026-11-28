@@ -147,7 +147,7 @@ class HaPublisher:
             port=broker.port,
             username=broker.username,
             password=password,
-            identifier=f"filament-tracker-{secrets.token_hex(4)}",
+            identifier=f"rollcall-{secrets.token_hex(4)}",
             tls_context=broker.tls_context(),
             will=aiomqtt.Will(AVAILABILITY_TOPIC, OFFLINE, qos=1, retain=True),
             keepalive=60,

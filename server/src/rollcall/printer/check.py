@@ -1,6 +1,6 @@
-"""ft-printer check: connect to a real printer once and show what its AMS reports.
+"""rc-printer check: connect to a real printer once and show what its AMS reports.
 
-    ft-printer check --dump C:\\tag-dumps\\roll1.bin --save captures\\p1s.jsonl
+    rc-printer check --dump C:\\tag-dumps\\roll1.bin --save captures\\p1s.jsonl
 
 It reads the printer saved in the app (or PRINTERS in `.env`), pins the certificate it finds
 for this connection only (the database is not touched), asks for a full report, and prints each
@@ -210,7 +210,7 @@ async def collect(
         port=config.port,
         username=USERNAME,
         password=config.access_code.get_secret_value(),
-        identifier=f"filament-tracker-check-{secrets.token_hex(4)}",
+        identifier=f"rollcall-check-{secrets.token_hex(4)}",
         tls_context=pinned_context(pin),
         tls_insecure=True,
         keepalive=60,
@@ -235,7 +235,7 @@ async def collect(
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="ft-printer", description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(prog="rc-printer", description=__doc__.split("\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("check", help="show what the AMS reports")
     check.add_argument("--name", help="the printer's name (default: the first)")

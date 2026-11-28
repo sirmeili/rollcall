@@ -42,7 +42,7 @@ def test_ok_connects_once_with_the_access_code() -> None:
     assert (made["hostname"], made["port"], made["username"]) == ("printer.lan", 8883, "bblp")
     assert made["password"] == CODE
     assert made["tls_context"].pinned_sha256 == PIN
-    assert made["identifier"].startswith("filament-tracker-test-")
+    assert made["identifier"].startswith("rollcall-test-")
 
 
 def test_without_a_pin_the_found_certificate_is_used_for_this_test() -> None:

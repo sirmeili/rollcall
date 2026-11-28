@@ -42,7 +42,7 @@ async def _connect(config: PrinterConfig, sha256: str, client_factory: Callable[
         port=config.port,
         username=USERNAME,
         password=config.access_code.get_secret_value(),
-        identifier=f"filament-tracker-test-{secrets.token_hex(4)}",
+        identifier=f"rollcall-test-{secrets.token_hex(4)}",
         tls_context=pinned_context(sha256),
         tls_insecure=True,
         timeout=TIMEOUT_SECONDS,

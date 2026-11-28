@@ -1,4 +1,4 @@
-"""What `ft-ha check` looks at: the server's retained messages on the broker, and the
+"""What `rc-ha check` looks at: the server's retained messages on the broker, and the
 entities Home Assistant made from them.
 
 Everything here returns plain lines of text with counts and states only: never an address,
@@ -63,7 +63,7 @@ async def _read(
         port=broker.port,
         username=broker.username,
         password=password,
-        identifier=f"filament-tracker-check-{secrets.token_hex(4)}",
+        identifier=f"rollcall-check-{secrets.token_hex(4)}",
         tls_context=broker.tls_context(),
         timeout=TIMEOUT_SECONDS,
     )

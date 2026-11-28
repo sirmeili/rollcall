@@ -113,7 +113,7 @@ def test_reads_only_retained_messages_until_quiet() -> None:
         "user",
         "broker-pass",
     )
-    assert made["identifier"].startswith("filament-tracker-check-")
+    assert made["identifier"].startswith("rollcall-check-")
 
 
 def test_subscribes_to_the_discovery_messages_under_the_prefix() -> None:

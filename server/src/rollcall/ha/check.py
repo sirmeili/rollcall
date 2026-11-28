@@ -43,7 +43,7 @@ async def _connect(broker: BrokerConfig, client_factory: Callable[..., Any]) -> 
         port=broker.port,
         username=broker.username,
         password=password,
-        identifier=f"filament-tracker-test-{secrets.token_hex(4)}",
+        identifier=f"rollcall-test-{secrets.token_hex(4)}",
         tls_context=broker.tls_context(),
         timeout=TIMEOUT_SECONDS,
     )

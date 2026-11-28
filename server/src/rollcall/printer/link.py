@@ -148,7 +148,7 @@ class PrinterLink:
             port=self.config.port,
             username=USERNAME,
             password=self.config.access_code.get_secret_value(),
-            identifier=f"filament-tracker-{secrets.token_hex(4)}",
+            identifier=f"rollcall-{secrets.token_hex(4)}",
             tls_context=pinned_context(pin),
             # The pin replaces hostname checks, which a printer's certificate cannot pass.
             tls_insecure=True,
