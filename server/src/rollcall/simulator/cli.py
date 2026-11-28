@@ -5,8 +5,8 @@
     rc-sim scan C:\\tag-dumps\\*.zip --action lookup
     rc-sim check-salt C:\\tag-dumps\\*.zip
 
-The server, token and device ID come from options or from the FT_SERVER, FT_TOKEN and
-FT_DEVICE_ID environment variables. Output never includes tag or tray UIDs.
+The server, token and device ID come from options or from the RC_SERVER, RC_TOKEN and
+RC_DEVICE_ID environment variables. Output never includes tag or tray UIDs.
 """
 
 import argparse
@@ -40,9 +40,9 @@ def build_parser() -> argparse.ArgumentParser:
     scan = commands.add_parser("scan", help="send tag dumps to the server as scans")
     scan.add_argument("dumps", nargs="+", type=Path, help=".bin images or BambuTagScanner ZIPs")
     scan.add_argument("--action", choices=ACTIONS, default="lookup")
-    scan.add_argument("--server", default=os.environ.get("FT_SERVER", DEFAULT_SERVER))
-    scan.add_argument("--token", default=os.environ.get("FT_TOKEN"), help="or set FT_TOKEN")
-    scan.add_argument("--device-id", default=os.environ.get("FT_DEVICE_ID", "simulator"))
+    scan.add_argument("--server", default=os.environ.get("RC_SERVER", DEFAULT_SERVER))
+    scan.add_argument("--token", default=os.environ.get("RC_TOKEN"), help="or set RC_TOKEN")
+    scan.add_argument("--device-id", default=os.environ.get("RC_DEVICE_ID", "simulator"))
     scan.add_argument(
         "--at", type=datetime.fromisoformat, help="scan time, e.g. 2026-11-01T09:00:00+00:00"
     )
@@ -131,7 +131,7 @@ def _generate(args: argparse.Namespace) -> int:
 
 def _scan(args: argparse.Namespace, transport: Transport) -> int:
     if not args.token:
-        print("a device token is needed: use --token or set FT_TOKEN", file=sys.stderr)
+        print("a device token is needed: use --token or set RC_TOKEN", file=sys.stderr)
         return 2
     if args.at is not None and args.at.tzinfo is None:
         print("--at needs a timezone, e.g. 2026-11-01T09:00:00+00:00", file=sys.stderr)

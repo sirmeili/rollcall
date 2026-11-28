@@ -173,7 +173,7 @@ def test_unreachable_server(tmp_path: Path, token: str, capsys) -> None:
 def test_option_errors(
     monkeypatch: pytest.MonkeyPatch, capsys, extra: list[str], message: str
 ) -> None:
-    monkeypatch.delenv("FT_TOKEN", raising=False)
+    monkeypatch.delenv("RC_TOKEN", raising=False)
 
     assert main(["scan", "a.bin", *extra]) == 2
     assert message in capsys.readouterr().err
@@ -182,8 +182,8 @@ def test_option_errors(
 def test_token_and_server_can_come_from_the_environment(
     tmp_path: Path, token: str, transport, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("FT_TOKEN", token)
-    monkeypatch.setenv("FT_SERVER", SERVER)
+    monkeypatch.setenv("RC_TOKEN", token)
+    monkeypatch.setenv("RC_SERVER", SERVER)
 
     assert main(["scan", str(_tag_file(tmp_path / "t.bin"))], transport) == 0
 

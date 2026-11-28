@@ -1,7 +1,7 @@
 """The Home Assistant publisher against a real Mosquitto broker (the plain listener of the
 test broker in server/fakeprinter/).
 
-Runs only when FT_HA_BROKER (host:port) is set, as it is in CI; see server/README.md to run
+Runs only when RC_HA_BROKER (host:port) is set, as it is in CI; see server/README.md to run
 it locally. Everything else about the publisher is covered by test_publisher.py.
 """
 
@@ -23,9 +23,9 @@ from rollcall.ha.broker import BrokerConfig
 from rollcall.ha.entities import AVAILABILITY_TOPIC, LOW_STOCK_TOPIC, TOTALS_TOPIC
 from rollcall.ha.publisher import HaPublisher
 
-BROKER = os.environ.get("FT_HA_BROKER")
+BROKER = os.environ.get("RC_HA_BROKER")
 USER = "bblp"
-PASSWORD = os.environ.get("FT_FAKE_BROKER_CODE", "fake-access-code")
+PASSWORD = os.environ.get("RC_FAKE_BROKER_CODE", "fake-access-code")
 PREFIX = "ft-test-ha"
 
 EXPECTED = {
@@ -44,7 +44,7 @@ def published(seen: dict[str, str]) -> bool:
     return [p["name"] for p in low.get("products", [])] == ["Black PLA Basic"]
 
 
-pytestmark = pytest.mark.skipif(not BROKER, reason="set FT_HA_BROKER to use the broker")
+pytestmark = pytest.mark.skipif(not BROKER, reason="set RC_HA_BROKER to use the broker")
 
 
 def broker() -> BrokerConfig:

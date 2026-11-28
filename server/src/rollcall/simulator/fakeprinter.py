@@ -7,7 +7,7 @@ messages from files to `device/{serial}/report`, and answers every `pushall` on
 
     rc-fakeprinter --serial FAKE01 --report pushall.json --then remain-delta.json
 
-The access code is read from FT_ACCESS_CODE, never from the command line.
+The access code is read from RC_ACCESS_CODE, never from the command line.
 """
 
 import argparse
@@ -25,7 +25,7 @@ import aiomqtt
 
 logger = logging.getLogger(__name__)
 
-ACCESS_CODE_ENV = "FT_ACCESS_CODE"
+ACCESS_CODE_ENV = "RC_ACCESS_CODE"
 
 
 def is_pushall(payload: object) -> bool:

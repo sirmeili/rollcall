@@ -84,7 +84,7 @@ def test_main_needs_the_access_code(
     code = fakeprinter.main(["--serial", "FAKE01", "--report", str(REPORTS / "pushall.json")])
 
     assert code == 2
-    assert "FT_ACCESS_CODE" in capsys.readouterr().err
+    assert "RC_ACCESS_CODE" in capsys.readouterr().err
 
 
 def test_main_refuses_unreadable_reports(

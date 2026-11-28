@@ -2,7 +2,7 @@
 previous image's data, backed up, restored and scrubbed by `prepare` in the test server's
 stack (deploy/candidate/compose.yaml), then served by the new image.
 
-Runs only when FT_COMPOSE_STACK is set (CI's image job sets it). ROLLCALL_IMAGE is the new
+Runs only when RC_COMPOSE_STACK is set (CI's image job sets it). ROLLCALL_IMAGE is the new
 image (default `rollcall:test`) and PREVIOUS_IMAGE the one upgraded from (default the new
 image). ROLLCALL_EXPECTED_VERSION is the version the new image was built to report (default
 `dev`). Docker must be running.
@@ -22,7 +22,7 @@ from compose_stacks import CSRF, DEPLOY, Stack, signed_in
 from rollcall.simulator.cli import main as rc_sim
 
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("FT_COMPOSE_STACK"), reason="set FT_COMPOSE_STACK to run the image"
+    not os.environ.get("RC_COMPOSE_STACK"), reason="set RC_COMPOSE_STACK to run the image"
 )
 
 NEW_IMAGE = os.environ.get("ROLLCALL_IMAGE", "rollcall:test")
@@ -108,8 +108,8 @@ def use_the_previous_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> d
 
     # A scanner, and a spool it receives and opens.
     scanner = _created(http.post("/devices", json={"id": "upgrade-sim", "name": "Upgrade test"}))
-    monkeypatch.setenv("FT_TOKEN", scanner["token"])
-    monkeypatch.setenv("FT_DEVICE_ID", "upgrade-sim")
+    monkeypatch.setenv("RC_TOKEN", scanner["token"])
+    monkeypatch.setenv("RC_DEVICE_ID", "upgrade-sim")
     dump = tmp_path / "spool.bin"
     assert rc_sim(["generate", str(dump)]) == 0
     server = PREVIOUS.api.removesuffix("/api/v1")

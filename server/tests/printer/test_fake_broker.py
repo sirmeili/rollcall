@@ -1,6 +1,6 @@
 """The printer link against a real MQTT broker (the fake printer in server/fakeprinter/).
 
-Runs only when FT_FAKE_BROKER (host:port) is set, as it is in CI; see server/README.md
+Runs only when RC_FAKE_BROKER (host:port) is set, as it is in CI; see server/README.md
 to run it locally. Everything else about the link is covered by test_link.py.
 """
 
@@ -22,12 +22,12 @@ from rollcall.printer.link import LinkState, PrinterLink
 from rollcall.printer.tls import fetch_fingerprint
 from rollcall.simulator.fakeprinter import FakePrinter, _test_broker_tls
 
-BROKER = os.environ.get("FT_FAKE_BROKER")
-ACCESS_CODE = os.environ.get("FT_FAKE_BROKER_CODE", "fake-access-code")
+BROKER = os.environ.get("RC_FAKE_BROKER")
+ACCESS_CODE = os.environ.get("RC_FAKE_BROKER_CODE", "fake-access-code")
 REPORTS = Path(__file__).parent / "reports"
 SERIAL = "FAKE01"
 
-pytestmark = pytest.mark.skipif(not BROKER, reason="set FT_FAKE_BROKER to use the broker")
+pytestmark = pytest.mark.skipif(not BROKER, reason="set RC_FAKE_BROKER to use the broker")
 
 
 def host_port() -> tuple[str, int]:
