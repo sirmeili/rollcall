@@ -120,7 +120,7 @@ describe("Inventory page", () => {
     await userEvent.click(screen.getByRole("button", { name: "List" }));
     expect(screen.getByRole("table")).toBeInTheDocument();
     expect(screen.getByText("1 of 2")).toBeInTheDocument();
-    expect(localStorage.getItem("ft-inventory-view")).toBe("list");
+    expect(localStorage.getItem("rc-inventory-view")).toBe("list");
     await userEvent.click(screen.getByRole("button", { name: "Cards" }));
     expect(screen.queryByRole("table")).toBeNull();
   });
@@ -142,7 +142,7 @@ describe("Inventory page", () => {
       expect(chip).toHaveAttribute("aria-pressed", "false");
     }
     const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
-    expect(keys.filter((key) => key !== "ft-inventory-view")).toEqual([]);
+    expect(keys.filter((key) => key !== "rc-inventory-view")).toEqual([]);
   });
 
   it("says when nothing matches and clears the filters", async () => {
