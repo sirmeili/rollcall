@@ -385,12 +385,14 @@ def test_ft_admin_backup_writes_one_now(
     assert len(backups(tmp_path / "b")) == 1
 
 
-@pytest.mark.parametrize("problem", ["no backup dir", "no database file"])
+@pytest.mark.parametrize("problem", ["no backup dir", "no database file", "in memory"])
 def test_ft_admin_backup_needs_a_folder_and_a_database(
     tmp_path: Path, db_url: str, problem: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     if problem == "no backup dir":
         settings = Settings(database_url=db_url, _env_file=None)
+    elif problem == "in memory":
+        settings = Settings(database_url="sqlite://", backup_dir=tmp_path, _env_file=None)
     else:
         url = f"sqlite:///{(tmp_path / 'missing.db').as_posix()}"
         settings = Settings(database_url=url, backup_dir=tmp_path, _env_file=None)
