@@ -7,10 +7,10 @@ import ast
 from collections.abc import Iterable
 from pathlib import Path
 
-import filament_tracker
+import rollcall
 
-PACKAGE = Path(filament_tracker.__file__).parent
-PRINT_REQUESTS = ("filament_tracker.print_requests", "filament_tracker.db.request_models")
+PACKAGE = Path(rollcall.__file__).parent
+PRINT_REQUESTS = ("rollcall.print_requests", "rollcall.db.request_models")
 
 # The request routes, which call Print Requests.
 REQUEST_ROUTES = (
@@ -24,7 +24,7 @@ REQUEST_ROUTES = (
 
 # The one Print Requests module the request routes may import: the interface, with its
 # dataclasses, Gate and Refused.
-INTERFACE = ("filament_tracker.print_requests.interface",)
+INTERFACE = ("rollcall.print_requests.interface",)
 
 # Print Requests' own code, its routes, and the app wiring, which sees both modules.
 NOT_INVENTORY = ("print_requests/*", "db/request_models.py", *REQUEST_ROUTES, "main.py")
@@ -32,8 +32,8 @@ NOT_INVENTORY = ("print_requests/*", "db/request_models.py", *REQUEST_ROUTES, "m
 # Imports that were there before this test. models.py puts every table on Base, and auth
 # answers /auth/me's has_requests. Each is allowed in that file only.
 KNOWN = {
-    "db/models.py": {"filament_tracker.db.request_models"},
-    "api/auth.py": {"filament_tracker.print_requests.access"},
+    "db/models.py": {"rollcall.db.request_models"},
+    "api/auth.py": {"rollcall.print_requests.access"},
 }
 
 
@@ -103,13 +103,12 @@ def test_the_shopping_list_is_checked() -> None:
 def test_an_import_of_print_requests_is_found(tmp_path: Path) -> None:
     module = tmp_path / "leaky.py"
     module.write_text(
-        "from filament_tracker.print_requests import pipeline\n"
-        "import filament_tracker.db.request_models\n",
+        "from rollcall.print_requests import pipeline\nimport rollcall.db.request_models\n",
         encoding="utf-8",
     )
 
     assert _print_requests(_imports(module)) == {
-        "filament_tracker.print_requests",
-        "filament_tracker.print_requests.pipeline",
-        "filament_tracker.db.request_models",
+        "rollcall.print_requests",
+        "rollcall.print_requests.pipeline",
+        "rollcall.db.request_models",
     }

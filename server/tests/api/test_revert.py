@@ -5,9 +5,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.models import Event
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import EventSource, EventType
+from rollcall.db.models import Event
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import EventSource, EventType
 
 
 def _revert(client: TestClient, event_id: str, headers: dict[str, str]):  # noqa: ANN202

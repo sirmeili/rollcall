@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import REQUESTS, edit, person, submit, submitted
 
-from filament_tracker.domain.enums import Role
+from rollcall.domain.enums import Role
 
 UPLOADS = f"{REQUESTS}/uploads"
 

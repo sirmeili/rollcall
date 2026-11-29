@@ -3,16 +3,16 @@ many spools each needs, and how the list is grouped."""
 
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.catalog_models import (
+from rollcall.db.catalog_models import (
     CatalogBrand,
     CatalogFilament,
     CatalogSize,
     CatalogVariant,
 )
-from filament_tracker.db.models import Product, Spool
-from filament_tracker.domain.enums import SpoolState
-from filament_tracker.services import shopping_list
-from filament_tracker.services.shopping_list import LowStock
+from rollcall.db.models import Product, Spool
+from rollcall.domain.enums import SpoolState
+from rollcall.services import shopping_list
+from rollcall.services.shopping_list import LowStock
 
 
 def product(

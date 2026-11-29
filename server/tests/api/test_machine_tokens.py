@@ -20,12 +20,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from test_access import ROUTES, _call
 
-from filament_tracker import auth
-from filament_tracker.auth import hash_token
-from filament_tracker.db.models import MachineToken
-from filament_tracker.db.types import utcnow
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import Role
+from rollcall import auth
+from rollcall.auth import hash_token
+from rollcall.db.models import MachineToken
+from rollcall.db.types import utcnow
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import Role
 
 
 def make_token(client: TestClient, role: Role = Role.VIEWER, name: str = "Home Assistant") -> dict:
@@ -50,7 +50,7 @@ def test_a_new_token_is_shown_once_and_stored_hashed(
 
     assert response.status_code == 201
     made = response.json()
-    assert made["token"].startswith("ftm_")
+    assert made["token"].startswith("rcm_")
     assert len(made["token"]) > 40
     assert made["name"] == "Home Assistant"
     assert made["role"] == "editor"
@@ -94,14 +94,14 @@ def test_the_list_shows_tokens_in_use_first(client: TestClient) -> None:
         {"name": "x" * 101, "role": "viewer"},
         {"name": "HA", "role": "owner"},
         {"name": "HA"},
-        {"name": "HA", "role": "viewer", "token": "ftm_mine"},
+        {"name": "HA", "role": "viewer", "token": "rcm_mine"},
     ],
 )
 def test_bad_requests_are_refused_without_echoing_them(client: TestClient, body: dict) -> None:
     response = client.post("/api/v1/tokens", json=body, headers=admin())
 
     assert response.status_code == 422
-    assert "ftm_mine" not in response.text
+    assert "rcm_mine" not in response.text
     assert "owner" not in response.text
 
 
@@ -162,8 +162,18 @@ def test_an_admin_token_can_revoke_itself(client: TestClient) -> None:
     assert client.get("/api/v1/tokens", headers=own).status_code == 401
 
 
+def test_a_machine_token_from_before_the_rename_still_works(
+    client: TestClient, db: Session
+) -> None:
+    old_token = "ftm_" + "B" * 43  # noqa: S105 - test value
+    db.add(MachineToken(name="Home Assistant", role=Role.VIEWER, token_hash=hash_token(old_token)))
+    db.commit()
+
+    assert client.get("/api/v1/inventory", headers=bearer(old_token)).status_code == 200
+
+
 def test_an_unknown_machine_token_is_refused(client: TestClient) -> None:
-    response = client.get("/api/v1/inventory", headers=bearer("ftm_" + "A" * 43))
+    response = client.get("/api/v1/inventory", headers=bearer("rcm_" + "A" * 43))
 
     assert response.status_code == 401
 

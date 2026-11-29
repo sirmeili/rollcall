@@ -15,7 +15,7 @@ from PIL import Image
 from request_helpers import person
 from test_photos import add_photos, jpeg, move, png, printing, remove_photo, uploaded_photo
 
-from filament_tracker.domain.enums import Role
+from rollcall.domain.enums import Role
 
 TITLE = "Lithophane lamp shade"
 FOOTER = "You can change these on your Account page."

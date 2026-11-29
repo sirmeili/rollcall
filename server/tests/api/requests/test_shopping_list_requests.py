@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from ofdb_fake import FakeSource, changed_export, gz, ok, refresh
 from request_helpers import JADE_WHITE, REQUESTS, approve, person, stock, submitted
 
-from filament_tracker.domain.enums import Role
+from rollcall.domain.enums import Role
 
 LIST = "/api/v1/shopping-list"
 BLACK_PLA = "000000FF"

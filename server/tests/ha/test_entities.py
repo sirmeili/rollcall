@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from filament_tracker.ha.entities import (
+from rollcall.ha.entities import (
     AVAILABILITY_TOPIC,
     LOW_STOCK_TOPIC,
     TOTALS_TOPIC,
@@ -12,7 +12,7 @@ from filament_tracker.ha.entities import (
     messages,
     owned_topics,
 )
-from filament_tracker.ha.snapshot import ProductState, Snapshot
+from rollcall.ha.snapshot import ProductState, Snapshot
 
 BLACK = ProductState(7, "Black PLA Basic", "PLA", "000000ff", 1, 2, True, 2)
 WHITE = ProductState(8, "White PETG", "PETG", "FFFFFFFF", 4, 0, False, 1)
@@ -28,33 +28,33 @@ def test_one_device_with_five_entities() -> None:
 
     configs = sorted(t for t in out if t.endswith("/config"))
     assert configs == [
-        "homeassistant/binary_sensor/filament_tracker/low_filament/config",
-        "homeassistant/sensor/filament_tracker/in_review/config",
-        "homeassistant/sensor/filament_tracker/total_open/config",
-        "homeassistant/sensor/filament_tracker/total_sealed/config",
-        "homeassistant/sensor/filament_tracker/total_spools/config",
+        "homeassistant/binary_sensor/rollcall/low_filament/config",
+        "homeassistant/sensor/rollcall/in_review/config",
+        "homeassistant/sensor/rollcall/total_open/config",
+        "homeassistant/sensor/rollcall/total_sealed/config",
+        "homeassistant/sensor/rollcall/total_spools/config",
     ]
     for topic in configs:
         entity = config(out, topic)
         assert entity["device"] == config(out, configs[0])["device"]
         assert entity["availability_topic"] == AVAILABILITY_TOPIC
-        assert str(entity["unique_id"]).startswith("filament_tracker_")
+        assert str(entity["unique_id"]).startswith("rollcall_")
 
 
 def test_totals() -> None:
     out = messages(SNAPSHOT, "homeassistant")
 
     names = {
-        key: config(out, f"homeassistant/sensor/filament_tracker/{key}/config")["name"]
+        key: config(out, f"homeassistant/sensor/rollcall/{key}/config")["name"]
         for key in ("total_spools", "total_open", "total_sealed", "in_review")
     }
     assert names == {
         "total_spools": "Total spools",
         "total_open": "Total open",
         "total_sealed": "Total sealed",
-        "in_review": "Spools in review",
+        "in_review": "Items in review",
     }
-    spools = config(out, "homeassistant/sensor/filament_tracker/total_spools/config")
+    spools = config(out, "homeassistant/sensor/rollcall/total_spools/config")
     assert spools["state_topic"] == TOTALS_TOPIC
     assert spools["value_template"] == "{{ value_json.spools }}"
     assert json.loads(out[TOTALS_TOPIC]) == {"spools": 7, "open": 2, "sealed": 5, "in_review": 3}
@@ -63,7 +63,7 @@ def test_totals() -> None:
 def test_low_filament_is_on_and_lists_the_low_products() -> None:
     out = messages(SNAPSHOT, "homeassistant")
 
-    low = config(out, "homeassistant/binary_sensor/filament_tracker/low_filament/config")
+    low = config(out, "homeassistant/binary_sensor/rollcall/low_filament/config")
     assert low["name"] == "Low filament"
     assert low["state_topic"] == low["json_attributes_topic"] == LOW_STOCK_TOPIC
     assert low["device_class"] == "problem"
@@ -89,7 +89,7 @@ def test_low_filament_is_off_when_nothing_is_low() -> None:
 
 def test_messages_are_stable_for_the_same_snapshot() -> None:
     assert messages(SNAPSHOT, "ha") == messages(SNAPSHOT, "ha")
-    assert all(t.startswith(("ha/", "filament_tracker/")) for t in messages(SNAPSHOT, "ha"))
+    assert all(t.startswith(("ha/", "rollcall/")) for t in messages(SNAPSHOT, "ha"))
 
 
 def test_changes_send_configs_first_and_remove_configs_last() -> None:
@@ -109,13 +109,17 @@ def test_changes_send_configs_first_and_remove_configs_last() -> None:
 @pytest.mark.parametrize(
     ("topic", "owned"),
     [
-        ("homeassistant/sensor/filament_tracker/product_1_sealed/config", True),
-        ("homeassistant/binary_sensor/filament_tracker/low_filament/config", True),
-        ("filament_tracker/product/1", True),
+        ("homeassistant/sensor/rollcall/product_1_sealed/config", True),
+        ("homeassistant/binary_sensor/rollcall/low_filament/config", True),
+        ("rollcall/product/1", True),
         ("homeassistant/sensor/other_app/x/config", False),
-        ("homeassistant/sensor/filament_tracker/x/state", False),
+        ("homeassistant/sensor/rollcall/x/state", False),
         ("homeassistant/status", False),
-        ("ha/sensor/filament_tracker/x/config", False),
+        ("ha/sensor/rollcall/x/config", False),
+        # The old node, from before the rename, so its retained messages are cleared.
+        ("homeassistant/sensor/filament_tracker/total_spools/config", True),
+        ("filament_tracker/status", True),
+        ("homeassistant/sensor/filament_tracker/x/state", False),
     ],
 )
 def test_knows_which_topics_are_its_own(topic: str, owned: bool) -> None:
@@ -123,9 +127,15 @@ def test_knows_which_topics_are_its_own(topic: str, owned: bool) -> None:
 
 
 def test_owned_topics_with_a_longer_prefix() -> None:
-    assert owned_topics("my/ha") == ["my/ha/+/filament_tracker/+/config", "filament_tracker/#"]
+    assert owned_topics("my/ha") == [
+        "my/ha/+/rollcall/+/config",
+        "rollcall/#",
+        "my/ha/+/filament_tracker/+/config",
+        "filament_tracker/#",
+    ]
+    assert is_owned("my/ha/sensor/rollcall/x/config", "my/ha")
+    assert not is_owned("my/sensor/rollcall/x/config", "my/ha")
     assert is_owned("my/ha/sensor/filament_tracker/x/config", "my/ha")
-    assert not is_owned("my/sensor/filament_tracker/x/config", "my/ha")
 
 
 def test_home_assistant_announces_itself_on_the_prefix_status_topic() -> None:

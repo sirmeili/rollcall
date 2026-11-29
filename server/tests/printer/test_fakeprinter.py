@@ -6,8 +6,8 @@ from typing import Any
 import aiomqtt
 import pytest
 
-from filament_tracker.simulator import fakeprinter
-from filament_tracker.simulator.fakeprinter import FakePrinter, is_pushall
+from rollcall.simulator import fakeprinter
+from rollcall.simulator.fakeprinter import FakePrinter, is_pushall
 
 REPORTS = Path(__file__).parent / "reports"
 PUSHALL = json.dumps({"pushing": {"sequence_id": "0", "command": "pushall"}})
@@ -84,7 +84,7 @@ def test_main_needs_the_access_code(
     code = fakeprinter.main(["--serial", "FAKE01", "--report", str(REPORTS / "pushall.json")])
 
     assert code == 2
-    assert "FT_ACCESS_CODE" in capsys.readouterr().err
+    assert "RC_ACCESS_CODE" in capsys.readouterr().err
 
 
 def test_main_refuses_unreadable_reports(

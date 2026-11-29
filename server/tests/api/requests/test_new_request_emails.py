@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import person, submitted
 
-from filament_tracker.domain.enums import Role
+from rollcall.domain.enums import Role
 
 TITLE = "Lithophane lamp shade"
 ACCOUNT = "/api/v1/auth/me"

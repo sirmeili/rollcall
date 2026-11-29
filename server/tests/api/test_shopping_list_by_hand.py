@@ -8,9 +8,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from test_shopping_list import JADE, LIST, _jade_white_in_the_catalog
 
-from filament_tracker.db.models import Product
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import Role
+from rollcall.db.models import Product
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import Role
 
 HAND = f"{LIST}/hand-reasons"
 

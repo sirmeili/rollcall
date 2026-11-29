@@ -174,7 +174,7 @@ Low stock first
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"view":{"editor":"enum","options":["cards","list"],"default":"cards"},"$preview":{"width":1280,"height":1180}}'>
-var FT_PRODUCTS = [
+var RC_PRODUCTS = [
   { id: 1, name: 'Black PLA Basic', type: 'PLA', hex: '000000', sealed: 1, open: 1, empty: 3, threshold: 2, openPct: [62] },
   { id: 2, name: 'Jade White PLA Basic', type: 'PLA', hex: 'FFFFFF', sealed: 4, open: 1, empty: 2, threshold: 2, openPct: [18] },
   { id: 3, name: 'Bambu Green PLA Basic', type: 'PLA', hex: '00AE42', sealed: 2, open: 0, empty: 1, threshold: 1, openPct: [] },
@@ -205,7 +205,7 @@ class Component extends DCLogic {
     var dark = this.state.dark === null ? !!this.props.dark : this.state.dark;
     var view = this.state.view || this.props.view || 'cards';
     var nearlyOut = 0;
-    var all = FT_PRODUCTS.map(function (p) {
+    var all = RC_PRODUCTS.map(function (p) {
       var low = p.threshold > 0 && p.sealed <= p.threshold;
       var spools = p.openPct.map(function (v) {
         var known = v !== null && v !== undefined;

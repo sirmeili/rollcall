@@ -6,11 +6,11 @@ from pydantic import SecretStr
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from filament_tracker.app_settings.crypto import SecretBox
-from filament_tracker.app_settings.store import SettingsStore
-from filament_tracker.config import Settings
-from filament_tracker.db.engine import create_session_factory
-from filament_tracker.ha.link import HomeAssistantLink, ha_config
+from rollcall.app_settings.crypto import SecretBox
+from rollcall.app_settings.store import SettingsStore
+from rollcall.config import Settings
+from rollcall.db.engine import create_session_factory
+from rollcall.ha.link import HomeAssistantLink, ha_config
 
 TOKEN = "ha-token-value-1234"  # noqa: S105 - test value
 

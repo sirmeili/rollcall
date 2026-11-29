@@ -90,7 +90,8 @@ export function qrPath(text: string): { size: number; path: string } {
   return { size: qr.size, path: parts.join("") };
 }
 
-const TOKEN_PATTERN = /^ftd_[A-Za-z0-9_-]{20,200}$/;
+// ftd_ is the prefix of tokens issued before the rename; #298 stops accepting it.
+const TOKEN_PATTERN = /^(rcd|ftd)_[A-Za-z0-9_-]{20,200}$/;
 const DEVICE_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 export interface PairingFields {
@@ -108,7 +109,7 @@ export function checkPairing(
   const urlProblem = serverUrlError(url);
   if (urlProblem) return { error: urlProblem };
   if (!TOKEN_PATTERN.test(token.trim())) {
-    return { error: "That is not a device token. It starts with ftd_." };
+    return { error: "That is not a device token. It starts with rcd_." };
   }
   if (!DEVICE_ID_PATTERN.test(deviceId.trim())) {
     return { error: "The device ID uses lower-case letters, digits and dashes." };

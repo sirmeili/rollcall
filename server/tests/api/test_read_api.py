@@ -10,9 +10,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.models import Product, Spool
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import Role
+from rollcall.db.models import Product, Spool
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import Role
 
 WHITE = {"color_rgba": "FFFFFFFF"}
 PETG = {

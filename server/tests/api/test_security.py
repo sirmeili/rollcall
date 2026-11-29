@@ -10,9 +10,9 @@ import pytest
 from api_helpers import BASE_URL, LAN_CLIENT, admin, bearer, register, scan, scan_body
 from fastapi.testclient import TestClient
 
-from filament_tracker.config import Settings
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.main import create_app
+from rollcall.config import Settings
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.main import create_app
 
 PROTECTED = [
     ("post", "/api/v1/scans"),
@@ -49,7 +49,7 @@ def test_every_route_except_health_needs_a_token(
 @pytest.mark.parametrize(("method", "path"), PROTECTED)
 @pytest.mark.parametrize(
     "header",
-    ["Bearer wrong-token", "Bearer ftd_not-a-real-token", "Basic dXNlcjpwYXNz", "Bearer", ""],
+    ["Bearer wrong-token", "Bearer rcd_not-a-real-token", "Basic dXNlcjpwYXNz", "Bearer", ""],
 )
 def test_bad_credentials_are_refused(
     client: TestClient, method: str, path: str, header: str
@@ -157,7 +157,7 @@ def test_uids_do_appear_at_debug_level(
     client: TestClient, token: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     tag = SyntheticTag()
-    caplog.set_level(logging.DEBUG, logger="filament_tracker")
+    caplog.set_level(logging.DEBUG, logger="rollcall")
 
     scan(client, token, tag, "received")
 

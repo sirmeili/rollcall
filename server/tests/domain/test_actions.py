@@ -1,7 +1,7 @@
 import pytest
 
-from filament_tracker.domain.actions import ScreenAction, menu_for
-from filament_tracker.domain.enums import SpoolState
+from rollcall.domain.actions import ScreenAction, menu_for
+from rollcall.domain.enums import SpoolState
 
 RECV, OPEN, EMPTY, INFO, CANCEL = (
     ScreenAction.RECEIVED,

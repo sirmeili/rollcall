@@ -334,10 +334,10 @@ describe("pairing", () => {
   });
 
   it("puts the version, address and token in the code", () => {
-    expect(JSON.parse(pairingPayload("https://host/", "ft_dev_x", "phone-1"))).toEqual({
+    expect(JSON.parse(pairingPayload("https://host/", "rcd_x", "phone-1"))).toEqual({
       v: PAIRING_VERSION,
       url: "https://host",
-      token: "ft_dev_x",
+      token: "rcd_x",
       device_id: "phone-1",
     });
   });
@@ -349,7 +349,7 @@ describe("pairing", () => {
     expect(small.path).not.toContain("M0 0"); // the border is light
     expect(qrPath("hi")).toEqual(small);
     expect(
-      qrPath(pairingPayload("https://host", `ft_dev_${"a".repeat(43)}`, "phone-1")).size,
+      qrPath(pairingPayload("https://host", `rcd_${"a".repeat(43)}`, "phone-1")).size,
     ).toBeGreaterThan(small.size);
   });
 });

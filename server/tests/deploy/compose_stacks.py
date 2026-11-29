@@ -10,7 +10,7 @@ from pathlib import Path
 import httpx
 
 DEPLOY = Path(__file__).parents[3] / "deploy"
-CSRF = {"X-Requested-With": "filament-tracker"}
+CSRF = {"X-Requested-With": "rollcall"}
 
 
 @dataclass

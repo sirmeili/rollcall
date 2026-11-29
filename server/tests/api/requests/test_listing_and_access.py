@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import REQUESTS, person, submitted
 
-from filament_tracker.domain.enums import Role
+from rollcall.domain.enums import Role
 
 
 def _soon(days: int) -> str:

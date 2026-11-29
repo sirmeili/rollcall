@@ -3,10 +3,10 @@ from datetime import UTC, datetime
 from ha_helpers import add_product, add_spools
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.models import Event, Spool, Tag
-from filament_tracker.db.shopping_models import DuplicateCandidate, PossibleDuplicate
-from filament_tracker.domain.enums import DuplicateState, EventSource, EventType, SpoolState
-from filament_tracker.ha.snapshot import ProductState, take_snapshot
+from rollcall.db.models import Event, Spool, Tag
+from rollcall.db.shopping_models import DuplicateCandidate, PossibleDuplicate
+from rollcall.domain.enums import DuplicateState, EventSource, EventType, SpoolState
+from rollcall.ha.snapshot import ProductState, take_snapshot
 
 
 def test_counts_low_stock_and_review(session: Session) -> None:

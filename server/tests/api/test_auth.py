@@ -18,9 +18,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.models import User, UserSession
-from filament_tracker.db.types import utcnow
-from filament_tracker.domain.enums import Role
+from rollcall.db.models import User, UserSession
+from rollcall.db.types import utcnow
+from rollcall.domain.enums import Role
 
 NEW_PASSWORD = "a brand new passphrase"  # noqa: S105 - test value
 
@@ -55,11 +55,11 @@ def test_login_sets_a_strict_session_cookie_and_returns_the_user(
         "phone_registered": False,
     }
     cookie = response.headers["set-cookie"].lower()
-    for attribute in ("ft_session=", "httponly", "secure", "samesite=strict", "path=/"):
+    for attribute in ("rc_session=", "httponly", "secure", "samesite=strict", "path=/"):
         assert attribute in cookie
     assert f"max-age={30 * 24 * 3600}" in cookie
     stored = db.scalars(select(UserSession)).one()
-    assert response.cookies["ft_session"] not in stored.token_hash
+    assert response.cookies["rc_session"] not in stored.token_hash
     assert len(stored.token_hash) == 64
     assert db.get(User, 1).last_login_at is not None
 
@@ -71,7 +71,7 @@ def test_cookie_secure_false_drops_only_the_secure_flag(db_url: str) -> None:
 
     assert response.status_code == 200
     cookie = response.headers["set-cookie"].lower()
-    for attribute in ("ft_session=", "httponly", "samesite=strict", "path=/"):
+    for attribute in ("rc_session=", "httponly", "samesite=strict", "path=/"):
         assert attribute in cookie
     assert "secure" not in cookie
 
@@ -126,7 +126,7 @@ def test_logout_ends_the_session(app: FastAPI, client: TestClient, db: Session) 
     response = viewer.post("/api/v1/auth/logout", headers=CSRF)
 
     assert response.status_code == 204
-    assert 'ft_session=""' in response.headers["set-cookie"]
+    assert 'rc_session=""' in response.headers["set-cookie"]
     assert db.scalars(select(UserSession)).all() == []
     assert viewer.get("/api/v1/auth/me").status_code == 401
 
@@ -155,9 +155,22 @@ def test_expired_sessions_are_refused_and_removed(
 
 
 def test_a_forged_cookie_is_refused(client: TestClient) -> None:
-    client.cookies.set("ft_session", "made-up-value", domain="testserver")
+    response = client.get("/api/v1/auth/me", headers={"Cookie": "rc_session=made-up-value"})
 
-    assert client.get("/api/v1/auth/me").status_code == 401
+    assert response.status_code == 401
+
+
+def test_a_live_session_sent_under_the_old_cookie_name_is_signed_out(
+    app: FastAPI, client: TestClient
+) -> None:
+    make_user(app, "alice", Role.VIEWER)
+    token = login(browser(app), "alice").cookies["rc_session"]
+
+    def me(cookie: str) -> int:
+        return client.get("/api/v1/auth/me", headers={"Cookie": f"{cookie}={token}"}).status_code
+
+    assert me("rc_session") == 200
+    assert me("ft_session") == 401
 
 
 def test_change_password_keeps_this_session_and_ends_others(

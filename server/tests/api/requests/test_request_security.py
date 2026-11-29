@@ -18,9 +18,9 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from request_helpers import REQUESTS, approve, move, person, request_body, stock, submitted
 
-from filament_tracker.domain.enums import Role
-from filament_tracker.print_requests.files import MAX_MODEL_BYTES
-from filament_tracker.print_requests.photos import MAX_PHOTO_BYTES
+from rollcall.domain.enums import Role
+from rollcall.print_requests.files import MAX_MODEL_BYTES
+from rollcall.print_requests.photos import MAX_PHOTO_BYTES
 
 
 def _call(client: TestClient, method: str, path: str, headers: dict[str, str] | None = None) -> Any:

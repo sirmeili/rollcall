@@ -9,19 +9,19 @@ from pydantic import SecretStr
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from filament_tracker.db.engine import create_session_factory
-from filament_tracker.db.models import Product, Spool
-from filament_tracker.domain.enums import EventSource, EventType, SpoolState
-from filament_tracker.ha.events import (
+from rollcall.db.engine import create_session_factory
+from rollcall.db.models import Product, Spool
+from rollcall.domain.enums import EventSource, EventType, SpoolState
+from rollcall.ha.events import (
     LOOKBACK,
     EventFeed,
     EventsStatus,
     HaEvent,
     HaEventSender,
 )
-from filament_tracker.ha.rest import HaRest, HaRestError, Problem
-from filament_tracker.poll import Poll
-from filament_tracker.services.events import append_event, revert_event
+from rollcall.ha.rest import HaRest, HaRestError, Problem
+from rollcall.poll import Poll
+from rollcall.services.events import append_event, revert_event
 
 TOKEN = SecretStr("ha-long-lived-token")
 T0 = datetime(2026, 11, 6, 12, 0, tzinfo=UTC)
@@ -71,9 +71,9 @@ def test_fires_each_spool_event_once_from_any_source(sessions: sessionmaker[Sess
         events = feed.poll(session, datetime.now(UTC))
 
         assert [e.event_type for e in events] == [
-            "filament_tracker_spool_received",
-            "filament_tracker_spool_opened",
-            "filament_tracker_spool_emptied",
+            "rollcall_spool_received",
+            "rollcall_spool_opened",
+            "rollcall_spool_emptied",
         ]
         assert events[1].data | {"event_id": "-", "occurred_at": "-"} == {
             "event_id": "-",
@@ -153,7 +153,7 @@ def test_fires_low_stock_when_the_database_poll_sees_a_product_go_low(
         session.commit()
         assert fired() == [
             (
-                "filament_tracker_low_stock",
+                "rollcall_low_stock",
                 {
                     "product_id": black.id,
                     "product": "Black PLA Basic",
@@ -183,7 +183,7 @@ def test_sends_new_events(sessions: sessionmaker[Session]) -> None:
 
     events.step()
 
-    assert [t for t, _ in rest.sent] == ["filament_tracker_spool_received"]  # type: ignore[attr-defined]
+    assert [t for t, _ in rest.sent] == ["rollcall_spool_received"]  # type: ignore[attr-defined]
     assert events.status is EventsStatus.READY
 
 
@@ -201,7 +201,7 @@ def test_retries_then_gives_up_with_a_warning(
 
     assert rest.sent == []  # type: ignore[attr-defined]
     assert events.status is EventsStatus.FAILING
-    assert "filament_tracker_spool_received not sent: unreachable" in caplog.text
+    assert "rollcall_spool_received not sent: unreachable" in caplog.text
     assert TOKEN.get_secret_value() not in caplog.text
 
 
@@ -248,7 +248,7 @@ def test_default_retries_wait_1_4_and_15_seconds_then_drop(
     assert rest.tries == 4  # type: ignore[attr-defined]
     assert stop.waits == [1.0, 4.0, 15.0]
     assert rest.sent == []  # type: ignore[attr-defined]
-    assert "filament_tracker_spool_received not sent: unreachable" in caplog.text
+    assert "rollcall_spool_received not sent: unreachable" in caplog.text
     assert events.status is EventsStatus.FAILING
 
 
@@ -326,7 +326,7 @@ def test_runs_on_its_own_thread_until_stopped(sessions: sessionmaker[Session]) -
     assert any(t.name == "ha-events" for t in threading.enumerate())
     events.stop()
 
-    assert [t for t, _ in rest.sent] == ["filament_tracker_spool_received"]  # type: ignore[attr-defined]
+    assert [t for t, _ in rest.sent] == ["rollcall_spool_received"]  # type: ignore[attr-defined]
     assert not any(t.name == "ha-events" for t in threading.enumerate())
 
 

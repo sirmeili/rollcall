@@ -160,7 +160,7 @@ export function fakeBridge(status: NfcStatus = "ready"): FakeBridge {
 
 export const PAIRING = {
   url: "https://filament.example.com",
-  token: "ftd_abcdefghijklmnopqrstuvwxyz0123456789",
+  token: "rcd_abcdefghijklmnopqrstuvwxyz0123456789",
   deviceId: "phone-1",
 };
 

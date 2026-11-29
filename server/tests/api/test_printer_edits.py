@@ -11,12 +11,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from filament_tracker.api import printers as printers_api
-from filament_tracker.config import PrinterConfig
-from filament_tracker.db.models import Printer, PrinterSlot
-from filament_tracker.domain.enums import Role
-from filament_tracker.printer.probe import PrinterCheck
-from filament_tracker.services.printers import access_code
+from rollcall.api import printers as printers_api
+from rollcall.config import PrinterConfig
+from rollcall.db.models import Printer, PrinterSlot
+from rollcall.domain.enums import Role
+from rollcall.printer.probe import PrinterCheck
+from rollcall.services.printers import access_code
 
 CODE = "code1234"  # test value
 URL = "/api/v1/printers"

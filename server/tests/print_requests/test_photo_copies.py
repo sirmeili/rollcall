@@ -5,7 +5,7 @@ import io
 
 from PIL import Image
 
-from filament_tracker.print_requests.photos import reencode
+from rollcall.print_requests.photos import reencode
 
 
 def _encoded(image: Image.Image, image_format: str) -> bytes:

@@ -398,7 +398,7 @@ describe("Machine tokens", () => {
       "GET /tokens": () => (made ? [{ ...TOKEN, role: "editor" }] : []),
       "POST /tokens": () => {
         made = true;
-        return { ...TOKEN, role: "editor", token: "ftm_secret-value" };
+        return { ...TOKEN, role: "editor", token: "rcm_secret-value" };
       },
     });
     render(SettingsPage);
@@ -417,21 +417,21 @@ describe("Machine tokens", () => {
       role: "editor",
     });
     const shown = await screen.findByRole("alert", { name: "New token for Home Assistant" });
-    expect(shown).toHaveTextContent("ftm_secret-value");
+    expect(shown).toHaveTextContent("rcm_secret-value");
     expect(shown).toHaveTextContent("It won't be shown again");
     await userEvent.click(within(shown).getByRole("button", { name: "Copy" }));
-    expect(writeText).toHaveBeenCalledWith("ftm_secret-value");
+    expect(writeText).toHaveBeenCalledWith("rcm_secret-value");
     expect(shown).toHaveTextContent("Copied.");
     expect(await tokensCard().findByText("Editor")).toBeInTheDocument();
 
     await userEvent.click(within(shown).getByRole("button", { name: "Done" }));
-    expect(screen.queryByText("ftm_secret-value")).toBeNull();
+    expect(screen.queryByText("rcm_secret-value")).toBeNull();
   });
 
   it("says when the token cannot be copied", async () => {
     const writeText = vi.fn().mockRejectedValue(new Error("denied"));
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
-    serve({ "POST /tokens": { ...TOKEN, token: "ftm_secret-value" } });
+    serve({ "POST /tokens": { ...TOKEN, token: "rcm_secret-value" } });
     render(SettingsPage);
 
     await userEvent.click(await tokensCard().findByRole("button", { name: "New token" }));

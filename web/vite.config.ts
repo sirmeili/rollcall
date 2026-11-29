@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [
     sveltekit({
       // A single-page app: pages render in the browser, and the server answers unknown
-      // paths with index.html (see server/src/filament_tracker/webapp.py).
+      // paths with index.html (see server/src/rollcall/webapp.py).
       adapter: adapter({ fallback: "index.html", strict: true }),
       output: { bundleStrategy: "single" },
     }),

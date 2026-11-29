@@ -19,14 +19,14 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from filament_tracker.auth import TOKEN_PREFIX, hash_token
-from filament_tracker.config import Settings
-from filament_tracker.db.models import Device
-from filament_tracker.db.push_models import PushEndpoint
-from filament_tracker.db.types import utcnow
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import PushRoute, Role
-from filament_tracker.main import create_app
+from rollcall.auth import hash_token
+from rollcall.config import Settings
+from rollcall.db.models import Device
+from rollcall.db.push_models import PushEndpoint
+from rollcall.db.types import utcnow
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import PushRoute, Role
+from rollcall.main import create_app
 
 
 def test_registration_returns_a_token_once_and_stores_only_its_hash(
@@ -40,7 +40,7 @@ def test_registration_returns_a_token_once_and_stores_only_its_hash(
     body = response.json()
     assert body["id"] == "scanner-1"
     assert body["revoked"] is False
-    assert body["token"].startswith(TOKEN_PREFIX)
+    assert body["token"].startswith("rcd_")
     device = db.get(Device, "scanner-1")
     assert device is not None
     assert device.token_hash == hash_token(body["token"])
@@ -182,10 +182,22 @@ def test_rotating_a_token_replaces_it(client: TestClient, token: str) -> None:
 
     assert response.status_code == 200
     new_token = response.json()["token"]
-    assert new_token != token and new_token.startswith("ftd_")
+    assert new_token != token and new_token.startswith("rcd_")
     body = scan_body(SyntheticTag(), "lookup")
     assert client.post("/api/v1/scans", json=body, headers=bearer(token)).status_code == 401
     assert client.post("/api/v1/scans", json=body, headers=bearer(new_token)).status_code == 200
+
+
+def test_a_device_token_from_before_the_rename_still_scans(client: TestClient, db: Session) -> None:
+    old_token = "ftd_" + "A" * 43  # noqa: S105 - test value
+    db.add(Device(id="scanner-1", name="Old shelf", token_hash=hash_token(old_token)))
+    db.commit()
+
+    response = client.post(
+        "/api/v1/scans", json=scan_body(SyntheticTag(), "lookup"), headers=bearer(old_token)
+    )
+
+    assert response.status_code == 200, response.text
 
 
 def test_rotating_re_enables_a_revoked_device(client: TestClient, token: str) -> None:

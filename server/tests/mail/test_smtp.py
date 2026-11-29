@@ -10,15 +10,15 @@ import pytest
 from fake_smtp import HOST, FakeSmtp, RunningSmtp, closed_port, make_certificate
 from pydantic import SecretStr
 
-from filament_tracker.mail.message import Email, mime_message
-from filament_tracker.mail.smtp import (
+from rollcall.mail.message import Email, mime_message
+from rollcall.mail.smtp import (
     NO_STARTTLS,
     REFUSED_LOGIN,
     TLS_FAILED,
     UNREACHABLE,
     SmtpSender,
 )
-from filament_tracker.mail.transport import MailError, Security, SmtpServer
+from rollcall.mail.transport import MailError, Security, SmtpServer
 
 PASSWORD = "smtp-password-value-1234"  # noqa: S105 - test value
 FROM = "RollCall <rollcall@example.com>"

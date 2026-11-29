@@ -9,7 +9,7 @@ from api_helpers import admin, scan
 from fastapi.testclient import TestClient
 from ofdb_fake import FakeSource, changed_export, gz, ok, refresh
 
-from filament_tracker.decoder.synthetic import SyntheticTag
+from rollcall.decoder.synthetic import SyntheticTag
 
 CATALOG = "/api/v1/catalog"
 

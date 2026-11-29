@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from filament_tracker.simulator.client import http_transport
+from rollcall.simulator.client import http_transport
 
 
 class _Handler(BaseHTTPRequestHandler):

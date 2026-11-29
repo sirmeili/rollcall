@@ -58,7 +58,7 @@ From a computer on the LAN, open `http://<server>:8000` (with `COOKIE_SECURE=fal
 Five wrong codes in 15 minutes lock setup for a while; restarting the container (`docker compose restart`) clears that and makes a new code. If you ever lose every Admin account, reset one from the server:
 
 ```sh
-docker compose exec rollcall ft-admin reset-password <username>
+docker compose exec rollcall rc-admin reset-password <username>
 ```
 
 ## 5. The reverse proxy
@@ -275,18 +275,18 @@ Steps 1 to 4 work the same in Portainer, through its web UI:
 - **Registry**: Registries › Add registry › Custom registry, with URL `ghcr.io`, authentication on, username `sirmeili` and the `read:packages` token as the password.
 - **Stack**: Stacks › Add stack › Web editor, and paste `deploy/compose.yaml`. Change `env_file: .env` to `env_file: stack.env`: Portainer writes the stack's environment variables to `stack.env`, not `.env`. Add the settings from step 2 under Environment variables (Load variables from .env file accepts a filled-in copy of `.env.example`), then Deploy the stack.
 - **Setup code**: Containers › rollcall › Logs, and search for `setup code`.
-- **Commands** such as `ft-admin backup` or `ft-admin reset-password <username>`: Containers › rollcall › Console, with `/bin/sh`. `ft-admin restore --for-test` is for a test server only, never the live server (see [Restoring a backup](#restoring-a-backup)).
+- **Commands** such as `rc-admin backup` or `rc-admin reset-password <username>`: Containers › rollcall › Console, with `/bin/sh`. `rc-admin restore --for-test` is for a test server only, never the live server (see [Restoring a backup](#restoring-a-backup)).
 - **Changing a setting**: edit it under the stack's Environment variables, then Update the stack.
 - **Updating**: make a backup from the Console, then, if the server is pinned to a version, change `ROLLCALL_TAG` under the stack's Environment variables, and Stacks › rollcall › Update the stack with Re-pull image turned on.
 - **Restoring a backup** needs a shell on the server for the `docker run` command below; stop the stack from Portainer first and start it again afterwards.
 
 ## Backups
 
-Every night at 03:00 in the server's time zone, RollCall copies its database to the backup volume with SQLite's online backup, and keeps the newest 14. Files are named by their UTC time, like `filament-20261110T090000Z.db`. A failed backup is logged and tried again the next night, and each Admin who chose Backup failed in the Notifications list on Account is emailed the reason.
+Every night at 03:00 in the server's time zone, RollCall copies its database to the backup volume with SQLite's online backup, and keeps the newest 14. Files are named by their UTC time, like `rollcall-20261110T090000Z.db`; those from before the RollCall names, `filament-<time>.db`, are counted among the 14 and age out with them. A failed backup is logged and tried again the next night, and each Admin who chose Backup failed in the Notifications list on Account is emailed the reason.
 
 ```sh
 docker compose exec rollcall ls -l /backups          # list them
-docker compose exec rollcall ft-admin backup          # make one now, e.g. before an upgrade
+docker compose exec rollcall rc-admin backup          # make one now, e.g. before an upgrade
 docker compose cp rollcall:/backups ./backups-copy    # copy them off the server
 ```
 
@@ -316,17 +316,17 @@ Backups never contain the settings key. With `SETTINGS_KEY` in `.env`, keep `.en
 
 ```sh
 cd /opt/rollcall
-docker compose exec rollcall ls /backups      # choose one, e.g. filament-20261110T090000Z.db
+docker compose exec rollcall ls /backups      # choose one, e.g. rollcall-20261110T090000Z.db
 docker compose stop rollcall
 docker run --rm --user 10001 --entrypoint sh \
   -v rollcall-data:/data -v rollcall-backups:/backups ghcr.io/sirmeili/rollcall:latest \
-  -c 'mkdir -p /data/before-restore && mv /data/filament.db* /data/before-restore/ && cp /backups/filament-20261110T090000Z.db /data/filament.db'
+  -c 'mkdir -p /data/before-restore && mv /data/rollcall.db* /data/filament.db* /data/before-restore/ 2>/dev/null; cp /backups/rollcall-20261110T090000Z.db /data/rollcall.db'
 docker compose start rollcall
 ```
 
-The database that was replaced is kept in `/data/before-restore/`. The server upgrades a restored database from an older version on start.
+The database that was replaced, `rollcall.db` or, from before the RollCall names, `filament.db`, is kept in `/data/before-restore/` with its `-wal` and `-shm` files. A `filament-<time>.db` backup is restored the same way, to `/data/rollcall.db`. The server upgrades a restored database from an older version on start.
 
-`ft-admin restore --for-test <backups directory>` is a test-server command, never for the live server. It replaces the database at `DATABASE_URL` with the newest backup in that directory, without keeping the old one, and leaves the backups untouched. It then removes what could reach the household:
+`rc-admin restore --for-test <backups directory>` is a test-server command, never for the live server. It replaces the database at `DATABASE_URL` with the newest backup in that directory, without keeping the old one, and leaves the backups untouched. It then removes what could reach the household:
 
 - the email and Home Assistant settings;
 - printers;
@@ -356,12 +356,32 @@ To update:
 
 ```sh
 cd /opt/rollcall
-docker compose exec rollcall ft-admin backup
+docker compose exec rollcall rc-admin backup
 docker compose pull
 docker compose up -d
 ```
 
 The server upgrades the database on start. Account then shows the server's version, such as **RollCall server 1.4.0**, as does `/api/v1/health`. To go back to an earlier release, set `ROLLCALL_TAG` in `.env` to its version and run `docker compose up -d`; a database already upgraded by a newer version may need the backup made before the update.
+
+## Upgrading to the RollCall names
+
+The first release with the RollCall names renames what the code called Filament Tracker. Update as usual ([Updating](#updating)), making the backup first, then do these by hand:
+
+1. **Home Assistant automations**: the events are now `rollcall_spool_received`, `rollcall_spool_opened`, `rollcall_spool_emptied` and `rollcall_low_stock`, in place of the `filament_tracker_…` ones, and `rc-ha check --event` fires `rollcall_check`. Edit each automation that triggers on an old event name; the [example low-stock automation](home-assistant/low-stock-automation.yaml) already uses the new one.
+2. **Home Assistant entities**: the device moves to the `rollcall` node, and the server clears the old `filament_tracker` node by itself, so Home Assistant removes the old entities and adds new ones. **Spools in review** is now **Items in review**, so its entity ID follows the new name. Check the dashboards and automations that use these entities, and redo any name, area or icon you changed on the old ones.
+3. **Sign in again**: the session cookie is renamed, so everyone is signed out once, in each browser and on each phone.
+4. **Theme and Inventory view**: each browser's saved theme and Inventory view go back to their defaults once. Choose them again.
+5. **Your own scripts**: the commands are now `rc-admin`, `rc-sim`, `rc-printer`, `rc-ha` and `rc-fakeprinter` (a scheduled `docker compose exec rollcall ft-admin backup`, for example, becomes `rc-admin backup`), and the variables they read start `RC_` in place of `FT_`, such as `RC_TOKEN`, `RC_SERVER` and `RC_DEVICE_ID`; the old names are not read. A script that writes to the API with a machine token can send `X-Requested-With: rollcall`; `filament-tracker` still works for now.
+6. **Phones**: update the app through the release, in Obtainium, as with any release. It installs over the current app and keeps its pairing, settings and queued scans.
+
+Nothing else needs a change:
+
+- **The database moves itself**: on its first start, the server renames `/data/filament.db`, with its `-wal` and `-shm` files, to `/data/rollcall.db`. If both exist, it uses `rollcall.db`, leaves `filament.db` untouched and says so in the log. If the move fails, the server doesn't start, and the log names the file. A `DATABASE_URL` of your own that names another file is left alone. `settings.key` keeps its name.
+- **Backups**: new ones are named `rollcall-<time>.db`; the `filament-<time>.db` ones are kept and age out with them ([Backups](#backups)).
+- **Tokens**: paired phones and scanners, and Home Assistant's machine token, keep working. New device tokens start `rcd_` and new machine tokens `rcm_`, in place of `ftd_` and `ftm_` ([ADR 0026](adr/0026-old-and-new-token-prefixes-and-write-header-side-by-side.md)).
+- **Settings**: the server's own settings in `.env` and the Compose file keep their names. The examples now use `MQTT_USER=rollcall`, but the MQTT user you already have keeps working.
+
+Going back to a release from before the RollCall names: that server reads `/data/filament.db`, not `rollcall.db`, so it would start empty. Restore the backup made before the update instead, as in [Restoring a backup](#restoring-a-backup), copying it to `/data/filament.db`.
 
 ## Logs and health
 
@@ -376,7 +396,7 @@ The server upgrades the database on start. Account then shows the server's versi
 
   ```sh
   docker build -t rollcall:test .
-  cd server && FT_COMPOSE_STACK=1 uv run pytest tests/deploy --no-cov
+  cd server && RC_COMPOSE_STACK=1 uv run pytest tests/deploy --no-cov
   ```
 
 - The same run includes the upgrade test, `server/tests/deploy/test_upgrade.py`: data added on a previous image (`PREVIOUS_IMAGE`, by default the image under test) is backed up, restored and scrubbed by the test server's `prepare` service (`deploy/candidate/compose.yaml`), and served by the image under test ([docs/testing.md](testing.md)).

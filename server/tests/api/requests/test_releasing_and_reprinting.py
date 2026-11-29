@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from httpx import Response
 from request_helpers import REQUESTS, person, stock, submitted
 
-from filament_tracker.domain.enums import Role
+from rollcall.domain.enums import Role
 
 BLACK_PLA = "000000FF"
 

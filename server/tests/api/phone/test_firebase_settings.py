@@ -8,9 +8,9 @@ from fake_push_outbox import FIREBASE, FakePushOutbox, service_account
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from filament_tracker.config import Settings
-from filament_tracker.domain.enums import Role
-from filament_tracker.main import create_app
+from rollcall.config import Settings
+from rollcall.domain.enums import Role
+from rollcall.main import create_app
 
 URL = "/api/v1/settings/phone-notifications"
 

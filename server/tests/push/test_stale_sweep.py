@@ -9,11 +9,11 @@ import pytest
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from filament_tracker.db.engine import create_session_factory
-from filament_tracker.db.models import Device, User
-from filament_tracker.db.push_models import PushEndpoint
-from filament_tracker.domain.enums import PushRoute, Role
-from filament_tracker.push.stale import SWEEP_SECONDS, StaleSweep
+from rollcall.db.engine import create_session_factory
+from rollcall.db.models import Device, User
+from rollcall.db.push_models import PushEndpoint
+from rollcall.domain.enums import PushRoute, Role
+from rollcall.push.stale import SWEEP_SECONDS, StaleSweep
 
 NOW = datetime.fromisoformat("2026-11-23T12:00:00+00:00")
 DAY = timedelta(days=1)

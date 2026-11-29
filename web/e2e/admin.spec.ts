@@ -303,7 +303,7 @@ test("admins make a machine token, use it once and revoke it", async ({ page, re
 
   const panel = card.getByRole("alert", { name: "New token for Home Assistant" });
   const token = (await panel.locator("code").textContent()) ?? "";
-  expect(token).toMatch(/^ftm_\S{40,}$/);
+  expect(token).toMatch(/^rcm_\S{40,}$/);
   const headers = { Authorization: `Bearer ${token}` };
 
   // The token reads as a Viewer, and nothing more.

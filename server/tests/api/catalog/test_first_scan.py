@@ -10,8 +10,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import refresh
 
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import Role
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import Role
 
 PRODUCTS = "/api/v1/products"
 HAND = "/api/v1/shopping-list/hand-reasons"

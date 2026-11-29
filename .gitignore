@@ -29,7 +29,7 @@ htmlcov/
 dist/
 requirements-audit.txt
 
-# Redacted printer captures (ft-printer check --save)
+# Redacted printer captures (rc-printer check --save)
 server/captures/
 
 # Android signing keys: kept by the owner and in GitHub secrets, never in the repo.
