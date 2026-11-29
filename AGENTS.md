@@ -88,3 +88,7 @@ Uses the five default triage labels: `needs-triage`, `needs-info`, `ready-for-ag
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Mutation testing
+
+One tool per area (cosmic-ray, Stryker, PIT), for local runs only. See `docs/agents/mutation-testing.md`.
