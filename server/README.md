@@ -343,6 +343,12 @@ It publishes the full report, then each `--then` change every 5 seconds (`--inte
 $env:PRINTERS = '[{"name": "Fake", "host": "127.0.0.1", "serial": "FAKE01", "access_code": "fake-access-code"}]'
 ```
 
+**Play back a captured print**, to try the Printer page by hand: a `.jsonl` change file holds one report per line, and each line is published in turn. The captured P1S prints take about 100 reports, so a short interval plays one in a couple of minutes. The paused print shows a job preparing, printing, paused and finished; the stopped one ends failed. Their tray UIDs are redacted, so the AMS shows the slots but tracks no spools.
+
+```powershell
+uv run rc-fakeprinter --serial FAKE01 --report tests\printer\reports\pushall.json --then tests\printer\reports\p1s-print-paused.jsonl --interval 1
+```
+
 The integration tests use the same broker: set `RC_FAKE_BROKER=127.0.0.1:8883` before `uv run pytest` to include them (CI does). The broker also listens for plain MQTT on `127.0.0.1:11883` (change it with `FAKE_HA_BROKER_PORT`), standing in for Home Assistant's broker: set `RC_HA_BROKER=127.0.0.1:11883` to include the Home Assistant broker tests. Stop it with `docker compose -f fakeprinter/compose.yaml down`.
 
 ## Check a real printer
