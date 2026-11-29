@@ -91,8 +91,8 @@ def test_late_in_the_evening_today_is_the_date_in_the_apps_time_zone(
     app: FastAPI, sam: TestClient
 ) -> None:
     boss = signed_in(app, Role.ADMIN)
-    general = {"values": {"tz": "America/New_York"}}
-    assert boss.put("/api/v1/settings/general", json=general, headers=CSRF).status_code == 200
+    new_york = {"values": {"tz": "America/New_York"}}
+    assert boss.put("/api/v1/settings/general", json=new_york, headers=CSRF).status_code == 200
     clock = _StoppedClock(LATE_EVENING, app.state.settings_store.time_zone)
     app.state.print_requests = replace(app.state.print_requests, clock=clock)
 
