@@ -5,7 +5,8 @@
 It reads the printer saved in the app (or PRINTERS in `.env`), pins the certificate it finds
 for this connection only (the database is not touched), asks for a full report, and prints each
 slot. With `--dump`, it says whether each tag's tray UID or tag UID is what a slot reports,
-without printing either. `--save` writes the messages with every identifier replaced.
+without printing either. `--save` writes the AMS and print job parts of the messages, with
+every identifier and job or file name replaced.
 
 Run it while the server is stopped if the printer is near its MQTT connection limit.
 """
@@ -37,13 +38,40 @@ from rollcall.printer.tls import fetch_fingerprint, pinned_context
 from rollcall.services.printers import printer_config
 from rollcall.simulator.dumps import DumpError, load_dump
 
-# A saved capture keeps only these parts of a report; the rest (print jobs, network,
-# camera, firmware) is dropped.
-KEPT_SECTIONS = ("command", "ams", "vt_tray")
-# Fields in the kept parts that identify a tag or a device. Their values never leave this
-# tool unredacted.
+# A saved capture keeps only these parts of a report: the AMS and the print job (`tray_now`
+# is in the AMS part). The rest (network, camera, firmware) is dropped.
+JOB_FIELDS = (
+    "gcode_state",
+    "mc_percent",
+    "mc_remaining_time",
+    "layer_num",
+    "total_layer_num",
+    "subtask_name",
+    "gcode_file",
+    "print_error",
+    "task_id",
+    "subtask_id",
+    "job_id",
+    "project_id",
+    "profile_id",
+    "gcode_start_time",
+)
+KEPT_SECTIONS = ("command", "ams", "vt_tray", *JOB_FIELDS)
+# Fields in the kept parts that identify a tag or a device, or name a job or its file.
+# Their values never leave this tool unredacted.
 SENSITIVE_KEYS = frozenset(
-    {"tray_uuid", "tag_uid", "chip_id", "ams_id", "xcam_info", "sn", "serial", "dev_id"}
+    {
+        "tray_uuid",
+        "tag_uid",
+        "chip_id",
+        "ams_id",
+        "xcam_info",
+        "sn",
+        "serial",
+        "dev_id",
+        "subtask_name",
+        "gcode_file",
+    }
 )
 IPV4 = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b")
 
@@ -183,7 +211,7 @@ def save(capture: Capture, path: Path, serial: str) -> None:
 
 
 def keep(message: Any) -> dict[str, Any] | None:
-    """Only the AMS parts of a report message, or None if it has none."""
+    """Only the AMS and job parts of a report message, or None if it has none."""
     report = message.get("print") if isinstance(message, dict) else None
     if not isinstance(report, dict):
         return None
