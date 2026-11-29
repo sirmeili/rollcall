@@ -103,6 +103,10 @@ export interface Choice {
   similar: SimilarColor[];
   /** The model filament it is matched to, by its number in the model file; null: unmatched. */
   model_filament: number | null;
+  /** For Admins only, and left out for anyone else: what Approve pre-fills, the matched
+   * model filament's grams times the quantity; null when unmatched or the file has no grams
+   * for it (a project file). */
+  suggested_grams?: number | null;
   /** Held in full, while the request is Approved, Waiting on Filament or Queued; else null.
    * The only word on holds a requester gets. */
   held: boolean | null;
