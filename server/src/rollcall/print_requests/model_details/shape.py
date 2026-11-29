@@ -1,0 +1,65 @@
+"""A 3MF's details as RollCall keeps them: the `model_details` JSON of an upload and of a
+request, and the upload response's `details`."""
+
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+# Raised when what the parser reads changes, so files read by an older parser can be found
+# and read again.
+PARSER_VERSION = 1
+
+NOT_SLICED = "Not sliced: no grams or time in this file."
+
+
+@dataclass(frozen=True)
+class Slicer:
+    name: str
+    version: str | None
+
+
+@dataclass(frozen=True)
+class Plate:
+    # 1-based, as the slicer numbers it.
+    number: int
+    # The slicer's time estimate and grams for this plate; None when the file isn't sliced.
+    seconds: int | None
+    grams: int | None
+    # The objects printed on it.
+    objects: list[str]
+
+
+@dataclass(frozen=True)
+class ModelFilament:
+    # The filament's 1-based number in the file.
+    number: int
+    type: str | None
+    # RRGGBB.
+    color: str | None
+    # Its grams on each plate rounded up to a whole gram, then added up; None when the file
+    # isn't sliced.
+    grams: int | None
+
+
+@dataclass(frozen=True)
+class Part:
+    name: str
+    plate: int
+    # The number of the model filament it prints in.
+    model_filament: int
+
+
+@dataclass(frozen=True)
+class ModelDetails:
+    slicer: Slicer | None
+    # Sliced: the slicer's estimates of grams and time are in the file.
+    sliced: bool
+    plates: list[Plate]
+    model_filaments: list[ModelFilament]
+    # A project file's parts; a sliced file doesn't say which filament each part uses, so
+    # it has none.
+    parts: list[Part]
+    warnings: list[str] = field(default_factory=list)
+    parser_version: int = PARSER_VERSION
+
+    def as_json(self) -> dict[str, Any]:
+        return asdict(self)
