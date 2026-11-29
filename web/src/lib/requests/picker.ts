@@ -33,7 +33,24 @@ export type FilamentOption =
       storeHref: string;
     });
 
-/** A choice on the form, in order, and the model filament it is matched to (null: none). */
+/** The list and identity key of a product's option. */
+export function productKey(id: number): string {
+  return `p:${id}`;
+}
+
+/** An in-stock product as the picker offers it. */
+export function productOption(product: {
+  id: number;
+  name: string;
+  hexes: string[];
+  sub: string;
+  hay: string;
+}): FilamentOption & { kind: "product" } {
+  const { id, ...shown } = product;
+  return { ...shown, key: productKey(id), kind: "product", productId: id, similar: [] };
+}
+
+/** A choice on the form, in order, and the model filament it is assigned to (null: none). */
 export type Chosen = FilamentOption & { note: string; modelFilament: number | null };
 
 export interface PickerOptions {
@@ -49,16 +66,15 @@ function gramsText(item: Pick<ProductSummary, "available_g" | "available_unknown
 export function pickerOptions(inventory: ProductSummary[], catalog: Catalog | null): PickerOptions {
   const products = inventory
     .filter((item) => item.counts.sealed + item.counts.open > 0)
-    .map(({ product, counts, ...grams }) => ({
-      key: `p:${product.id}`,
-      kind: "product" as const,
-      productId: product.id,
-      name: product.display_name,
-      hexes: [rgbHex(product.color_rgba)],
-      sub: `${product.filament_type} · ${stockText(counts.sealed, counts.open)} · ${gramsText(grams)}`,
-      similar: [],
-      hay: `${product.display_name} ${product.filament_type}`,
-    }));
+    .map(({ product, counts, ...grams }) =>
+      productOption({
+        id: product.id,
+        name: product.display_name,
+        hexes: [rgbHex(product.color_rgba)],
+        sub: `${product.filament_type} · ${stockText(counts.sealed, counts.open)} · ${gramsText(grams)}`,
+        hay: `${product.display_name} ${product.filament_type}`,
+      }),
+    );
   const colors: FilamentOption[] = [];
   const storeAddress = catalog?.store_address ?? "";
   for (const line of catalog?.lines ?? []) {
@@ -86,16 +102,15 @@ export function pickerOptions(inventory: ProductSummary[], catalog: Catalog | nu
 export function chosenFrom(choice: Choice, storeAddress: string): Chosen {
   if (choice.kind === "product") {
     return {
-      key: `p:${choice.product_id}`,
-      kind: "product",
-      productId: choice.product_id as number,
-      name: choice.name,
-      hexes: choice.hexes,
-      sub: [choice.material, stockText(choice.sealed ?? 0, choice.open ?? 0) || "none left"]
-        .filter(Boolean)
-        .join(" · "),
-      similar: [],
-      hay: choice.name,
+      ...productOption({
+        id: choice.product_id as number,
+        name: choice.name,
+        hexes: choice.hexes,
+        sub: [choice.material, stockText(choice.sealed ?? 0, choice.open ?? 0) || "none left"]
+          .filter(Boolean)
+          .join(" · "),
+        hay: choice.name,
+      }),
       note: choice.note,
       modelFilament: choice.model_filament,
     };

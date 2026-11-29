@@ -37,10 +37,15 @@ export function totals(details: ModelDetails): { seconds: number; grams: number 
   return { seconds, grams };
 }
 
+/** A model filament's name: "Filament 2". */
+export function filamentName(number: number): string {
+  return `Filament ${number}`;
+}
+
 /** "Filament 1 · PLA · 3 g", leaving out what isn't known. */
 export function filamentText(filament: ModelFilament): string {
   return [
-    `Filament ${filament.number}`,
+    filamentName(filament.number),
     filament.type,
     filament.grams === null ? null : `${filament.grams} g`,
   ]

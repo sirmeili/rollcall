@@ -9,7 +9,6 @@ removed model file is deleted once the change is saved (by the caller, after its
 
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -23,11 +22,11 @@ from rollcall.db.request_models import (
 )
 from rollcall.domain.enums import HistoryKind, Priority, RequestStatus
 from rollcall.print_requests.choices import (
+    assignment_problem,
     choice_key,
     make_choices,
-    match_problem,
-    model_filaments,
 )
+from rollcall.print_requests.model_details import ModelDetails
 from rollcall.print_requests.refused import Refused
 from rollcall.print_requests.rules import (
     CHOICES,
@@ -87,16 +86,19 @@ def _drop_file(request: PrintRequest) -> None:
     request.model_details = None
 
 
-def _details(
+def _model_filament_numbers(
     request: PrintRequest | None, fields: RequestFields, upload: RequestUpload | None
-) -> dict[str, Any] | None:
-    """The details of the model file the request will have once saved, which its choices
-    are matched against."""
+) -> set[int]:
+    """The numbers of the model filaments of the file the request will have once saved: its
+    choices are assigned to them; none for no file or an STL."""
     if upload is not None:
-        return upload.model_details
-    if request is None or fields.remove_file:
-        return None
-    return request.model_details
+        stored = upload.model_details
+    elif request is None or fields.remove_file:
+        stored = None
+    else:
+        stored = request.model_details
+    details = ModelDetails.from_json(stored)
+    return set() if details is None else details.filament_numbers()
 
 
 def _validate(
@@ -120,8 +122,8 @@ def _validate(
     choices, choice_problem = make_choices(
         session, fields.choices, request.choices if request is not None else []
     )
-    choice_problem = choice_problem or match_problem(
-        fields.choices, model_filaments(_details(request, fields, upload))
+    choice_problem = choice_problem or assignment_problem(
+        fields.choices, _model_filament_numbers(request, fields, upload)
     )
     if choice_problem:
         problems[CHOICES] = choice_problem

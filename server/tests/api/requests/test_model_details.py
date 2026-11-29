@@ -49,7 +49,7 @@ def three_mf(model: str) -> bytes:
 
 
 def with_file(user: TestClient, file: dict[str, Any]) -> dict[str, Any]:
-    """A request saved with the upload, a choice matched to each of its model filaments."""
+    """A request saved with the upload, a choice assigned to each of its model filaments."""
     filaments = (file["details"] or {}).get("model_filaments", [])
     choices = [{"catalog_color": JADE_WHITE, "model_filament": f["number"]} for f in filaments]
     return submitted(user, upload_id=file["id"], choices=choices or [{"catalog_color": BLACK}])

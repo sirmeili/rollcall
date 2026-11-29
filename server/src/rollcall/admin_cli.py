@@ -13,10 +13,12 @@ always prompted for, never passed as arguments, so they stay out of shell histor
 import argparse
 import getpass
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from rollcall.app_settings.offline import database_file
 from rollcall.config import Settings
@@ -26,8 +28,7 @@ from rollcall.db.models import User
 from rollcall.db.old_name import move_old_database
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
-from rollcall.print_requests.files import ModelFiles, files_dir
-from rollcall.print_requests.reparse import reparse_model_files
+from rollcall.print_requests.interface import ModelFiles, files_dir, reparse_model_files
 from rollcall.services.accounts import (
     AccountError,
     check_password_rules,
@@ -104,15 +105,21 @@ def _restore(settings: Settings, backups_dir: Path) -> int:
     return 0
 
 
-def _reparse(settings: Settings) -> int:
+@contextmanager
+def _session(settings: Settings) -> Iterator[Session]:
+    """A session on the database, upgraded first; its engine is disposed of afterwards."""
     upgrade(settings.database_url)
     engine = create_db_engine(settings.database_url)
     try:
         with create_session_factory(engine)() as session:
-            reparsed = reparse_model_files(session, ModelFiles(files_dir(settings.database_url)))
-            session.commit()
+            yield session
     finally:
         engine.dispose()
+
+
+def _reparse(settings: Settings) -> int:
+    with _session(settings) as session:
+        reparsed = reparse_model_files(session, ModelFiles(files_dir(settings.database_url)))
     print(reparsed)
     return 0
 
@@ -131,10 +138,8 @@ def main(
         return _restore(settings, args.backups_dir)
     if args.command == "reparse-model-files":
         return _reparse(settings)
-    upgrade(settings.database_url)
-    engine = create_db_engine(settings.database_url)
     try:
-        with create_session_factory(engine)() as session:
+        with _session(settings) as session:
             if args.command == "create-user":
                 user = create_user(
                     session,
@@ -158,8 +163,6 @@ def main(
     except AccountError as exc:
         print(f"rc-admin: {exc}", file=sys.stderr)
         return 1
-    finally:
-        engine.dispose()
     return 0
 
 

@@ -1,5 +1,5 @@
 """The grams the model file suggests for each filament choice, which Approve pre-fills: a
-matched model filament's grams times the quantity, for Admins only."""
+assigned model filament's grams times the quantity, for Admins only."""
 
 from typing import Any
 
@@ -48,7 +48,7 @@ def suggested(user: TestClient, path: str) -> list[int | None]:
     return [c["suggested_grams"] for c in user.get(path).json()["choices"]]
 
 
-def test_a_matched_choice_suggests_its_model_filaments_grams_times_the_quantity(
+def test_an_assigned_choice_suggests_its_model_filaments_grams_times_the_quantity(
     sam: TestClient, admin: TestClient
 ) -> None:
     path = requested(sam, SLICED, [choice(1), choice(2, BLACK), choice(3)])
@@ -56,7 +56,7 @@ def test_a_matched_choice_suggests_its_model_filaments_grams_times_the_quantity(
     assert suggested(admin, path) == [9, 3, 3]
 
 
-def test_an_unmatched_choice_suggests_nothing(sam: TestClient, admin: TestClient) -> None:
+def test_an_unassigned_choice_suggests_nothing(sam: TestClient, admin: TestClient) -> None:
     path = requested(sam, SLICED, [choice(1), choice(None, BLACK), choice(2), choice(3)])
 
     assert suggested(admin, path) == [9, None, 3, 3]
