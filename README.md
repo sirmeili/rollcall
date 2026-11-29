@@ -36,11 +36,11 @@ Each spool carries two tags with different UIDs but the same tray UID. The tray 
 | Phone scanner | An Android phone as a scanner (on phones whose NFC supports MIFARE Classic), plus the full web app; set up by signing in (or paired by a QR code from the Devices page) | Capacitor around the web app, with a Kotlin NFC plugin |
 | Server | Decodes tags, stores every change as an immutable event, derives spool state and serves the API | Python 3.12, FastAPI, SQLAlchemy, SQLite, Alembic |
 | Web UI | Check stock, fix mistakes and manage products, devices and users | SvelteKit (TypeScript), built to static files served by the server |
-| Printer link | Reads AMS trays read-only to detect opened spools and track remaining % | Local MQTT from the P1S |
+| Printer link | Reads AMS trays and print jobs read-only to detect opened spools, track remaining % and record each print the printer runs | Local MQTT from the P1S |
 | Home Assistant | Inventory and low-stock entities, plus events for automations | MQTT discovery, REST API |
 | Scan simulator | Replays saved tag dumps so the server can be tested without hardware | Python |
 | Screen simulator | Runs the real scanner screens on a PC, with the keyboard as buttons | LVGL |
-| Fake printer | Replays AMS report messages over TLS so the printer link can be tested without a printer | MQTT |
+| Fake printer | Replays AMS report messages, or a captured print, over TLS so the printer link can be tested without a printer | MQTT |
 
 ## Enclosure
 

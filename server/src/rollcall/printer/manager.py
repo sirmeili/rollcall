@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from rollcall.app_settings.crypto import SecretBox
 from rollcall.config import PrinterConfig
 from rollcall.db.models import Printer
+from rollcall.printer.job_report import JobReport
 from rollcall.printer.link import LinkStatus, PrinterLink
 from rollcall.services.printers import printer_config
 
@@ -87,6 +88,11 @@ class PrinterManager:
     def status(self, printer_id: int) -> LinkStatus | None:
         link = self.links.get(printer_id)
         return link.status if link else None
+
+    def job(self, printer_id: int) -> JobReport | None:
+        """The printer's job as its link last heard it."""
+        link = self.links.get(printer_id)
+        return link.job if link else None
 
     def _make(self, printer_id: int) -> PrinterLink | None:
         with self._sessions() as session:

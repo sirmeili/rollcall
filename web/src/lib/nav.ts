@@ -39,6 +39,8 @@ export const NAV: readonly NavItem[] = [
     badgeWord: "submitted",
     allowed: canOpenRequests,
   },
+  // What each printer is doing and what it ran: Editors and Admins only.
+  { href: "/printer", label: "Printer", role: "editor", badgeWord: WAITING },
   { href: "/review", label: "Review", role: "viewer", badgeWord: WAITING },
   // Counts the open suggestions.
   { href: "/shopping-list", label: "Shopping list", role: "viewer", badgeWord: "suggested" },

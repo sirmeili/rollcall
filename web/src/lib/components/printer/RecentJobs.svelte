@@ -1,0 +1,172 @@
+<script lang="ts">
+  /** The Printer page's Recent jobs, newest first: a table, or rows on a phone. With
+   * several printers, each job names its printer (as it was, for a removed one). */
+  import type { JobSlot, PrintJobOut } from "#lib/api/print-jobs.ts";
+  import Ring from "#lib/components/ui/Ring.svelte";
+  import { dateTime } from "#lib/format.ts";
+  import { resultClass, resultLabel } from "#lib/print-jobs.ts";
+  import { slotName } from "#lib/printers.ts";
+
+  interface Props {
+    jobs: PrintJobOut[];
+    showPrinter: boolean;
+    phone: boolean;
+  }
+
+  let { jobs, showPrinter, phone }: Props = $props();
+</script>
+
+{#snippet slots(used: JobSlot[])}
+  {#if used.length === 0}
+    <span class="muted">None</span>
+  {:else}
+    <span class="slots">
+      {#each used as slot (`${slot.ams_index}-${slot.tray_index}`)}
+        <span class="slot">
+          {#if slot.color_rgba}<Ring rgba={slot.color_rgba} size="sm" />{/if}
+          {#if slot.product_name}{slot.product_name}
+            <span class="muted">({slotName(slot.ams_index, slot.tray_index)})</span
+            >{:else}{slotName(slot.ams_index, slot.tray_index)}{/if}
+        </span>
+      {/each}
+    </span>
+  {/if}
+{/snippet}
+
+{#if jobs.length === 0}
+  <p class="muted none">No print jobs yet.</p>
+{:else if phone}
+  <ul class="rows" aria-label="Recent jobs">
+    {#each jobs as job (job.id)}
+      <li>
+        <div class="top">
+          <span class="title">{job.name ?? "Unnamed job"}</span>
+          <span class="result {resultClass(job)}">{resultLabel(job)}</span>
+        </div>
+        <span class="meta"
+          >{#if showPrinter}{job.printer_name} ·
+          {/if}<span class="mono">{dateTime(job.started_at)}</span></span
+        >
+        {@render slots(job.slots)}
+      </li>
+    {/each}
+  </ul>
+{:else}
+  <div class="tablebox">
+    <table aria-label="Recent jobs">
+      <thead>
+        <tr>
+          <th>When</th>
+          {#if showPrinter}<th>Printer</th>{/if}
+          <th>Name</th>
+          <th>Result</th>
+          <th>Slots used</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each jobs as job (job.id)}
+          <tr>
+            <td class="mono when">{dateTime(job.started_at)}</td>
+            {#if showPrinter}<td>{job.printer_name}</td>{/if}
+            <td>{job.name ?? "Unnamed job"}</td>
+            <td><span class="result {resultClass(job)}">{resultLabel(job)}</span></td>
+            <td>{@render slots(job.slots)}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
+{/if}
+
+<style>
+  .none {
+    margin: 0;
+  }
+
+  .when {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .result {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 3px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  .result.finished {
+    background: var(--okbg);
+    color: var(--oktext);
+  }
+
+  .result.failed {
+    background: var(--lowbg);
+    color: var(--danger);
+  }
+
+  .result.end_not_seen {
+    border: 1px dashed var(--muted);
+    color: var(--muted);
+  }
+
+  .result.running {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  .slots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .slot {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+  }
+
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+
+  .rows > li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+  }
+
+  .rows > li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .title {
+    font-family: var(--font-head);
+    font-weight: 600;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+
+  .meta {
+    font-size: 13px;
+    color: var(--muted);
+  }
+</style>

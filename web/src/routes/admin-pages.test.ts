@@ -1687,7 +1687,7 @@ describe("Devices page, adding and changing printers", () => {
     const card = await screen.findByRole("article", { name: "P1S" });
     await userEvent.click(within(card).getByRole("button", { name: "Remove" }));
     expect(within(card).getByRole("group", { name: "Confirm removal" })).toHaveTextContent(
-      "Its events stay.",
+      "Its events and print jobs stay.",
     );
     await userEvent.click(within(card).getByRole("button", { name: "Cancel" }));
     expect(admin.removePrinter).not.toHaveBeenCalled();

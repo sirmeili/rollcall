@@ -20,6 +20,7 @@ Mockups for the web app on a phone-sized screen, as the phone app shows it: the 
 | [PhoneSpools.html](PhoneSpools.html) | Spools (#175) on a phone: search and Filter (State and Type in a sheet), compact rows that expand one at a time, a checkbox per row for Editors, and the Move bar pinned above the bottom bar while spools are ticked. Plain HTML, not part of `index.html` |
 | [PhoneUsers.html](PhoneUsers.html) | Users on a phone, with the Requester checkbox and badge (#75). Plain HTML, not part of `index.html` |
 | [PhoneShoppingList.html](PhoneShoppingList.html) | The Shopping list (#78, #186) on a phone: filament lines that collapse, as on the phone Catalog page, each with its total to buy, then Not in the catalog; compact rows that expand one at a time, as on Spools, to the item's reasons and Find in store. Plain HTML, not part of `index.html` |
+| [PhonePrinter.html](PhonePrinter.html) | The Printer page (#80, #352) on a phone, for Editors and Admins: one printer as a single panel, or several as stacked cards, each with its current job (name, state, progress from layer 1, layer k of N, time left, the AMS slot in use) and greyed with "Last report *time*" while its link is down; then Recent jobs, newest first, with a printer filter when there are several. Plain HTML, not part of `index.html` |
 
 ## When this layout applies
 
