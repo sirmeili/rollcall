@@ -294,12 +294,11 @@ def _suggested_grams(request: PrintRequest, choice: FilamentChoice) -> int | Non
 
 
 def _choices(
-    session: Session, parts: Parts, caller: Principal, request: PrintRequest
+    session: Session, parts: Parts, caller: Principal, request: PrintRequest, admin: bool
 ) -> list[ChoiceDetail]:
     settings = parts.settings
     reader = ChoiceReader(session, settings.similarity_cutoff(), settings.store_address())
     staff = sees_every_request(caller)
-    admin = is_admin(caller)
     short_by_choice = filament.request_short(session, request)
     stages = _stages(session, caller, [c for c in request.choices if short_by_choice.get(c.id)])
     found = []
@@ -326,6 +325,7 @@ def detail_of(
     session: Session, parts: Parts, caller: Principal, request: PrintRequest
 ) -> RequestDetail:
     """The request as the caller sees it. Reads only: nothing is saved."""
+    admin = is_admin(caller)
     return RequestDetail(
         id=request.id,
         title=request.title,
@@ -345,8 +345,8 @@ def detail_of(
             Photo(id=photo.id, name=photo.file_name, uploaded_at=photo.uploaded_at)
             for photo in request.photos
         ],
-        choices=_choices(session, parts, caller, request),
-        sees_suggested_grams=is_admin(caller),
+        choices=_choices(session, parts, caller, request, admin),
+        sees_suggested_grams=admin,
         history=_history(request),
         created_at=request.created_at,
         updated_at=request.updated_at,
