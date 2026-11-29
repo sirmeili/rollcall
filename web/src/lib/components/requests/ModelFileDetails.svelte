@@ -2,8 +2,10 @@
   /** "From the model file": what RollCall read from a 3MF. The slicer, each plate with its
    * time and grams and the total when the file is sliced, the model filaments, a project
    * file's parts on each plate (a sliced file's objects), and what couldn't be read. On the
-   * request page it is a card of its own; on the form, part of the model's card. */
-  import type { ModelDetails } from "#lib/api/requests.ts";
+   * request page it is a card of its own, with the choice each model filament is matched to;
+   * on the form, part of the model's card. */
+  import type { Choice, ModelDetails } from "#lib/api/requests.ts";
+  import { matchedNames } from "#lib/requests/matches.ts";
   import {
     estimateText,
     filamentText,
@@ -16,12 +18,15 @@
     details: ModelDetails;
     /** A card of its own, under an h2; else a part of the form's card, under an h3. */
     card?: boolean;
+    /** The request's choices, to show the one each model filament is matched to. */
+    choices?: Choice[];
   }
 
-  let { details, card = false }: Props = $props();
+  let { details, card = false, choices = [] }: Props = $props();
 
   const id = $props.id();
   const total = $derived(totals(details));
+  const chosen = $derived(matchedNames(choices));
 </script>
 
 <section class={card ? "card sect" : "inform"} aria-labelledby="{id}-h">
@@ -74,6 +79,9 @@
             ></span>
           {/if}
           {filamentText(filament)}
+          {#if chosen.has(filament.number)}
+            · <span class="chosen">Chosen: {chosen.get(filament.number)}</span>
+          {/if}
         </li>
       {/each}
     </ul>
@@ -131,6 +139,10 @@
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  .chosen {
+    font-weight: 600;
   }
 
   .swatch {

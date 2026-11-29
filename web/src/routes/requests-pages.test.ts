@@ -486,8 +486,8 @@ describe("New request", () => {
       priority: "urgent",
       link: "https://makerworld.com/m/1",
       choices: [
-        { product_id: 7, note: "body" },
-        { catalog_color: "hot-pink", note: "" },
+        { product_id: 7, note: "body", model_filament: null },
+        { catalog_color: "hot-pink", note: "", model_filament: null },
       ],
       upload_id: null,
     });
@@ -819,8 +819,8 @@ describe("Edit request", () => {
         upload_id: null,
         remove_file: false,
         choices: [
-          { product_id: 7, note: "main body" },
-          { catalog_color: "hot-pink", note: "" },
+          { product_id: 7, note: "main body", model_filament: null },
+          { catalog_color: "hot-pink", note: "", model_filament: null },
         ],
       }),
     );

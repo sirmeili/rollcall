@@ -9,6 +9,7 @@ import type {
   RequestIn,
   Upload,
 } from "#lib/api/requests.ts";
+import { allMatched, UNMATCHED } from "#lib/requests/matches.ts";
 import { choiceIn, chosenFrom, type Chosen } from "#lib/requests/picker.ts";
 import { sizeText } from "#lib/requests/labels.ts";
 
@@ -140,8 +141,12 @@ export function formProblems(form: RequestForm, today: string): FormProblem[] {
   if (!hasFile(form.file) && !link && !form.notes.trim()) {
     add("notes", "Add a file or a link, or say in the notes where the model is.");
   }
-  if (form.choices.length === 0) add("choices", "Add at least one filament.");
-  if (form.choices.length > CHOICES_MAX) add("choices", `Choose up to ${CHOICES_MAX} filaments.`);
+  const filaments = fileDetails(form.file)?.model_filaments ?? [];
+  if (!allMatched(filaments, form.choices)) add("choices", UNMATCHED);
+  else if (form.choices.length === 0) add("choices", "Add at least one filament.");
+  else if (form.choices.length > CHOICES_MAX) {
+    add("choices", `Choose up to ${CHOICES_MAX} filaments.`);
+  }
   return problems;
 }
 

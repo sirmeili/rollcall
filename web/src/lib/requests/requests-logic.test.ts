@@ -92,6 +92,7 @@ function choice(fields: Partial<Choice>): Choice {
     in_catalog: true,
     multi_color: false,
     similar: [],
+    model_filament: null,
     held: null,
     grams: null,
     short_g: null,
@@ -408,8 +409,8 @@ describe("the request form", () => {
       priority: "normal",
       link: "https://makerworld.com/models/1",
       choices: [
-        { product_id: 7, note: "body" },
-        { catalog_color: "hot-pink", note: "" },
+        { product_id: 7, note: "body", model_filament: null },
+        { catalog_color: "hot-pink", note: "", model_filament: null },
       ],
       upload_id: "u1",
     });

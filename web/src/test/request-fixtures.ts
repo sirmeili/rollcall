@@ -13,9 +13,9 @@ export function slicedDetails(fields: Partial<ModelDetails> = {}): ModelDetails 
       { number: 2, seconds: 3_900, grams: 1, objects: ["peg.stl"] },
     ],
     model_filaments: [
-      { number: 1, type: "PLA", color: "8E9089", grams: 3 },
-      { number: 2, type: "PLA", color: "000000", grams: 1 },
-      { number: 3, type: "PETG", color: "C12E1F", grams: 1 },
+      { number: 1, type: "PLA", color: "8E9089", grams: 3, similar: [] },
+      { number: 2, type: "PLA", color: "000000", grams: 1, similar: [] },
+      { number: 3, type: "PETG", color: "C12E1F", grams: 1, similar: [] },
     ],
     parts: [],
     warnings: [],
@@ -34,9 +34,9 @@ export function projectDetails(fields: Partial<ModelDetails> = {}): ModelDetails
       { number: 2, seconds: null, grams: null, objects: ["peg.stl"] },
     ],
     model_filaments: [
-      { number: 1, type: "PLA", color: "8E9089", grams: null },
-      { number: 2, type: "PLA", color: "000000", grams: null },
-      { number: 3, type: "PLA", color: "C12E1F", grams: null },
+      { number: 1, type: "PLA", color: "8E9089", grams: null, similar: [] },
+      { number: 2, type: "PLA", color: "000000", grams: null, similar: [] },
+      { number: 3, type: "PLA", color: "C12E1F", grams: null, similar: [] },
     ],
     parts: [
       { name: "tile.stl", plate: 1, model_filament: 1 },
@@ -85,6 +85,7 @@ export function choice(fields: Partial<Choice> = {}): Choice {
     in_catalog: true,
     multi_color: false,
     similar: [],
+    model_filament: null,
     held: null,
     grams: null,
     short_g: null,

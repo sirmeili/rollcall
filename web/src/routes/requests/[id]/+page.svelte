@@ -326,7 +326,7 @@
         </section>
 
         {#if request.model_details}
-          <ModelFileDetails details={request.model_details} card />
+          <ModelFileDetails details={request.model_details} choices={request.choices} card />
         {/if}
 
         {#if request.photos.length || request.can_change_photos}

@@ -33,8 +33,8 @@ export type FilamentOption =
       storeHref: string;
     });
 
-/** A choice on the form, in order. */
-export type Chosen = FilamentOption & { note: string };
+/** A choice on the form, in order, and the model filament it is matched to (null: none). */
+export type Chosen = FilamentOption & { note: string; modelFilament: number | null };
 
 export interface PickerOptions {
   products: FilamentOption[];
@@ -97,6 +97,7 @@ export function chosenFrom(choice: Choice, storeAddress: string): Chosen {
       similar: [],
       hay: choice.name,
       note: choice.note,
+      modelFilament: choice.model_filament,
     };
   }
   const code = choice.bambu_code ? ` · ${choice.bambu_code}` : "";
@@ -119,6 +120,7 @@ export function chosenFrom(choice: Choice, storeAddress: string): Chosen {
     hay: choice.name,
     gone: !choice.in_catalog,
     note: choice.note,
+    modelFilament: choice.model_filament,
   };
 }
 
@@ -130,9 +132,10 @@ export function chosenSub(option: FilamentOption, most?: number): string {
 
 export function choiceIn(chosen: Chosen): ChoiceIn {
   const note = chosen.note.trim();
+  const model_filament = chosen.modelFilament;
   return chosen.kind === "product"
-    ? { product_id: chosen.productId, note }
-    : { catalog_color: chosen.uuid, note };
+    ? { product_id: chosen.productId, note, model_filament }
+    : { catalog_color: chosen.uuid, note, model_filament };
 }
 
 const FIRST_PRODUCTS = 5;

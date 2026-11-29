@@ -124,7 +124,7 @@ describe("From the model file, on the request", () => {
             { number: 1, seconds: 20, grams: 0, objects: [] },
             { number: 2, seconds: 7_200, grams: null, objects: ["a.stl", "b.stl"] },
           ],
-          model_filaments: [{ number: 4, type: null, color: null, grams: 0 }],
+          model_filaments: [{ number: 4, type: null, color: null, grams: 0, similar: [] }],
           warnings: ["Couldn't read the parts list."],
         }),
       }),

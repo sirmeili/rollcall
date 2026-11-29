@@ -101,6 +101,8 @@ export interface Choice {
   in_catalog: boolean;
   multi_color: boolean;
   similar: SimilarColor[];
+  /** The model filament it is matched to, by its number in the model file; null: unmatched. */
+  model_filament: number | null;
   /** Held in full, while the request is Approved, Waiting on Filament or Queued; else null.
    * The only word on holds a requester gets. */
   held: boolean | null;
@@ -188,6 +190,9 @@ export interface ModelFilament {
   color: string | null;
   /** Its grams on each plate rounded up, then added up; null when the file isn't sliced. */
   grams: number | null;
+  /** The in-stock products closest to its color, closest first, as the Catalog page finds
+   * similar colors; empty with no color. */
+  similar: SimilarColor[];
 }
 
 /** A part of a project file's object, on its plate, printed in one model filament. */
@@ -247,8 +252,11 @@ export interface PrintRequest {
 }
 
 /** A filament choice as sent: a product or a catalog color (its UUID). */
-export type ChoiceIn =
-  { product_id: number; note: string } | { catalog_color: string; note: string };
+/** A product or a catalog color, and the model filament it is matched to (null: none). */
+export type ChoiceIn = ({ product_id: number } | { catalog_color: string }) & {
+  note: string;
+  model_filament: number | null;
+};
 
 export interface RequestIn {
   title: string;
