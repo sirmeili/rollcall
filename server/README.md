@@ -40,6 +40,7 @@ Run these from the repository root (Docker with Compose v2). CI runs the same ch
 - Scan the image before changing a base image digest: `docker scout cves --only-severity critical,high rollcall:test`. New base images follow the same rules as other dependencies (see [CODING_STANDARDS.md](../CODING_STANDARDS.md#dependencies)).
 - Make a backup now: `uv run rc-admin backup` (needs `BACKUP_DIR`), or `docker compose exec rollcall rc-admin backup` on the server. See [Backups](#backups).
 - On a test server only, never the live server: `rc-admin restore --for-test <backups directory>` replaces the database with the newest backup and scrubs it. See [Restoring a backup](../docs/deploy.md#restoring-a-backup).
+- Read every request's 3MF again with the current parser: `uv run rc-admin reparse-model-files`, or `docker compose exec rollcall rc-admin reparse-model-files` on the server. See [Model file details](#model-file-details).
 
 To run it on a server, see [docs/deploy.md](../docs/deploy.md).
 
@@ -102,6 +103,21 @@ The session cookie is marked Secure. Browsers accept it over plain HTTP on `loca
 With `BACKUP_DIR` set, the server copies its database there every night at 03:00 in its time zone (the one saved on the Settings page, else `TZ`), using SQLite's online backup, and keeps the newest 14. Files are named by their UTC time, like `rollcall-20261110T090000Z.db`; older `filament-<time>.db` backups are listed and pruned with them. The settings key is never copied into them. `uv run rc-admin backup` makes one at once. The Docker image sets `BACKUP_DIR=/backups`; see [docs/deploy.md](../docs/deploy.md) for restoring one.
 
 Backups hold the database only. The model files and photos uploaded with print requests are kept beside the database, in a `request-files` folder next to the database file (`/data/request-files` in the Docker image), each under a random name ([ADR 0018](../docs/adr/0018-request-photos-are-files-beside-model-files.md)); [docs/deploy.md](../docs/deploy.md) shows how to copy them. A file or photo uploaded but never saved with a request is deleted once it is a day old, the next time anyone uploads one of the same kind.
+
+## Model file details
+
+A 3MF's details (its slicer, plates, model filaments and parts) are read once, when it is uploaded, and stored with the request; nothing is read when a page is viewed. To read every 3MF saved on a request again with the current parser, for requests saved before 3MFs were read or files read by an older version, run:
+
+```powershell
+uv run rc-admin reparse-model-files
+```
+
+On the server, run `docker compose exec rollcall rc-admin reparse-model-files`. Each request's details are replaced. A filament choice matched to a model filament the file no longer has loses its match; the other matches are kept. It prints how many files were read, partly read and unreadable, and how many are missing from the `request-files` folder:
+
+- **read**: the details have no warnings
+- **partly read**: the model was read, but the details have warnings, such as a project file that isn't sliced
+- **unreadable**: the model couldn't be read, so the details are just that warning
+- **missing**: the file isn't on disk; that request is left as it was
 
 ## Catalog
 

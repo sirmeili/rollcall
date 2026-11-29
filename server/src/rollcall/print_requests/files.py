@@ -101,7 +101,7 @@ class ModelFiles:
     def __init__(
         self,
         directory: Path,
-        read_details: Callable[[Path], ModelDetails | None] = read_model_details,
+        read_details: Callable[[Path], ModelDetails] = read_model_details,
     ) -> None:
         self.directory = directory
         self._read_details = read_details
@@ -150,12 +150,16 @@ class ModelFiles:
         session.add(upload)
         return upload
 
-    async def _details(self, stored: str) -> ModelDetails | None:
+    async def _details(self, stored: str) -> ModelDetails:
         """The 3MF's details, read on a worker thread so a slow file never stalls the app.
-        Details that can't be read never refuse the upload: a parser that fails reads as a
-        model that can't be read."""
+        Details that can't be read never refuse the upload."""
+        return await asyncio.to_thread(self.read_details, stored)
+
+    def read_details(self, stored: str) -> ModelDetails:
+        """A stored 3MF's details, read now. A parser that fails reads as a model that can't
+        be read."""
         try:
-            return await asyncio.to_thread(self._read_details, self.path(stored))
+            return self._read_details(self.path(stored))
         except Exception:
             logger.exception("Reading a model file's details failed")
             return ModelDetails.unreadable()

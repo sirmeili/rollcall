@@ -7,6 +7,7 @@ always prompted for, never passed as arguments, so they stay out of shell histor
     rc-admin reset-password USERNAME
     rc-admin backup
     rc-admin restore --for-test BACKUPS_DIR   (test servers only, never the live server)
+    rc-admin reparse-model-files
 """
 
 import argparse
@@ -25,6 +26,8 @@ from rollcall.db.models import User
 from rollcall.db.old_name import move_old_database
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
+from rollcall.print_requests.files import ModelFiles, files_dir
+from rollcall.print_requests.reparse import reparse_model_files
 from rollcall.services.accounts import (
     AccountError,
     check_password_rules,
@@ -63,6 +66,10 @@ def _parser() -> argparse.ArgumentParser:
         "--for-test", action="store_true", required=True, help="say this is a test server"
     )
     restore.add_argument("backups_dir", type=Path, help="the live backups, read only")
+    commands.add_parser(
+        "reparse-model-files",
+        help="read every request's 3MF again with the current parser and replace its details",
+    )
     return parser
 
 
@@ -97,6 +104,19 @@ def _restore(settings: Settings, backups_dir: Path) -> int:
     return 0
 
 
+def _reparse(settings: Settings) -> int:
+    upgrade(settings.database_url)
+    engine = create_db_engine(settings.database_url)
+    try:
+        with create_session_factory(engine)() as session:
+            reparsed = reparse_model_files(session, ModelFiles(files_dir(settings.database_url)))
+            session.commit()
+    finally:
+        engine.dispose()
+    print(reparsed)
+    return 0
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -109,6 +129,8 @@ def main(
         return _backup(settings)
     if args.command == "restore":
         return _restore(settings, args.backups_dir)
+    if args.command == "reparse-model-files":
+        return _reparse(settings)
     upgrade(settings.database_url)
     engine = create_db_engine(settings.database_url)
     try:

@@ -34,6 +34,8 @@ NOT_INVENTORY = (
     "db/request_models.py",
     *REQUEST_ROUTES,
     "main.py",
+    # The admin command line, wiring like main.py: reparse-model-files reads requests' files.
+    "admin_cli.py",
 )
 
 # Imports that were there before this test. models.py puts every table on Base, and auth
