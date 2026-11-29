@@ -243,7 +243,7 @@ One recorded action, or an undo, in a spool's event log. A spool's state is deri
 _Avoid_: using "event" alone for a Home Assistant event
 
 **Source**:
-Where an event came from: a scanner, the web app (a person, by hand, with the user recorded) or the AMS. It belongs to the event, not the spool.
+Where an event came from: a scanner, the web app (a person, by hand, with the user recorded), a machine token (with the token recorded) or the AMS. It belongs to the event, not the spool.
 _Avoid_: Printer, ui, manual
 
 **Undo**:
