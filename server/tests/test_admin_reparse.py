@@ -1,0 +1,102 @@
+"""`rc-admin reparse-model-files`: every stored 3MF on a request read again (#311)."""
+
+import secrets
+from pathlib import Path
+from typing import Any
+
+import pytest
+from sqlalchemy import select
+
+from rollcall.admin_cli import main
+from rollcall.config import Settings
+from rollcall.db.engine import create_db_engine, create_session_factory
+from rollcall.db.request_models import FilamentChoice, PrintRequest
+from rollcall.domain.enums import ModelFileKind, Priority, RequestStatus, Role
+from rollcall.print_requests.files import files_dir
+from rollcall.services.accounts import create_user
+
+FIXTURES = Path(__file__).parent / "print_requests" / "fixtures" / "3mf"
+PASSWORD = "correct horse battery"  # noqa: S105 - test value
+
+
+@pytest.fixture
+def settings(db_url: str) -> Settings:
+    return Settings(database_url=db_url, _env_file=None)
+
+
+def _fixture(name: str) -> bytes:
+    return (FIXTURES / name).read_bytes()
+
+
+def _saved(
+    settings: Settings,
+    content: bytes | None,
+    *,
+    kind: ModelFileKind = ModelFileKind.THREE_MF,
+    details: dict[str, Any] | None = None,
+    matches: tuple[int | None, ...] = (),
+    on_disk: bool = True,
+) -> int:
+    """A request saved with a model file (or none), its choices matched to `matches`."""
+    stored = None
+    if content is not None:
+        stored = secrets.token_hex(16)
+        if on_disk:
+            directory = files_dir(settings.database_url)
+            directory.mkdir(parents=True, exist_ok=True)
+            (directory / stored).write_bytes(content)
+    engine = create_db_engine(settings.database_url)
+    with create_session_factory(engine)() as session:
+        user = create_user(
+            session, f"sam{secrets.token_hex(3)}", PASSWORD, Role.VIEWER, requester=True
+        )
+        request = PrintRequest(
+            requester_id=user.id,
+            title="A model",
+            priority=Priority.NORMAL,
+            status=RequestStatus.SUBMITTED,
+            file_stored_name=stored,
+            file_name=None if content is None else "model.3mf",
+            file_kind=None if content is None else kind,
+            model_details=details,
+            choices=[
+                FilamentChoice(
+                    position=position,
+                    catalog_uuid=f"uuid-{position}",
+                    note="",
+                    model_filament=match,
+                )
+                for position, match in enumerate(matches)
+            ],
+        )
+        session.add(request)
+        session.commit()
+        request_id = request.id
+    engine.dispose()
+    return request_id
+
+
+def _request(settings: Settings, request_id: int) -> tuple[dict[str, Any] | None, list[int | None]]:
+    """The request's model details, and its choices' matches in order."""
+    engine = create_db_engine(settings.database_url)
+    with create_session_factory(engine)() as session:
+        request = session.get_one(PrintRequest, request_id)
+        found = (request.model_details, [c.model_filament for c in request.choices])
+    engine.dispose()
+    return found
+
+
+def _reparse(settings: Settings) -> int:
+    return main(["reparse-model-files"], settings=settings)
+
+
+def test_a_request_saved_without_details_gets_them(settings: Settings) -> None:
+    request = _saved(settings, _fixture("sliced-single-plate.gcode.3mf"))
+
+    code = _reparse(settings)
+
+    assert code == 0
+    details, _ = _request(settings, request)
+    assert details is not None
+    assert [f["number"] for f in details["model_filaments"]] == [1, 2]
+    assert details["sliced"] is True
