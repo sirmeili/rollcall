@@ -115,7 +115,7 @@ def _sliced(
     plates = []
     # None once any plate's grams for that filament can't be read.
     grams: dict[int, int | None] = {}
-    shown: dict[int, tuple[str | None, str | None]] = {}
+    estimated: dict[int, SettingsFilament] = {}
     for plate in slice_info.plates:
         on_plate = 0
         for used in plate.filaments:
@@ -123,10 +123,10 @@ def _sliced(
             on_plate += rounded or 0
             so_far = grams.get(used.number, 0)
             grams[used.number] = None if rounded is None or so_far is None else so_far + rounded
-            shown.setdefault(used.number, (text(used.type), color(used.color)))
+            estimated.setdefault(used.number, SettingsFilament(text(used.type), color(used.color)))
         plates.append(Plate(plate.number, plate.seconds, on_plate, plate.objects))
     filaments = [
-        _filament(number, shown[number], project.get(number), grams[number])
+        _filament(number, estimated[number], project.get(number), grams[number])
         for number in sorted(grams)
     ]
     return ModelDetails(slicer, True, plates, filaments, [])
@@ -146,19 +146,18 @@ def _project(
                 if part.filament is not None
             )
     used = sorted({part.model_filament for part in parts})
-    filaments = [_filament(number, (None, None), project.get(number), None) for number in used]
+    unknown = SettingsFilament(None, None)
+    filaments = [_filament(number, unknown, project.get(number), None) for number in used]
     return ModelDetails(slicer, False, plates, filaments, parts)
 
 
 def _filament(
     number: int,
-    own: tuple[str | None, str | None],
+    estimated: SettingsFilament,
     project: SettingsFilament | None,
     grams: int | None,
 ) -> ModelFilament:
     """Type and color from the slicer's estimates when there, else from the project."""
-    kind, hexes = own
-    if project is not None:
-        kind = kind or project.type
-        hexes = hexes or project.color
-    return ModelFilament(number=number, type=kind, color=hexes, grams=grams)
+    filament_type = estimated.type or (project.type if project else None)
+    filament_color = estimated.color or (project.color if project else None)
+    return ModelFilament(number=number, type=filament_type, color=filament_color, grams=grams)
