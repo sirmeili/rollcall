@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Upload } from "#lib/api/requests.ts";
+import type { ModelDetails, Upload } from "#lib/api/requests.ts";
 import type { Me } from "#lib/api/types.ts";
 import { setTimeZone } from "#lib/format.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
@@ -170,6 +170,87 @@ describe("From the model file, on the request", () => {
     await screen.findByRole("heading", { name: "Wingspan insert" });
 
     expect(screen.queryByRole("heading", { name: "From the model file" })).toBeNull();
+  });
+});
+
+const UNREADABLE = "RollCall couldn't read this model's details.";
+const NO_ESTIMATES =
+  "Couldn't read the slicer's estimates: grams and time will be entered by hand.";
+const NO_PARTS = "Couldn't read the parts list.";
+const NO_FILAMENTS = "Couldn't read the filament list.";
+const NO_SLICER = "This file has no slicer details: only its objects are shown.";
+
+/** A file for each warning the server gives (the table in #79), as the server reads it. */
+const WARNED: [string, ModelDetails][] = [
+  [
+    "a model that can't be read",
+    projectDetails({
+      slicer: null,
+      plates: [],
+      model_filaments: [],
+      parts: [],
+      warnings: [UNREADABLE],
+    }),
+  ],
+  ["a project file", projectDetails()],
+  [
+    "estimates that can't be read",
+    slicedDetails({
+      plates: [{ number: 1, seconds: null, grams: 4, objects: ["tile.stl"] }],
+      warnings: [NO_ESTIMATES],
+    }),
+  ],
+  [
+    "a parts list that can't be read",
+    projectDetails({
+      plates: [],
+      model_filaments: [],
+      parts: [],
+      warnings: [NOT_SLICED, NO_PARTS, NO_FILAMENTS],
+    }),
+  ],
+  [
+    "no model filaments",
+    slicedDetails({ model_filaments: [], warnings: [NO_ESTIMATES, NO_FILAMENTS] }),
+  ],
+  [
+    "a plain 3MF",
+    projectDetails({
+      slicer: { name: "PrusaSlicer", version: "2.8.1" },
+      plates: [{ number: 1, seconds: null, grams: null, objects: ["Cube"] }],
+      model_filaments: [],
+      parts: [],
+      warnings: [NO_SLICER],
+    }),
+  ],
+];
+
+describe("What the file doesn't say", () => {
+  it.each(WARNED)("shows the warnings for %s on the request", async (_, details) => {
+    api.getRequest.mockResolvedValue(request({ model_details: details }));
+    render(DetailPage);
+
+    expect(items(await section(), "What the file doesn't say")).toEqual(details.warnings);
+  });
+
+  it.each(WARNED)("shows the warnings for %s on the form", async (_, details) => {
+    finishedUpload({ id: "u1", name: "model.3mf", size: 3, kind: "3mf", details });
+    render(NewPage);
+    await screen.findByLabelText("Title");
+
+    await pickFile("model.3mf");
+
+    expect(items(await section(), "What the file doesn't say")).toEqual(details.warnings);
+  });
+
+  it("shows only the warning for a model that can't be read", async () => {
+    api.getRequest.mockResolvedValue(request({ model_details: WARNED[0][1] }));
+    render(DetailPage);
+
+    const found = await section();
+
+    expect(within(found).getAllByRole("list")).toHaveLength(1);
+    expect(found).toHaveTextContent(/^From the model file\s*RollCall couldn't read/);
   });
 });
 
