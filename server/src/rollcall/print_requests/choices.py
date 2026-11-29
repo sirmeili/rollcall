@@ -113,6 +113,15 @@ def model_filaments(details: dict[str, Any] | None) -> set[int]:
     return {f["number"] for f in (details or {}).get("model_filaments", [])}
 
 
+def model_filament_grams(details: dict[str, Any] | None, number: int | None) -> int | None:
+    """Model filament `number`'s grams in a model file's details, or None: unmatched, not in
+    the file, or no grams (a project file)."""
+    for found in (details or {}).get("model_filaments", []):
+        if found["number"] == number:
+            return found["grams"]
+    return None
+
+
 def match_problem(inputs: list[ChoiceInput], numbers: set[int]) -> str | None:
     """What is wrong with the choices' matches to the model filaments `numbers`, or None."""
     matched = [item.model_filament for item in inputs if item.model_filament is not None]

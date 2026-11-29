@@ -4,7 +4,14 @@ from datetime import date, datetime
 from typing import Annotated, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    SerializerFunctionWrapHandler,
+    StringConstraints,
+    model_serializer,
+    model_validator,
+)
 
 from rollcall.api.schemas import Strict
 from rollcall.domain.enums import (
@@ -259,6 +266,10 @@ class ChoiceOut(BaseModel):
     similar: list[SimilarOut]
     # The model filament it is matched to, by its number in model_details; null: unmatched.
     model_filament: int | None
+    # For Admins only, and left out for anyone else: what Approve pre-fills, the matched
+    # model filament's grams times the quantity; null when unmatched or the file has no
+    # grams for it (a project file).
+    suggested_grams: int | None = None
     # Held in full, while the request is Approved, Waiting on Filament or Queued; else None.
     # The only word on holds a requester gets, and for them a Queued request is always held:
     # one left short stays Queued, and only Editors and Admins see what it is short.
@@ -275,6 +286,15 @@ class ChoiceOut(BaseModel):
     # While it is short, its product's shopping list item stage, for anyone who may see the
     # request; None once the item is gone or dismissed.
     shopping: ShoppingStageOut | None
+
+    # No return annotation: one would replace the schema's properties in the OpenAPI.
+    @model_serializer(mode="wrap")
+    def _leave_out_unset_suggestion(self, handler: SerializerFunctionWrapHandler):
+        """suggested_grams is left out unless it was given (to an Admin)."""
+        data = handler(self)
+        if "suggested_grams" not in self.model_fields_set:
+            data.pop("suggested_grams", None)
+        return data
 
 
 class SwatchOut(BaseModel):

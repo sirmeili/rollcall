@@ -68,10 +68,13 @@ def details_out(
     return out
 
 
-def _choice_out(choice: ChoiceDetail) -> ChoiceOut:
+def _choice_out(choice: ChoiceDetail, sees_suggested_grams: bool) -> ChoiceOut:
     shown = choice.shown
     stage = choice.shopping
+    # Given only to Admins: for anyone else the field is left out, not null.
+    suggestion = {"suggested_grams": choice.suggested_grams} if sees_suggested_grams else {}
     return ChoiceOut(
+        **suggestion,
         id=choice.id,
         kind=shown.kind,
         note=shown.note,
@@ -121,7 +124,7 @@ def request_out(detail: RequestDetail) -> RequestOut:
         file=_file_out(detail.file),
         model_details=details_out(detail.model_details, detail.model_suggestions),
         photos=[PhotoOut(id=p.id, name=p.name, uploaded_at=p.uploaded_at) for p in detail.photos],
-        choices=[_choice_out(choice) for choice in detail.choices],
+        choices=[_choice_out(c, detail.sees_suggested_grams) for c in detail.choices],
         history=[HistoryOut.model_validate(h, from_attributes=True) for h in detail.history],
         created_at=detail.created_at,
         updated_at=detail.updated_at,
