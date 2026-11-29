@@ -8,6 +8,8 @@ Each file read again counts as one of:
 - read: its details have no warnings
 - partly read: it has warnings, but its model was read (a file that isn't sliced, say)
 - unreadable: its model couldn't be read, so its details are just that one warning
+
+A file missing from the request-files directory is counted as missing and left as it was.
 """
 
 from dataclasses import dataclass
@@ -25,14 +27,15 @@ from rollcall.print_requests.model_details.shape import UNREADABLE
 
 @dataclass
 class Reparsed:
-    """How many files were read, partly read and unreadable."""
+    """How many files were read, partly read, unreadable and missing."""
 
     read: int = 0
     partly_read: int = 0
     unreadable: int = 0
+    missing: int = 0
 
-    def count(self, details: dict[str, Any] | None) -> None:
-        warnings = (details or {}).get("warnings", [UNREADABLE])
+    def count(self, details: dict[str, Any]) -> None:
+        warnings = details["warnings"]
         if UNREADABLE in warnings:
             self.unreadable += 1
         elif warnings:
@@ -43,7 +46,7 @@ class Reparsed:
     def __str__(self) -> str:
         return (
             f"model files read {self.read}, partly read {self.partly_read},"
-            f" unreadable {self.unreadable}"
+            f" unreadable {self.unreadable}, missing {self.missing}"
         )
 
 
@@ -58,10 +61,13 @@ def reparse_model_files(session: Session, files: ModelFiles) -> Reparsed:
         )
     )
     for request in requests:
-        details = files.read_details(str(request.file_stored_name))
-        request.model_details = None if details is None else details.as_json()
-        reparsed.count(request.model_details)
-        kept = model_filaments(request.model_details)
+        if not files.exists(request.file_stored_name):
+            reparsed.missing += 1
+            continue
+        details = files.read_details(str(request.file_stored_name)).as_json()
+        request.model_details = details
+        reparsed.count(details)
+        kept = model_filaments(details)
         for choice in request.choices:
             if choice.model_filament not in kept:
                 choice.model_filament = None

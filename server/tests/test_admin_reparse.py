@@ -133,3 +133,28 @@ def test_it_prints_how_many_were_read_partly_read_and_unreadable(
 
     assert code == 0
     assert "read 2, partly read 1, unreadable 1" in capsys.readouterr().out
+
+
+def test_a_file_missing_from_disk_keeps_its_details_and_matches(
+    settings: Settings, capsys
+) -> None:
+    old = {"model_filaments": [{"number": 1}], "warnings": []}
+    request = _saved(
+        settings, _fixture("project.3mf"), details=old, matches=(1,), on_disk=False
+    )
+
+    _reparse(settings)
+
+    assert _request(settings, request) == (old, [1])
+    assert "unreadable 0, missing 1" in capsys.readouterr().out
+
+
+def test_requests_with_no_3mf_are_left_alone(settings: Settings, capsys) -> None:
+    stl = _saved(settings, b"solid cube\nendsolid cube\n", kind=ModelFileKind.STL)
+    no_file = _saved(settings, None)
+
+    _reparse(settings)
+
+    assert _request(settings, stl) == (None, [])
+    assert _request(settings, no_file) == (None, [])
+    assert "read 0, partly read 0, unreadable 0" in capsys.readouterr().out
