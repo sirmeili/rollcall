@@ -9,7 +9,6 @@ left short stays Queued.
 
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -34,16 +33,15 @@ from rollcall.print_requests.access import (
 from rollcall.print_requests.choices import (
     ChoiceReader,
     ShownChoice,
-    model_filament_grams,
     swatch,
 )
+from rollcall.print_requests.model_details import ModelDetails
 from rollcall.print_requests.parts import Parts
 from rollcall.print_requests.pipeline import allowed_moves, attempt
 from rollcall.print_requests.read import model_source
 from rollcall.print_requests.service import why_not_editable
-from rollcall.print_requests.suggestions import suggestions
+from rollcall.print_requests.suggestions import SuggestedDetails, suggested_details
 from rollcall.services import holds, shopping_list
-from rollcall.services.catalog_read import SimilarColor
 from rollcall.services.shopping_list import ItemStage, Stage
 
 
@@ -170,11 +168,10 @@ class RequestDetail:
     status: RequestStatus
     requester: Requester
     file: ModelFile | None
-    # The model file's details (model_details.ModelDetails as JSON), for anyone who sees the
-    # request; None with no file, an STL, or a 3MF saved before 3MFs were read.
-    model_details: dict[str, Any] | None
-    # Each model filament's suggested in-stock products, by its number (suggestions.py).
-    model_suggestions: dict[int, list[SimilarColor]]
+    # The model file's details, with each model filament's suggested in-stock products, for
+    # anyone who sees the request; None with no file, an STL, or a 3MF saved before 3MFs were
+    # read.
+    model_details: SuggestedDetails | None
     # Oldest first.
     photos: list[Photo]
     choices: list[ChoiceDetail]
@@ -288,13 +285,20 @@ def _history(request: PrintRequest) -> list[HistoryEntry]:
     ]
 
 
-def _suggested_grams(request: PrintRequest, choice: FilamentChoice) -> int | None:
-    grams = model_filament_grams(request.model_details, choice.model_filament)
+def _suggested_grams(
+    details: ModelDetails | None, request: PrintRequest, choice: FilamentChoice
+) -> int | None:
+    grams = None if details is None else details.grams_of(choice.model_filament)
     return None if grams is None else grams * request.quantity
 
 
 def _choices(
-    session: Session, parts: Parts, caller: Principal, request: PrintRequest, admin: bool
+    session: Session,
+    parts: Parts,
+    caller: Principal,
+    request: PrintRequest,
+    details: ModelDetails | None,
+    admin: bool,
 ) -> list[ChoiceDetail]:
     settings = parts.settings
     reader = ChoiceReader(session, settings.similarity_cutoff(), settings.store_address())
@@ -309,7 +313,7 @@ def _choices(
                 id=choice.id,
                 shown=reader.show(choice),
                 model_filament=choice.model_filament,
-                suggested_grams=_suggested_grams(request, choice) if admin else None,
+                suggested_grams=_suggested_grams(details, request, choice) if admin else None,
                 held=_held(request, short, staff),
                 grams=choice.grams if staff else None,
                 short_g=short if staff else None,
@@ -326,6 +330,7 @@ def detail_of(
 ) -> RequestDetail:
     """The request as the caller sees it. Reads only: nothing is saved."""
     admin = is_admin(caller)
+    details = ModelDetails.from_json(request.model_details)
     return RequestDetail(
         id=request.id,
         title=request.title,
@@ -337,15 +342,12 @@ def detail_of(
         status=request.status,
         requester=_requester(request),
         file=_file(request, parts),
-        model_details=request.model_details,
-        model_suggestions=suggestions(
-            session, request.model_details, parts.settings.similarity_cutoff()
-        ),
+        model_details=suggested_details(session, details, parts.settings.similarity_cutoff()),
         photos=[
             Photo(id=photo.id, name=photo.file_name, uploaded_at=photo.uploaded_at)
             for photo in request.photos
         ],
-        choices=_choices(session, parts, caller, request, admin),
+        choices=_choices(session, parts, caller, request, details, admin),
         sees_suggested_grams=admin,
         history=_history(request),
         created_at=request.created_at,

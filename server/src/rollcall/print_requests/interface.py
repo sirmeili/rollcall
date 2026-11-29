@@ -32,6 +32,7 @@ from rollcall.print_requests.refused import Kind, Refused
 from rollcall.print_requests.reparse import Reparsed, reparse_model_files
 from rollcall.print_requests.requesting import ModelUpload, Requesting, StoredModel
 from rollcall.print_requests.rules import RequestFields
+from rollcall.print_requests.suggestions import SuggestedDetails
 from rollcall.print_requests.views import (
     AllowedMove,
     ChoiceDetail,
@@ -84,6 +85,7 @@ __all__ = [
     "SimilarColor",
     "StoredModel",
     "StoredPhoto",
+    "SuggestedDetails",
     "Swatch",
     "Tab",
     "files_dir",

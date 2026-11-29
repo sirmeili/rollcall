@@ -68,7 +68,7 @@ def reparse_model_files(session: Session, files: ModelFiles) -> Reparsed:
         details = files.read_details(str(request.file_stored_name))
         request.model_details = details.as_json()
         reparsed.count(details)
-        kept = {found.number for found in details.model_filaments}
+        kept = details.filament_numbers()
         for choice in request.choices:
             if choice.model_filament not in kept:
                 choice.model_filament = None
