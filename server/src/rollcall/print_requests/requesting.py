@@ -8,6 +8,7 @@ transaction (`Core._saved`).
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 from uuid import UUID
 
 from rollcall.auth import Principal
@@ -17,7 +18,9 @@ from rollcall.print_requests.core import Core
 from rollcall.print_requests.gates import Gate
 from rollcall.print_requests.refused import Refused
 from rollcall.print_requests.rules import RequestFields
+from rollcall.print_requests.suggestions import suggestions
 from rollcall.print_requests.views import RequestDetail
+from rollcall.services.catalog_read import SimilarColor
 
 NO_FILE = "this request has no file"
 
@@ -38,6 +41,11 @@ class ModelUpload:
     name: str
     size: int
     kind: ModelFileKind
+    # A 3MF's details (model_details.ModelDetails as JSON); None for an STL. A 3MF whose
+    # model can't be read has just a warning.
+    details: dict[str, Any] | None
+    # Each model filament's suggested in-stock products, by its number (suggestions.py).
+    suggestions: dict[int, list[SimilarColor]]
 
 
 class Requesting(Core):
@@ -52,7 +60,16 @@ class Requesting(Core):
             self._session, user, name, body, self._parts.clock.now()
         )
         self._session.commit()
-        return ModelUpload(id=kept.id, name=kept.file_name, size=kept.size, kind=kept.kind)
+        return ModelUpload(
+            id=kept.id,
+            name=kept.file_name,
+            size=kept.size,
+            kind=kept.kind,
+            details=kept.model_details,
+            suggestions=suggestions(
+                self._session, kept.model_details, self._parts.settings.similarity_cutoff()
+            ),
+        )
 
     def submit(self, caller: Principal, fields: RequestFields) -> RequestDetail:
         """A Requester's new request, Submitted. Editors and Admins are told of it."""

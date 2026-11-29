@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse
 from starlette.requests import ClientDisconnect
 
 from rollcall.api.request_schemas import UploadOut
+from rollcall.api.request_views import details_out
 from rollcall.api.requests import Requests, RequestsCaller, SubmittingCaller
 from rollcall.print_requests.interface import FILE_NAME_MAX
 
@@ -43,7 +44,13 @@ async def upload(
     except ClientDisconnect:
         # Too large, or the browser went away: nothing was kept, and no one is listening.
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "upload not finished") from None
-    return UploadOut(id=kept.id, name=kept.name, size=kept.size, kind=kept.kind)
+    return UploadOut(
+        id=kept.id,
+        name=kept.name,
+        size=kept.size,
+        kind=kept.kind,
+        details=details_out(kept.details, kept.suggestions),
+    )
 
 
 @router.get("/requests/{request_id}/file")

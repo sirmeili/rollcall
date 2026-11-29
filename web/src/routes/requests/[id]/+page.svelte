@@ -16,6 +16,7 @@
   import { session } from "#lib/auth/session.svelte.ts";
   import ChoiceList from "#lib/components/requests/ChoiceList.svelte";
   import HoldsDialog from "#lib/components/requests/HoldsDialog.svelte";
+  import ModelFileDetails from "#lib/components/requests/ModelFileDetails.svelte";
   import MoveButtons from "#lib/components/requests/MoveButtons.svelte";
   import MoveDialog from "#lib/components/requests/MoveDialog.svelte";
   import RequestPhotos from "#lib/components/requests/RequestPhotos.svelte";
@@ -323,6 +324,10 @@
             <p class="nomodel">No file or link. The notes say where the model is.</p>
           {/if}
         </section>
+
+        {#if request.model_details}
+          <ModelFileDetails details={request.model_details} choices={request.choices} card />
+        {/if}
 
         {#if request.photos.length || request.can_change_photos}
           <RequestPhotos {request} onchange={(changed) => (request = changed)} />

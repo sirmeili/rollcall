@@ -57,7 +57,8 @@ class RequestFields:
             priority=self.priority,
             link=link,
             choices=[
-                ChoiceInput(c.product_id, c.catalog_color, c.note.strip()) for c in self.choices
+                ChoiceInput(c.product_id, c.catalog_color, c.note.strip(), c.model_filament)
+                for c in self.choices
             ],
             upload_id=self.upload_id,
             remove_file=self.remove_file,

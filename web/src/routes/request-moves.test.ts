@@ -153,6 +153,37 @@ describe("Moving a request", () => {
     expect(screen.getByText("Next week")).toBeVisible();
   });
 
+  it("pre-fills the grams the model file suggests, leaving the rest blank", async () => {
+    signIn(FRANK);
+    const shown = request({ moves: APPROVE_OR_REJECT });
+    const [blue, pink] = shown.choices;
+    api.getRequest.mockResolvedValue({
+      ...shown,
+      choices: [
+        { ...blue, model_filament: 1, suggested_grams: 9 },
+        { ...pink, suggested_grams: null },
+      ],
+    });
+    api.moveRequest.mockResolvedValue(request({ status: "queued" }));
+    render(DetailPage);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    const dialog = screen.getByRole("dialog", { name: "Approve this request?" });
+    const suggested = within(dialog).getByLabelText("Blue PLA");
+    const unmatched = within(dialog).getByLabelText("Hot Pink PLA Basic");
+    expect(suggested).toHaveValue(9);
+    expect(unmatched).toHaveValue(null);
+    await userEvent.clear(suggested);
+    await userEvent.type(suggested, "12");
+    await userEvent.type(unmatched, "35");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
+
+    expect(api.moveRequest).toHaveBeenCalledWith(41, "submitted", "approved", "", [], {
+      1: 12,
+      2: 35,
+    });
+  });
+
   it("shows the server's problem with a choice's grams beside it", async () => {
     signIn(FRANK);
     api.getRequest.mockResolvedValue(request({ moves: APPROVE_OR_REJECT }));
@@ -418,6 +449,26 @@ describe("Moving a request along", () => {
     });
     expect(await screen.findByText("Reprinted by frank")).toBeVisible();
     expect(screen.getByText("Attempt 2")).toBeVisible();
+  });
+
+  it("reprints with the last attempt's grams, not the model file's", async () => {
+    signIn(FRANK);
+    const failed = failedWithGrams();
+    const [blue, pink] = failed.choices;
+    api.getRequest.mockResolvedValue({
+      ...failed,
+      choices: [
+        { ...blue, model_filament: 1, suggested_grams: 9 },
+        { ...pink, model_filament: 2, suggested_grams: 3 },
+      ],
+    });
+    render(DetailPage);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Reprint" }));
+    const dialog = screen.getByRole("dialog", { name: "Reprint this request?" });
+
+    expect(within(dialog).getByLabelText("Blue PLA")).toHaveValue(300);
+    expect(within(dialog).getByLabelText("Hot Pink PLA Basic")).toHaveValue(40);
   });
 
   it("can't reprint with a grams field left empty", async () => {

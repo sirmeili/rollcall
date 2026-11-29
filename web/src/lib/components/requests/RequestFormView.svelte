@@ -1,9 +1,10 @@
 <script lang="ts">
   /** The new-request and edit form (docs/mockups/web/RequestForm.html). Every problem is
    * listed together above the form when it is sent, and each field shows its own. */
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { describeError } from "#lib/api/errors.ts";
   import { problemsOf } from "#lib/api/requests.ts";
+  import ModelFileDetails from "#lib/components/requests/ModelFileDetails.svelte";
   import ModelFileField from "#lib/components/requests/ModelFileField.svelte";
   import FilamentField from "#lib/components/requests/FilamentField.svelte";
   import StatusChip from "#lib/components/requests/StatusChip.svelte";
@@ -14,6 +15,7 @@
     QUANTITY_MAX,
     QUANTITY_MIN,
     TITLE_MAX,
+    fileDetails,
     formProblems,
     hasFile,
     summaryHeading,
@@ -22,6 +24,7 @@
     type RequestForm,
   } from "#lib/requests/form.ts";
   import { PRIORITIES, PRIORITY_LABELS } from "#lib/requests/labels.ts";
+  import { clearMatches, fileKey } from "#lib/requests/matches.ts";
   import type { PickerOptions } from "#lib/requests/picker.ts";
   import "#lib/requests/requests.css";
 
@@ -53,12 +56,24 @@
     ...local,
     ...fromServer.filter((p) => !local.some((l) => l.field === p.field)),
   ]);
+  const details = $derived(fileDetails(form.file));
   const byField = $derived(
     Object.fromEntries(problems.map((p) => [p.field, p.message])) as Partial<
       Record<FormField, string>
     >,
   );
   const hasModel = $derived(hasFile(form.file) || !!form.link.trim());
+
+  // Replacing or removing the file clears every match, keeping each choice as another
+  // choice, ready to match to the new file's model filaments.
+  // svelte-ignore state_referenced_locally
+  let matchedFile = fileKey(initial.file);
+  $effect(() => {
+    const now = fileKey(form.file);
+    if (now === null || now === matchedFile) return;
+    matchedFile = now;
+    form.choices = clearMatches(untrack(() => form.choices));
+  });
 
   const TARGETS: Record<string, string> = {
     title: "req-title",
@@ -213,6 +228,7 @@
     <h2 id="req-s2">The model</h2>
     <p class="lead">Upload the file, link to where it's posted, or both.</p>
     <ModelFileField bind:file={form.file} problem={byField.file ?? null} />
+    {#if details}<ModelFileDetails {details} />{/if}
     <div class="field">
       <label for="req-link">Link <span class="opt">(optional)</span></label>
       <input
@@ -246,6 +262,7 @@
       {options}
       problem={byField.choices ?? null}
       failure={optionsFailure}
+      filaments={details?.model_filaments ?? []}
     />
   </section>
 

@@ -91,7 +91,10 @@ def _fields(body: RequestIn) -> RequestFields:
         needed_by=body.needed_by,
         priority=body.priority,
         link=body.link,
-        choices=[ChoiceInput(c.product_id, c.catalog_color, c.note) for c in body.choices],
+        choices=[
+            ChoiceInput(c.product_id, c.catalog_color, c.note, c.model_filament)
+            for c in body.choices
+        ],
         upload_id=body.upload_id,
         remove_file=isinstance(body, RequestEdit) and body.remove_file,
     )

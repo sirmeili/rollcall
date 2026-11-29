@@ -2,8 +2,9 @@
   /** Confirms a move to another status, with an optional note or a required reason, as the
    * other dialogs do (the Catalog color dialog's frame), and "Add photos" for a move that
    * takes them (Done). Approve and Reprint ask for the grams of each filament choice, with its
-   * product's available grams beside it; Reprint fills in the last attempt's grams. Cancel,
-   * Escape or the dimmed page close it without moving. */
+   * product's available grams beside it. Approve fills in the grams the model file suggests,
+   * Reprint the last attempt's grams. Cancel, Escape or the dimmed page close it without
+   * moving. */
   import { untrack } from "svelte";
   import type { Choice, Move, RequestStatus } from "#lib/api/requests.ts";
   import PhotoInput from "#lib/components/requests/PhotoInput.svelte";
@@ -80,9 +81,12 @@
   }
   const reprint = $derived(isReprint(status, move.to_status));
   const asksGrams = $derived(move.to_status === "approved" || reprint);
+  // Reprint starts from the last attempt's grams; Approve from the model file's suggestion.
   let grams = $state<Record<number, number | null>>(
     untrack(() =>
-      reprint ? Object.fromEntries(choices.map((choice) => [choice.id, choice.grams])) : {},
+      Object.fromEntries(
+        choices.map((c) => [c.id, reprint ? c.grams : (c.suggested_grams ?? null)]),
+      ),
     ),
   );
   const noGrams = $derived(asksGrams && choices.some((choice) => grams[choice.id] == null));

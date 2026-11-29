@@ -2,12 +2,14 @@
 already filtered for the viewer. Plain dataclasses; the routes map them onto their responses.
 
 Only Editors and Admins see a choice's grams, what it is short, its holds and the grams
-available for it. Anyone else is told only whether it is held, and for them a Queued request
-is always held: one left short stays Queued.
+available for it, and only Admins the grams its model file suggests for Approve. Anyone
+else is told only whether it is held, and for them a Queued request is always held: one
+left short stays Queued.
 """
 
 from dataclasses import dataclass
 from datetime import date, datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -23,17 +25,25 @@ from rollcall.domain.enums import (
 )
 from rollcall.print_requests import filament, needs
 from rollcall.print_requests.access import (
+    is_admin,
     may_change_holds,
     may_change_photos,
     movers,
     sees_every_request,
 )
-from rollcall.print_requests.choices import ChoiceReader, ShownChoice, swatch
+from rollcall.print_requests.choices import (
+    ChoiceReader,
+    ShownChoice,
+    model_filament_grams,
+    swatch,
+)
 from rollcall.print_requests.parts import Parts
 from rollcall.print_requests.pipeline import allowed_moves, attempt
 from rollcall.print_requests.read import model_source
 from rollcall.print_requests.service import why_not_editable
+from rollcall.print_requests.suggestions import suggestions
 from rollcall.services import holds, shopping_list
+from rollcall.services.catalog_read import SimilarColor
 from rollcall.services.shopping_list import ItemStage, Stage
 
 
@@ -108,6 +118,12 @@ class ChoiceDetail:
     id: int
     # The choice with the stock and catalog as they are now.
     shown: ShownChoice
+    # The model filament it is matched to, by its number in the model file; None: unmatched.
+    model_filament: int | None
+    # For Admins only (RequestDetail.sees_suggested_grams), None for anyone else: what
+    # Approve pre-fills, its model filament's grams times the quantity; None when unmatched
+    # or the file has no grams for it.
+    suggested_grams: int | None
     # Held in full, while the request holds filament; else None.
     held: bool | None
     # For Editors and Admins only; None for anyone else.
@@ -154,9 +170,16 @@ class RequestDetail:
     status: RequestStatus
     requester: Requester
     file: ModelFile | None
+    # The model file's details (model_details.ModelDetails as JSON), for anyone who sees the
+    # request; None with no file, an STL, or a 3MF saved before 3MFs were read.
+    model_details: dict[str, Any] | None
+    # Each model filament's suggested in-stock products, by its number (suggestions.py).
+    model_suggestions: dict[int, list[SimilarColor]]
     # Oldest first.
     photos: list[Photo]
     choices: list[ChoiceDetail]
+    # Whether the caller is an Admin, who is given each choice's suggested_grams.
+    sees_suggested_grams: bool
     # Newest first.
     history: list[HistoryEntry]
     created_at: datetime
@@ -265,8 +288,13 @@ def _history(request: PrintRequest) -> list[HistoryEntry]:
     ]
 
 
+def _suggested_grams(request: PrintRequest, choice: FilamentChoice) -> int | None:
+    grams = model_filament_grams(request.model_details, choice.model_filament)
+    return None if grams is None else grams * request.quantity
+
+
 def _choices(
-    session: Session, parts: Parts, caller: Principal, request: PrintRequest
+    session: Session, parts: Parts, caller: Principal, request: PrintRequest, admin: bool
 ) -> list[ChoiceDetail]:
     settings = parts.settings
     reader = ChoiceReader(session, settings.similarity_cutoff(), settings.store_address())
@@ -280,6 +308,8 @@ def _choices(
             ChoiceDetail(
                 id=choice.id,
                 shown=reader.show(choice),
+                model_filament=choice.model_filament,
+                suggested_grams=_suggested_grams(request, choice) if admin else None,
                 held=_held(request, short, staff),
                 grams=choice.grams if staff else None,
                 short_g=short if staff else None,
@@ -295,6 +325,7 @@ def detail_of(
     session: Session, parts: Parts, caller: Principal, request: PrintRequest
 ) -> RequestDetail:
     """The request as the caller sees it. Reads only: nothing is saved."""
+    admin = is_admin(caller)
     return RequestDetail(
         id=request.id,
         title=request.title,
@@ -306,11 +337,16 @@ def detail_of(
         status=request.status,
         requester=_requester(request),
         file=_file(request, parts),
+        model_details=request.model_details,
+        model_suggestions=suggestions(
+            session, request.model_details, parts.settings.similarity_cutoff()
+        ),
         photos=[
             Photo(id=photo.id, name=photo.file_name, uploaded_at=photo.uploaded_at)
             for photo in request.photos
         ],
-        choices=_choices(session, parts, caller, request),
+        choices=_choices(session, parts, caller, request, admin),
+        sees_suggested_grams=admin,
         history=_history(request),
         created_at=request.created_at,
         updated_at=request.updated_at,

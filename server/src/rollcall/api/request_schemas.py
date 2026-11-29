@@ -4,7 +4,14 @@ from datetime import date, datetime
 from typing import Annotated, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    SerializerFunctionWrapHandler,
+    StringConstraints,
+    model_serializer,
+    model_validator,
+)
 
 from rollcall.api.schemas import Strict
 from rollcall.domain.enums import (
@@ -34,6 +41,8 @@ class ChoiceIn(Strict):
     product_id: int | None = None
     catalog_color: Annotated[str, StringConstraints(max_length=36)] | None = None
     note: Annotated[str, StringConstraints(max_length=CHOICE_NOTE_MAX)] = ""
+    # The model filament it is matched to, by its number in the request's model file.
+    model_filament: int | None = None
 
     @model_validator(mode="after")
     def one_of(self) -> Self:
@@ -136,11 +145,66 @@ class ModelFileOut(BaseModel):
     missing: bool
 
 
+class SlicerOut(BaseModel):
+    name: str
+    version: str | None
+
+
+class PlateOut(BaseModel):
+    # 1-based, as the slicer numbers it.
+    number: int
+    # The slicer's estimates for this plate; null when the file isn't sliced.
+    seconds: int | None
+    grams: int | None
+    # The objects printed on it.
+    objects: list[str]
+
+
+class ModelFilamentOut(BaseModel):
+    # Its 1-based number in the file.
+    number: int
+    type: str | None
+    # RRGGBB.
+    color: str | None
+    # Its grams on each plate rounded up to a whole gram, then added up; null when the file
+    # isn't sliced.
+    grams: int | None
+    # The in-stock products closest to its color, as the Catalog page finds similar colors,
+    # closest first; worked out now, and empty with no color.
+    similar: list["SimilarOut"] = []
+
+
+class PartOut(BaseModel):
+    name: str
+    plate: int
+    # The number of the model filament it prints in.
+    model_filament: int
+
+
+class ModelDetailsOut(BaseModel):
+    """What RollCall read from a 3MF when it was uploaded."""
+
+    # Which parser read it.
+    parser_version: int
+    slicer: SlicerOut | None
+    # The slicer's estimates of grams and time are in the file.
+    sliced: bool
+    plates: list[PlateOut]
+    # Only the filaments the model uses.
+    model_filaments: list[ModelFilamentOut]
+    # A project file's parts; a sliced file has none.
+    parts: list[PartOut]
+    # What couldn't be read, or isn't in the file.
+    warnings: list[str]
+
+
 class UploadOut(BaseModel):
     id: UUID
     name: str
     size: int
     kind: ModelFileKind
+    # A 3MF's details; null for an STL. A 3MF whose model can't be read has just a warning.
+    details: ModelDetailsOut | None
 
 
 class SimilarOut(BaseModel):
@@ -200,6 +264,12 @@ class ChoiceOut(BaseModel):
     multi_color: bool
     # Similar in-stock colors; empty for a multi-color one.
     similar: list[SimilarOut]
+    # The model filament it is matched to, by its number in model_details; null: unmatched.
+    model_filament: int | None
+    # For Admins only, and left out for anyone else: what Approve pre-fills, the matched
+    # model filament's grams times the quantity; null when unmatched or the file has no
+    # grams for it (a project file).
+    suggested_grams: int | None = None
     # Held in full, while the request is Approved, Waiting on Filament or Queued; else None.
     # The only word on holds a requester gets, and for them a Queued request is always held:
     # one left short stays Queued, and only Editors and Admins see what it is short.
@@ -216,6 +286,15 @@ class ChoiceOut(BaseModel):
     # While it is short, its product's shopping list item stage, for anyone who may see the
     # request; None once the item is gone or dismissed.
     shopping: ShoppingStageOut | None
+
+    # No return annotation: one would replace the schema's properties in the OpenAPI.
+    @model_serializer(mode="wrap")
+    def _leave_out_unset_suggestion(self, handler: SerializerFunctionWrapHandler):
+        """suggested_grams is left out unless it was given (to an Admin)."""
+        data = handler(self)
+        if "suggested_grams" not in self.model_fields_set:
+            data.pop("suggested_grams", None)
+        return data
 
 
 class SwatchOut(BaseModel):
@@ -263,6 +342,8 @@ class RequestOut(BaseModel):
     status: RequestStatus
     requester: RequesterOut
     file: ModelFileOut | None
+    # The model file's details, as the upload gave them; null with no file or an STL.
+    model_details: ModelDetailsOut | None
     # Oldest first.
     photos: list[PhotoOut]
     choices: list[ChoiceOut]
