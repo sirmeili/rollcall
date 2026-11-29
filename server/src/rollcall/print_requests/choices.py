@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from rollcall.db.models import Product
 from rollcall.db.request_models import FilamentChoice
 from rollcall.domain.enums import ChoiceKind, SpoolState
+from rollcall.print_requests.model_details import stored_model_filaments
 from rollcall.services.catalog_links import CatalogIndex, load_index
 from rollcall.services.catalog_read import CatalogColor, FilamentLine, SimilarColor
 from rollcall.services.catalog_read import read_catalog as read_whole_catalog
@@ -110,15 +111,15 @@ def make_choices(
 def model_filaments(details: dict[str, Any] | None) -> set[int]:
     """The numbers of a model file's model filaments (model_details as JSON); none for no
     file, an STL, or a file whose details couldn't be read."""
-    return {f["number"] for f in (details or {}).get("model_filaments", [])}
+    return {found.number for found in stored_model_filaments(details)}
 
 
 def model_filament_grams(details: dict[str, Any] | None, number: int | None) -> int | None:
     """Model filament `number`'s grams in a model file's details, or None: unmatched, not in
     the file, or no grams (a project file)."""
-    for found in (details or {}).get("model_filaments", []):
-        if found["number"] == number:
-            return found["grams"]
+    for found in stored_model_filaments(details):
+        if found.number == number:
+            return found.grams
     return None
 
 

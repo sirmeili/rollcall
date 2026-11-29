@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from rollcall.print_requests.model_details import stored_model_filaments
 from rollcall.services.catalog_read import SimilarColor, similar_in_stock
 
 
@@ -13,9 +14,9 @@ def suggestions(
     session: Session, details: dict[str, Any] | None, cutoff: float
 ) -> dict[int, list[SimilarColor]]:
     """Each model filament's suggestions, by its number (model_details as JSON)."""
-    filaments = (details or {}).get("model_filaments", [])
-    colored = [f for f in filaments if f["color"]]
-    found = similar_in_stock(session, [(f["color"], f["type"] or "") for f in colored], cutoff)
-    by_number: dict[int, list[SimilarColor]] = {f["number"]: [] for f in filaments}
-    by_number.update((f["number"], similar) for f, similar in zip(colored, found, strict=True))
+    filaments = stored_model_filaments(details)
+    colored = [(f.number, f.color, f.type or "") for f in filaments if f.color]
+    found = similar_in_stock(session, [(color, kind) for _, color, kind in colored], cutoff)
+    by_number: dict[int, list[SimilarColor]] = {f.number: [] for f in filaments}
+    by_number.update((n, similar) for (n, _, _), similar in zip(colored, found, strict=True))
     return by_number

@@ -15,6 +15,7 @@ from rollcall.print_requests.model_details.shape import (
     Part,
     Plate,
     Slicer,
+    stored_model_filaments,
 )
 
 __all__ = [
@@ -26,4 +27,5 @@ __all__ = [
     "Plate",
     "Slicer",
     "read_model_details",
+    "stored_model_filaments",
 ]

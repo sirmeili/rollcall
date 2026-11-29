@@ -13,16 +13,14 @@ A file missing from the request-files directory is counted as missing and left a
 """
 
 from dataclasses import dataclass
-from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from rollcall.db.request_models import PrintRequest
 from rollcall.domain.enums import ModelFileKind
-from rollcall.print_requests.choices import model_filaments
 from rollcall.print_requests.files import ModelFiles
-from rollcall.print_requests.model_details.shape import UNREADABLE
+from rollcall.print_requests.model_details.shape import UNREADABLE, ModelDetails
 
 
 @dataclass
@@ -34,8 +32,8 @@ class Reparsed:
     unreadable: int = 0
     missing: int = 0
 
-    def count(self, details: dict[str, Any]) -> None:
-        warnings = details["warnings"]
+    def count(self, details: ModelDetails) -> None:
+        warnings = details.warnings
         if UNREADABLE in warnings:
             self.unreadable += 1
         elif warnings:
@@ -64,10 +62,10 @@ def reparse_model_files(session: Session, files: ModelFiles) -> Reparsed:
         if not files.exists(request.file_stored_name):
             reparsed.missing += 1
             continue
-        details = files.read_details(str(request.file_stored_name)).as_json()
-        request.model_details = details
+        details = files.read_details(str(request.file_stored_name))
+        request.model_details = details.as_json()
         reparsed.count(details)
-        kept = model_filaments(details)
+        kept = {found.number for found in details.model_filaments}
         for choice in request.choices:
             if choice.model_filament not in kept:
                 choice.model_filament = None

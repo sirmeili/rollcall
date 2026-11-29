@@ -81,3 +81,9 @@ class ModelDetails:
 
     def as_json(self) -> dict[str, Any]:
         return asdict(self)
+
+
+def stored_model_filaments(stored: dict[str, Any] | None) -> list[ModelFilament]:
+    """The model filaments in stored details (`ModelDetails.as_json()`); none when there are
+    no details: no file, an STL, or a request saved before details were read."""
+    return [ModelFilament(**found) for found in (stored or {}).get("model_filaments", [])]
