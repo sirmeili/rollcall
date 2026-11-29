@@ -54,11 +54,7 @@ def birth_topic(prefix: str) -> str:
 def owned_topics(prefix: str) -> list[str]:
     """Subscriptions that cover every retained message this server could have published,
     including ones from older versions and the old node, so stale ones can be cleared."""
-    return [
-        topic
-        for node in OWNED_NODES
-        for topic in (f"{prefix}/+/{node}/+/config", f"{node}/#")
-    ]
+    return [topic for node in OWNED_NODES for topic in (f"{prefix}/+/{node}/+/config", f"{node}/#")]
 
 
 def is_owned(topic: str, prefix: str) -> bool:

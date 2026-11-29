@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 from test_devices import salted_app
 
 from rollcall.api.devices import MAX_OWN_DEVICES
-from rollcall.auth import REFUSED_HEADER, DEVICE_TOKEN_PREFIX, hash_token
+from rollcall.auth import DEVICE_TOKEN_PREFIX, REFUSED_HEADER, hash_token
 from rollcall.db.models import Device, Event, User
 from rollcall.db.types import utcnow
 from rollcall.decoder.synthetic import SyntheticTag

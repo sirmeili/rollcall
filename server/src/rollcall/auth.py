@@ -122,7 +122,10 @@ def settings_of(request: Request) -> Settings:
 
 def check_csrf(request: Request) -> None:
     """Refuse a state-changing cookie request that lacks the app's header."""
-    if request.method not in SAFE_METHODS and request.headers.get(CSRF_HEADER) not in CSRF_ACCEPTED_VALUES:
+    if (
+        request.method not in SAFE_METHODS
+        and request.headers.get(CSRF_HEADER) not in CSRF_ACCEPTED_VALUES
+    ):
         raise forbidden(f"missing {CSRF_HEADER} header")
 
 
