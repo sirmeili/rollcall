@@ -166,6 +166,23 @@ def test_type_and_color_come_from_the_project_when_the_estimates_lack_them(
     ]
 
 
+def test_estimates_that_arent_numbers_are_left_out(tmp_path: Path) -> None:
+    found = read(
+        tmp_path,
+        {
+            "3D/3dmodel.model": application("BambuStudio-02.09.01.70"),
+            "Metadata/slice_info.config": slice_info(
+                '<plate><metadata key="index" value="1"/><metadata key="prediction" value="soon"/>'
+                '<filament id="1" used_g="lots"/><filament id="2" used_g="1.2"/></plate>'
+            ),
+        },
+    )
+
+    assert found is not None
+    assert found["plates"] == [{"number": 1, "seconds": None, "grams": 2, "objects": []}]
+    assert [f["number"] for f in found["model_filaments"]] == [2]
+
+
 def test_skipped_objects_are_left_off_their_plate(tmp_path: Path) -> None:
     objects = '<object name="kept.stl" skipped="false"/><object name="left.stl" skipped="true"/>'
     found = read(
