@@ -12,3 +12,14 @@ Renaming the code to RollCall (#72) changes three values that clients already ru
 
 - There are two device token prefixes, two machine token prefixes and two header values in the code until #298 removes the old ones. #298 can land once every phone runs a release that sends `rollcall`; old tokens then stop working, so it also means re-pairing anything still holding an `ftd_` token and making Home Assistant a new `rcm_` token.
 - The header is no weaker: a page on another site can add neither value.
+
+## Where the old names are
+
+Every place the rename keeps an old name, which #298 (or a later clean-up) removes:
+
+- `server/src/rollcall/auth.py`: the `ftd_` and `ftm_` token prefixes (`DEVICE_TOKEN_PREFIXES`, `MACHINE_TOKEN_PREFIXES`) and the `filament-tracker` header value (`CSRF_ACCEPTED_VALUES`).
+- `web/src/lib/pairing.ts`: the `ftd_` prefix the pairing check accepts.
+- `server/src/rollcall/ha/entities.py`: the old Home Assistant node and base topic, `filament_tracker` (`OLD_NODES`).
+- `server/src/rollcall/services/backup.py`: the `filament-<time>.db` backup names (`NAME`).
+- `server/src/rollcall/db/old_name.py`: the move from the old database name, `filament.db`.
+- `deploy/candidate/compose.yaml`: the bridge for the first release after the rename, `prepare`'s `DATABASE_URL` and `rm`, and the `candidate` command's choice of `filament_tracker.main`; with it, the matching sentence in `docs/releasing.md` and the `filament.db` assert in `server/tests/deploy/test_upgrade.py`, whose `ft-admin` and `filament-` fallbacks go once the previous release is a RollCall one.
