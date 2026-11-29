@@ -224,6 +224,18 @@ _Avoid_: Tray (except in Bambu's field names and "tray UID")
 **Remaining %**:
 The AMS's estimate of how much filament is left on a loaded spool. It is known only for a spool in an AMS.
 
+**Print job**:
+One print the printer runs, from its start until it finishes or fails, linked to a print request or not. A failed print job never fails its request.
+_Avoid_: Job on its own, print (as a noun)
+
+**Next to print**:
+A print request marked to take the next print job that starts on a printer. A printer has at most one; a request may be marked on several printers.
+_Avoid_: Queued (that is a request status)
+
+**Job count**:
+How many finished print jobs a print request needs before it is Done, such as 6 for three copies of a two-plate model. Failed jobs don't count.
+_Avoid_: Plates, copies (a job count can stand for either)
+
 ### Spool history
 
 **Spool state**:
@@ -324,11 +336,11 @@ Send a Failed print request on for another attempt, holding its filament again: 
 _Avoid_: Retry, resubmit
 
 **Photo**:
-A picture of a finished print, added by an Admin when moving a print request to Done or later while it is Done or Picked Up. A request has up to 4.
+A picture of a finished print, added by an Editor or Admin when moving a print request to Done or later while it is Done or Picked Up. A request has up to 4.
 _Avoid_: Image, attachment
 
 **Attempt**:
-One try at printing a print request. A reprint starts the next one.
+One try at printing a print request, made of one or more print jobs. A reprint starts the next one; a failed print job retried in the same attempt does not.
 
 ### Home Assistant
 
