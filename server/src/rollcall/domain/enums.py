@@ -22,6 +22,15 @@ class EventSource(StrEnum):
     AMS = "ams"
 
 
+class PrintJobResult(StrEnum):
+    """How a print job ended. A job still running has no result."""
+
+    FINISHED = "finished"
+    FAILED = "failed"
+    # Replaced by another job, or gone, without a report showing how it ended.
+    END_NOT_SEEN = "end_not_seen"
+
+
 class Role(StrEnum):
     """Web app roles. Each role can do everything the roles before it can."""
 
