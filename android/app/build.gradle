@@ -1,6 +1,7 @@
 apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
 apply plugin: 'jacoco'
+apply plugin: 'pl.droidsonroids.pitest'
 
 // Releases (android/README.md): the version comes from the tag, as -PappVersion=1.2.3 or,
 // for a release candidate, 1.2.3-rc.1. The version code comes from 1.2.3 alone (1002003), so
@@ -94,7 +95,9 @@ android {
 }
 
 // Each variant's unit tests get its merged manifest, as the system property mergedManifest
-// (BackupRulesTest checks the app's data stays out of Android backup and device transfer).
+// (BackupRulesTest checks the app's data stays out of Android backup and device transfer),
+// and so do its mutation tests (pitest, below).
+def pitestManifests = [:]
 androidComponents {
     onVariants(selector().all()) { variant ->
         def manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST.INSTANCE)
@@ -105,6 +108,15 @@ androidComponents {
                 task.jvmArgumentProviders.add({ ["-DmergedManifest=${manifest.get().asFile}"] } as CommandLineArgumentProvider)
             }
         }
+        pitestManifests["pitest${variant.name.capitalize()}"] = manifest
+    }
+}
+
+// The pitest plugin replaces its tasks' JVM arguments when it configures them, so the manifest is
+// added once every task is configured.
+gradle.taskGraph.whenReady { graph ->
+    graph.allTasks.findAll { it.project == project && pitestManifests.containsKey(it.name) }.each { task ->
+        task.childProcessJvmArgs.add(pitestManifests[task.name].map { "-DmergedManifest=${it.asFile}" })
     }
 }
 
@@ -191,6 +203,30 @@ def coverageExcludes = [
             }
         }
     }
+}
+
+// Mutation testing on the JVM unit tests, local runs only (docs/agents/mutation-testing.md):
+// pitestGoogleDebug or pitestFossDebug. It leaves out the classes the coverage gate leaves out,
+// which only run on a phone. -PpitestTargetClasses=<pattern>[,<pattern>...] mutates just those.
+pitest {
+    pitestVersion = '1.30.2'
+    targetClasses = (project.findProperty('pitestTargetClasses') ?: 'io.github.sirmeili.rollcall.*').split(',').toList()
+    excludedClasses = [
+        '*.R', '*.R$*', '*.BuildConfig', '*.Manifest*',
+        '*.MainActivity*', '*.RollCallPlugin*', '*.AndroidMifare*',
+        '*.KeystoreKey*', '*.PrefsValues*',
+        '*.UnifiedPush*', '*.Notifier*',
+        '*.flavor.Flavor*', '*.GmsQrScanner*', '*.ZxingQrScanner*',
+        '*.FirebaseStart', '*.FirebaseStart$*', '*.FirebaseStartProvider*', '*.FirebaseFcm*', '*.FcmService*',
+        '*.PhotoDownloader*', '*.PushBridge*',
+    ]
+    // Present, though empty, so each variant can add its merged manifest (androidComponents, above).
+    jvmArgs = []
+    threads = Runtime.runtime.availableProcessors()
+    outputFormats = ['HTML', 'XML']
+    timestampedReports = false
+    fullMutationMatrix = true
+    verbose = project.hasProperty('pitestVerbose')
 }
 
 // The foss flavor holds no Google services (android/README.md, Flavors): no Play services,
