@@ -112,7 +112,7 @@ def test_a_model_filament_with_no_choice_is_refused(sam: TestClient) -> None:
 NOT_IN_FILE = "A choice is for a filament the model file doesn't have."
 
 
-def test_a_assignment_to_a_model_filament_the_file_lacks_is_refused(sam: TestClient) -> None:
+def test_an_assignment_to_a_model_filament_the_file_lacks_is_refused(sam: TestClient) -> None:
     # Filaments 4 and 5 are in the project, but no part uses them.
     file = uploaded(sam, fixture(PROJECT))
 
@@ -185,7 +185,7 @@ def test_one_product_can_be_chosen_for_two_model_filaments(
     ]
 
 
-def test_choices_without_a_assignment_are_saved_as_before_with_no_model_filaments(
+def test_choices_without_an_assignment_are_saved_as_before_with_no_model_filaments(
     sam: TestClient,
 ) -> None:
     created = submitted(sam, choices=[choice(None)])
@@ -212,7 +212,7 @@ def test_an_edit_keeping_the_file_is_held_to_its_model_filaments(sam: TestClient
     assert problems(response) == {"choices": UNASSIGNED}
 
 
-def test_an_edit_can_move_a_assignment_to_another_choice(sam: TestClient) -> None:
+def test_an_edit_can_move_an_assignment_to_another_choice(sam: TestClient) -> None:
     created = with_project(sam)
 
     response = edit(sam, created["id"], choices=[choice(3), choice(2, BLACK), choice(1)])
@@ -225,7 +225,7 @@ def test_an_edit_can_move_a_assignment_to_another_choice(sam: TestClient) -> Non
     ]
 
 
-def test_changing_only_a_assignment_is_an_edit_to_the_filament(sam: TestClient) -> None:
+def test_changing_only_an_assignment_is_an_edit_to_the_filament(sam: TestClient) -> None:
     file = uploaded(sam, fixture(PROJECT))
     created = submitted(
         sam, upload_id=file["id"], choices=[choice(1), choice(2), choice(3), choice(None)]

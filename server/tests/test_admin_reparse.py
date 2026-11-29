@@ -101,7 +101,7 @@ def test_a_request_saved_without_details_gets_them(settings: Settings) -> None:
     assert details["sliced"] is True
 
 
-def test_a_assignment_to_a_model_filament_that_is_gone_is_cleared(settings: Settings) -> None:
+def test_an_assignment_to_a_model_filament_that_is_gone_is_cleared(settings: Settings) -> None:
     # Read by an older parser that found three model filaments; the file has two.
     old = {"model_filaments": [{"number": n} for n in (1, 2, 3)], "warnings": []}
     request = _saved(
