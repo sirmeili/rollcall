@@ -1,10 +1,13 @@
 """Print requests as the API returns them: Print Requests' dataclasses mapped onto the
 response schemas."""
 
+from typing import Any
+
 from rollcall.api.request_schemas import (
     ChoiceOut,
     HistoryOut,
     HoldOut,
+    ModelDetailsOut,
     ModelFileOut,
     MoveOut,
     PhotoOut,
@@ -47,6 +50,10 @@ def _file_out(file: ModelFile | None) -> ModelFileOut | None:
     if file is None:
         return None
     return ModelFileOut(name=file.name, size=file.size, kind=file.kind, missing=file.missing)
+
+
+def details_out(details: dict[str, Any] | None) -> ModelDetailsOut | None:
+    return None if details is None else ModelDetailsOut.model_validate(details)
 
 
 def _choice_out(choice: ChoiceDetail) -> ChoiceOut:
@@ -99,6 +106,7 @@ def request_out(detail: RequestDetail) -> RequestOut:
         status=detail.status,
         requester=_requester_out(detail.requester),
         file=_file_out(detail.file),
+        model_details=details_out(detail.model_details),
         photos=[PhotoOut(id=p.id, name=p.name, uploaded_at=p.uploaded_at) for p in detail.photos],
         choices=[_choice_out(choice) for choice in detail.choices],
         history=[HistoryOut.model_validate(h, from_attributes=True) for h in detail.history],

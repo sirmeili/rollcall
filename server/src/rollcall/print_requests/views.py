@@ -8,6 +8,7 @@ is always held: one left short stays Queued.
 
 from dataclasses import dataclass
 from datetime import date, datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -154,6 +155,9 @@ class RequestDetail:
     status: RequestStatus
     requester: Requester
     file: ModelFile | None
+    # The model file's details (model_details.ModelDetails as JSON), for anyone who sees the
+    # request; None with no file, an STL, or a 3MF whose details couldn't be read.
+    model_details: dict[str, Any] | None
     # Oldest first.
     photos: list[Photo]
     choices: list[ChoiceDetail]
@@ -306,6 +310,7 @@ def detail_of(
         status=request.status,
         requester=_requester(request),
         file=_file(request, parts),
+        model_details=request.model_details,
         photos=[
             Photo(id=photo.id, name=photo.file_name, uploaded_at=photo.uploaded_at)
             for photo in request.photos

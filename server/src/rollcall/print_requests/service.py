@@ -68,6 +68,7 @@ def _take_file(request: PrintRequest, upload: RequestUpload, session: Session) -
     request.file_size = upload.size
     request.file_sha256 = upload.sha256
     request.file_kind = upload.kind
+    request.model_details = upload.model_details
     session.delete(upload)
 
 
@@ -77,6 +78,7 @@ def _drop_file(request: PrintRequest) -> None:
     request.file_size = None
     request.file_sha256 = None
     request.file_kind = None
+    request.model_details = None
 
 
 def _validate(

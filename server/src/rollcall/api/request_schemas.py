@@ -136,11 +136,63 @@ class ModelFileOut(BaseModel):
     missing: bool
 
 
+class SlicerOut(BaseModel):
+    name: str
+    version: str | None
+
+
+class PlateOut(BaseModel):
+    # 1-based, as the slicer numbers it.
+    number: int
+    # The slicer's estimates for this plate; null when the file isn't sliced.
+    seconds: int | None
+    grams: int | None
+    # The objects printed on it.
+    objects: list[str]
+
+
+class ModelFilamentOut(BaseModel):
+    # Its 1-based number in the file.
+    number: int
+    type: str | None
+    # RRGGBB.
+    color: str | None
+    # Its grams on each plate rounded up to a whole gram, then added up; null when the file
+    # isn't sliced.
+    grams: int | None
+
+
+class PartOut(BaseModel):
+    name: str
+    plate: int
+    # The number of the model filament it prints in.
+    model_filament: int
+
+
+class ModelDetailsOut(BaseModel):
+    """What RollCall read from a 3MF when it was uploaded."""
+
+    # Which parser read it.
+    parser_version: int
+    slicer: SlicerOut | None
+    # The slicer's estimates of grams and time are in the file.
+    sliced: bool
+    plates: list[PlateOut]
+    # Only the filaments the model uses.
+    model_filaments: list[ModelFilamentOut]
+    # A project file's parts; a sliced file has none.
+    parts: list[PartOut]
+    # What couldn't be read, or isn't in the file.
+    warnings: list[str]
+
+
 class UploadOut(BaseModel):
     id: UUID
     name: str
     size: int
     kind: ModelFileKind
+    # A 3MF's details; null for an STL, or a 3MF whose details couldn't be read.
+    details: ModelDetailsOut | None
 
 
 class SimilarOut(BaseModel):
@@ -263,6 +315,8 @@ class RequestOut(BaseModel):
     status: RequestStatus
     requester: RequesterOut
     file: ModelFileOut | None
+    # The model file's details, as the upload gave them; null with no file or an STL.
+    model_details: ModelDetailsOut | None
     # Oldest first.
     photos: list[PhotoOut]
     choices: list[ChoiceOut]

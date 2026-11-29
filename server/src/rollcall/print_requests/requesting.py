@@ -8,6 +8,7 @@ transaction (`Core._saved`).
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 from uuid import UUID
 
 from rollcall.auth import Principal
@@ -38,6 +39,9 @@ class ModelUpload:
     name: str
     size: int
     kind: ModelFileKind
+    # A 3MF's details (model_details.ModelDetails as JSON); None for an STL, or a 3MF whose
+    # details couldn't be read.
+    details: dict[str, Any] | None
 
 
 class Requesting(Core):
@@ -52,7 +56,13 @@ class Requesting(Core):
             self._session, user, name, body, self._parts.clock.now()
         )
         self._session.commit()
-        return ModelUpload(id=kept.id, name=kept.file_name, size=kept.size, kind=kept.kind)
+        return ModelUpload(
+            id=kept.id,
+            name=kept.file_name,
+            size=kept.size,
+            kind=kept.kind,
+            details=kept.model_details,
+        )
 
     def submit(self, caller: Principal, fields: RequestFields) -> RequestDetail:
         """A Requester's new request, Submitted. Editors and Admins are told of it."""

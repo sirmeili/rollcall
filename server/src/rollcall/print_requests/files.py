@@ -8,17 +8,19 @@ contents, never its extension:
 - an STL is a binary STL whose size matches the triangle count in its header, or an ASCII
   STL starting with `solid`
 
-An upload is checked and kept as waiting until a request is saved with it. Uploads never
-saved are removed after a day.
+An upload is checked and kept as waiting until a request is saved with it, with a 3MF's
+details, read off the event loop. Uploads never saved are removed after a day.
 """
 
+import asyncio
 import hashlib
+import logging
 import re
 import secrets
 import struct
 import unicodedata
 import zipfile
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -29,6 +31,7 @@ from sqlalchemy.orm import Session
 from rollcall.db.models import User
 from rollcall.db.request_models import FILE_NAME_MAX, RequestUpload
 from rollcall.domain.enums import ModelFileKind
+from rollcall.print_requests.model_details import ModelDetails, read_model_details
 from rollcall.print_requests.refused import Refused
 from rollcall.print_requests.rules import FILE
 
@@ -44,6 +47,8 @@ PARTIAL = ".part"
 
 
 NOT_A_MODEL = "That isn't a 3MF or STL file. Upload a .3mf or .stl model."
+
+logger = logging.getLogger(__name__)
 
 
 def files_dir(database_url: str) -> Path:
@@ -93,8 +98,13 @@ def kind_of(path: Path, size: int) -> ModelFileKind:
 class ModelFiles:
     """The request-files directory."""
 
-    def __init__(self, directory: Path) -> None:
+    def __init__(
+        self,
+        directory: Path,
+        read_details: Callable[[Path], ModelDetails | None] = read_model_details,
+    ) -> None:
         self.directory = directory
+        self._read_details = read_details
 
     def path(self, stored_name: str) -> Path:
         return self.directory / stored_name
@@ -126,6 +136,7 @@ class ModelFiles:
             partial.rename(self.path(stored))
         finally:
             partial.unlink(missing_ok=True)
+        details = await self._details(stored) if kind is ModelFileKind.THREE_MF else None
         upload = RequestUpload(
             user_id=user.id,
             stored_name=stored,
@@ -133,10 +144,20 @@ class ModelFiles:
             size=size,
             sha256=digest.hexdigest(),
             kind=kind,
+            model_details=None if details is None else details.as_json(),
             created_at=now,
         )
         session.add(upload)
         return upload
+
+    async def _details(self, stored: str) -> ModelDetails | None:
+        """The 3MF's details, read on a worker thread so a slow file never stalls the app.
+        Details that can't be read never refuse the upload."""
+        try:
+            return await asyncio.to_thread(self._read_details, self.path(stored))
+        except Exception:
+            logger.exception("Reading a model file's details failed")
+            return None
 
     def _forget_unclaimed(self, session: Session, now: datetime) -> None:
         old = session.scalars(
