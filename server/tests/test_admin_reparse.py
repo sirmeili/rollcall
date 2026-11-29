@@ -100,3 +100,21 @@ def test_a_request_saved_without_details_gets_them(settings: Settings) -> None:
     assert details is not None
     assert [f["number"] for f in details["model_filaments"]] == [1, 2]
     assert details["sliced"] is True
+
+
+def test_a_match_to_a_model_filament_that_is_gone_is_cleared(settings: Settings) -> None:
+    # Read by an older parser that found three model filaments; the file has two.
+    old = {"model_filaments": [{"number": n} for n in (1, 2, 3)], "warnings": []}
+    request = _saved(
+        settings,
+        _fixture("sliced-single-plate.gcode.3mf"),
+        details=old,
+        matches=(2, 3, None),
+    )
+
+    _reparse(settings)
+
+    details, matches = _request(settings, request)
+    assert details is not None
+    assert [f["number"] for f in details["model_filaments"]] == [1, 2]
+    assert matches == [2, None, None]
