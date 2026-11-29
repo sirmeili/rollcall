@@ -1,0 +1,68 @@
+/** The Printer page's data: each printer's current job and the recent print jobs (Editors
+ * and Admins). */
+
+import { api } from "#lib/api/client.ts";
+
+export type JobState = "preparing" | "printing" | "paused" | "finished" | "failed";
+
+export type PrintJobResult = "finished" | "failed" | "end_not_seen";
+
+export interface SlotInUse {
+  ams_index: number;
+  tray_index: number;
+  color_rgba: string | null;
+  product_name: string | null;
+}
+
+/** The job as the printer last reported it. */
+export interface CurrentJob {
+  name: string | null;
+  state: JobState;
+  /** 0 to 100; null before the first layer. */
+  percent: number | null;
+  layer: number | null;
+  total_layers: number | null;
+  remaining_minutes: number | null;
+  slot: SlotInUse | null;
+}
+
+export interface PrinterNow {
+  id: number;
+  name: string;
+  online: boolean;
+  last_report_at: string | null;
+  current_job: CurrentJob | null;
+}
+
+export interface JobSlot {
+  ams_index: number;
+  tray_index: number;
+  spool_id: number | null;
+  product_name: string | null;
+  color_rgba: string | null;
+}
+
+export interface PrintJobOut {
+  id: number;
+  /** Null once the printer is removed. */
+  printer_id: number | null;
+  /** The printer's name as it was. */
+  printer_name: string;
+  name: string | null;
+  started_at: string;
+  ended_at: string | null;
+  /** Null while it runs. */
+  result: PrintJobResult | null;
+  slots: JobSlot[];
+}
+
+export function listCurrentJobs(): Promise<PrinterNow[]> {
+  return api<PrinterNow[]>("/printers/current-jobs");
+}
+
+/** Newest first: every printer's, or one printer's. */
+export function listPrintJobs(printerId?: number): Promise<PrintJobOut[]> {
+  return api<PrintJobOut[]>(
+    printerId === undefined ? "/print-jobs" : `/print-jobs?printer_id=${printerId}`,
+  );
+}
