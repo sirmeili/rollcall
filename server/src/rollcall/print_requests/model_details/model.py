@@ -5,7 +5,7 @@ build, which a file with no slicer configs shows. Meshes are streamed past, neve
 from dataclasses import dataclass
 
 from rollcall.print_requests.model_details import xml
-from rollcall.print_requests.model_details.entries import MODEL, Archive
+from rollcall.print_requests.model_details.entries import MODEL, MODEL_BYTES, Archive
 
 APPLICATION = "Application"
 ORCA = "OrcaSlicer"
@@ -25,7 +25,7 @@ def read_model(archive: Archive) -> Model:
     names: dict[str, str] = {}
     built: list[str] = []
     depth = 0
-    with archive.stream(MODEL) as source:
+    with archive.stream(MODEL, MODEL_BYTES) as source:
         for event, element in xml.stream(MODEL, source):
             if event == "start":
                 depth += 1

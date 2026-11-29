@@ -28,7 +28,8 @@ def read_project_settings(archive: Archive) -> dict[int, ProjectFilament] | None
         return None
     try:
         settings = json.loads(content)
-    except ValueError as error:
+    # RecursionError: nested too deeply to decode.
+    except (ValueError, RecursionError) as error:
         raise Unreadable(PROJECT_SETTINGS) from error
     if not isinstance(settings, dict):
         raise Unreadable(PROJECT_SETTINGS)

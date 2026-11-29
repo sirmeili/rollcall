@@ -8,7 +8,13 @@ from typing import Any
 # and read again.
 PARSER_VERSION = 1
 
+# What a file's details say couldn't be read or isn't there, in the order they are shown.
+UNREADABLE = "RollCall couldn't read this model's details."
 NOT_SLICED = "Not sliced: no grams or time in this file."
+NO_ESTIMATES = "Couldn't read the slicer's estimates: grams and time will be entered by hand."
+NO_PARTS = "Couldn't read the parts list."
+NO_FILAMENTS = "Couldn't read the filament list."
+NO_SLICER_DETAILS = "This file has no slicer details: only its objects are shown."
 
 
 @dataclass(frozen=True)
@@ -60,6 +66,18 @@ class ModelDetails:
     parts: list[Part]
     warnings: list[str] = field(default_factory=list)
     parser_version: int = PARSER_VERSION
+
+    @classmethod
+    def unreadable(cls) -> "ModelDetails":
+        """A 3MF whose model can't be read: no details, and the one warning."""
+        return cls(
+            slicer=None,
+            sliced=False,
+            plates=[],
+            model_filaments=[],
+            parts=[],
+            warnings=[UNREADABLE],
+        )
 
     def as_json(self) -> dict[str, Any]:
         return asdict(self)
