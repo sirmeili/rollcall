@@ -301,6 +301,26 @@ def test_collect_stops_at_the_timeout() -> None:
     assert capture.messages == []
 
 
+def test_collect_stopped_early_keeps_what_it_heard() -> None:
+    """Ctrl+C cancels the run; the reports heard so far are still returned, to be saved."""
+
+    def factory(**kwargs: Any) -> FakeClient:
+        return FakeClient([report([{"id": "0", "tray_type": "PLA"}])], **kwargs)
+
+    async def stop_early() -> tuple[str, Capture]:
+        task = asyncio.create_task(
+            check.collect(config(), 3600, client_factory=factory, fetch=lambda h, p: "ab" * 32)
+        )
+        await asyncio.sleep(0.05)
+        task.cancel()
+        return await task
+
+    pin, capture = asyncio.run(stop_early())
+
+    assert pin == "ab" * 32
+    assert len(capture.messages) == 1
+
+
 def settings(*printers: PrinterConfig) -> Settings:
     return Settings(database_url="sqlite://", printers=list(printers), _env_file=None)  # type: ignore[call-arg]
 

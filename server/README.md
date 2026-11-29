@@ -363,7 +363,7 @@ To capture a print, start the check just before starting the print, and give it 
 uv run rc-printer check --seconds 14400 --save captures\p1s-print.jsonl
 ```
 
-It stops listening when the time is up, so a print that runs longer is cut short. Capture a whole print with a pause in it, and a print stopped at the printer, each to its own file.
+It stops listening when the time is up, so a print that runs longer is cut short. Press Ctrl+C to stop it early: what it heard is still printed and saved, so give it plenty of time and stop it once the print has ended. Capture a whole print with a pause in it, and a print stopped at the printer, each to its own file.
 
 Checklist before a release that changes the printer link:
 

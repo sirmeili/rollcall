@@ -230,7 +230,10 @@ async def collect(
     fetch: Callable[[str, int], str] = fetch_fingerprint,
     clock: Callable[[], float] = time.monotonic,
 ) -> tuple[str, Capture]:
-    """Pin the certificate, connect, send pushall and record reports for `seconds`."""
+    """Pin the certificate, connect, send pushall and record reports for `seconds`.
+
+    Stopped early (Ctrl+C cancels it), it returns the reports heard so far, so they can still
+    be saved."""
     pin = await asyncio.to_thread(fetch, config.host, config.port)
     capture = Capture()
     client = client_factory(
@@ -259,6 +262,11 @@ async def collect(
             await asyncio.wait_for(read(), timeout=seconds)
         except TimeoutError:
             pass
+        except asyncio.CancelledError:
+            # The end of the run, not an error: keep the capture rather than lose it.
+            task = asyncio.current_task()
+            if task is not None:
+                task.uncancel()
     return pin, capture
 
 
@@ -269,7 +277,9 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--name", help="the printer's name (default: the first)")
     check.add_argument("--dump", type=Path, nargs="*", default=[], help="tag dumps to match")
     check.add_argument("--save", type=Path, help="write the redacted messages (JSON lines)")
-    check.add_argument("--seconds", type=float, default=15.0, help="how long to listen")
+    check.add_argument(
+        "--seconds", type=float, default=15.0, help="how long to listen (Ctrl+C stops it early)"
+    )
     return parser
 
 
