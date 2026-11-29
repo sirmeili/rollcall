@@ -384,7 +384,7 @@ describe("Request detail", () => {
 });
 
 function upload(fields: Partial<Upload> = {}): Upload {
-  return { id: "u1", name: "dragon.3mf", size: 3, kind: "3mf", ...fields };
+  return { id: "u1", name: "dragon.3mf", size: 3, kind: "3mf", details: null, ...fields };
 }
 
 /** A fake upload the test finishes, fails or watches being cancelled. */

@@ -163,6 +163,54 @@ export interface PhotoUpload {
   name: string;
 }
 
+/** The slicer a 3MF says wrote it. */
+export interface Slicer {
+  name: string;
+  version: string | null;
+}
+
+/** One build plate of a 3MF. */
+export interface ModelPlate {
+  /** 1-based, as the slicer numbers it. */
+  number: number;
+  /** The slicer's estimates for this plate; null when the file isn't sliced. */
+  seconds: number | null;
+  grams: number | null;
+  /** The objects printed on it. */
+  objects: string[];
+}
+
+/** One filament the model uses, by its 1-based number in the file. */
+export interface ModelFilament {
+  number: number;
+  type: string | null;
+  /** RRGGBB. */
+  color: string | null;
+  /** Its grams on each plate rounded up, then added up; null when the file isn't sliced. */
+  grams: number | null;
+}
+
+/** A part of a project file's object, on its plate, printed in one model filament. */
+export interface ModelPart {
+  name: string;
+  plate: number;
+  model_filament: number;
+}
+
+/** What RollCall read from a 3MF when it was uploaded. */
+export interface ModelDetails {
+  parser_version: number;
+  slicer: Slicer | null;
+  /** The slicer's estimates of grams and time are in the file. */
+  sliced: boolean;
+  plates: ModelPlate[];
+  model_filaments: ModelFilament[];
+  /** A project file's parts; a sliced file has none. */
+  parts: ModelPart[];
+  /** What couldn't be read, or isn't in the file. */
+  warnings: string[];
+}
+
 export interface PrintRequest {
   id: number;
   title: string;
@@ -174,6 +222,8 @@ export interface PrintRequest {
   status: RequestStatus;
   requester: Requester;
   file: ModelFile | null;
+  /** The model file's details; null with no file, an STL, or a 3MF that couldn't be read. */
+  model_details: ModelDetails | null;
   /** Oldest first. */
   photos: Photo[];
   choices: Choice[];
@@ -221,6 +271,8 @@ export interface Upload {
   name: string;
   size: number;
   kind: ModelKind;
+  /** A 3MF's details; null for an STL, or a 3MF whose details couldn't be read. */
+  details: ModelDetails | null;
 }
 
 /** Active holds every open status; Closed holds Picked Up, Rejected and Cancelled. */

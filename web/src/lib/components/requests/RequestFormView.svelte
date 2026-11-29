@@ -4,6 +4,7 @@
   import { tick } from "svelte";
   import { describeError } from "#lib/api/errors.ts";
   import { problemsOf } from "#lib/api/requests.ts";
+  import ModelFileDetails from "#lib/components/requests/ModelFileDetails.svelte";
   import ModelFileField from "#lib/components/requests/ModelFileField.svelte";
   import FilamentField from "#lib/components/requests/FilamentField.svelte";
   import StatusChip from "#lib/components/requests/StatusChip.svelte";
@@ -14,6 +15,7 @@
     QUANTITY_MAX,
     QUANTITY_MIN,
     TITLE_MAX,
+    fileDetails,
     formProblems,
     hasFile,
     summaryHeading,
@@ -53,6 +55,7 @@
     ...local,
     ...fromServer.filter((p) => !local.some((l) => l.field === p.field)),
   ]);
+  const details = $derived(fileDetails(form.file));
   const byField = $derived(
     Object.fromEntries(problems.map((p) => [p.field, p.message])) as Partial<
       Record<FormField, string>
@@ -213,6 +216,7 @@
     <h2 id="req-s2">The model</h2>
     <p class="lead">Upload the file, link to where it's posted, or both.</p>
     <ModelFileField bind:file={form.file} problem={byField.file ?? null} />
+    {#if details}<ModelFileDetails {details} />{/if}
     <div class="field">
       <label for="req-link">Link <span class="opt">(optional)</span></label>
       <input

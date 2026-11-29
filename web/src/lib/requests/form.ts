@@ -1,7 +1,14 @@
 /** The request form's fields and the rules it checks before sending. The server checks
  * the same rules (server/src/rollcall/print_requests/rules.py). */
 
-import type { PrintRequest, Priority, RequestEdit, RequestIn, Upload } from "#lib/api/requests.ts";
+import type {
+  ModelDetails,
+  PrintRequest,
+  Priority,
+  RequestEdit,
+  RequestIn,
+  Upload,
+} from "#lib/api/requests.ts";
 import { choiceIn, chosenFrom, type Chosen } from "#lib/requests/picker.ts";
 import { sizeText } from "#lib/requests/labels.ts";
 
@@ -18,8 +25,9 @@ export const MAX_MODEL_BYTES = 95 * 1024 * 1024;
 /** The model file on the form. */
 export type FileState =
   | { status: "none" }
-  /** The file the request already has; missing when it is no longer on the server's disk. */
-  | { status: "kept"; name: string; size: number; missing: boolean }
+  /** The file the request already has, with its details; missing when it is no longer on
+   * the server's disk. */
+  | { status: "kept"; name: string; size: number; missing: boolean; details: ModelDetails | null }
   | { status: "uploading"; name: string; size: number; percent: number }
   | { status: "failed"; name: string; size: number; percent: number; message: string }
   | { status: "uploaded"; upload: Upload };
@@ -71,6 +79,7 @@ export function formFrom(request: PrintRequest): RequestForm {
           name: request.file.name,
           size: request.file.size,
           missing: request.file.missing,
+          details: request.model_details ?? null,
         }
       : { status: "none" },
     choices: request.choices.map((choice) => chosenFrom(choice, request.store_address)),
@@ -93,6 +102,13 @@ export function isWebLink(text: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** The details of the form's 3MF, kept or just uploaded; null for none or an STL. */
+export function fileDetails(file: FileState): ModelDetails | null {
+  if (file.status === "kept") return file.details;
+  if (file.status === "uploaded") return file.upload.details;
+  return null;
 }
 
 /** A file that counts as the model: an upload, or the request's own file while it is on

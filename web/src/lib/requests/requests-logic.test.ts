@@ -345,7 +345,7 @@ describe("the request form", () => {
   it("doesn't count a file missing from disk as the model", () => {
     const missing = filled({
       link: "",
-      file: { status: "kept", name: "lamp.3mf", size: 5, missing: true },
+      file: { status: "kept", name: "lamp.3mf", size: 5, missing: true, details: null },
     });
     expect(formProblems(missing, TODAY).map((p) => p.field)).toEqual(["notes"]);
     expect(formProblems({ ...missing, notes: "On the USB stick" }, TODAY)).toEqual([]);
@@ -391,7 +391,10 @@ describe("the request form", () => {
       quantity: "3",
       neededBy: "2026-12-05",
       notes: " 0.2 mm ",
-      file: { status: "uploaded", upload: { id: "u1", name: "a.3mf", size: 1, kind: "3mf" } },
+      file: {
+        status: "uploaded",
+        upload: { id: "u1", name: "a.3mf", size: 1, kind: "3mf", details: null },
+      },
       choices: [
         { ...chosenFrom(choice({ kind: "product", product_id: 7 }), STORE), note: " body " },
         chosenFrom(choice({}), STORE),
@@ -424,7 +427,13 @@ describe("the request form", () => {
       choices: [choice({})],
     } as unknown as PrintRequest;
     const form = formFrom(request);
-    expect(form.file).toEqual({ status: "kept", name: "lamp.3mf", size: 5, missing: false });
+    expect(form.file).toEqual({
+      status: "kept",
+      name: "lamp.3mf",
+      size: 5,
+      missing: false,
+      details: null,
+    });
     expect(editBody(form)).toMatchObject({ upload_id: null, remove_file: false, link: null });
     expect(editBody({ ...form, file: { status: "none" } }).remove_file).toBe(true);
     expect(formFrom({ ...request, file: null }).file).toEqual({ status: "none" });
