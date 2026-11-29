@@ -677,3 +677,60 @@ def test_with_no_catalog_synced_the_rename_changes_nothing(tmp_path: Path) -> No
     upgrade(url)
 
     assert _product_names(url) == [(1, "PLA Basic #FF5C8D"), (2, "PLA Basic #FF5C8D")]
+
+
+def test_requests_and_uploads_saved_before_model_details_have_none(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'details.db'}"
+    upgrade(url, "e41f7a2c9b63")
+    engine = create_db_engine(url)
+    when = "2026-11-28 12:00:00.000000"
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO user (id, username, password_hash, role, requester,"
+                " password_changed_at, created_at) VALUES (1, 'sam', 'x', 'viewer', 1, :w, :w)"
+            ),
+            {"w": when},
+        )
+        connection.execute(
+            text(
+                "INSERT INTO print_request (id, requester_id, title, notes, quantity, priority,"
+                " status, file_kind, created_at, updated_at) VALUES (1, 1, 'Lamp', '', 1,"
+                " 'normal', 'submitted', '3mf', :w, :w)"
+            ),
+            {"w": when},
+        )
+        connection.execute(
+            text(
+                "INSERT INTO request_upload (id, user_id, stored_name, file_name, size, sha256,"
+                " kind, created_at) VALUES ('0123456789abcdef0123456789abcdef', 1, 'abc',"
+                " 'lamp.3mf', 10, 'x', '3mf', :w)"
+            ),
+            {"w": when},
+        )
+    engine.dispose()
+
+    upgrade(url)
+
+    engine = create_db_engine(url)
+    with engine.begin() as connection:
+        before = (
+            connection.execute(text("SELECT model_details FROM print_request")).scalar(),
+            connection.execute(text("SELECT model_details FROM request_upload")).scalar(),
+        )
+        connection.execute(text("""UPDATE print_request SET model_details = '{"sliced": true}'"""))
+        saved = connection.execute(text("SELECT model_details FROM print_request")).scalar()
+    engine.dispose()
+    assert before == (None, None)
+    assert saved == '{"sliced": true}'
+
+    downgrade(url, "e41f7a2c9b63")
+
+    engine = create_db_engine(url)
+    with engine.connect() as connection:
+        titles = connection.execute(text("SELECT title FROM print_request")).scalars().all()
+        uploads = connection.execute(text("SELECT file_name FROM request_upload")).scalars().all()
+        columns = {c["name"] for c in inspect(connection).get_columns("print_request")}
+    engine.dispose()
+    assert (titles, uploads) == (["Lamp"], ["lamp.3mf"])
+    assert "model_details" not in columns

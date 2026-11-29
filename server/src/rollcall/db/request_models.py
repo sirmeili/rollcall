@@ -9,6 +9,7 @@ color is kept by its OFDB UUID, as catalog links are (ADR-0016).
 
 import uuid
 from datetime import date, datetime
+from typing import Any
 
 from sqlalchemy import (
     JSON,
@@ -59,6 +60,9 @@ class PrintRequest(Base):
     file_kind: Mapped[ModelFileKind | None] = mapped_column(
         str_enum(ModelFileKind, "model_file_kind")
     )
+    # The model file's details, read when it was uploaded (model_details.ModelDetails as
+    # JSON); None for an STL, a file that couldn't be read, or one saved before 3MFs were read.
+    model_details: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
 
@@ -142,6 +146,8 @@ class RequestUpload(Base):
     size: Mapped[int]
     sha256: Mapped[str] = mapped_column(String(64))
     kind: Mapped[ModelFileKind] = mapped_column(str_enum(ModelFileKind, "upload_file_kind"))
+    # Its details, read when it was uploaded, as on the request.
+    model_details: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
