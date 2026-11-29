@@ -136,7 +136,9 @@ class ModelFiles:
             partial.rename(self.path(stored))
         finally:
             partial.unlink(missing_ok=True)
-        details = await self._details(stored) if kind is ModelFileKind.THREE_MF else None
+        details = (
+            await self._details_off_event_loop(stored) if kind is ModelFileKind.THREE_MF else None
+        )
         upload = RequestUpload(
             user_id=user.id,
             stored_name=stored,
@@ -150,14 +152,14 @@ class ModelFiles:
         session.add(upload)
         return upload
 
-    async def _details(self, stored: str) -> ModelDetails:
+    async def _details_off_event_loop(self, stored: str) -> ModelDetails:
         """The 3MF's details, read on a worker thread so a slow file never stalls the app.
         Details that can't be read never refuse the upload."""
         return await asyncio.to_thread(self.read_details, stored)
 
     def read_details(self, stored: str) -> ModelDetails:
-        """A stored 3MF's details, read now. A parser that fails reads as a model that can't
-        be read."""
+        """A stored 3MF's details, read now on the calling thread, blocking it. A parser
+        that fails reads as a model that can't be read."""
         try:
             return self._read_details(self.path(stored))
         except Exception:
