@@ -74,6 +74,26 @@ A phone paired with a code or QR code, belonging to no user.
 **Unlink**:
 A phone forgets its server.
 
+### Racks
+
+**Rack**:
+Storage hardware that reports which spool is in each of its bays and lights a bay to locate a spool. It is paired like a scanner but is not one: it never sends scans.
+_Avoid_: Scanner, shelf, cabinet (that is the furniture a rack may be built into), device, unit
+
+**Bay**:
+One spool position in a rack, with its own reader and light. A cereal box is a one-bay rack.
+_Avoid_: Slot (that word is for the AMS), position, cell
+
+**Bay report**:
+What a rack sends the server: which tag, if any, each of its bays can read. It is not a scan and never records an event.
+
+**Locate**:
+Light the bays holding a spool, or holding every in-stock spool of a product, so they can be found. Anyone may locate, since it records nothing. A spool not in a bay shows its location instead.
+_Avoid_: Find, highlight, identify
+
+**Unlisted spool**:
+A spool that a rack found in a bay, with a tag that decodes, but that isn't in inventory yet. It goes to Review, where a person records it as Received or Opened. Until then it can't be located.
+_Avoid_: Unknown spool (Unknown is a spool state), new spool
 ### People and access
 
 **Role**:
@@ -120,7 +140,7 @@ The name a product is given when first seen on a tag or in the AMS: its material
 A spool with no tray UID, added by hand. The first scan of its product, if any, links it.
 
 **Location**:
-Where a spool is kept, written by hand, such as Shelf B or Dry box 2. Moving spools sets their location. While a spool is loaded in an AMS, its slot is shown as its location; the written one is kept and shows again when the spool leaves the AMS.
+Where a spool is kept: written by hand, such as Shelf B, or a bay. Moving spools sets their location, and so does a rack detecting a spool in a bay. A spool keeps its bay as its location while it is out of the bay. If another spool is put in that bay first, it has no location until it is detected in a bay or moved by hand. While a spool is loaded in an AMS, its slot is shown as its location; the written one is kept and shows again when the spool leaves the AMS.
 _Avoid_: Storage, place
 
 **Low stock**:
@@ -253,7 +273,7 @@ _Avoid_: Revert
 ### Review
 
 **Review**:
-The queue of things a person has to settle: flagged events, unidentified tags, likely-empty suggestions and possible duplicates. Used for this queue only.
+The queue of things a person has to settle: flagged events, unidentified tags, likely-empty suggestions, possible duplicates and unlisted spools. Used for this queue only.
 
 **Flagged event**:
 An event that was recorded but needs a person to check it, such as Received on a spool that is already open.

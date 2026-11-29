@@ -72,6 +72,7 @@ The [Roadmap](https://github.com/sirmeili/rollcall/issues/69) issue lists the pl
 | M0b Prove reading, PN532 | Repeat the read tests on the bench rig; measure reading through the lid and shipping box | Planned |
 | M3b Firmware on hardware | Breadboard build, real drivers, provisioning, OTA | Planned |
 | M4 Enclosure | Printed case, button labels, antenna placement, final wiring | Planned |
+| Racks | Storage that knows which spool is in each bay and lights it to locate a spool: a one-bay cereal box first (#331), then a ten-bay cabinet (#332) | Planned |
 | M7 Later | Asking RollCall questions, spool lifecycle stats, a custom PCB scanner, a load-cell scale, Spoolman sync, untagged filament, a second scanner by the printer | Planned |
 | Spec audit | Checking the archived v1 spec against the tests | Planned |
 
