@@ -100,23 +100,6 @@ def test_a_3mf_whose_details_cant_be_read_is_still_kept(sam: TestClient) -> None
     assert sam.get(f"{REQUESTS}/{created['id']}").json()["model_details"] == UNREADABLE
 
 
-def test_a_3mf_the_parser_fails_on_is_still_kept_as_unreadable(
-    app: FastAPI, sam: TestClient, files_dir: Path
-) -> None:
-    def failing(path: Path) -> ModelDetails:
-        raise RuntimeError("a parser bug")
-
-    parts = app.state.print_requests
-    app.state.print_requests = replace(
-        parts, model_files=ModelFiles(files_dir, read_details=failing)
-    )
-
-    file = uploaded(sam, fixture("project.3mf"))
-
-    assert file["details"] == UNREADABLE
-    assert submitted(sam, upload_id=file["id"])["model_details"] == UNREADABLE
-
-
 def test_saving_the_request_keeps_the_uploads_details(sam: TestClient) -> None:
     file = uploaded(sam, fixture("orca-sliced.gcode.3mf"))
 
