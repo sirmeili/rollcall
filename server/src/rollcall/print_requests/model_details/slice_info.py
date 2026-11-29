@@ -18,7 +18,8 @@ class UsedFilament:
     number: int
     type: str | None
     color: str | None
-    grams: float
+    # None when it can't be read.
+    grams: float | None
 
 
 @dataclass(frozen=True)
@@ -61,11 +62,13 @@ def _plate(plate: xml.Element, position: int) -> SlicedPlate:
     entries = plate.findall("filament")
     for item in entries:
         found = whole(item.get("id"))
-        grams = number(item.get("used_g"))
-        if found is not None and grams is not None:
+        if found is not None:
             filaments.append(
                 UsedFilament(
-                    number=found, type=item.get("type"), color=item.get("color"), grams=grams
+                    number=found,
+                    type=item.get("type"),
+                    color=item.get("color"),
+                    grams=number(item.get("used_g")),
                 )
             )
     seconds = number(metadata.get("prediction"))
@@ -74,5 +77,8 @@ def _plate(plate: xml.Element, position: int) -> SlicedPlate:
         seconds=None if seconds is None else round(seconds),
         objects=objects,
         filaments=filaments,
-        estimated=seconds is not None and bool(entries) and len(filaments) == len(entries),
+        estimated=seconds is not None
+        and bool(entries)
+        and len(filaments) == len(entries)
+        and all(used.grams is not None for used in filaments),
     )

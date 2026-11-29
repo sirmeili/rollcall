@@ -188,7 +188,24 @@ def test_estimates_that_arent_numbers_are_left_out(tmp_path: Path) -> None:
     )
 
     assert found["plates"] == [{"number": 1, "seconds": None, "grams": 2, "objects": []}]
-    assert [f["number"] for f in found["model_filaments"]] == [2]
+    # Filament 1 is still used, so it is still a model filament: its grams are unknown.
+    assert [(f["number"], f["grams"]) for f in found["model_filaments"]] == [(1, None), (2, 2)]
+
+
+def test_a_filament_whose_grams_cant_be_read_on_one_plate_has_no_grams(tmp_path: Path) -> None:
+    found = read(
+        tmp_path,
+        {
+            "3D/3dmodel.model": application("BambuStudio-02.09.01.70"),
+            "Metadata/slice_info.config": slice_info(
+                plate(1, (1, "1.5")), plate(2, (1, "lots"), (2, "1"))
+            ),
+        },
+    )
+
+    # 2 g is only part of what filament 1 uses: its total is unknown.
+    assert [(f["number"], f["grams"]) for f in found["model_filaments"]] == [(1, None), (2, 1)]
+    assert found["warnings"] == [ESTIMATES]
 
 
 def test_skipped_objects_are_left_off_their_plate(tmp_path: Path) -> None:

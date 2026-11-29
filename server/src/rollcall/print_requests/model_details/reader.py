@@ -113,14 +113,16 @@ def _sliced(
     slicer: Slicer | None, slice_info: SliceInfo, project: dict[int, ProjectFilament]
 ) -> ModelDetails:
     plates = []
-    grams: dict[int, int] = {}
+    # None once any plate's grams for that filament can't be read.
+    grams: dict[int, int | None] = {}
     shown: dict[int, tuple[str | None, str | None]] = {}
     for plate in slice_info.plates:
         on_plate = 0
         for used in plate.filaments:
-            rounded = math.ceil(used.grams)
-            on_plate += rounded
-            grams[used.number] = grams.get(used.number, 0) + rounded
+            rounded = None if used.grams is None else math.ceil(used.grams)
+            on_plate += rounded or 0
+            so_far = grams.get(used.number, 0)
+            grams[used.number] = None if rounded is None or so_far is None else so_far + rounded
             shown.setdefault(used.number, (text(used.type), color(used.color)))
         plates.append(Plate(plate.number, plate.seconds, on_plate, plate.objects))
     filaments = [
