@@ -120,7 +120,10 @@ describe("From the model file, on the request", () => {
       request({
         model_details: slicedDetails({
           slicer: null,
-          plates: [{ number: 1, seconds: 20, grams: 0, objects: [] }],
+          plates: [
+            { number: 1, seconds: 20, grams: 0, objects: [] },
+            { number: 2, seconds: 7_200, grams: null, objects: ["a.stl", "b.stl"] },
+          ],
           model_filaments: [{ number: 4, type: null, color: null, grams: 0 }],
           warnings: ["Couldn't read the parts list."],
         }),
@@ -131,9 +134,33 @@ describe("From the model file, on the request", () => {
     const found = await section();
 
     expect(found).not.toHaveTextContent("Slicer");
-    expect(items(found, "Plates")).toEqual(["Plate 1 · under 1 min · 0 g"]);
+    expect(items(found, "Plates")).toEqual([
+      "Plate 1 · under 1 min · 0 g",
+      "Plate 2 · 2 h a.stl, b.stl",
+    ]);
+    expect(found).toHaveTextContent("Total · 2 h · 0 g");
     expect(items(found, "Model filaments")).toEqual(["Filament 4 · 0 g"]);
     expect(within(found).getByText("Couldn't read the parts list.")).toBeVisible();
+  });
+
+  it("shows only the slicer of a file that names nothing else", async () => {
+    api.getRequest.mockResolvedValue(
+      request({
+        model_details: projectDetails({
+          slicer: { name: "SomeSlicer", version: null },
+          plates: [],
+          model_filaments: [],
+          parts: [],
+          warnings: [],
+        }),
+      }),
+    );
+    render(DetailPage);
+
+    const found = await section();
+
+    expect(found).toHaveTextContent("Slicer: SomeSlicer");
+    expect(within(found).queryByRole("list")).toBeNull();
   });
 
   it("isn't there for a request with no details", async () => {
