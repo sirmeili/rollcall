@@ -9,7 +9,7 @@ from rollcall.print_requests.model_details.values import color, text
 
 
 @dataclass(frozen=True)
-class ProjectFilament:
+class SettingsFilament:
     type: str | None
     # RRGGBB.
     color: str | None
@@ -20,7 +20,7 @@ def _list(settings: dict[str, object], key: str) -> list[object]:
     return found if isinstance(found, list) else []
 
 
-def read_project_settings(archive: Archive) -> dict[int, ProjectFilament] | None:
+def read_project_settings(archive: Archive) -> dict[int, SettingsFilament] | None:
     """Each filament by its 1-based number; None when there is none, Unreadable when it
     can't be read."""
     content = archive.read(PROJECT_SETTINGS)
@@ -36,7 +36,7 @@ def read_project_settings(archive: Archive) -> dict[int, ProjectFilament] | None
     types = _list(settings, "filament_type")
     colors = _list(settings, "filament_colour")
     return {
-        number: ProjectFilament(
+        number: SettingsFilament(
             type=text(types[number - 1]) if number <= len(types) else None,
             color=color(colors[number - 1]) if number <= len(colors) else None,
         )

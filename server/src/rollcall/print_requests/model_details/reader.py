@@ -16,7 +16,7 @@ from rollcall.print_requests.model_details.model_settings import (
     read_model_settings,
 )
 from rollcall.print_requests.model_details.project_settings import (
-    ProjectFilament,
+    SettingsFilament,
     read_project_settings,
 )
 from rollcall.print_requests.model_details.shape import (
@@ -110,7 +110,7 @@ def _slicer(model: Model, slice_info: SliceInfo | None) -> Slicer | None:
 
 
 def _sliced(
-    slicer: Slicer | None, slice_info: SliceInfo, project: dict[int, ProjectFilament]
+    slicer: Slicer | None, slice_info: SliceInfo, project: dict[int, SettingsFilament]
 ) -> ModelDetails:
     plates = []
     # None once any plate's grams for that filament can't be read.
@@ -133,7 +133,7 @@ def _sliced(
 
 
 def _project(
-    slicer: Slicer | None, settings: list[SettingsPlate], project: dict[int, ProjectFilament]
+    slicer: Slicer | None, settings: list[SettingsPlate], project: dict[int, SettingsFilament]
 ) -> ModelDetails:
     plates = []
     parts = []
@@ -153,7 +153,7 @@ def _project(
 def _filament(
     number: int,
     own: tuple[str | None, str | None],
-    project: ProjectFilament | None,
+    project: SettingsFilament | None,
     grams: int | None,
 ) -> ModelFilament:
     """Type and color from the slicer's estimates when there, else from the project."""
