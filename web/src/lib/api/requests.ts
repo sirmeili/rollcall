@@ -255,8 +255,8 @@ export interface PrintRequest {
   store_address: string;
 }
 
-/** A filament choice as sent: a product or a catalog color (its UUID). */
-/** A product or a catalog color, and the model filament it is assigned to (null: none). */
+/** A filament choice as sent: a product or a catalog color (its UUID), and the model filament
+ * it is assigned to (null: none). */
 export type ChoiceIn = ({ product_id: number } | { catalog_color: string }) & {
   note: string;
   model_filament: number | null;
