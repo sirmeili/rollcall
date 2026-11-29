@@ -354,7 +354,16 @@ uv run rc-printer check --dump C:\tag-dumps\spool.zip --save captures\p1s.jsonl
 ```
 
 - `--dump` (one or more tag dumps) says whether each tag's tray UID or UID is what a slot reports. Tags are labelled by position and product, and no UID is printed.
-- `--save` writes only the AMS parts of each message, with every tray UUID, tag UID and unit serial replaced. `captures/` is ignored by git; check a capture before using it as a test fixture.
+- `--save` writes only the AMS and print job parts of each message (`gcode_state`, progress, layers, time left, `tray_now`, `print_error`, and the job and task IDs and start time), with every tray UUID, tag UID and unit serial replaced, and the job and file names (`subtask_name`, `gcode_file`) too. Network, camera and firmware parts are left out. `captures/` is ignored by git; check a capture before using it as a test fixture.
+- `--seconds` sets how long it listens (default 15).
+
+To capture a print, start the check just before starting the print, and give it longer than the print takes, in seconds:
+
+```powershell
+uv run rc-printer check --seconds 14400 --save captures\p1s-print.jsonl
+```
+
+It stops listening when the time is up, so a print that runs longer is cut short. Capture a whole print with a pause in it, and a print stopped at the printer, each to its own file.
 
 Checklist before a release that changes the printer link:
 

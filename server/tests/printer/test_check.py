@@ -140,6 +140,64 @@ def test_keep_takes_only_the_ams_parts() -> None:
     assert keep([1]) is None
 
 
+JOB = {
+    "gcode_state": "RUNNING",
+    "mc_percent": 42,
+    "mc_remaining_time": 37,
+    "layer_num": 12,
+    "total_layer_num": 200,
+    "subtask_name": "Benchy for Sam",
+    "gcode_file": "/data/Metadata/benchy_for_sam.gcode",
+    "print_error": 0,
+    "task_id": "123456789",
+    "subtask_id": "987654321",
+    "job_id": "555",
+    "project_id": "777",
+    "profile_id": "888",
+    "gcode_start_time": "1764400000",
+}
+
+
+def test_keep_takes_the_job_fields_too() -> None:
+    message = {"print": {"command": "push_status", **JOB, "wifi_signal": "-40dBm", "net": {}}}
+
+    assert keep(message) == {"print": {"command": "push_status", **JOB}}
+    assert keep({"print": {"command": "push_status", "mc_percent": 43}}) == {
+        "print": {"command": "push_status", "mc_percent": 43}
+    }
+
+
+def test_redact_hides_job_and_file_names_but_keeps_them_comparable() -> None:
+    first = redact({"print": JOB}, SERIAL, b"key")["print"]
+    again = redact({"print": {"subtask_name": "Benchy for Sam"}}, SERIAL, b"key")["print"]
+
+    for name in ("subtask_name", "gcode_file"):
+        assert first[name].startswith("redacted-")
+    assert again["subtask_name"] == first["subtask_name"]
+    assert {k: v for k, v in first.items() if k not in ("subtask_name", "gcode_file")} == {
+        k: v for k, v in JOB.items() if k not in ("subtask_name", "gcode_file")
+    }
+
+
+def test_save_keeps_the_job_section_of_a_print(tmp_path: Path) -> None:
+    capture = capture_of(
+        json.dumps(
+            {"print": {"command": "push_status", **JOB, "ams": {"tray_now": "2"}, "net": {}}}
+        )
+    )
+    path = tmp_path / "capture.jsonl"
+
+    check.save(capture, path, SERIAL)
+
+    text = path.read_text(encoding="utf-8")
+    saved = json.loads(text)["print"]
+    assert saved["gcode_state"] == "RUNNING"
+    assert saved["ams"] == {"tray_now": "2"}
+    assert "net" not in saved
+    assert "Benchy" not in text
+    assert "benchy" not in text
+
+
 def test_save_writes_redacted_lines(tmp_path: Path) -> None:
     full = (REPORTS / "p1s-pushall.json").read_text(encoding="utf-8")
     capture = capture_of(
