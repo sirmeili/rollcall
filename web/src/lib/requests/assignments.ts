@@ -6,21 +6,31 @@ import type { SimilarColor } from "#lib/api/catalog.ts";
 import type { Choice, ModelFilament } from "#lib/api/requests.ts";
 import { stockText } from "#lib/catalog.ts";
 import type { FileState } from "#lib/requests/form.ts";
-import type { Chosen, FilamentOption, PickerOptions } from "#lib/requests/picker.ts";
+import { filamentName } from "#lib/requests/model-details.ts";
+import {
+  productKey,
+  productOption,
+  type Chosen,
+  type FilamentOption,
+  type PickerOptions,
+} from "#lib/requests/picker.ts";
 
 export const UNASSIGNED = "Choose a filament for each of the model's filaments.";
 
+/** A choice on the form, and its place in the list. */
+export interface Placed {
+  choice: Chosen;
+  at: number;
+}
+
 /** The choice assigned to a model filament, with its place in the list; null for none. */
-export function assignmentOf(
-  choices: Chosen[],
-  number: number,
-): { choice: Chosen; at: number } | null {
+export function assignmentOf(choices: Chosen[], number: number): Placed | null {
   const at = choices.findIndex((choice) => choice.modelFilament === number);
   return at < 0 ? null : { choice: choices[at], at };
 }
 
 /** The choices assigned to no model filament, each with its place in the list. */
-export function unassigned(choices: Chosen[]): { choice: Chosen; at: number }[] {
+export function unassigned(choices: Chosen[]): Placed[] {
   return choices
     .map((choice, at) => ({ choice, at }))
     .filter(({ choice }) => choice.modelFilament === null);
@@ -29,6 +39,22 @@ export function unassigned(choices: Chosen[]): { choice: Chosen; at: number }[] 
 /** Every model filament has a choice. */
 export function allAssigned(filaments: ModelFilament[], choices: Chosen[]): boolean {
   return filaments.every((filament) => assignmentOf(choices, filament.number) !== null);
+}
+
+/** The choices with `option` added, assigned to model filament `number` (null: none), and
+ * what to tell screen readers. */
+export function chooseFor(
+  choices: Chosen[],
+  option: FilamentOption,
+  number: number | null,
+): { choices: Chosen[]; said: string } {
+  return {
+    choices: [...choices, { ...option, note: "", modelFilament: number }],
+    said:
+      number === null
+        ? `Added ${option.name}.`
+        : `Chose ${option.name} for ${filamentName(number)}.`,
+  };
 }
 
 /** The choices with no assignment left, each kept as it was. */
@@ -46,23 +72,20 @@ export function fileKey(file: FileState): string | null {
 }
 
 function similarOption(found: SimilarColor): FilamentOption {
-  return {
-    key: `p:${found.product_id}`,
-    kind: "product",
-    productId: found.product_id,
+  return productOption({
+    id: found.product_id,
     name: found.name,
     hexes: [found.hex],
     sub: `${found.material} · ${stockText(found.sealed, found.open)}`,
-    similar: [],
     hay: found.name,
-  };
+  });
 }
 
 /** The in-stock products suggested for a model filament, as the picker offers them. */
 export function suggested(filament: ModelFilament, options: PickerOptions): FilamentOption[] {
   return filament.similar.map(
     (found) =>
-      options.products.find((option) => option.key === `p:${found.product_id}`) ??
+      options.products.find((option) => option.key === productKey(found.product_id)) ??
       similarOption(found),
   );
 }

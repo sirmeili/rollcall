@@ -9,6 +9,7 @@
   import { assignedNames } from "#lib/requests/assignments.ts";
   import {
     estimateText,
+    filamentName,
     filamentText,
     partsOn,
     slicerText,
@@ -54,7 +55,7 @@
           {#if parts.length}
             <ul class="things" aria-label="Parts on plate {plate.number}">
               {#each parts as part, i (i)}
-                <li>{part.name} · Filament {part.model_filament}</li>
+                <li>{part.name} · {filamentName(part.model_filament)}</li>
               {/each}
             </ul>
           {:else if plate.objects.length}

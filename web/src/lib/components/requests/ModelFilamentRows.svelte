@@ -7,8 +7,8 @@
   import ModelFilamentSwatch from "#lib/components/requests/ModelFilamentSwatch.svelte";
   import type { ModelFilament } from "#lib/api/requests.ts";
   import { NOTE_MAX } from "#lib/requests/form.ts";
-  import { assignmentOf, suggested, unassigned } from "#lib/requests/assignments.ts";
-  import { filamentText } from "#lib/requests/model-details.ts";
+  import { assignmentOf, chooseFor, suggested, unassigned } from "#lib/requests/assignments.ts";
+  import { filamentName, filamentText } from "#lib/requests/model-details.ts";
   import {
     chosenSub,
     type Chosen,
@@ -44,20 +44,23 @@
   const spare = $derived(unassigned(choices));
 
   function use(option: FilamentOption, number: number): void {
-    choices = [...choices, { ...option, note: "", modelFilament: number }];
-    onsay(`Chose ${option.name} for Filament ${number}.`);
+    const chosen = chooseFor(choices, option, number);
+    choices = chosen.choices;
+    onsay(chosen.said);
   }
 
   function assign(at: number, number: number): void {
     choices = choices.map((choice, i) =>
       i === at ? { ...choice, modelFilament: number } : choice,
     );
-    onsay(`Chose ${choices[at].name} for Filament ${number}.`);
+    onsay(`Chose ${choices[at].name} for ${filamentName(number)}.`);
   }
 
   function clear(at: number, number: number): void {
     choices = choices.map((choice, i) => (i === at ? { ...choice, modelFilament: null } : choice));
-    onsay(`Filament ${number} has no choice now. ${choices[at].name} is kept as another choice.`);
+    onsay(
+      `${filamentName(number)} has no choice now. ${choices[at].name} is kept as another choice.`,
+    );
   }
 </script>
 
@@ -77,7 +80,7 @@
 <ol class="mfrows" aria-label="The model's filaments">
   {#each filaments as filament (filament.number)}
     {@const found = assignmentOf(choices, filament.number)}
-    {@const name = `Filament ${filament.number}`}
+    {@const name = filamentName(filament.number)}
     <li class="mfrow" class:targeted={target === filament.number}>
       <span class="mfhead">
         <ModelFilamentSwatch {filament} />
