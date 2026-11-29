@@ -14,3 +14,4 @@ Why, from #243's grilling (2026-11-23):
 - The streaming upload routes keep the stream, and answer 400 for an unfinished upload. Print Requests receives the upload, checks it, saves it and commits, so no request route commits.
 - Reading a request never writes: the shopping list stage it shows no longer commits the dismissals the shopping list clears (ADR-0021).
 - `test_module_boundary.py` holds the `api/request*` routes to the interface, its dataclasses and `Refused`, so the rules don't leak back into the routes.
+- Who may make a change stays a Print Requests rule (`access.py`, `gates.py` and the `PIPELINE` rows), so widening it to Editors running the printing stage (#349, amended 2026-11-29) changed no route: a move from Queued on, a hold change while Waiting on Filament or Queued, and a photo change are open to a signed-in Editor, and Approve and Reject stay an Admin's.
