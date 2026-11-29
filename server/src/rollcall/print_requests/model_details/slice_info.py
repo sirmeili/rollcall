@@ -52,7 +52,7 @@ def read_slice_info(archive: Archive) -> SliceInfo | None:
 
 
 def _plate(plate: xml.Element, position: int) -> SlicedPlate:
-    metadata = {m.get("key"): m.get("value") for m in plate.iterfind("metadata")}
+    metadata = xml.metadata(plate)
     objects = [
         name
         for item in plate.iterfind("object")

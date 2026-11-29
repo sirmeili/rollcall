@@ -31,19 +31,15 @@ class SettingsPlate:
     objects: list[SettingsObject]
 
 
-def _metadata(element: xml.Element) -> dict[str | None, str | None]:
-    return {m.get("key"): m.get("value") for m in element.iterfind("metadata")}
-
-
 def _object(element: xml.Element) -> SettingsObject:
-    metadata = _metadata(element)
+    metadata = xml.metadata(element)
     name = text(metadata.get("name")) or ""
     filament = whole(metadata.get("extruder"))
     parts = []
     for part in element.iterfind("part"):
         if part.get("subtype", PRINTED) != PRINTED:
             continue
-        found = _metadata(part)
+        found = xml.metadata(part)
         parts.append(
             SettingsPart(
                 name=text(found.get("name")) or name,
@@ -64,8 +60,10 @@ def read_model_settings(archive: Archive) -> list[SettingsPlate] | None:
     plates = []
     for position, plate in enumerate(root.iterfind("plate"), 1):
         # An object with several instances on the plate is listed once.
-        ids = dict.fromkeys(_metadata(i).get("object_id") for i in plate.iterfind("model_instance"))
+        ids = dict.fromkeys(
+            xml.metadata(i).get("object_id") for i in plate.iterfind("model_instance")
+        )
         on_plate = [objects[i] for i in ids if i in objects]
-        number = whole(_metadata(plate).get("plater_id")) or position
+        number = whole(xml.metadata(plate).get("plater_id")) or position
         plates.append(SettingsPlate(number=number, objects=on_plate))
     return plates

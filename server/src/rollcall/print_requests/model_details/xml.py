@@ -20,6 +20,11 @@ def parse(name: str, content: bytes) -> Element:
         raise Unreadable(name) from error
 
 
+def metadata(element: Element) -> dict[str | None, str | None]:
+    """The element's `<metadata key=... value=...>` children, by key."""
+    return {m.get("key"): m.get("value") for m in element.iterfind("metadata")}
+
+
 def local(element: Element) -> str:
     """The element's name without its namespace."""
     return element.tag.rpartition("}")[2]
