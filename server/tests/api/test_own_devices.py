@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 from test_devices import salted_app
 
 from rollcall.api.devices import MAX_OWN_DEVICES
-from rollcall.auth import REFUSED_HEADER, TOKEN_PREFIX, hash_token
+from rollcall.auth import REFUSED_HEADER, DEVICE_TOKEN_PREFIX, hash_token
 from rollcall.db.models import Device, Event, User
 from rollcall.db.types import utcnow
 from rollcall.decoder.synthetic import SyntheticTag
@@ -52,7 +52,7 @@ def test_a_signed_in_user_sets_up_their_phone_and_gets_a_token_once(
     assert body["id"].startswith("phone-")
     assert body["name"] == "Pixel 9"
     assert body["owner"] == "bob"
-    assert body["token"].startswith(TOKEN_PREFIX)
+    assert body["token"].startswith(DEVICE_TOKEN_PREFIX)
     device = db.get(Device, body["id"])
     assert device is not None and device.user is not None
     assert device.user.username == "bob"

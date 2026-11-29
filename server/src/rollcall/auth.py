@@ -36,18 +36,19 @@ from rollcall.domain.enums import Role
 from rollcall.net import is_trusted
 from rollcall.services.accounts import find_session, renew_session
 
-TOKEN_PREFIX = "rcd_"  # noqa: S105 - a public marker on device tokens, not a secret
+DEVICE_TOKEN_PREFIX = "rcd_"  # noqa: S105 - a public marker on device tokens, not a secret
 MACHINE_TOKEN_PREFIX = "rcm_"  # noqa: S105 - a public marker on machine tokens
 # Tokens issued before the rename keep working; #298 stops accepting them (see ADR-0026).
-DEVICE_TOKEN_PREFIXES = (TOKEN_PREFIX, "ftd_")
+DEVICE_TOKEN_PREFIXES = (DEVICE_TOKEN_PREFIX, "ftd_")
 MACHINE_TOKEN_PREFIXES = (MACHINE_TOKEN_PREFIX, "ftm_")
 # A machine token's last use is saved at most this often, not on every request.
 LAST_USED_STEP = timedelta(minutes=1)
 SESSION_COOKIE = "rc_session"
 CSRF_HEADER = "x-requested-with"
-CSRF_VALUE = "rollcall"
+# The value the web app and the phones send in CSRF_HEADER.
+CSRF_SENT_VALUE = "rollcall"
 # The old value, still sent by phones not yet updated; #298 stops accepting it (ADR-0026).
-CSRF_VALUES = frozenset({CSRF_VALUE, "filament-tracker"})
+CSRF_ACCEPTED_VALUES = frozenset({CSRF_SENT_VALUE, "filament-tracker"})
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 # Where a renewed session's cookie waits for SessionRenewalMiddleware (request.state).
 RENEWED_COOKIE = "renewed_session_cookie"
@@ -83,7 +84,7 @@ class Principal:
 
 
 def new_device_token() -> str:
-    return TOKEN_PREFIX + secrets.token_urlsafe(32)
+    return DEVICE_TOKEN_PREFIX + secrets.token_urlsafe(32)
 
 
 def new_machine_token() -> str:
@@ -121,7 +122,7 @@ def settings_of(request: Request) -> Settings:
 
 def check_csrf(request: Request) -> None:
     """Refuse a state-changing cookie request that lacks the app's header."""
-    if request.method not in SAFE_METHODS and request.headers.get(CSRF_HEADER) not in CSRF_VALUES:
+    if request.method not in SAFE_METHODS and request.headers.get(CSRF_HEADER) not in CSRF_ACCEPTED_VALUES:
         raise forbidden(f"missing {CSRF_HEADER} header")
 
 
