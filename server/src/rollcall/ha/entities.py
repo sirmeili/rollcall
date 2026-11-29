@@ -23,6 +23,8 @@ from rollcall.services.stock_snapshot import ProductState
 NODE = "rollcall"
 BASE = "rollcall"
 OLD_NODES = ("filament_tracker",)  # the node and base topic before the rename
+# Every node whose retained messages this server owns, the old one included.
+OWNED_NODES = (NODE, *OLD_NODES)
 AVAILABILITY_TOPIC = f"{BASE}/status"
 ONLINE, OFFLINE = "online", "offline"
 TOTALS_TOPIC = f"{BASE}/totals"
@@ -52,23 +54,18 @@ def birth_topic(prefix: str) -> str:
 def owned_topics(prefix: str) -> list[str]:
     """Subscriptions that cover every retained message this server could have published,
     including ones from older versions and the old node, so stale ones can be cleared."""
-    return [
-        topic
-        for node in (NODE, *OLD_NODES)
-        for topic in (f"{prefix}/+/{node}/+/config", f"{node}/#")
-    ]
+    return [topic for node in OWNED_NODES for topic in (f"{prefix}/+/{node}/+/config", f"{node}/#")]
 
 
 def is_owned(topic: str, prefix: str) -> bool:
     parts = topic.split("/")
-    nodes = (NODE, *OLD_NODES)
-    if parts[0] in nodes and len(parts) > 1:
+    if parts[0] in OWNED_NODES and len(parts) > 1:
         return True
     head = prefix.split("/")
     return (
         len(parts) == len(head) + 4
         and parts[: len(head)] == head
-        and parts[len(head) + 1] in nodes
+        and parts[len(head) + 1] in OWNED_NODES
         and parts[-1] == "config"
     )
 

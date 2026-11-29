@@ -169,6 +169,10 @@ def test_the_new_image_upgrades_the_previous_images_data(
     CANDIDATE.up("candidate")
     assert re.search(r"restored (rollcall|filament)-", CANDIDATE.logs("prepare"))
     assert httpx.get(f"{CANDIDATE.api}/health").json()["version"] == EXPECTED_VERSION
+    # For the first release after the rename only (remove in the next release): prepare
+    # restores into filament.db, which the new image moves to rollcall.db as it starts.
+    old_name = "import os; print(os.path.exists('/data/filament.db'))"
+    assert CANDIDATE.run_in("candidate", "python", "-c", old_name).strip() == "False"
 
     # The data added on the previous image is all there, and setup stays closed.
     assert httpx.get(f"{CANDIDATE.api}/setup").json()["open"] is False
