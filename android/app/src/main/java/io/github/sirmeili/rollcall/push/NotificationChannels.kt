@@ -6,7 +6,7 @@ data class AndroidChannel(val id: String, val name: String)
 
 /**
  * The channel for each kind of phone notification. The kinds are the server's
- * (server/src/filament_tracker/notifications/kinds.py), plus the test notification. A kind the
+ * (server/src/rollcall/notifications/kinds.py), plus the test notification. A kind the
  * app doesn't know yet shows under [OTHER] until it gets its own channel here.
  */
 object NotificationChannels {

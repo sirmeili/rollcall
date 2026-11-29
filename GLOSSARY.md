@@ -6,7 +6,7 @@ RollCall tracks Bambu Lab filament spools from delivery to empty, by reading the
 
 **RollCall**:
 The app's name.
-_Avoid_: Filament Tracker, Spoolhouse (the code keeps `filament_tracker`, `ft-` and `ftd_` until the code rename)
+_Avoid_: Filament Tracker, Spoolhouse
 
 **Inventory**:
 The count of each product's spools in each state. Also the module that Print Requests depends on.

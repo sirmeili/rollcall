@@ -58,7 +58,7 @@ def backups(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def target(tmp_path: Path) -> Path:
-    return tmp_path / "data" / "filament.db"
+    return tmp_path / "data" / "rollcall.db"
 
 
 @pytest.fixture

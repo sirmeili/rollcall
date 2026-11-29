@@ -1,5 +1,5 @@
 {
-  "name": "filament-tracker-web",
+  "name": "rollcall-web",
   "private": true,
   "version": "0.1.0",
   "description": "The RollCall web app: a SvelteKit single-page app served by the FastAPI server",

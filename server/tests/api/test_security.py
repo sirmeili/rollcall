@@ -49,7 +49,7 @@ def test_every_route_except_health_needs_a_token(
 @pytest.mark.parametrize(("method", "path"), PROTECTED)
 @pytest.mark.parametrize(
     "header",
-    ["Bearer wrong-token", "Bearer ftd_not-a-real-token", "Basic dXNlcjpwYXNz", "Bearer", ""],
+    ["Bearer wrong-token", "Bearer rcd_not-a-real-token", "Basic dXNlcjpwYXNz", "Bearer", ""],
 )
 def test_bad_credentials_are_refused(
     client: TestClient, method: str, path: str, header: str
