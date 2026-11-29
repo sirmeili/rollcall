@@ -118,3 +118,18 @@ def test_a_match_to_a_model_filament_that_is_gone_is_cleared(settings: Settings)
     assert details is not None
     assert [f["number"] for f in details["model_filaments"]] == [1, 2]
     assert matches == [2, None, None]
+
+
+def test_it_prints_how_many_were_read_partly_read_and_unreadable(
+    settings: Settings, capsys
+) -> None:
+    # Read whole: no warnings. Partly read: a project file isn't sliced, so it has warnings.
+    _saved(settings, _fixture("sliced-single-plate.gcode.3mf"))
+    _saved(settings, _fixture("orca-sliced.gcode.3mf"))
+    _saved(settings, _fixture("project.3mf"))
+    _saved(settings, b"not a zip any more")
+
+    code = _reparse(settings)
+
+    assert code == 0
+    assert "read 2, partly read 1, unreadable 1" in capsys.readouterr().out

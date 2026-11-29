@@ -109,10 +109,11 @@ def _reparse(settings: Settings) -> int:
     engine = create_db_engine(settings.database_url)
     try:
         with create_session_factory(engine)() as session:
-            reparse_model_files(session, ModelFiles(files_dir(settings.database_url)))
+            reparsed = reparse_model_files(session, ModelFiles(files_dir(settings.database_url)))
             session.commit()
     finally:
         engine.dispose()
+    print(reparsed)
     return 0
 
 
