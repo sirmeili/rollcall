@@ -397,3 +397,23 @@ def test_ft_admin_backup_needs_a_folder_and_a_database(
 
     assert admin_main(["backup"], settings=settings) == 1
     assert "set BACKUP_DIR" in capsys.readouterr().err
+
+
+def test_ft_admin_backup_first_after_the_upgrade_moves_filament_db(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _database(tmp_path / "filament.db", rows=4)
+    url = f"sqlite:///{(tmp_path / 'rollcall.db').as_posix()}"
+    settings = Settings(database_url=url, backup_dir=tmp_path / "b", _env_file=None)
+
+    assert admin_main(["backup"], settings=settings) == 0
+
+    assert "backup written" in capsys.readouterr().out
+    assert not (tmp_path / "filament.db").exists()
+    with sqlite3.connect(tmp_path / "rollcall.db") as db:
+        assert db.execute("SELECT count(*) FROM spool").fetchone() == (4,)
+    db.close()
+    [backup] = backups(tmp_path / "b")
+    with sqlite3.connect(backup) as db:
+        assert db.execute("SELECT count(*) FROM spool").fetchone() == (4,)
+    db.close()

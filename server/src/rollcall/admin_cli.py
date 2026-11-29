@@ -22,6 +22,7 @@ from rollcall.config import Settings
 from rollcall.db.engine import create_db_engine, create_session_factory
 from rollcall.db.migrate import upgrade
 from rollcall.db.models import User
+from rollcall.db.old_name import move_old_database
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
 from rollcall.services.accounts import (
@@ -75,6 +76,8 @@ def _new_password(prompt: Prompt) -> str:
 
 def _backup(settings: Settings) -> int:
     source = database_file(settings.database_url)
+    if source is not None:
+        move_old_database(source)
     if settings.backup_dir is None or source is None or not source.exists():
         print("rc-admin: set BACKUP_DIR, and use a database file that exists", file=sys.stderr)
         return 1
