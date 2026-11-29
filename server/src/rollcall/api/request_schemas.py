@@ -34,6 +34,8 @@ class ChoiceIn(Strict):
     product_id: int | None = None
     catalog_color: Annotated[str, StringConstraints(max_length=36)] | None = None
     note: Annotated[str, StringConstraints(max_length=CHOICE_NOTE_MAX)] = ""
+    # The model filament it is matched to, by its number in the request's model file.
+    model_filament: int | None = None
 
     @model_validator(mode="after")
     def one_of(self) -> Self:
@@ -160,6 +162,9 @@ class ModelFilamentOut(BaseModel):
     # Its grams on each plate rounded up to a whole gram, then added up; null when the file
     # isn't sliced.
     grams: int | None
+    # The in-stock products closest to its color, as the Catalog page finds similar colors,
+    # closest first; worked out now, and empty with no color.
+    similar: list["SimilarOut"] = []
 
 
 class PartOut(BaseModel):
@@ -252,6 +257,8 @@ class ChoiceOut(BaseModel):
     multi_color: bool
     # Similar in-stock colors; empty for a multi-color one.
     similar: list[SimilarOut]
+    # The model filament it is matched to, by its number in model_details; null: unmatched.
+    model_filament: int | None
     # Held in full, while the request is Approved, Waiting on Filament or Queued; else None.
     # The only word on holds a requester gets, and for them a Queued request is always held:
     # one left short stays Queued, and only Editors and Admins see what it is short.

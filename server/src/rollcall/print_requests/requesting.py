@@ -18,7 +18,9 @@ from rollcall.print_requests.core import Core
 from rollcall.print_requests.gates import Gate
 from rollcall.print_requests.refused import Refused
 from rollcall.print_requests.rules import RequestFields
+from rollcall.print_requests.suggestions import suggestions
 from rollcall.print_requests.views import RequestDetail
+from rollcall.services.catalog_read import SimilarColor
 
 NO_FILE = "this request has no file"
 
@@ -42,6 +44,8 @@ class ModelUpload:
     # A 3MF's details (model_details.ModelDetails as JSON); None for an STL, or a 3MF whose
     # details couldn't be read.
     details: dict[str, Any] | None
+    # Each model filament's suggested in-stock products, by its number (suggestions.py).
+    suggestions: dict[int, list[SimilarColor]]
 
 
 class Requesting(Core):
@@ -62,6 +66,9 @@ class Requesting(Core):
             size=kept.size,
             kind=kept.kind,
             details=kept.model_details,
+            suggestions=suggestions(
+                self._session, kept.model_details, self._parts.settings.similarity_cutoff()
+            ),
         )
 
     def submit(self, caller: Principal, fields: RequestFields) -> RequestDetail:

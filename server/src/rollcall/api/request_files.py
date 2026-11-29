@@ -49,7 +49,7 @@ async def upload(
         name=kept.name,
         size=kept.size,
         kind=kept.kind,
-        details=details_out(kept.details),
+        details=details_out(kept.details, kept.suggestions),
     )
 
 

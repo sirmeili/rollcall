@@ -40,6 +40,7 @@ from rollcall.print_requests.views import (
     ShoppingStage,
     Swatch,
 )
+from rollcall.services.catalog_read import SimilarColor
 
 
 class PrintRequests(Reading, Requesting, Moving, ChangingPhotos, ChangingHolds):
@@ -73,6 +74,7 @@ __all__ = [
     "RequestRow",
     "Requester",
     "ShoppingStage",
+    "SimilarColor",
     "StoredModel",
     "StoredPhoto",
     "Swatch",

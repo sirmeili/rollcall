@@ -9,6 +9,7 @@ removed model file is deleted once the change is saved (by the caller, after its
 
 from dataclasses import dataclass
 from datetime import date, datetime
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -21,7 +22,12 @@ from rollcall.db.request_models import (
     RequestUpload,
 )
 from rollcall.domain.enums import HistoryKind, Priority, RequestStatus
-from rollcall.print_requests.choices import choice_key, make_choices
+from rollcall.print_requests.choices import (
+    choice_key,
+    make_choices,
+    match_problem,
+    model_filaments,
+)
 from rollcall.print_requests.refused import Refused
 from rollcall.print_requests.rules import (
     CHOICES,
@@ -81,6 +87,18 @@ def _drop_file(request: PrintRequest) -> None:
     request.model_details = None
 
 
+def _details(
+    request: PrintRequest | None, fields: RequestFields, upload: RequestUpload | None
+) -> dict[str, Any] | None:
+    """The details of the model file the request will have once saved, which its choices
+    are matched against."""
+    if upload is not None:
+        return upload.model_details
+    if request is None or fields.remove_file:
+        return None
+    return request.model_details
+
+
 def _validate(
     session: Session,
     request: PrintRequest | None,
@@ -101,6 +119,9 @@ def _validate(
     problems = check(fields, today=today, has_file=upload is not None or keeps_file)
     choices, choice_problem = make_choices(
         session, fields.choices, request.choices if request is not None else []
+    )
+    choice_problem = choice_problem or match_problem(
+        fields.choices, model_filaments(_details(request, fields, upload))
     )
     if choice_problem:
         problems[CHOICES] = choice_problem
@@ -154,8 +175,8 @@ def _changed(
     ]
     if fields.upload_id is not None or (fields.remove_file and request.file_stored_name):
         changed.append(FILE)
-    before = [(choice_key(c), c.note) for c in request.choices]
-    after = [(choice_key(c), c.note) for c in choices]
+    before = [(choice_key(c), c.note, c.model_filament) for c in request.choices]
+    after = [(choice_key(c), c.note, c.model_filament) for c in choices]
     if before != after:
         changed.append(FILAMENT)
     return changed

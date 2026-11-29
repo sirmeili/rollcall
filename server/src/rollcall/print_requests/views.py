@@ -34,7 +34,9 @@ from rollcall.print_requests.parts import Parts
 from rollcall.print_requests.pipeline import allowed_moves, attempt
 from rollcall.print_requests.read import model_source
 from rollcall.print_requests.service import why_not_editable
+from rollcall.print_requests.suggestions import suggestions
 from rollcall.services import holds, shopping_list
+from rollcall.services.catalog_read import SimilarColor
 from rollcall.services.shopping_list import ItemStage, Stage
 
 
@@ -109,6 +111,8 @@ class ChoiceDetail:
     id: int
     # The choice with the stock and catalog as they are now.
     shown: ShownChoice
+    # The model filament it is matched to, by its number in the model file; None: unmatched.
+    model_filament: int | None
     # Held in full, while the request holds filament; else None.
     held: bool | None
     # For Editors and Admins only; None for anyone else.
@@ -158,6 +162,8 @@ class RequestDetail:
     # The model file's details (model_details.ModelDetails as JSON), for anyone who sees the
     # request; None with no file, an STL, or a 3MF whose details couldn't be read.
     model_details: dict[str, Any] | None
+    # Each model filament's suggested in-stock products, by its number (suggestions.py).
+    model_suggestions: dict[int, list[SimilarColor]]
     # Oldest first.
     photos: list[Photo]
     choices: list[ChoiceDetail]
@@ -284,6 +290,7 @@ def _choices(
             ChoiceDetail(
                 id=choice.id,
                 shown=reader.show(choice),
+                model_filament=choice.model_filament,
                 held=_held(request, short, staff),
                 grams=choice.grams if staff else None,
                 short_g=short if staff else None,
@@ -311,6 +318,9 @@ def detail_of(
         requester=_requester(request),
         file=_file(request, parts),
         model_details=request.model_details,
+        model_suggestions=suggestions(
+            session, request.model_details, parts.settings.similarity_cutoff()
+        ),
         photos=[
             Photo(id=photo.id, name=photo.file_name, uploaded_at=photo.uploaded_at)
             for photo in request.photos

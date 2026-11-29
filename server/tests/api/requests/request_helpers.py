@@ -1,5 +1,6 @@
 """Helpers for print request tests: Requesters, stock on the shelf, and request bodies."""
 
+from pathlib import Path
 from typing import Any
 
 from api_helpers import CSRF, browser, login, make_user, scan
@@ -12,10 +13,29 @@ from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import RequestStatus, Role
 
 REQUESTS = "/api/v1/requests"
+UPLOADS = f"{REQUESTS}/uploads"
 # Catalog colors in the faked OFDB export.
 BLACK = "var-black"
 JADE_WHITE = "var-jade"
 GRADIENT = "var-gradient"
+# The owner's real 3MF files.
+FIXTURES = Path(__file__).parents[2] / "print_requests" / "fixtures" / "3mf"
+
+
+def fixture(name: str) -> bytes:
+    return (FIXTURES / name).read_bytes()
+
+
+def uploaded(user: TestClient, content: bytes, name: str = "model.3mf") -> dict[str, Any]:
+    """A checked upload, as its response gives it."""
+    response = user.post(
+        UPLOADS,
+        params={"name": name},
+        content=content,
+        headers={**CSRF, "Content-Type": "application/octet-stream"},
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
 
 
 def person(

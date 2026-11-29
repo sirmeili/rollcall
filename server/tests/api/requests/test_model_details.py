@@ -10,22 +10,25 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, signed_in
+from api_helpers import signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from request_helpers import REQUESTS, edit, person, submitted
+from request_helpers import (
+    BLACK,
+    JADE_WHITE,
+    REQUESTS,
+    edit,
+    fixture,
+    person,
+    submitted,
+    uploaded,
+)
 
 from rollcall.domain.enums import Role
 from rollcall.print_requests.files import ModelFiles
 from rollcall.print_requests.model_details import ModelDetails, read_model_details
 
-UPLOADS = f"{REQUESTS}/uploads"
-FIXTURES = Path(__file__).parents[2] / "print_requests" / "fixtures" / "3mf"
 ASCII_STL = b"solid cube\n  facet normal 0 0 1\n  endfacet\nendsolid cube\n"
-
-
-def fixture(name: str) -> bytes:
-    return (FIXTURES / name).read_bytes()
 
 
 def three_mf(model: str) -> bytes:
@@ -35,15 +38,11 @@ def three_mf(model: str) -> bytes:
     return buffer.getvalue()
 
 
-def uploaded(user: TestClient, content: bytes, name: str = "model.3mf") -> dict[str, Any]:
-    response = user.post(
-        UPLOADS,
-        params={"name": name},
-        content=content,
-        headers={**CSRF, "Content-Type": "application/octet-stream"},
-    )
-    assert response.status_code == 201, response.text
-    return response.json()
+def with_file(user: TestClient, file: dict[str, Any]) -> dict[str, Any]:
+    """A request saved with the upload, a choice matched to each of its model filaments."""
+    filaments = (file["details"] or {}).get("model_filaments", [])
+    choices = [{"catalog_color": JADE_WHITE, "model_filament": f["number"]} for f in filaments]
+    return submitted(user, upload_id=file["id"], choices=choices or [{"catalog_color": BLACK}])
 
 
 @pytest.fixture
@@ -92,7 +91,7 @@ def test_a_3mf_whose_details_cant_be_read_is_still_kept(sam: TestClient) -> None
 def test_saving_the_request_keeps_the_uploads_details(sam: TestClient) -> None:
     file = uploaded(sam, fixture("orca-sliced.gcode.3mf"))
 
-    created = submitted(sam, upload_id=file["id"])
+    created = with_file(sam, file)
 
     assert created["model_details"] == file["details"]
     read = sam.get(f"{REQUESTS}/{created['id']}").json()
@@ -104,7 +103,7 @@ def test_a_request_with_no_file_has_no_details(sam: TestClient) -> None:
 
 
 def test_replacing_the_file_replaces_its_details(sam: TestClient) -> None:
-    created = submitted(sam, upload_id=uploaded(sam, fixture("project.3mf"))["id"])
+    created = with_file(sam, uploaded(sam, fixture("project.3mf")))
 
     replaced = edit(sam, created["id"], upload_id=uploaded(sam, ASCII_STL, "cube.stl")["id"])
 
@@ -112,7 +111,7 @@ def test_replacing_the_file_replaces_its_details(sam: TestClient) -> None:
 
 
 def test_removing_the_file_removes_its_details(sam: TestClient) -> None:
-    created = submitted(sam, upload_id=uploaded(sam, fixture("project.3mf"))["id"])
+    created = with_file(sam, uploaded(sam, fixture("project.3mf")))
 
     response = edit(sam, created["id"], remove_file=True)
 
@@ -121,7 +120,7 @@ def test_removing_the_file_removes_its_details(sam: TestClient) -> None:
 
 
 def test_editors_and_admins_see_the_details(app: FastAPI, sam: TestClient) -> None:
-    created = submitted(sam, upload_id=uploaded(sam, fixture("project.3mf"))["id"])
+    created = with_file(sam, uploaded(sam, fixture("project.3mf")))
     path = f"{REQUESTS}/{created['id']}"
 
     for role in (Role.EDITOR, Role.ADMIN):

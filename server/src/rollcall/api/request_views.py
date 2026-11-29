@@ -24,6 +24,7 @@ from rollcall.print_requests.interface import (
     RequestDetail,
     Requester,
     RequestRow,
+    SimilarColor,
 )
 
 
@@ -52,8 +53,19 @@ def _file_out(file: ModelFile | None) -> ModelFileOut | None:
     return ModelFileOut(name=file.name, size=file.size, kind=file.kind, missing=file.missing)
 
 
-def details_out(details: dict[str, Any] | None) -> ModelDetailsOut | None:
-    return None if details is None else ModelDetailsOut.model_validate(details)
+def details_out(
+    details: dict[str, Any] | None, suggestions: dict[int, list[SimilarColor]]
+) -> ModelDetailsOut | None:
+    """The stored details, each model filament with its suggested products."""
+    if details is None:
+        return None
+    out = ModelDetailsOut.model_validate(details)
+    for filament in out.model_filaments:
+        filament.similar = [
+            SimilarOut.model_validate(s, from_attributes=True)
+            for s in suggestions.get(filament.number, [])
+        ]
+    return out
 
 
 def _choice_out(choice: ChoiceDetail) -> ChoiceOut:
@@ -76,6 +88,7 @@ def _choice_out(choice: ChoiceDetail) -> ChoiceOut:
         in_catalog=shown.in_catalog,
         multi_color=shown.multi_color,
         similar=[SimilarOut.model_validate(s, from_attributes=True) for s in shown.similar],
+        model_filament=choice.model_filament,
         held=choice.held,
         grams=choice.grams,
         short_g=choice.short_g,
@@ -106,7 +119,7 @@ def request_out(detail: RequestDetail) -> RequestOut:
         status=detail.status,
         requester=_requester_out(detail.requester),
         file=_file_out(detail.file),
-        model_details=details_out(detail.model_details),
+        model_details=details_out(detail.model_details, detail.model_suggestions),
         photos=[PhotoOut(id=p.id, name=p.name, uploaded_at=p.uploaded_at) for p in detail.photos],
         choices=[_choice_out(choice) for choice in detail.choices],
         history=[HistoryOut.model_validate(h, from_attributes=True) for h in detail.history],

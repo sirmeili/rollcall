@@ -192,11 +192,28 @@ def _products(session: Session, index: CatalogIndex) -> _Links:
 def _similar(
     variant: CatalogVariant, material: str, stocked: list[_Stocked], cutoff: float
 ) -> list[SimilarColor]:
-    lab = hex_to_lab(variant.color_hex)
+    # A product linked to the variant is the real color, not a substitute.
+    others = [product for product in stocked if product.linked_to != variant.uuid]
+    return _closest(variant.color_hex, material, others, cutoff)
+
+
+def similar_in_stock(
+    session: Session, colors: list[tuple[str, str]], cutoff: float
+) -> list[list[SimilarColor]]:
+    """For each color (RRGGBB) and material, the in-stock products similar to it as the
+    Catalog page finds them: closest first, the same material first on a tie."""
+    if not colors:
+        return []
+    stocked = _products(session, load_index(session)).stocked
+    return [_closest(hex_, material, stocked, cutoff) for hex_, material in colors]
+
+
+def _closest(
+    hex_: str, material: str, stocked: list[_Stocked], cutoff: float
+) -> list[SimilarColor]:
+    lab = hex_to_lab(hex_)
     found = []
     for product in stocked:
-        if product.linked_to == variant.uuid:
-            continue  # the real color, not a substitute
         delta_e = ciede2000(lab, product.lab)
         if delta_e <= cutoff:
             found.append(
