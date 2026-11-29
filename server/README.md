@@ -112,7 +112,7 @@ A 3MF's details (its slicer, plates, model filaments and parts) are read once, w
 uv run rc-admin reparse-model-files
 ```
 
-On the server, run `docker compose exec rollcall rc-admin reparse-model-files`. Each request's details are replaced. A filament choice matched to a model filament the file no longer has loses its match; the other matches are kept. It prints how many files were read, partly read and unreadable, and how many are missing from the `request-files` folder:
+On the server, run `docker compose exec rollcall rc-admin reparse-model-files`. Each request's details are replaced. A filament choice assigned to a model filament the file no longer has loses its assignment; the others are kept. It prints how many files were read, partly read and unreadable, and how many are missing from the `request-files` folder:
 
 - **read**: the details have no warnings
 - **partly read**: the model was read, but the details have warnings, such as a project file that isn't sliced

@@ -23,9 +23,9 @@ from rollcall.db.request_models import (
 )
 from rollcall.domain.enums import HistoryKind, Priority, RequestStatus
 from rollcall.print_requests.choices import (
+    assignment_problem,
     choice_key,
     make_choices,
-    match_problem,
     model_filaments,
 )
 from rollcall.print_requests.refused import Refused
@@ -90,8 +90,8 @@ def _drop_file(request: PrintRequest) -> None:
 def _details(
     request: PrintRequest | None, fields: RequestFields, upload: RequestUpload | None
 ) -> dict[str, Any] | None:
-    """The details of the model file the request will have once saved, which its choices
-    are matched against."""
+    """The details of the model file the request will have once saved: its choices are
+    assigned to that file's model filaments."""
     if upload is not None:
         return upload.model_details
     if request is None or fields.remove_file:
@@ -120,7 +120,7 @@ def _validate(
     choices, choice_problem = make_choices(
         session, fields.choices, request.choices if request is not None else []
     )
-    choice_problem = choice_problem or match_problem(
+    choice_problem = choice_problem or assignment_problem(
         fields.choices, model_filaments(_details(request, fields, upload))
     )
     if choice_problem:

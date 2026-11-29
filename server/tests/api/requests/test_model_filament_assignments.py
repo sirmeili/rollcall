@@ -1,5 +1,6 @@
-"""Matching filament choices to the model file's model filaments, on submit and on every
-edit: each model filament is matched by exactly one choice, and a choice by at most one."""
+"""Assigning filament choices to the model file's model filaments, on submit and on every
+edit: each model filament has exactly one choice assigned to it, and a choice is assigned to
+at most one."""
 
 import io
 import zipfile
@@ -50,7 +51,7 @@ def sam(app: FastAPI, client: TestClient) -> TestClient:
     return person(app, "sam")
 
 
-def test_each_choice_says_the_model_filament_it_is_matched_to(sam: TestClient) -> None:
+def test_each_choice_says_the_model_filament_it_is_assigned_to(sam: TestClient) -> None:
     file = uploaded(sam, fixture("sliced-all-plates.gcode.3mf"))
 
     created = submitted(sam, upload_id=file["id"], choices=[choice(1), choice(2, BLACK), choice(3)])
@@ -92,7 +93,7 @@ def test_a_request_suggests_products_for_its_model_filaments_too(
     assert [s["product_id"] for s in by_number[2]] == [black]
 
 
-UNMATCHED = "Choose a filament for each of the model's filaments."
+UNASSIGNED = "Choose a filament for each of the model's filaments."
 
 
 def problems(response: Any) -> dict[str, str]:
@@ -105,13 +106,13 @@ def test_a_model_filament_with_no_choice_is_refused(sam: TestClient) -> None:
 
     response = submit(sam, upload_id=file["id"], choices=[choice(1), choice(3)])
 
-    assert problems(response) == {"choices": UNMATCHED}
+    assert problems(response) == {"choices": UNASSIGNED}
 
 
-NOT_IN_FILE = "A filament is matched to one the model file doesn't have."
+NOT_IN_FILE = "A choice is for a filament the model file doesn't have."
 
 
-def test_a_match_to_a_model_filament_the_file_lacks_is_refused(sam: TestClient) -> None:
+def test_a_assignment_to_a_model_filament_the_file_lacks_is_refused(sam: TestClient) -> None:
     # Filaments 4 and 5 are in the project, but no part uses them.
     file = uploaded(sam, fixture(PROJECT))
 
@@ -122,14 +123,16 @@ def test_a_match_to_a_model_filament_the_file_lacks_is_refused(sam: TestClient) 
     assert problems(response) == {"choices": NOT_IN_FILE}
 
 
-def test_two_choices_matched_to_one_model_filament_are_refused(sam: TestClient) -> None:
+def test_two_choices_assigned_to_one_model_filament_are_refused(sam: TestClient) -> None:
     file = uploaded(sam, fixture(PROJECT))
 
     response = submit(
         sam, upload_id=file["id"], choices=[choice(1), choice(1, BLACK), choice(2), choice(3)]
     )
 
-    assert problems(response) == {"choices": "Match each of the model's filaments only once."}
+    assert problems(response) == {
+        "choices": "Choose only one filament for each of the model's filaments."
+    }
 
 
 @pytest.mark.parametrize(
@@ -140,7 +143,7 @@ def test_two_choices_matched_to_one_model_filament_are_refused(sam: TestClient) 
     ],
     ids=["an STL", "a file with no model filaments"],
 )
-def test_a_file_with_no_model_filaments_takes_no_match(
+def test_a_file_with_no_model_filaments_takes_no_assignment(
     sam: TestClient, content: bytes, name: str
 ) -> None:
     file = uploaded(sam, content, name)
@@ -150,11 +153,11 @@ def test_a_file_with_no_model_filaments_takes_no_match(
     assert problems(response) == {"choices": NOT_IN_FILE}
 
 
-def test_a_request_with_no_file_takes_no_match(sam: TestClient) -> None:
+def test_a_request_with_no_file_takes_no_assignment(sam: TestClient) -> None:
     assert problems(submit(sam, choices=[choice(1)])) == {"choices": NOT_IN_FILE}
 
 
-def test_unmatched_choices_are_saved_beside_the_matched_ones(sam: TestClient) -> None:
+def test_unassigned_choices_are_saved_beside_the_assigned_ones(sam: TestClient) -> None:
     file = uploaded(sam, fixture(PROJECT))
 
     created = submitted(
@@ -182,7 +185,7 @@ def test_one_product_can_be_chosen_for_two_model_filaments(
     ]
 
 
-def test_choices_without_a_match_are_saved_as_before_with_no_model_filaments(
+def test_choices_without_a_assignment_are_saved_as_before_with_no_model_filaments(
     sam: TestClient,
 ) -> None:
     created = submitted(sam, choices=[choice(None)])
@@ -193,12 +196,12 @@ def test_choices_without_a_match_are_saved_as_before_with_no_model_filaments(
 # --- Editing -----------------------------------------------------------------------------
 
 
-MATCHED = [choice(1), choice(2), choice(3)]
+ASSIGNED = [choice(1), choice(2), choice(3)]
 
 
 def with_project(sam: TestClient) -> dict[str, Any]:
     file = uploaded(sam, fixture(PROJECT))
-    return submitted(sam, upload_id=file["id"], choices=MATCHED)
+    return submitted(sam, upload_id=file["id"], choices=ASSIGNED)
 
 
 def test_an_edit_keeping_the_file_is_held_to_its_model_filaments(sam: TestClient) -> None:
@@ -206,10 +209,10 @@ def test_an_edit_keeping_the_file_is_held_to_its_model_filaments(sam: TestClient
 
     response = edit(sam, created["id"], choices=[choice(1), choice(2)])
 
-    assert problems(response) == {"choices": UNMATCHED}
+    assert problems(response) == {"choices": UNASSIGNED}
 
 
-def test_an_edit_can_move_a_match_to_another_choice(sam: TestClient) -> None:
+def test_an_edit_can_move_a_assignment_to_another_choice(sam: TestClient) -> None:
     created = with_project(sam)
 
     response = edit(sam, created["id"], choices=[choice(3), choice(2, BLACK), choice(1)])
@@ -222,7 +225,7 @@ def test_an_edit_can_move_a_match_to_another_choice(sam: TestClient) -> None:
     ]
 
 
-def test_changing_only_a_match_is_an_edit_to_the_filament(sam: TestClient) -> None:
+def test_changing_only_a_assignment_is_an_edit_to_the_filament(sam: TestClient) -> None:
     file = uploaded(sam, fixture(PROJECT))
     created = submitted(
         sam, upload_id=file["id"], choices=[choice(1), choice(2), choice(3), choice(None)]
@@ -234,12 +237,12 @@ def test_changing_only_a_match_is_an_edit_to_the_filament(sam: TestClient) -> No
     assert response.json()["history"][0]["fields"] == ["filament"]
 
 
-def test_removing_the_file_takes_the_choices_once_their_matches_are_cleared(
+def test_removing_the_file_takes_the_choices_once_their_assignments_are_cleared(
     sam: TestClient,
 ) -> None:
     created = with_project(sam)
 
-    kept_matches = edit(sam, created["id"], remove_file=True, choices=MATCHED)
+    kept_assignments = edit(sam, created["id"], remove_file=True, choices=ASSIGNED)
     cleared = edit(
         sam,
         created["id"],
@@ -247,21 +250,21 @@ def test_removing_the_file_takes_the_choices_once_their_matches_are_cleared(
         choices=[choice(None), choice(None), choice(None)],
     )
 
-    assert problems(kept_matches) == {"choices": NOT_IN_FILE}
+    assert problems(kept_assignments) == {"choices": NOT_IN_FILE}
     assert cleared.status_code == 200, cleared.text
     assert [c["model_filament"] for c in cleared.json()["choices"]] == [None, None, None]
 
 
-def test_a_replacing_file_is_matched_against_its_own_model_filaments(sam: TestClient) -> None:
+def test_a_replacing_files_own_model_filaments_are_the_ones_assigned_to(sam: TestClient) -> None:
     created = with_project(sam)
     # Plate 1 alone uses model filaments 1 and 2.
     single = uploaded(sam, fixture("sliced-single-plate.gcode.3mf"))
 
-    old_matches = edit(sam, created["id"], upload_id=single["id"], choices=MATCHED)
-    rematched = edit(
+    old_assignments = edit(sam, created["id"], upload_id=single["id"], choices=ASSIGNED)
+    reassigned = edit(
         sam, created["id"], upload_id=single["id"], choices=[choice(1), choice(2), choice(None)]
     )
 
-    assert problems(old_matches) == {"choices": NOT_IN_FILE}
-    assert rematched.status_code == 200, rematched.text
-    assert [c["model_filament"] for c in rematched.json()["choices"]] == [1, 2, None]
+    assert problems(old_assignments) == {"choices": NOT_IN_FILE}
+    assert reassigned.status_code == 200, reassigned.text
+    assert [c["model_filament"] for c in reassigned.json()["choices"]] == [1, 2, None]

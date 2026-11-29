@@ -118,10 +118,10 @@ class ChoiceDetail:
     id: int
     # The choice with the stock and catalog as they are now.
     shown: ShownChoice
-    # The model filament it is matched to, by its number in the model file; None: unmatched.
+    # The model filament it is assigned to, by its number in the model file; None: unassigned.
     model_filament: int | None
     # For Admins only (RequestDetail.sees_suggested_grams), None for anyone else: what
-    # Approve pre-fills, its model filament's grams times the quantity; None when unmatched
+    # Approve pre-fills, its model filament's grams times the quantity; None when unassigned
     # or the file has no grams for it.
     suggested_grams: int | None
     # Held in full, while the request holds filament; else None.

@@ -1,13 +1,13 @@
 <script lang="ts">
   /** One row for each of the model file's model filaments, labelled with its swatch, type
-   * and grams. A row shows the choice matched to it, or offers the in-stock products closest
+   * and grams. A row shows the choice assigned to it, or offers the in-stock products closest
    * to its color, the form's other choices, and any product or catalog color from the search.
    * Nothing is chosen for a row until the Requester chooses it. */
   import HexRing from "#lib/components/catalog/HexRing.svelte";
   import ModelFilamentSwatch from "#lib/components/requests/ModelFilamentSwatch.svelte";
   import type { ModelFilament } from "#lib/api/requests.ts";
   import { NOTE_MAX } from "#lib/requests/form.ts";
-  import { matchOf, suggested, unmatched } from "#lib/requests/matches.ts";
+  import { assignmentOf, suggested, unassigned } from "#lib/requests/assignments.ts";
   import { filamentText } from "#lib/requests/model-details.ts";
   import {
     chosenSub,
@@ -41,14 +41,14 @@
     onsay,
   }: Props = $props();
 
-  const spare = $derived(unmatched(choices));
+  const spare = $derived(unassigned(choices));
 
   function use(option: FilamentOption, number: number): void {
     choices = [...choices, { ...option, note: "", modelFilament: number }];
     onsay(`Chose ${option.name} for Filament ${number}.`);
   }
 
-  function match(at: number, number: number): void {
+  function assign(at: number, number: number): void {
     choices = choices.map((choice, i) =>
       i === at ? { ...choice, modelFilament: number } : choice,
     );
@@ -76,7 +76,7 @@
 
 <ol class="mfrows" aria-label="The model's filaments">
   {#each filaments as filament (filament.number)}
-    {@const found = matchOf(choices, filament.number)}
+    {@const found = assignmentOf(choices, filament.number)}
     {@const name = `Filament ${filament.number}`}
     <li class="mfrow" class:targeted={target === filament.number}>
       <span class="mfhead">
@@ -84,7 +84,7 @@
         <span class="mflabel">{filamentText(filament)}</span>
       </span>
       {#if found}
-        <div class="matched">
+        <div class="assigned">
           <HexRing hexes={found.choice.hexes} />
           <span class="cinfo">
             <span class="cname"><span class="sr-only">{name}:</span> {found.choice.name}</span>
@@ -121,7 +121,7 @@
           <ul class="offers">
             {#each spare as { choice, at } (`${choice.key}:${at}`)}
               {@render offer(`Use your ${choice.name} choice for ${name}`, choice, () =>
-                match(at, filament.number),
+                assign(at, filament.number),
               )}
             {/each}
           </ul>
@@ -168,14 +168,14 @@
     font-weight: 600;
   }
 
-  .matched {
+  .assigned {
     display: grid;
     grid-template-columns: 30px minmax(0, 1fr) 220px auto;
     gap: 12px;
     align-items: center;
   }
 
-  .matched input {
+  .assigned input {
     min-height: 40px;
     font-size: 14px;
   }
@@ -221,7 +221,7 @@
   }
 
   @media (max-width: 600px) {
-    .matched {
+    .assigned {
       grid-template-columns: 30px minmax(0, 1fr);
     }
   }

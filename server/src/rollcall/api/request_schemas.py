@@ -41,7 +41,7 @@ class ChoiceIn(Strict):
     product_id: int | None = None
     catalog_color: Annotated[str, StringConstraints(max_length=36)] | None = None
     note: Annotated[str, StringConstraints(max_length=CHOICE_NOTE_MAX)] = ""
-    # The model filament it is matched to, by its number in the request's model file.
+    # The model filament it is assigned to, by its number in the request's model file.
     model_filament: int | None = None
 
     @model_validator(mode="after")
@@ -264,10 +264,10 @@ class ChoiceOut(BaseModel):
     multi_color: bool
     # Similar in-stock colors; empty for a multi-color one.
     similar: list[SimilarOut]
-    # The model filament it is matched to, by its number in model_details; null: unmatched.
+    # The model filament it is assigned to, by its number in model_details; null: unassigned.
     model_filament: int | None
-    # For Admins only, and left out for anyone else: what Approve pre-fills, the matched
-    # model filament's grams times the quantity; null when unmatched or the file has no
+    # For Admins only, and left out for anyone else: what Approve pre-fills, the assigned
+    # model filament's grams times the quantity; null when unassigned or the file has no
     # grams for it (a project file).
     suggested_grams: int | None = None
     # Held in full, while the request is Approved, Waiting on Filament or Queued; else None.

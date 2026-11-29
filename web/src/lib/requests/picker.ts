@@ -33,7 +33,7 @@ export type FilamentOption =
       storeHref: string;
     });
 
-/** A choice on the form, in order, and the model filament it is matched to (null: none). */
+/** A choice on the form, in order, and the model filament it is assigned to (null: none). */
 export type Chosen = FilamentOption & { note: string; modelFilament: number | null };
 
 export interface PickerOptions {

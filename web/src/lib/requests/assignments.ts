@@ -1,6 +1,6 @@
-/** Matching the form's filament choices to the model file's model filaments. Each model
- * filament is matched by exactly one choice, and a choice by at most one; the server checks
- * the same (server/src/rollcall/print_requests/choices.py). */
+/** Assigning the form's filament choices to the model file's model filaments. Each model
+ * filament has exactly one choice assigned to it, and a choice is assigned to at most one;
+ * the server checks the same (server/src/rollcall/print_requests/choices.py). */
 
 import type { SimilarColor } from "#lib/api/catalog.ts";
 import type { Choice, ModelFilament } from "#lib/api/requests.ts";
@@ -8,28 +8,31 @@ import { stockText } from "#lib/catalog.ts";
 import type { FileState } from "#lib/requests/form.ts";
 import type { Chosen, FilamentOption, PickerOptions } from "#lib/requests/picker.ts";
 
-export const UNMATCHED = "Choose a filament for each of the model's filaments.";
+export const UNASSIGNED = "Choose a filament for each of the model's filaments.";
 
-/** The choice matched to a model filament, with its place in the list; null for none. */
-export function matchOf(choices: Chosen[], number: number): { choice: Chosen; at: number } | null {
+/** The choice assigned to a model filament, with its place in the list; null for none. */
+export function assignmentOf(
+  choices: Chosen[],
+  number: number,
+): { choice: Chosen; at: number } | null {
   const at = choices.findIndex((choice) => choice.modelFilament === number);
   return at < 0 ? null : { choice: choices[at], at };
 }
 
-/** The choices matched to no model filament, each with its place in the list. */
-export function unmatched(choices: Chosen[]): { choice: Chosen; at: number }[] {
+/** The choices assigned to no model filament, each with its place in the list. */
+export function unassigned(choices: Chosen[]): { choice: Chosen; at: number }[] {
   return choices
     .map((choice, at) => ({ choice, at }))
     .filter(({ choice }) => choice.modelFilament === null);
 }
 
 /** Every model filament has a choice. */
-export function allMatched(filaments: ModelFilament[], choices: Chosen[]): boolean {
-  return filaments.every((filament) => matchOf(choices, filament.number) !== null);
+export function allAssigned(filaments: ModelFilament[], choices: Chosen[]): boolean {
+  return filaments.every((filament) => assignmentOf(choices, filament.number) !== null);
 }
 
-/** The choices with no match left, each kept as it was. */
-export function clearMatches(choices: Chosen[]): Chosen[] {
+/** The choices with no assignment left, each kept as it was. */
+export function clearAssignments(choices: Chosen[]): Chosen[] {
   return choices.map((choice) => ({ ...choice, modelFilament: null }));
 }
 
@@ -64,8 +67,8 @@ export function suggested(filament: ModelFilament, options: PickerOptions): Fila
   );
 }
 
-/** The name of the choice each model filament is matched to, on a saved request. */
-export function matchedNames(choices: Choice[]): Map<number, string> {
+/** The name of the choice each model filament is assigned to, on a saved request. */
+export function assignedNames(choices: Choice[]): Map<number, string> {
   const names = new Map<number, string>();
   for (const choice of choices) {
     if (choice.model_filament !== null) names.set(choice.model_filament, choice.name);

@@ -33,10 +33,10 @@ def _saved(
     *,
     kind: ModelFileKind = ModelFileKind.THREE_MF,
     details: dict[str, Any] | None = None,
-    matches: tuple[int | None, ...] = (),
+    assignments: tuple[int | None, ...] = (),
     on_disk: bool = True,
 ) -> int:
-    """A request saved with a model file (or none), its choices matched to `matches`."""
+    """A request saved with a model file (or none), its choices assigned to `assignments`."""
     stored = None
     if content is not None:
         stored = secrets.token_hex(16)
@@ -63,9 +63,9 @@ def _saved(
                     position=position,
                     catalog_uuid=f"uuid-{position}",
                     note="",
-                    model_filament=match,
+                    model_filament=assignment,
                 )
-                for position, match in enumerate(matches)
+                for position, assignment in enumerate(assignments)
             ],
         )
         session.add(request)
@@ -76,7 +76,7 @@ def _saved(
 
 
 def _request(settings: Settings, request_id: int) -> tuple[dict[str, Any] | None, list[int | None]]:
-    """The request's model details, and its choices' matches in order."""
+    """The request's model details, and its choices' assignments in order."""
     engine = create_db_engine(settings.database_url)
     with create_session_factory(engine)() as session:
         request = session.get_one(PrintRequest, request_id)
@@ -101,22 +101,22 @@ def test_a_request_saved_without_details_gets_them(settings: Settings) -> None:
     assert details["sliced"] is True
 
 
-def test_a_match_to_a_model_filament_that_is_gone_is_cleared(settings: Settings) -> None:
+def test_a_assignment_to_a_model_filament_that_is_gone_is_cleared(settings: Settings) -> None:
     # Read by an older parser that found three model filaments; the file has two.
     old = {"model_filaments": [{"number": n} for n in (1, 2, 3)], "warnings": []}
     request = _saved(
         settings,
         _fixture("sliced-single-plate.gcode.3mf"),
         details=old,
-        matches=(2, 3, None),
+        assignments=(2, 3, None),
     )
 
     _reparse(settings)
 
-    details, matches = _request(settings, request)
+    details, assignments = _request(settings, request)
     assert details is not None
     assert [f["number"] for f in details["model_filaments"]] == [1, 2]
-    assert matches == [2, None, None]
+    assert assignments == [2, None, None]
 
 
 def test_it_prints_how_many_were_read_partly_read_and_unreadable(
@@ -134,9 +134,13 @@ def test_it_prints_how_many_were_read_partly_read_and_unreadable(
     assert "read 2, partly read 1, unreadable 1" in capsys.readouterr().out
 
 
-def test_a_file_missing_from_disk_keeps_its_details_and_matches(settings: Settings, capsys) -> None:
+def test_a_file_missing_from_disk_keeps_its_details_and_assignments(
+    settings: Settings, capsys
+) -> None:
     old = {"model_filaments": [{"number": 1}], "warnings": []}
-    request = _saved(settings, _fixture("project.3mf"), details=old, matches=(1,), on_disk=False)
+    request = _saved(
+        settings, _fixture("project.3mf"), details=old, assignments=(1,), on_disk=False
+    )
 
     _reparse(settings)
 

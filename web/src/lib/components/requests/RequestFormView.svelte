@@ -24,7 +24,7 @@
     type RequestForm,
   } from "#lib/requests/form.ts";
   import { PRIORITIES, PRIORITY_LABELS } from "#lib/requests/labels.ts";
-  import { clearMatches, fileKey } from "#lib/requests/matches.ts";
+  import { clearAssignments, fileKey } from "#lib/requests/assignments.ts";
   import type { PickerOptions } from "#lib/requests/picker.ts";
   import "#lib/requests/requests.css";
 
@@ -64,15 +64,15 @@
   );
   const hasModel = $derived(hasFile(form.file) || !!form.link.trim());
 
-  // Replacing or removing the file clears every match, keeping each choice as another
-  // choice, ready to match to the new file's model filaments.
+  // Replacing or removing the file clears every assignment, keeping each choice as another
+  // choice, ready to assign to the new file's model filaments.
   // svelte-ignore state_referenced_locally
-  let matchedFile = fileKey(initial.file);
+  let assignedFile = fileKey(initial.file);
   $effect(() => {
     const now = fileKey(form.file);
-    if (now === null || now === matchedFile) return;
-    matchedFile = now;
-    form.choices = clearMatches(untrack(() => form.choices));
+    if (now === null || now === assignedFile) return;
+    assignedFile = now;
+    form.choices = clearAssignments(untrack(() => form.choices));
   });
 
   const TARGETS: Record<string, string> = {

@@ -2,11 +2,11 @@
   /** "From the model file": what RollCall read from a 3MF. The slicer, each plate with its
    * time and grams and the total when the file is sliced, the model filaments, a project
    * file's parts on each plate (a sliced file's objects), and what couldn't be read. On the
-   * request page it is a card of its own, with the choice each model filament is matched to;
+   * request page it is a card of its own, with the choice each model filament is assigned to;
    * on the form, part of the model's card. */
   import type { Choice, ModelDetails } from "#lib/api/requests.ts";
   import ModelFilamentSwatch from "#lib/components/requests/ModelFilamentSwatch.svelte";
-  import { matchedNames } from "#lib/requests/matches.ts";
+  import { assignedNames } from "#lib/requests/assignments.ts";
   import {
     estimateText,
     filamentText,
@@ -19,7 +19,7 @@
     details: ModelDetails;
     /** A card of its own, under an h2; else a part of the form's card, under an h3. */
     card?: boolean;
-    /** The request's choices, to show the one each model filament is matched to. */
+    /** The request's choices, to show the one each model filament is assigned to. */
     choices?: Choice[];
   }
 
@@ -27,7 +27,7 @@
 
   const id = $props.id();
   const total = $derived(totals(details));
-  const chosen = $derived(matchedNames(choices));
+  const chosen = $derived(assignedNames(choices));
 </script>
 
 <section class={card ? "card sect" : "inform"} aria-labelledby="{id}-h">

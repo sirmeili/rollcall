@@ -52,7 +52,8 @@ class Reparsed:
 
 def reparse_model_files(session: Session, files: ModelFiles) -> Reparsed:
     """Replace each request's 3MF details with the file read again, and commit. A choice
-    matched to a model filament the file no longer has loses its match; the rest keep theirs."""
+    assigned to a model filament the file no longer has loses its assignment; the rest keep
+    theirs."""
     reparsed = Reparsed()
     requests = session.scalars(
         select(PrintRequest).where(

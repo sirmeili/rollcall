@@ -38,7 +38,7 @@ const DetailPage = (await import("./requests/[id]/+page.svelte")).default;
 const EditPage = (await import("./requests/[id]/edit/+page.svelte")).default;
 
 const SAM = me("viewer", { id: 2, username: "sam", requester: true, has_requests: true });
-const UNMATCHED = "Choose a filament for each of the model's filaments.";
+const UNASSIGNED = "Choose a filament for each of the model's filaments.";
 
 const BLACK = summary({
   product: product({ id: 7, display_name: "Black PLA", color_rgba: "000000FF" }),
@@ -212,7 +212,7 @@ describe("A filament choice for each model filament", () => {
 
     const summary = screen.getByRole("alert");
     expect(summary).toHaveTextContent("Fix 1 thing before submitting");
-    expect(summary).toHaveTextContent(UNMATCHED);
+    expect(summary).toHaveTextContent(UNASSIGNED);
     expect(api.submitRequest).not.toHaveBeenCalled();
   });
 
@@ -263,7 +263,7 @@ describe("A filament choice for each model filament", () => {
     expect(screen.getByRole("list", { name: "Filament choices, in order" })).toBeVisible();
   });
 
-  it("sends a choice with no model filament beside the matched ones", async () => {
+  it("sends a choice with no model filament beside the assigned ones", async () => {
     api.submitRequest.mockResolvedValue(request({ id: 43 }));
     const one = projectDetails();
     one.model_filaments = [one.model_filaments[0]];
@@ -289,9 +289,9 @@ describe("A filament choice for each model filament", () => {
     );
   });
 
-  it("shows the server's refusal of the matches", async () => {
+  it("shows the server's refusal of the assignments", async () => {
     api.submitRequest.mockRejectedValue(
-      new ApiError(422, "invalid", { problems: { choices: UNMATCHED } }),
+      new ApiError(422, "invalid", { problems: { choices: UNASSIGNED } }),
     );
     const one = details();
     one.model_filaments = [one.model_filaments[1]];
@@ -300,12 +300,12 @@ describe("A filament choice for each model filament", () => {
     await userEvent.click(screen.getByRole("button", { name: "Use Black PLA for Filament 2" }));
     await userEvent.click(screen.getByRole("button", { name: "Submit request" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(UNMATCHED);
+    expect(await screen.findByRole("alert")).toHaveTextContent(UNASSIGNED);
   });
 });
 
 describe("Replacing or removing the file", () => {
-  it("clears the matches and keeps each choice, ready to match again", async () => {
+  it("clears the assignments and keeps each choice, ready to assign again", async () => {
     uploading(threeMf("u2"));
     api.getRequest.mockResolvedValue(
       request({
@@ -364,7 +364,7 @@ describe("Replacing or removing the file", () => {
     expect(within(rowFor(1)).getByText("Hot Pink PLA Basic")).toBeVisible();
   });
 
-  it("keeps the matches when an upload is cancelled", async () => {
+  it("keeps the assignments when an upload is cancelled", async () => {
     const cancel = vi.fn();
     api.uploadModel.mockReturnValue({ done: new Promise(() => {}), cancel });
     api.getRequest.mockResolvedValue(
@@ -383,7 +383,7 @@ describe("Replacing or removing the file", () => {
     expect(within(rowFor(1)).getByText("Hot Pink PLA Basic")).toBeVisible();
   });
 
-  it("clears the matches when the file is removed, and sends them cleared", async () => {
+  it("clears the assignments when the file is removed, and sends them cleared", async () => {
     api.editRequest.mockResolvedValue(request());
     api.getRequest.mockResolvedValue(
       request({
@@ -429,8 +429,8 @@ describe("Replacing or removing the file", () => {
   });
 });
 
-describe("The matched choice, on the request", () => {
-  it("shows each model filament's matched choice in From the model file", async () => {
+describe("The assigned choice, on the request", () => {
+  it("shows each model filament's assigned choice in From the model file", async () => {
     api.getRequest.mockResolvedValue(
       request({
         model_details: projectDetails(),
