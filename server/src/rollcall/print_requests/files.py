@@ -152,12 +152,13 @@ class ModelFiles:
 
     async def _details(self, stored: str) -> ModelDetails | None:
         """The 3MF's details, read on a worker thread so a slow file never stalls the app.
-        Details that can't be read never refuse the upload."""
+        Details that can't be read never refuse the upload: a parser that fails reads as a
+        model that can't be read."""
         try:
             return await asyncio.to_thread(self._read_details, self.path(stored))
         except Exception:
             logger.exception("Reading a model file's details failed")
-            return None
+            return ModelDetails.unreadable()
 
     def _forget_unclaimed(self, session: Session, now: datetime) -> None:
         old = session.scalars(

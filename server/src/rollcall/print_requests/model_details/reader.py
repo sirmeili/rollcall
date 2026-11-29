@@ -4,10 +4,12 @@ gives its plates, model filaments and parts; any other 3MF gives its objects onl
 
 import math
 import re
+import time
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
-from rollcall.print_requests.model_details.entries import Archive, Unreadable, opened
+from rollcall.print_requests.model_details.entries import Archive, Deadline, Unreadable, opened
 from rollcall.print_requests.model_details.model import APPLICATION, ORCA, Model, read_model
 from rollcall.print_requests.model_details.model_settings import (
     SettingsPlate,
@@ -18,6 +20,10 @@ from rollcall.print_requests.model_details.project_settings import (
     read_project_settings,
 )
 from rollcall.print_requests.model_details.shape import (
+    NO_ESTIMATES,
+    NO_FILAMENTS,
+    NO_PARTS,
+    NO_SLICER_DETAILS,
     NOT_SLICED,
     ModelDetails,
     ModelFilament,
@@ -37,32 +43,49 @@ BAMBU_STUDIO = "BambuStudio"
 _NAME_AND_VERSION = re.compile(r"(.+?)[-\s]v?(\d[^\s]*)")
 
 
-def read_model_details(path: Path) -> ModelDetails | None:
-    """The details of the 3MF at `path`; None when they can't be read at all. Blocking:
-    run it off the event loop."""
+def read_model_details(path: Path, clock: Callable[[], float] = time.monotonic) -> ModelDetails:
+    """The details of the 3MF at `path`. When its model can't be read, its details are just
+    the one warning. Blocking, for up to the parse's deadline on `clock`: run it off the
+    event loop."""
     try:
-        with opened(path) as archive:
+        with opened(path, Deadline(clock)) as archive:
             return _details(archive)
     except Unreadable:
-        return None
+        return ModelDetails.unreadable()
 
 
 def _details(archive: Archive) -> ModelDetails:
     model = read_model(archive)
     if not archive.has_slicer_configs():
         plates = [Plate(1, None, None, model.objects)] if model.objects else []
-        return ModelDetails(_slicer(model, None), False, plates, [], [])
-    slice_info = _optional(read_slice_info, archive)
+        return ModelDetails(_slicer(model, None), False, plates, [], [], [NO_SLICER_DETAILS])
+    warnings = []
+    try:
+        slice_info = read_slice_info(archive)
+    except Unreadable:
+        slice_info = None
+        warnings.append(NO_ESTIMATES)
     project = _optional(read_project_settings, archive) or {}
     slicer = _slicer(model, slice_info)
     if slice_info is not None and slice_info.plates:
-        return _sliced(slicer, slice_info, project)
-    settings = _optional(read_model_settings, archive) or []
-    return _project(slicer, settings, project)
+        details = _sliced(slicer, slice_info, project)
+        if not all(plate.estimated for plate in slice_info.plates):
+            warnings.append(NO_ESTIMATES)
+    else:
+        if not warnings:
+            # No slice_info, or one with no plates: not an unreadable one.
+            warnings.append(NOT_SLICED)
+        settings = _optional(read_model_settings, archive)
+        if settings is None:
+            warnings.append(NO_PARTS)
+        details = _project(slicer, settings or [], project)
+    if not details.model_filaments:
+        warnings.append(NO_FILAMENTS)
+    return replace(details, warnings=warnings)
 
 
 def _optional[T](read: Callable[[Archive], T | None], archive: Archive) -> T | None:
-    # A missing or unreadable piece is left out.
+    # A missing or unreadable piece is left out; None either way.
     try:
         return read(archive)
     except Unreadable:
@@ -122,7 +145,7 @@ def _project(
             )
     used = sorted({part.model_filament for part in parts})
     filaments = [_filament(number, (None, None), project.get(number), None) for number in used]
-    return ModelDetails(slicer, False, plates, filaments, parts, [NOT_SLICED])
+    return ModelDetails(slicer, False, plates, filaments, parts)
 
 
 def _filament(

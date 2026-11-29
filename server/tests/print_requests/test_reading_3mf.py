@@ -12,12 +12,24 @@ from rollcall.print_requests.model_details import read_model_details
 
 FIXTURES = Path(__file__).parent / "fixtures" / "3mf"
 NOT_SLICED = "Not sliced: no grams or time in this file."
+ESTIMATES = "Couldn't read the slicer's estimates: grams and time will be entered by hand."
+PARTS = "Couldn't read the parts list."
+FILAMENTS = "Couldn't read the filament list."
+NO_SLICER = "This file has no slicer details: only its objects are shown."
+# What a file whose model can't be read keeps: no details, and the one warning.
+UNREADABLE = {
+    "parser_version": 1,
+    "slicer": None,
+    "sliced": False,
+    "plates": [],
+    "model_filaments": [],
+    "parts": [],
+    "warnings": ["RollCall couldn't read this model's details."],
+}
 
 
 def details(name: str) -> dict[str, Any]:
-    found = read_model_details(FIXTURES / name)
-    assert found is not None
-    return found.as_json()
+    return read_model_details(FIXTURES / name).as_json()
 
 
 def test_a_sliced_single_plate_file() -> None:
@@ -103,9 +115,8 @@ def zipped(tmp_path: Path, entries: dict[str, str | bytes]) -> Path:
     return path
 
 
-def read(tmp_path: Path, entries: dict[str, str | bytes]) -> dict[str, Any] | None:
-    found = read_model_details(zipped(tmp_path, entries))
-    return None if found is None else found.as_json()
+def read(tmp_path: Path, entries: dict[str, str | bytes]) -> dict[str, Any]:
+    return read_model_details(zipped(tmp_path, entries)).as_json()
 
 
 def application(name: str) -> str:
@@ -138,7 +149,6 @@ def test_grams_are_rounded_up_on_each_plate_then_added(tmp_path: Path) -> None:
         },
     )
 
-    assert found is not None
     # 0.4 g on each of two plates is 1 g twice, not 0.8 g rounded up once.
     assert [(f["number"], f["grams"]) for f in found["model_filaments"]] == [(1, 2), (2, 2)]
     assert [p["grams"] for p in found["plates"]] == [3, 1]
@@ -160,7 +170,6 @@ def test_type_and_color_come_from_the_project_when_the_estimates_lack_them(
         },
     )
 
-    assert found is not None
     assert found["model_filaments"] == [
         {"number": 2, "type": "PETG", "color": "FF8800", "grams": 2}
     ]
@@ -178,7 +187,6 @@ def test_estimates_that_arent_numbers_are_left_out(tmp_path: Path) -> None:
         },
     )
 
-    assert found is not None
     assert found["plates"] == [{"number": 1, "seconds": None, "grams": 2, "objects": []}]
     assert [f["number"] for f in found["model_filaments"]] == [2]
 
@@ -193,7 +201,6 @@ def test_skipped_objects_are_left_off_their_plate(tmp_path: Path) -> None:
         },
     )
 
-    assert found is not None
     assert found["plates"][0]["objects"] == ["kept.stl"]
 
 
@@ -215,7 +222,6 @@ def test_modifiers_are_not_parts(tmp_path: Path) -> None:
         },
     )
 
-    assert found is not None
     assert found["parts"] == [{"name": "box.stl", "plate": 1, "model_filament": 1}]
     assert [f["number"] for f in found["model_filaments"]] == [1]
 
@@ -249,7 +255,6 @@ def test_the_slicer_is_whatever_the_file_says(
         },
     )
 
-    assert found is not None
     assert found["slicer"] == slicer
 
 
@@ -271,7 +276,7 @@ def test_a_plain_3mf_gives_the_objects_on_its_build(tmp_path: Path) -> None:
         "plates": [{"number": 1, "seconds": None, "grams": None, "objects": ["Cube"]}],
         "model_filaments": [],
         "parts": [],
-        "warnings": [],
+        "warnings": [NO_SLICER],
     }
 
 
@@ -288,10 +293,8 @@ EXTERNAL = (
 @pytest.mark.parametrize(
     "model", [LAUGHS, EXTERNAL, "<model><unclosed></model>"], ids=["laughs", "external", "bad"]
 )
-def test_a_model_that_isnt_safe_well_formed_xml_gives_no_details(
-    tmp_path: Path, model: str
-) -> None:
-    assert read(tmp_path, {"3D/3dmodel.model": model}) is None
+def test_a_model_that_isnt_safe_well_formed_xml_cant_be_read(tmp_path: Path, model: str) -> None:
+    assert read(tmp_path, {"3D/3dmodel.model": model}) == UNREADABLE
 
 
 @pytest.mark.parametrize("config", ["slice_info", "project_settings"])
@@ -305,13 +308,244 @@ def test_a_config_that_cant_be_read_is_left_out(tmp_path: Path, config: str) -> 
         },
     )
 
-    assert found is not None
     assert found["sliced"] is False
     assert found["slicer"] == {"name": "BambuStudio", "version": "02.09.01.70"}
 
 
-def test_a_file_that_isnt_a_zip_gives_no_details(tmp_path: Path) -> None:
+# Each piece that is missing or can't be read adds its warning, and the rest is shown.
+
+PART_SETTINGS = (
+    '<config><object id="1"><metadata key="name" value="box"/>'
+    '<metadata key="extruder" value="{extruder}"/>'
+    '<part id="1" subtype="normal_part"><metadata key="name" value="box.stl"/></part></object>'
+    '<plate><metadata key="plater_id" value="1"/>'
+    '<model_instance><metadata key="object_id" value="1"/></model_instance></plate></config>'
+)
+HOSTILE = [LAUGHS, EXTERNAL, "<config><unclosed></config>"]
+HOSTILE_IDS = ["laughs", "external", "bad"]
+
+
+@pytest.mark.parametrize("config", HOSTILE, ids=HOSTILE_IDS)
+def test_estimates_that_cant_be_read_are_entered_by_hand(tmp_path: Path, config: str) -> None:
+    found = read(
+        tmp_path,
+        {
+            "3D/3dmodel.model": BAMBU,
+            "Metadata/slice_info.config": config,
+            "Metadata/model_settings.config": PART_SETTINGS.format(extruder=1),
+        },
+    )
+
+    assert found["sliced"] is False
+    assert found["warnings"] == [ESTIMATES]
+    assert found["parts"] == [{"name": "box.stl", "plate": 1, "model_filament": 1}]
+
+
+@pytest.mark.parametrize(
+    "estimates",
+    [
+        '<metadata key="prediction" value="soon"/><filament id="1" used_g="1"/>',
+        '<metadata key="prediction" value="60"/>',
+        '<metadata key="prediction" value="60"/><filament id="1" used_g="1"/>'
+        '<filament id="2" used_g="lots"/>',
+    ],
+    ids=["no-time", "no-filaments", "a-filament-without-grams"],
+)
+def test_a_plate_whose_estimates_cant_be_read_says_so(tmp_path: Path, estimates: str) -> None:
+    sliced = slice_info(f'<plate><metadata key="index" value="1"/>{estimates}</plate>')
+
+    found = read(tmp_path, {"3D/3dmodel.model": BAMBU, "Metadata/slice_info.config": sliced})
+
+    assert found["sliced"] is True
+    assert found["warnings"][0] == ESTIMATES
+    assert [p["number"] for p in found["plates"]] == [1]
+
+
+def test_a_sliced_file_with_no_filaments_says_so(tmp_path: Path) -> None:
+    sliced = slice_info('<plate><metadata key="prediction" value="60"/></plate>')
+
+    found = read(tmp_path, {"3D/3dmodel.model": BAMBU, "Metadata/slice_info.config": sliced})
+
+    assert found["warnings"] == [ESTIMATES, FILAMENTS]
+
+
+def test_a_project_file_with_no_parts_list_says_so(tmp_path: Path) -> None:
+    project = json.dumps({"filament_type": ["PLA"], "filament_colour": ["#000000"]})
+
+    found = read(
+        tmp_path,
+        {"3D/3dmodel.model": BAMBU, "Metadata/project_settings.config": project},
+    )
+
+    assert found["warnings"] == [NOT_SLICED, PARTS, FILAMENTS]
+    assert found["model_filaments"] == []
+
+
+@pytest.mark.parametrize("config", HOSTILE, ids=HOSTILE_IDS)
+def test_a_parts_list_that_cant_be_read_says_so(tmp_path: Path, config: str) -> None:
+    found = read(
+        tmp_path,
+        {
+            "3D/3dmodel.model": BAMBU,
+            "Metadata/slice_info.config": slice_info(),
+            "Metadata/model_settings.config": config,
+        },
+    )
+
+    assert found["slicer"] == {"name": "BambuStudio", "version": "02.09.01.70"}
+    assert found["warnings"] == [NOT_SLICED, PARTS, FILAMENTS]
+
+
+def test_a_project_file_whose_parts_use_no_filament_says_so(tmp_path: Path) -> None:
+    found = read(
+        tmp_path,
+        {
+            "3D/3dmodel.model": BAMBU,
+            "Metadata/model_settings.config": PART_SETTINGS.format(extruder="none"),
+        },
+    )
+
+    assert found["plates"] == [{"number": 1, "seconds": None, "grams": None, "objects": ["box"]}]
+    assert found["warnings"] == [NOT_SLICED, FILAMENTS]
+
+
+@pytest.mark.parametrize("project", ["{not json", "[1, 2]", "[" * 100_000])
+def test_a_project_settings_that_cant_be_read_leaves_out_types_and_colors(
+    tmp_path: Path, project: str
+) -> None:
+    found = read(
+        tmp_path,
+        {
+            "3D/3dmodel.model": BAMBU,
+            "Metadata/model_settings.config": PART_SETTINGS.format(extruder=1),
+            "Metadata/project_settings.config": project,
+        },
+    )
+
+    assert found["model_filaments"] == [{"number": 1, "type": None, "color": None, "grams": None}]
+    assert found["warnings"] == [NOT_SLICED]
+
+
+def test_a_file_that_isnt_a_zip_cant_be_read(tmp_path: Path) -> None:
     path = tmp_path / "model.3mf"
     path.write_bytes(b"not a zip")
 
-    assert read_model_details(path) is None
+    assert read_model_details(path).as_json() == UNREADABLE
+
+
+def test_a_zip_with_no_model_cant_be_read(tmp_path: Path) -> None:
+    assert read(tmp_path, {"Metadata/slice_info.config": slice_info()}) == UNREADABLE
+
+
+def test_a_zip_with_more_than_2000_entries_cant_be_read(tmp_path: Path) -> None:
+    entries: dict[str, str | bytes] = {"3D/3dmodel.model": application("PrusaSlicer-2.8.1")}
+    entries.update({f"thumbnails/{n}.png": "" for n in range(2_000)})
+
+    assert read(tmp_path, entries) == UNREADABLE
+
+
+def test_a_zip_with_2000_entries_is_read(tmp_path: Path) -> None:
+    entries: dict[str, str | bytes] = {"3D/3dmodel.model": application("PrusaSlicer-2.8.1")}
+    entries.update({f"thumbnails/{n}.png": "" for n in range(1_999)})
+
+    assert read(tmp_path, entries)["slicer"] == {"name": "PrusaSlicer", "version": "2.8.1"}
+
+
+# The bounds: a hostile file is read no further than they allow.
+
+BAMBU = application("BambuStudio-02.09.01.70")
+OVER_A_CONFIG = 20 * 1024 * 1024 + 1
+
+
+def lying_about_size(path: Path, name: str, size: int) -> None:
+    """Make the zip's headers say `name` decompresses to `size` bytes."""
+    content = bytearray(path.read_bytes())
+    with zipfile.ZipFile(path) as archive:
+        local = archive.getinfo(name).header_offset
+    # The local header's uncompressed size, then the central directory's.
+    content[local + 22 : local + 26] = size.to_bytes(4, "little")
+    central = content.index(b"PK\x01\x02")
+    while content[central + 46 : central + 46 + len(name)] != name.encode():
+        central = content.index(b"PK\x01\x02", central + 1)
+    content[central + 24 : central + 28] = size.to_bytes(4, "little")
+    path.write_bytes(bytes(content))
+
+
+def test_a_slicer_config_over_20_mb_cant_be_read(tmp_path: Path) -> None:
+    padded = slice_info(plate(1, (1, "1"))) + " " * OVER_A_CONFIG
+
+    found = read(tmp_path, {"3D/3dmodel.model": BAMBU, "Metadata/slice_info.config": padded})
+
+    assert found["sliced"] is False
+    assert ESTIMATES in found["warnings"]
+
+
+def test_a_slicer_config_whose_header_lies_about_its_size_cant_be_read(tmp_path: Path) -> None:
+    padded = slice_info(plate(1, (1, "1"))) + " " * OVER_A_CONFIG
+    path = zipped(tmp_path, {"3D/3dmodel.model": BAMBU, "Metadata/slice_info.config": padded})
+    lying_about_size(path, "Metadata/slice_info.config", 100)
+
+    found = read_model_details(path).as_json()
+
+    assert found["sliced"] is False
+    assert ESTIMATES in found["warnings"]
+
+
+def test_a_slicer_config_in_a_compression_no_one_reads_cant_be_read(tmp_path: Path) -> None:
+    path = zipped(tmp_path, {"3D/3dmodel.model": BAMBU, "Metadata/slice_info.config": slice_info()})
+    content = bytearray(path.read_bytes())
+    central = content.index(b"PK\x01\x02")
+    while b"slice_info" not in content[central + 46 : central + 80]:
+        central = content.index(b"PK\x01\x02", central + 1)
+    # The central directory's compression method: 99, which zipfile can't decompress.
+    content[central + 10 : central + 12] = (99).to_bytes(2, "little")
+    path.write_bytes(bytes(content))
+
+    assert read_model_details(path).as_json()["warnings"][0] == ESTIMATES
+
+
+class Clock:
+    """A clock that moves on `step` seconds each time it is read."""
+
+    def __init__(self, step: float) -> None:
+        self.now = 0.0
+        self.step = step
+
+    def __call__(self) -> float:
+        self.now += self.step
+        return self.now
+
+
+def test_a_model_still_being_read_at_the_deadline_cant_be_read(tmp_path: Path) -> None:
+    path = zipped(tmp_path, {"3D/3dmodel.model": application("PrusaSlicer-2.8.1")})
+
+    assert read_model_details(path, clock=Clock(step=10)).as_json() == UNREADABLE
+
+
+def test_what_is_still_being_read_at_the_deadline_cant_be_read(tmp_path: Path) -> None:
+    # A second a read: the small model reads in two, then the deadline passes in the large
+    # slice_info, and nothing after it is read.
+    padded = slice_info(plate(1, (1, "1"))) + " " * (2 * 1024 * 1024)
+    settings = '<config><plate><metadata key="plater_id" value="1"/></plate></config>'
+    path = zipped(
+        tmp_path,
+        {
+            "3D/3dmodel.model": BAMBU,
+            "Metadata/slice_info.config": padded,
+            "Metadata/model_settings.config": settings,
+        },
+    )
+
+    found = read_model_details(path, clock=Clock(step=1)).as_json()
+
+    assert found["slicer"] == {"name": "BambuStudio", "version": "02.09.01.70"}
+    assert found["plates"] == []
+    assert found["warnings"] == [ESTIMATES, PARTS, FILAMENTS]
+
+
+def test_a_file_read_within_the_deadline_is_read(tmp_path: Path) -> None:
+    path = zipped(tmp_path, {"3D/3dmodel.model": application("PrusaSlicer-2.8.1")})
+
+    found = read_model_details(path, clock=Clock(step=0.001)).as_json()
+
+    assert found["slicer"] == {"name": "PrusaSlicer", "version": "2.8.1"}

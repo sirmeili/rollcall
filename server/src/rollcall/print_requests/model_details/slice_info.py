@@ -27,6 +27,8 @@ class SlicedPlate:
     seconds: int | None
     objects: list[str]
     filaments: list[UsedFilament]
+    # Whether its time and each of its filaments' grams could be read.
+    estimated: bool
 
 
 @dataclass(frozen=True)
@@ -56,7 +58,8 @@ def _plate(plate: xml.Element, position: int) -> SlicedPlate:
         if (name := item.get("name")) and item.get("skipped") != "true"
     ]
     filaments = []
-    for item in plate.iterfind("filament"):
+    entries = plate.findall("filament")
+    for item in entries:
         found = whole(item.get("id"))
         grams = number(item.get("used_g"))
         if found is not None and grams is not None:
@@ -71,4 +74,5 @@ def _plate(plate: xml.Element, position: int) -> SlicedPlate:
         seconds=None if seconds is None else round(seconds),
         objects=objects,
         filaments=filaments,
+        estimated=seconds is not None and bool(entries) and len(filaments) == len(entries),
     )

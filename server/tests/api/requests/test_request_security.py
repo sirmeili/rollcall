@@ -239,15 +239,58 @@ LAUGHS = (
 )
 
 
-def _hostile_3mf() -> bytes:
+UNREADABLE = ["RollCall couldn't read this model's details."]
+EXTERNAL = (
+    '<?xml version="1.0"?><!DOCTYPE m [<!ENTITY x SYSTEM "file:///etc/passwd">]><model>&x;</model>'
+)
+
+
+def _zipped(entries: dict[str, str]) -> bytes:
     buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr("3D/3dmodel.model", "<model/>")
-        archive.writestr("Metadata/slice_info.config", LAUGHS)
-        archive.writestr("Metadata/project_settings.config", "{not json")
-        archive.writestr("../../escaped.config", "x")
-        archive.writestr("/absolute.config", "x")
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, content in entries.items():
+            archive.writestr(name, content)
     return buffer.getvalue()
+
+
+def _hostile_3mf() -> bytes:
+    return _zipped(
+        {
+            "3D/3dmodel.model": "<model/>",
+            "Metadata/slice_info.config": LAUGHS,
+            "Metadata/project_settings.config": "{not json",
+            "../../escaped.config": "x",
+            "/absolute.config": "x",
+        }
+    )
+
+
+HOSTILE = {
+    "laughs-in-the-model": _zipped({"3D/3dmodel.model": LAUGHS}),
+    "external-entity": _zipped({"3D/3dmodel.model": EXTERNAL}),
+    "too-many-entries": _zipped(
+        {"3D/3dmodel.model": "<model/>", **{f"t/{n}.png": "" for n in range(2_001)}}
+    ),
+    "a-huge-config": _zipped(
+        {
+            "3D/3dmodel.model": "<model/>",
+            "Metadata/model_settings.config": "<config>" + " " * (21 * 1024 * 1024),
+        }
+    ),
+}
+
+
+@pytest.mark.parametrize("content", HOSTILE.values(), ids=HOSTILE.keys())
+def test_a_hostile_3mf_is_kept_with_what_couldnt_be_read(
+    app: FastAPI, client: TestClient, content: bytes
+) -> None:
+    sam = person(app, "sam")
+    response = _upload_3mf(sam, content)
+
+    assert response.status_code == 201, response.text
+    assert response.json()["details"]["warnings"]
+    created = submitted(sam, upload_id=response.json()["id"])
+    assert created["model_details"] == response.json()["details"]
 
 
 def _upload_3mf(user: TestClient, content: bytes) -> Any:
@@ -285,7 +328,7 @@ def test_a_parser_that_fails_never_errors_the_upload(
     response = _upload_3mf(person(app, "sam"), _hostile_3mf())
 
     assert response.status_code == 201, response.text
-    assert response.json()["details"] is None
+    assert response.json()["details"]["warnings"] == UNREADABLE
 
 
 def test_model_details_are_shown_only_to_those_who_see_the_request(

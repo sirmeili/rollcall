@@ -61,7 +61,7 @@ class PrintRequest(Base):
         str_enum(ModelFileKind, "model_file_kind")
     )
     # The model file's details, read when it was uploaded (model_details.ModelDetails as
-    # JSON); None for an STL, a file that couldn't be read, or one saved before 3MFs were read.
+    # JSON); None for an STL, or one saved before 3MFs were read.
     model_details: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
