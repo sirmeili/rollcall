@@ -1,4 +1,4 @@
-"""Photos of the finished print: an Admin adds them in the Done move or later, while the
+"""Photos of the finished print: an Editor or Admin adds them in the Done move or later, while the
 request is Done or Picked Up; the requester sees them. Each is checked by its contents and
 re-encoded, so no metadata survives."""
 
@@ -10,7 +10,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
-from api_helpers import CSRF
+from api_helpers import CSRF, admin, bearer
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
@@ -352,18 +352,68 @@ def test_photos_added_in_the_done_move_follow_its_history_entry(
     assert [e["kind"] for e in moved["history"][:2]] == ["photo_added", "status_changed"]
 
 
-@pytest.mark.parametrize("who", ["requester", "editor"])
-def test_only_admins_upload_add_and_remove_photos(
+def test_an_editor_adds_photos_in_the_done_move_and_later_and_removes_them(
+    app: FastAPI, sam: TestClient, frank: TestClient
+) -> None:
+    request_id = printing(sam, frank)
+    eve = person(app, "eve", Role.EDITOR)
+    first = uploaded_photo(eve, jpeg(), "front.jpg")
+    assert move(eve, request_id, "printing", "done", photo_ids=[first]).status_code == 200
+    assert move(sam, request_id, "done", "picked_up").status_code == 200
+
+    added = add_photos(eve, request_id, uploaded_photo(eve, png(), "side.png"))
+    removed = remove_photo(eve, request_id, added.json()["photos"][0]["id"])
+
+    assert removed.status_code == 200, removed.text
+    read = removed.json()
+    assert [p["name"] for p in read["photos"]] == ["side.png"]
+    assert read["can_change_photos"] is True
+    photo_entries = [e for e in read["history"] if e["kind"].startswith("photo_")]
+    assert [(e["kind"], e["username"], e["note"]) for e in photo_entries] == [
+        ("photo_removed", "eve", "front.jpg"),
+        ("photo_added", "eve", "side.png"),
+        ("photo_added", "eve", "front.jpg"),
+    ]
+
+
+@pytest.mark.parametrize("who", ["requester", "viewer"])
+def test_requesters_and_viewers_do_not_upload_add_or_remove_photos(
     app: FastAPI, sam: TestClient, frank: TestClient, who: str
 ) -> None:
     moved = done(sam, frank, jpeg())
-    user = sam if who == "requester" else person(app, "eve", Role.EDITOR)
+    user = sam if who == "requester" else person(app, "vic", requester=False)
     photo_id = moved["photos"][0]["id"]
 
     assert upload_photo(user, jpeg()).status_code == 403
     assert add_photos(user, moved["id"], uploaded_photo(frank, jpeg())).status_code == 403
     assert remove_photo(user, moved["id"], photo_id).status_code == 403
-    assert user.get(f"{REQUESTS}/{moved['id']}").json()["can_change_photos"] is False
+    if who == "requester":
+        assert user.get(f"{REQUESTS}/{moved['id']}").json()["can_change_photos"] is False
+
+
+@pytest.mark.parametrize("role", ["editor", "admin"])
+def test_tokens_do_not_upload_add_or_remove_photos(
+    client: TestClient, sam: TestClient, frank: TestClient, role: str
+) -> None:
+    moved = done(sam, frank, jpeg())
+    made = client.post("/api/v1/tokens", json={"name": "Script", "role": role}, headers=admin())
+    headers = bearer(made.json()["token"])
+    photo_id = moved["photos"][0]["id"]
+
+    uploading = client.post(
+        PHOTO_UPLOADS,
+        params={"name": "print.jpg"},
+        content=jpeg(),
+        headers={**headers, "Content-Type": "application/octet-stream"},
+    )
+    adding = client.post(
+        f"{REQUESTS}/{moved['id']}/photos",
+        json={"photo_ids": [uploaded_photo(frank, jpeg())]},
+        headers=headers,
+    )
+    removing = client.delete(photo_url(moved["id"], photo_id), headers=headers)
+
+    assert (uploading.status_code, adding.status_code, removing.status_code) == (403, 403, 403)
 
 
 def test_an_admin_who_asked_for_the_request_changes_its_photos(
