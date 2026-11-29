@@ -190,11 +190,11 @@ def _products(session: Session, index: CatalogIndex) -> _Links:
 
 
 def _similar(
-    variant: CatalogVariant, material: str, stocked: list[_Stocked], cutoff: float
+    catalog_color: CatalogVariant, material: str, stocked: list[_Stocked], cutoff: float
 ) -> list[SimilarColor]:
-    # A product linked to the variant is the real color, not a substitute.
-    others = [product for product in stocked if product.linked_to != variant.uuid]
-    return _closest(variant.color_hex, material, others, cutoff)
+    # A product linked to the catalog color is that color, not a substitute.
+    others = [product for product in stocked if product.linked_to != catalog_color.uuid]
+    return _closest(catalog_color.color_hex, material, others, cutoff)
 
 
 def similar_in_stock(
