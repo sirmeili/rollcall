@@ -491,6 +491,19 @@ def test_a_slicer_config_whose_header_lies_about_its_size_cant_be_read(tmp_path:
     assert ESTIMATES in found["warnings"]
 
 
+def test_a_slicer_config_in_a_compression_no_one_reads_cant_be_read(tmp_path: Path) -> None:
+    path = zipped(tmp_path, {"3D/3dmodel.model": BAMBU, "Metadata/slice_info.config": slice_info()})
+    content = bytearray(path.read_bytes())
+    central = content.index(b"PK\x01\x02")
+    while b"slice_info" not in content[central + 46 : central + 80]:
+        central = content.index(b"PK\x01\x02", central + 1)
+    # The central directory's compression method: 99, which zipfile can't decompress.
+    content[central + 10 : central + 12] = (99).to_bytes(2, "little")
+    path.write_bytes(bytes(content))
+
+    assert read_model_details(path).as_json()["warnings"][0] == ESTIMATES
+
+
 class Clock:
     """A clock that moves on `step` seconds each time it is read."""
 
