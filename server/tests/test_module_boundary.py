@@ -27,7 +27,14 @@ REQUEST_ROUTES = (
 INTERFACE = ("rollcall.print_requests.interface",)
 
 # Print Requests' own code, its routes, and the app wiring, which sees both modules.
-NOT_INVENTORY = ("print_requests/*", "db/request_models.py", *REQUEST_ROUTES, "main.py")
+NOT_INVENTORY = (
+    "print_requests/*",
+    # Its packages, such as the 3MF parser (print_requests/model_details).
+    "print_requests/*/*",
+    "db/request_models.py",
+    *REQUEST_ROUTES,
+    "main.py",
+)
 
 # Imports that were there before this test. models.py puts every table on Base, and auth
 # answers /auth/me's has_requests. Each is allowed in that file only.
