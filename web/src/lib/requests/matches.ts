@@ -16,6 +16,13 @@ export function matchOf(choices: Chosen[], number: number): { choice: Chosen; at
   return at < 0 ? null : { choice: choices[at], at };
 }
 
+/** The choices matched to no model filament, each with its place in the list. */
+export function unmatched(choices: Chosen[]): { choice: Chosen; at: number }[] {
+  return choices
+    .map((choice, at) => ({ choice, at }))
+    .filter(({ choice }) => choice.modelFilament === null);
+}
+
 /** Every model filament has a choice. */
 export function allMatched(filaments: ModelFilament[], choices: Chosen[]): boolean {
   return filaments.every((filament) => matchOf(choices, filament.number) !== null);

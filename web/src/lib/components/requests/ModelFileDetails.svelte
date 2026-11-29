@@ -5,6 +5,7 @@
    * request page it is a card of its own, with the choice each model filament is matched to;
    * on the form, part of the model's card. */
   import type { Choice, ModelDetails } from "#lib/api/requests.ts";
+  import ModelFilamentSwatch from "#lib/components/requests/ModelFilamentSwatch.svelte";
   import { matchedNames } from "#lib/requests/matches.ts";
   import {
     estimateText,
@@ -70,14 +71,7 @@
     <ul class="filaments" aria-label="Model filaments">
       {#each details.model_filaments as filament (filament.number)}
         <li>
-          {#if filament.color}
-            <span
-              class="swatch"
-              role="img"
-              aria-label="Filament {filament.number} color #{filament.color}"
-              style:background="#{filament.color}"
-            ></span>
-          {/if}
+          <ModelFilamentSwatch {filament} />
           {filamentText(filament)}
           {#if chosen.has(filament.number)}
             · <span class="chosen">Chosen: {chosen.get(filament.number)}</span>
@@ -143,13 +137,5 @@
 
   .chosen {
     font-weight: 600;
-  }
-
-  .swatch {
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    border: 1px solid var(--line);
-    flex: none;
   }
 </style>

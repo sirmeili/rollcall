@@ -4,9 +4,10 @@
    * to its color, the form's other choices, and any product or catalog color from the search.
    * Nothing is chosen for a row until the Requester chooses it. */
   import HexRing from "#lib/components/catalog/HexRing.svelte";
+  import ModelFilamentSwatch from "#lib/components/requests/ModelFilamentSwatch.svelte";
   import type { ModelFilament } from "#lib/api/requests.ts";
   import { NOTE_MAX } from "#lib/requests/form.ts";
-  import { matchOf, suggested } from "#lib/requests/matches.ts";
+  import { matchOf, suggested, unmatched } from "#lib/requests/matches.ts";
   import { filamentText } from "#lib/requests/model-details.ts";
   import {
     chosenSub,
@@ -40,11 +41,7 @@
     onsay,
   }: Props = $props();
 
-  const spare = $derived(
-    choices
-      .map((choice, at) => ({ choice, at }))
-      .filter(({ choice }) => choice.modelFilament === null),
-  );
+  const spare = $derived(unmatched(choices));
 
   function use(option: FilamentOption, number: number): void {
     choices = [...choices, { ...option, note: "", modelFilament: number }];
@@ -83,14 +80,7 @@
     {@const name = `Filament ${filament.number}`}
     <li class="mfrow" class:targeted={target === filament.number}>
       <span class="mfhead">
-        {#if filament.color}
-          <span
-            class="swatch"
-            role="img"
-            aria-label="{name} color #{filament.color}"
-            style:background="#{filament.color}"
-          ></span>
-        {/if}
+        <ModelFilamentSwatch {filament} />
         <span class="mflabel">{filamentText(filament)}</span>
       </span>
       {#if found}
@@ -176,14 +166,6 @@
     align-items: center;
     gap: 8px;
     font-weight: 600;
-  }
-
-  .swatch {
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    border: 1px solid var(--line);
-    flex: none;
   }
 
   .matched {

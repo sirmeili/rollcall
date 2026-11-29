@@ -7,6 +7,7 @@
   import HexRing from "#lib/components/catalog/HexRing.svelte";
   import ModelFilamentRows from "#lib/components/requests/ModelFilamentRows.svelte";
   import { CHOICES_MAX, NOTE_MAX } from "#lib/requests/form.ts";
+  import { unmatched } from "#lib/requests/matches.ts";
   import {
     chosenSub,
     searchOptions,
@@ -36,11 +37,7 @@
   let search = $state<HTMLInputElement>();
   const found = $derived(searchOptions(options, query));
   // The choices matched to no model filament, with their places in the list.
-  const others = $derived(
-    choices
-      .map((choice, at) => ({ choice, at }))
-      .filter(({ choice }) => choice.modelFilament === null),
-  );
+  const others = $derived(unmatched(choices));
   const chosenKeys = $derived(new Set(others.map(({ choice }) => choice.key)));
   const full = $derived(choices.length >= CHOICES_MAX);
   const shownTarget = $derived(
