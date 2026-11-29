@@ -1,10 +1,8 @@
 """Submitting a print request, and reading it back."""
 
-from datetime import date, timedelta
-
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from request_helpers import JADE_WHITE, REQUESTS, person, stock, submit, submitted
+from request_helpers import JADE_WHITE, REQUESTS, app_today, person, stock, submit, submitted
 
 from rollcall.domain.enums import Role
 
@@ -14,7 +12,7 @@ def test_a_requester_submits_a_request_and_reads_it_back(
 ) -> None:
     product = stock(client, token, "0A2CA5FF", "PLA", "received")
     sam = person(app, "sam")
-    needed = (date.today() + timedelta(days=7)).isoformat()
+    needed = app_today(app, 7).isoformat()
 
     created = submitted(
         sam,
