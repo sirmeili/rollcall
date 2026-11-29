@@ -734,3 +734,53 @@ def test_requests_and_uploads_saved_before_model_details_have_none(tmp_path: Pat
     engine.dispose()
     assert (titles, uploads) == (["Lamp"], ["lamp.3mf"])
     assert "model_details" not in columns
+
+
+def test_choices_saved_before_matches_are_unmatched(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'matches.db'}"
+    upgrade(url, "b2de9ef034fb")
+    engine = create_db_engine(url)
+    when = "2026-11-28 12:00:00.000000"
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO user (id, username, password_hash, role, requester,"
+                " password_changed_at, created_at) VALUES (1, 'sam', 'x', 'viewer', 1, :w, :w)"
+            ),
+            {"w": when},
+        )
+        connection.execute(
+            text(
+                "INSERT INTO print_request (id, requester_id, title, notes, quantity, priority,"
+                " status, created_at, updated_at) VALUES (1, 1, 'Lamp', 'here', 1, 'normal',"
+                " 'submitted', :w, :w)"
+            ),
+            {"w": when},
+        )
+        connection.execute(
+            text(
+                "INSERT INTO filament_choice (id, request_id, position, catalog_uuid, note)"
+                " VALUES (1, 1, 0, 'var-black', '')"
+            )
+        )
+    engine.dispose()
+
+    upgrade(url)
+
+    engine = create_db_engine(url)
+    with engine.begin() as connection:
+        before = connection.execute(text("SELECT model_filament FROM filament_choice")).scalar()
+        connection.execute(text("UPDATE filament_choice SET model_filament = 2"))
+        saved = connection.execute(text("SELECT model_filament FROM filament_choice")).scalar()
+    engine.dispose()
+    assert (before, saved) == (None, 2)
+
+    downgrade(url, "b2de9ef034fb")
+
+    engine = create_db_engine(url)
+    with engine.connect() as connection:
+        kept = connection.execute(text("SELECT catalog_uuid FROM filament_choice")).scalars().all()
+        columns = {c["name"] for c in inspect(connection).get_columns("filament_choice")}
+    engine.dispose()
+    assert kept == ["var-black"]
+    assert "model_filament" not in columns

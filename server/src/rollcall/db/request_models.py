@@ -103,6 +103,9 @@ class FilamentChoice(Base):
     note: Mapped[str] = mapped_column(String(CHOICE_NOTE_MAX), default="")
     # The grams for the whole quantity, held when approved; None until then.
     grams: Mapped[int | None]
+    # The model filament this choice is matched to, by its number in the request's model
+    # file (model_details); None when unmatched.
+    model_filament: Mapped[int | None]
 
     request: Mapped[PrintRequest] = relationship(back_populates="choices")
     product: Mapped[Product | None] = relationship()
