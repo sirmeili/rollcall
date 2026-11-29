@@ -10,6 +10,8 @@ Each file read again counts as one of:
 - unreadable: its model couldn't be read, so its details are just that one warning
 
 A file missing from the request-files directory is counted as missing and left as it was.
+
+The command line reaches this through the interface, and it commits here (ADR-0023).
 """
 
 from dataclasses import dataclass
@@ -49,8 +51,8 @@ class Reparsed:
 
 
 def reparse_model_files(session: Session, files: ModelFiles) -> Reparsed:
-    """Replace each request's 3MF details with the file read again. A choice matched to a
-    model filament the file no longer has loses its match; the rest keep theirs."""
+    """Replace each request's 3MF details with the file read again, and commit. A choice
+    matched to a model filament the file no longer has loses its match; the rest keep theirs."""
     reparsed = Reparsed()
     requests = session.scalars(
         select(PrintRequest).where(
@@ -69,4 +71,5 @@ def reparse_model_files(session: Session, files: ModelFiles) -> Reparsed:
         for choice in request.choices:
             if choice.model_filament not in kept:
                 choice.model_filament = None
+    session.commit()
     return reparsed

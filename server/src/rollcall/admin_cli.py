@@ -26,8 +26,7 @@ from rollcall.db.models import User
 from rollcall.db.old_name import move_old_database
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
-from rollcall.print_requests.files import ModelFiles, files_dir
-from rollcall.print_requests.reparse import reparse_model_files
+from rollcall.print_requests.interface import ModelFiles, files_dir, reparse_model_files
 from rollcall.services.accounts import (
     AccountError,
     check_password_rules,
@@ -110,7 +109,6 @@ def _reparse(settings: Settings) -> int:
     try:
         with create_session_factory(engine)() as session:
             reparsed = reparse_model_files(session, ModelFiles(files_dir(settings.database_url)))
-            session.commit()
     finally:
         engine.dispose()
     print(reparsed)
