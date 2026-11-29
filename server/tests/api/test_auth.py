@@ -155,9 +155,9 @@ def test_expired_sessions_are_refused_and_removed(
 
 
 def test_a_forged_cookie_is_refused(client: TestClient) -> None:
-    client.cookies.set("rc_session", "made-up-value", domain="testserver")
+    response = client.get("/api/v1/auth/me", headers={"Cookie": "rc_session=made-up-value"})
 
-    assert client.get("/api/v1/auth/me").status_code == 401
+    assert response.status_code == 401
 
 
 def test_a_live_session_sent_under_the_old_cookie_name_is_signed_out(
@@ -165,9 +165,12 @@ def test_a_live_session_sent_under_the_old_cookie_name_is_signed_out(
 ) -> None:
     make_user(app, "alice", Role.VIEWER)
     token = login(browser(app), "alice").cookies["rc_session"]
-    client.cookies.set("ft_session", token, domain="testserver")
 
-    assert client.get("/api/v1/auth/me").status_code == 401
+    def me(cookie: str) -> int:
+        return client.get("/api/v1/auth/me", headers={"Cookie": f"{cookie}={token}"}).status_code
+
+    assert me("rc_session") == 200
+    assert me("ft_session") == 401
 
 
 def test_change_password_keeps_this_session_and_ends_others(
