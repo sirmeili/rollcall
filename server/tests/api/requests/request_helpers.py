@@ -1,5 +1,6 @@
 """Helpers for print request tests: Requesters, stock on the shelf, and request bodies."""
 
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,13 @@ JADE_WHITE = "var-jade"
 GRADIENT = "var-gradient"
 # The owner's real 3MF files.
 FIXTURES = Path(__file__).parents[2] / "print_requests" / "fixtures" / "3mf"
+
+
+def app_today(app: FastAPI, days: int = 0) -> date:
+    """Today as the server's clock gives it, in the app's time zone, moved by `days`: the day
+    needed-by dates are judged against. Never the machine's own date, which differs from it
+    for part of each day."""
+    return app.state.print_requests.clock.today() + timedelta(days=days)
 
 
 def fixture(name: str) -> bytes:
