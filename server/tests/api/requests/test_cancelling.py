@@ -166,7 +166,7 @@ def test_the_detail_offers_cancel_to_the_requester_and_admins_before_it_prints(
 
     assert _read(sam, request_id)["moves"] == [CANCEL_FREELY]
     assert CANCEL_WITH_REASON in _read(frank, request_id)["moves"]
-    assert _read(dana, request_id)["moves"] == []
+    assert "cancelled" not in [m["to_status"] for m in _read(dana, request_id)["moves"]]
 
 
 def test_the_detail_offers_an_admin_cancel_of_their_own_request_without_a_reason(

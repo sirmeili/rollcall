@@ -14,12 +14,12 @@ from sqlalchemy.orm import Session
 from rollcall.auth import Principal
 from rollcall.domain.enums import Role
 from rollcall.print_requests import photos
-from rollcall.print_requests.access import changes_holds, is_admin, may_open_requests
+from rollcall.print_requests.access import is_admin, may_open_requests, runs_printing
 from rollcall.print_requests.pipeline import NOT_YOURS_TO_MOVE
 from rollcall.print_requests.service import NOT_A_REQUESTER
 
 NO_ACCESS = "requires Requester or the editor role"
-HOLDS_ADMINS_ONLY = "Only a signed-in Admin changes holds."
+HOLDS_EDITORS_ONLY = "Only a signed-in Editor or Admin changes holds."
 NO_SCANNERS = "scanners cannot use this endpoint"
 NOT_AN_EDITOR = f"requires the {Role.EDITOR.value} role"
 
@@ -37,9 +37,9 @@ class Gate(Enum):
     PRIORITY = "priority"
     # Count the Submitted requests: an Editor.
     COUNT = "count"
-    # Change a request's holds: a signed-in Admin.
+    # Change a request's holds: a signed-in Editor or Admin.
     HOLDS = "holds"
-    # Upload, add or remove photos: a signed-in Admin.
+    # Upload, add or remove photos: a signed-in Editor or Admin.
     PHOTOS = "photos"
 
 
@@ -76,19 +76,15 @@ def _editor(_: Session, caller: Principal) -> bool:
     return role is not None and role.allows(Role.EDITOR)
 
 
-def _changes_holds(_: Session, caller: Principal) -> bool:
-    return changes_holds(caller)
-
-
-def _signed_in_admin(_: Session, caller: Principal) -> bool:
-    return caller.user is not None and is_admin(caller)
+def _runs_printing(_: Session, caller: Principal) -> bool:
+    return runs_printing(caller)
 
 
 _OPEN: Check = (_opens, NO_ACCESS)
 _EDITOR: list[Check] = [(_not_a_scanner, NO_SCANNERS), (_editor, NOT_AN_EDITOR)]
 
-# In order: the first a caller fails is the refusal they get. A signed-in Admin always may
-# open the Requests pages, so HOLDS and PHOTOS refuse with their own message first.
+# In order: the first a caller fails is the refusal they get. A signed-in Editor or Admin
+# always may open the Requests pages, so HOLDS and PHOTOS refuse with their own message first.
 CHECKS: dict[Gate, list[Check]] = {
     Gate.OPEN: [_OPEN],
     Gate.SUBMIT: [(_requester, NOT_A_REQUESTER)],
@@ -96,8 +92,8 @@ CHECKS: dict[Gate, list[Check]] = {
     Gate.MOVE: [_OPEN, (_person_or_admin, NOT_YOURS_TO_MOVE)],
     Gate.PRIORITY: _EDITOR,
     Gate.COUNT: _EDITOR,
-    Gate.HOLDS: [(_changes_holds, HOLDS_ADMINS_ONLY), _OPEN],
-    Gate.PHOTOS: [(_signed_in_admin, photos.ADMINS_ONLY), _OPEN],
+    Gate.HOLDS: [(_runs_printing, HOLDS_EDITORS_ONLY), _OPEN],
+    Gate.PHOTOS: [(_runs_printing, photos.EDITORS_ONLY), _OPEN],
 }
 
 

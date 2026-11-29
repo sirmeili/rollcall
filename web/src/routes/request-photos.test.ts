@@ -66,8 +66,8 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-async function openDone(): Promise<HTMLElement> {
-  signIn(FRANK);
+async function openDone(user: Me = FRANK): Promise<HTMLElement> {
+  signIn(user);
   api.getRequest.mockResolvedValue(request({ status: "printing", moves: DONE_OR_FAILED }));
   render(DetailPage);
   await userEvent.click(await screen.findByRole("button", { name: "Mark Done" }));
@@ -75,8 +75,11 @@ async function openDone(): Promise<HTMLElement> {
 }
 
 describe("The Done dialog", () => {
-  it("adds photos, uploading them and saving them with the move", async () => {
-    const dialog = await openDone();
+  it.each([
+    ["an Admin", FRANK],
+    ["an Editor", DANA],
+  ])("lets %s add photos, uploading them and saving them with the move", async (_who, user) => {
+    const dialog = await openDone(user);
     api.uploadPhoto.mockImplementation((file: File) =>
       Promise.resolve({ id: `id-${file.name}`, name: file.name }),
     );
@@ -174,25 +177,28 @@ describe("The photos section", () => {
   it.each([
     ["the requester", SAM],
     ["an Editor", DANA],
-  ])("shows %s thumbnails that open full size, and nothing to change", async (_who, user) => {
-    signIn(user);
-    api.getRequest.mockResolvedValue(request({ status: "done", photos: TWO }));
-    render(DetailPage);
+  ])(
+    "shows %s thumbnails that open full size, and nothing to change where the server says so",
+    async (_who, user) => {
+      signIn(user);
+      api.getRequest.mockResolvedValue(request({ status: "done", photos: TWO }));
+      render(DetailPage);
 
-    const photos = await screen.findByRole("region", { name: "Photos" });
-    const links = within(photos).getAllByRole("link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual([
-      "/api/v1/requests/41/photos/p1",
-      "/api/v1/requests/41/photos/p2",
-    ]);
-    expect(links[0]).toHaveAttribute("target", "_blank");
-    expect(within(links[0]).getByRole("img")).toHaveAttribute(
-      "src",
-      "/api/v1/requests/41/photos/p1",
-    );
-    expect(within(photos).queryByRole("button")).toBeNull();
-    expect(within(photos).queryByLabelText("Add photos")).toBeNull();
-  });
+      const photos = await screen.findByRole("region", { name: "Photos" });
+      const links = within(photos).getAllByRole("link");
+      expect(links.map((a) => a.getAttribute("href"))).toEqual([
+        "/api/v1/requests/41/photos/p1",
+        "/api/v1/requests/41/photos/p2",
+      ]);
+      expect(links[0]).toHaveAttribute("target", "_blank");
+      expect(within(links[0]).getByRole("img")).toHaveAttribute(
+        "src",
+        "/api/v1/requests/41/photos/p1",
+      );
+      expect(within(photos).queryByRole("button")).toBeNull();
+      expect(within(photos).queryByLabelText("Add photos")).toBeNull();
+    },
+  );
 
   it("is left out when there are no photos and the caller can't add any", async () => {
     signIn(SAM);
@@ -203,8 +209,11 @@ describe("The photos section", () => {
     expect(screen.queryByRole("region", { name: "Photos" })).toBeNull();
   });
 
-  it("lets an Admin add photos while the request is Done or Picked Up", async () => {
-    signIn(FRANK);
+  it.each([
+    ["an Admin", FRANK],
+    ["an Editor", DANA],
+  ])("lets %s add photos while the request is Done or Picked Up", async (_who, user) => {
+    signIn(user);
     api.getRequest.mockResolvedValue(
       request({ status: "picked_up", photos: [], can_change_photos: true }),
     );
@@ -222,8 +231,11 @@ describe("The photos section", () => {
     expect(await within(photos).findByRole("img", { name: "later.jpg" })).toBeVisible();
   });
 
-  it("lets an Admin remove a photo", async () => {
-    signIn(FRANK);
+  it.each([
+    ["an Admin", FRANK],
+    ["an Editor", DANA],
+  ])("lets %s remove a photo", async (_who, user) => {
+    signIn(user);
     api.getRequest.mockResolvedValue(
       request({ status: "done", photos: TWO, can_change_photos: true }),
     );

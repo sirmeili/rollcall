@@ -34,6 +34,8 @@ class Mover(StrEnum):
     """Who makes a move."""
 
     ADMIN = "admin"
+    # A signed-in Editor, or Admin, who runs the printing stage: every move from Queued on.
+    EDITOR = "editor"
     # The request's own requester, whether or not they still hold Requester (ADR-0017).
     REQUESTER = "requester"
     # RollCall itself, with no user, such as the move on after Approve. Never one of a
@@ -71,6 +73,12 @@ class Move:
 
 S = RequestStatus
 
+
+def _printing(move: Move) -> tuple[Move, Move]:
+    """An Admin's move in the printing stage, and the same move by an Editor, who runs it."""
+    return move, replace(move, by=Mover.EDITOR)
+
+
 # In the order the detail page offers them, the main next step first.
 PIPELINE: tuple[Move, ...] = (
     Move(S.SUBMITTED, S.APPROVED, Mover.ADMIN, Note.OPTIONAL, emails_requester=True),
@@ -83,21 +91,25 @@ PIPELINE: tuple[Move, ...] = (
     Move(S.WAITING_ON_FILAMENT, S.QUEUED, Mover.ADMIN, Note.OPTIONAL, emails_requester=False),
     # Retried when stock changes, once its holds cover every choice.
     Move(S.WAITING_ON_FILAMENT, S.QUEUED, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=False),
-    Move(S.QUEUED, S.PRINTING, Mover.ADMIN, Note.OPTIONAL, emails_requester=True),
-    Move(S.PRINTING, S.DONE, Mover.ADMIN, Note.OPTIONAL, emails_requester=True, photos=True),
-    Move(S.PRINTING, S.FAILED, Mover.ADMIN, Note.OPTIONAL, emails_requester=True),
+    *_printing(Move(S.QUEUED, S.PRINTING, Mover.ADMIN, Note.OPTIONAL, emails_requester=True)),
+    *_printing(
+        Move(S.PRINTING, S.DONE, Mover.ADMIN, Note.OPTIONAL, emails_requester=True, photos=True)
+    ),
+    *_printing(Move(S.PRINTING, S.FAILED, Mover.ADMIN, Note.OPTIONAL, emails_requester=True)),
     # Reprint: another attempt of the same request. One move is offered; it lands on
     # Waiting on Filament instead when its holds don't cover every choice.
-    Move(S.FAILED, S.QUEUED, Mover.ADMIN, Note.OPTIONAL, emails_requester=False),
-    Move(
-        S.FAILED,
-        S.WAITING_ON_FILAMENT,
-        Mover.ADMIN,
-        Note.OPTIONAL,
-        emails_requester=False,
-        offered=False,
+    *_printing(Move(S.FAILED, S.QUEUED, Mover.ADMIN, Note.OPTIONAL, emails_requester=False)),
+    *_printing(
+        Move(
+            S.FAILED,
+            S.WAITING_ON_FILAMENT,
+            Mover.ADMIN,
+            Note.OPTIONAL,
+            emails_requester=False,
+            offered=False,
+        )
     ),
-    Move(S.DONE, S.PICKED_UP, Mover.ADMIN, Note.OPTIONAL, emails_requester=False),
+    *_printing(Move(S.DONE, S.PICKED_UP, Mover.ADMIN, Note.OPTIONAL, emails_requester=False)),
     Move(S.DONE, S.PICKED_UP, Mover.REQUESTER, Note.OPTIONAL, emails_requester=False),
     # Cancel, while the request hasn't started printing; last, so the next steps come first.
     *(
@@ -113,7 +125,17 @@ PIPELINE: tuple[Move, ...] = (
             emails_requester=True,
             owner_note=Note.OPTIONAL,
         )
-        for status in (S.SUBMITTED, S.APPROVED, S.WAITING_ON_FILAMENT, S.QUEUED, S.FAILED)
+        for status in (S.SUBMITTED, S.APPROVED, S.WAITING_ON_FILAMENT, S.QUEUED)
+    ),
+    *_printing(
+        Move(
+            S.FAILED,
+            S.CANCELLED,
+            Mover.ADMIN,
+            Note.REASON,
+            emails_requester=True,
+            owner_note=Note.OPTIONAL,
+        )
     ),
 )
 
@@ -152,14 +174,15 @@ def attempt(request: PrintRequest) -> int:
 
 def allowed_moves(request: PrintRequest, movers: set[Mover]) -> list[Move]:
     """The moves these movers may make from the request's status now, one per status they
-    lead to. A mover who is both an Admin and the requester moves as an Admin, asked for the
-    move's owner note where it has one."""
+    lead to. A mover who is both an Admin or Editor and the requester moves as the Admin or
+    Editor, asked for the move's owner note where it has one; an Admin and Editor moves as
+    the Admin."""
     found: dict[RequestStatus, Move] = {}
     for rule in PIPELINE:
         if rule.from_status != request.status or rule.by not in movers or not rule.offered:
             continue
         held = found.get(rule.to_status)
-        if held is None or (held.by is not Mover.ADMIN and rule.by is Mover.ADMIN):
+        if held is None or (held.by is Mover.REQUESTER and rule.by is not Mover.REQUESTER):
             found[rule.to_status] = rule
     if Mover.REQUESTER in movers:
         found = {to: _as_owner(rule) for to, rule in found.items()}
@@ -167,7 +190,7 @@ def allowed_moves(request: PrintRequest, movers: set[Mover]) -> list[Move]:
 
 
 def _as_owner(rule: Move) -> Move:
-    if rule.by is not Mover.ADMIN or rule.owner_note is None:
+    if rule.owner_note is None:
         return rule
     return replace(rule, note=rule.owner_note)
 

@@ -372,6 +372,39 @@ describe("Moving a request along", () => {
     },
   );
 
+  it.each([
+    ["queued", OPTIONAL("printing"), ["Start printing"]],
+    ["printing", OPTIONAL("done", "failed"), ["Mark Done", "Mark Failed"]],
+    ["failed", OPTIONAL("queued"), ["Reprint"]],
+    ["done", OPTIONAL("picked_up"), ["Mark Picked Up"]],
+  ] as const)(
+    "offers an Editor the printing stage's next steps from %s",
+    async (status, moves, names) => {
+      signIn(DANA);
+      api.getRequest.mockResolvedValue(request({ status, moves: [...moves] }));
+      render(DetailPage);
+
+      const main = await screen.findByRole("button", { name: names[0] });
+      const buttons = within(actions()).getAllByRole("button");
+      expect(buttons.map((b) => b.textContent?.trim())).toEqual(names);
+      expect(main).toHaveClass("primary");
+    },
+  );
+
+  it("lets an Editor start printing a queued request", async () => {
+    signIn(DANA);
+    api.getRequest.mockResolvedValue(request({ status: "queued", moves: OPTIONAL("printing") }));
+    api.moveRequest.mockResolvedValue(request({ status: "printing" }));
+    render(DetailPage);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Start printing" }));
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Start printing" }));
+
+    expect(api.moveRequest).toHaveBeenCalledWith(41, "queued", "printing", "", []);
+    expect(statusChip()).toHaveTextContent("Status: Printing");
+  });
+
   it("offers the requester Mark Picked Up once it is Done", async () => {
     signIn(SAM);
     api.getRequest.mockResolvedValue(request({ status: "done", moves: OPTIONAL("picked_up") }));
@@ -419,37 +452,45 @@ describe("Moving a request along", () => {
     };
   }
 
-  it("reprints a failed request with the last attempt's grams, and shows the attempt", async () => {
-    signIn(FRANK);
-    api.getRequest.mockResolvedValue(failedWithGrams());
-    api.moveRequest.mockResolvedValue(
-      request({
-        status: "queued",
-        attempt: 2,
-        history: [{ ...moved("queued", "Bed adhesion."), from_value: "failed" }],
-      }),
-    );
-    render(DetailPage);
+  it.each([
+    ["an Admin", FRANK],
+    ["an Editor", DANA],
+  ])(
+    "lets %s reprint a failed request with the last attempt's grams, and shows the attempt",
+    async (_who, user) => {
+      signIn(user);
+      api.getRequest.mockResolvedValue(failedWithGrams());
+      api.moveRequest.mockResolvedValue(
+        request({
+          status: "queued",
+          attempt: 2,
+          history: [
+            { ...moved("queued", "Bed adhesion."), username: user.username, from_value: "failed" },
+          ],
+        }),
+      );
+      render(DetailPage);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Reprint" }));
-    const dialog = screen.getByRole("dialog", { name: "Reprint this request?" });
-    const blue = within(dialog).getByLabelText("Blue PLA");
-    const pink = within(dialog).getByLabelText("Hot Pink PLA Basic");
-    expect(blue).toHaveValue(300);
-    expect(pink).toHaveValue(40);
-    expect(pink).toHaveAccessibleDescription("about 15 g available");
-    await userEvent.clear(blue);
-    await userEvent.type(blue, "350");
-    await userEvent.type(within(dialog).getByLabelText("Note (optional)"), "Bed adhesion.");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Reprint" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Reprint" }));
+      const dialog = screen.getByRole("dialog", { name: "Reprint this request?" });
+      const blue = within(dialog).getByLabelText("Blue PLA");
+      const pink = within(dialog).getByLabelText("Hot Pink PLA Basic");
+      expect(blue).toHaveValue(300);
+      expect(pink).toHaveValue(40);
+      expect(pink).toHaveAccessibleDescription("about 15 g available");
+      await userEvent.clear(blue);
+      await userEvent.type(blue, "350");
+      await userEvent.type(within(dialog).getByLabelText("Note (optional)"), "Bed adhesion.");
+      await userEvent.click(within(dialog).getByRole("button", { name: "Reprint" }));
 
-    expect(api.moveRequest).toHaveBeenCalledWith(41, "failed", "queued", "Bed adhesion.", [], {
-      1: 350,
-      2: 40,
-    });
-    expect(await screen.findByText("Reprinted by frank")).toBeVisible();
-    expect(screen.getByText("Attempt 2")).toBeVisible();
-  });
+      expect(api.moveRequest).toHaveBeenCalledWith(41, "failed", "queued", "Bed adhesion.", [], {
+        1: 350,
+        2: 40,
+      });
+      expect(await screen.findByText(`Reprinted by ${user.username}`)).toBeVisible();
+      expect(screen.getByText("Attempt 2")).toBeVisible();
+    },
+  );
 
   it("reprints with the last attempt's grams, not the model file's", async () => {
     signIn(FRANK);
@@ -540,6 +581,7 @@ describe("Cancelling a request", () => {
       ["Approve", "Reject", "Cancel request"],
     ],
     ["an Admin", "failed", FRANK, [CANCEL_WITH_REASON], ["Cancel request"]],
+    ["an Editor", "failed", DANA, [CANCEL_WITH_REASON], ["Cancel request"]],
   ] as const)("offers %s Cancel request in %s", async (_who, status, user, moves, buttons) => {
     signIn(user);
     api.getRequest.mockResolvedValue(request({ status, moves: [...moves] }));

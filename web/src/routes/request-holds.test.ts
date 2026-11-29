@@ -117,9 +117,24 @@ function holdRow(dialog: HTMLElement, name: string): HTMLElement {
 }
 
 describe("Changing holds", () => {
-  it("offers only an Admin the editor", async () => {
-    signIn(DANA);
-    api.getRequest.mockResolvedValue(queued({ can_change_holds: false }));
+  it.each([
+    ["an Admin", FRANK],
+    ["an Editor", DANA],
+  ])("offers %s the editor where the server allows it", async (_who, user) => {
+    signIn(user);
+    api.getRequest.mockResolvedValue(queued());
+    render(DetailPage);
+
+    const dialog = await openEditor();
+    expect(within(dialog).getByLabelText("Grams for the whole quantity")).toHaveValue(300);
+  });
+
+  it.each([
+    ["an Editor, on an Approved request", DANA, "approved"],
+    ["the requester", SAM, "queued"],
+  ] as const)("offers %s no editor where the server refuses", async (_who, user, status) => {
+    signIn(user);
+    api.getRequest.mockResolvedValue(queued({ status, can_change_holds: false }));
     render(DetailPage);
 
     await screen.findByRole("list", { name: "Holds for Blue PLA" });
@@ -164,11 +179,17 @@ describe("Changing holds", () => {
     expect(api.setChoiceGrams).toHaveBeenCalledWith(41, "queued", 1, 0);
   });
 
-  it("holds new grams for a choice again", async () => {
-    signIn(FRANK);
+  it.each([
+    ["an Admin", FRANK],
+    ["an Editor", DANA],
+  ])("lets %s hold new grams for a choice again", async (_who, user) => {
+    signIn(user);
     api.getRequest.mockResolvedValue(queued());
     api.setChoiceGrams.mockResolvedValue(
-      queued({ choices: [blue({ grams: 800, short_g: 500 })], history: [holdsChanged("frank")] }),
+      queued({
+        choices: [blue({ grams: 800, short_g: 500 })],
+        history: [holdsChanged(user.username)],
+      }),
     );
     render(DetailPage);
 
@@ -181,7 +202,7 @@ describe("Changing holds", () => {
 
     expect(api.setChoiceGrams).toHaveBeenCalledWith(41, "queued", 1, 800);
     expect(await screen.findByText("Short 500 g")).toBeVisible();
-    expect(screen.getByText("Holds changed by frank")).toBeVisible();
+    expect(screen.getByText(`Holds changed by ${user.username}`)).toBeVisible();
   });
 
   it("swaps a hold to another spool with new grams", async () => {

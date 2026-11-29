@@ -2,7 +2,7 @@
   /** A request's filament choices in order, with the stock and catalog as they are now. A
    * catalog color shows the similar colors in stock and Find in store; a multi-color one
    * gets no comparison, and one the catalog has dropped says so. Once approved, each shows
-   * its grams and holds (ChoiceHolds), which `onedit` lets an Admin change, and while it is
+   * its grams and holds (ChoiceHolds), which `onedit` lets an Editor or Admin change, and while it is
    * short, its product's shopping list stage (ChoiceShopping). */
   import type { Choice } from "#lib/api/requests.ts";
   import { stockText, storeSearchUrl } from "#lib/catalog.ts";
