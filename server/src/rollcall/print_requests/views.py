@@ -156,7 +156,7 @@ class RequestDetail:
     requester: Requester
     file: ModelFile | None
     # The model file's details (model_details.ModelDetails as JSON), for anyone who sees the
-    # request; None with no file, an STL, or a 3MF whose details couldn't be read.
+    # request; None with no file, an STL, or a 3MF saved before 3MFs were read.
     model_details: dict[str, Any] | None
     # Oldest first.
     photos: list[Photo]

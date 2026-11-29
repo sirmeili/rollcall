@@ -39,8 +39,8 @@ class ModelUpload:
     name: str
     size: int
     kind: ModelFileKind
-    # A 3MF's details (model_details.ModelDetails as JSON); None for an STL, or a 3MF whose
-    # details couldn't be read.
+    # A 3MF's details (model_details.ModelDetails as JSON); None for an STL. A 3MF whose
+    # model can't be read has just a warning.
     details: dict[str, Any] | None
 
 

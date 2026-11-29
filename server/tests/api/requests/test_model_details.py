@@ -22,6 +22,16 @@ from rollcall.print_requests.model_details import ModelDetails, read_model_detai
 UPLOADS = f"{REQUESTS}/uploads"
 FIXTURES = Path(__file__).parents[2] / "print_requests" / "fixtures" / "3mf"
 ASCII_STL = b"solid cube\n  facet normal 0 0 1\n  endfacet\nendsolid cube\n"
+# A 3MF whose model can't be read: no details, and the one warning.
+UNREADABLE = {
+    "parser_version": 1,
+    "slicer": None,
+    "sliced": False,
+    "plates": [],
+    "model_filaments": [],
+    "parts": [],
+    "warnings": ["RollCall couldn't read this model's details."],
+}
 
 
 def fixture(name: str) -> bytes:
@@ -84,9 +94,27 @@ def test_a_3mf_whose_details_cant_be_read_is_still_kept(sam: TestClient) -> None
 
     created = submitted(sam, upload_id=file["id"])
 
-    assert file["details"] is None
+    assert file["details"] == UNREADABLE
     assert created["file"]["kind"] == "3mf"
-    assert created["model_details"] is None
+    assert created["model_details"] == UNREADABLE
+    assert sam.get(f"{REQUESTS}/{created['id']}").json()["model_details"] == UNREADABLE
+
+
+def test_a_3mf_the_parser_fails_on_is_still_kept_as_unreadable(
+    app: FastAPI, sam: TestClient, files_dir: Path
+) -> None:
+    def failing(path: Path) -> ModelDetails:
+        raise RuntimeError("a parser bug")
+
+    parts = app.state.print_requests
+    app.state.print_requests = replace(
+        parts, model_files=ModelFiles(files_dir, read_details=failing)
+    )
+
+    file = uploaded(sam, fixture("project.3mf"))
+
+    assert file["details"] == UNREADABLE
+    assert submitted(sam, upload_id=file["id"])["model_details"] == UNREADABLE
 
 
 def test_saving_the_request_keeps_the_uploads_details(sam: TestClient) -> None:
