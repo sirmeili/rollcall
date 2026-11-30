@@ -158,3 +158,32 @@ class Feed:
         for line in lines:
             self.now += timedelta(seconds=1)
             self.link.handle(line)
+
+
+def print_jobs(user: TestClient) -> list[dict[str, Any]]:
+    """Every printer's print jobs, newest first, as the Printer page reads them."""
+    response = user.get("/api/v1/print-jobs")
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def latest_job(user: TestClient) -> int:
+    """The ID of the newest print job."""
+    return print_jobs(user)[0]["id"]
+
+
+def link(user: TestClient, request_id: int, job_id: int, from_status: str = "queued") -> Response:
+    body = {"from_status": from_status, "print_job_id": job_id}
+    return user.post(f"{REQUESTS}/{request_id}/print-jobs", json=body, headers=CSRF)
+
+
+def unlink(user: TestClient, request_id: int, job_id: int, from_status: str = "queued") -> Response:
+    return user.delete(
+        f"{REQUESTS}/{request_id}/print-jobs/{job_id}",
+        params={"from_status": from_status},
+        headers=CSRF,
+    )
+
+
+def correct(user: TestClient, job_id: int, result: str) -> Response:
+    return user.put(f"/api/v1/print-jobs/{job_id}/result", json={"result": result}, headers=CSRF)

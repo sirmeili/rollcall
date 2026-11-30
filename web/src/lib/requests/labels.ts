@@ -181,6 +181,16 @@ const HISTORY_VERBS: Record<Exclude<HistoryEntry["kind"], "status_changed">, str
   next_to_print: "Next to print",
   unmarked: "No longer next to print",
   job_count_changed: "Job count changed",
+  job_linked: "Print job linked",
+  job_unlinked: "Print job unlinked",
+  result_corrected: "Print job result corrected",
+};
+
+/** A print job's result, in a history entry. */
+const RESULT_WORDS: Record<string, string> = {
+  finished: "Finished",
+  failed: "Failed",
+  end_not_seen: "End not seen",
 };
 
 /** A hold change, as a requester (anyone but Editors and Admins) reads it. */
@@ -223,6 +233,14 @@ export function historyDetail(entry: HistoryEntry): string | null {
   }
   if (entry.kind === "job_count_changed" && entry.from_value && entry.to_value) {
     return `${entry.from_value} → ${entry.to_value}`;
+  }
+  if ((entry.kind === "job_linked" || entry.kind === "job_unlinked") && entry.printer_name) {
+    return `On ${entry.printer_name}`;
+  }
+  if (entry.kind === "result_corrected" && entry.from_value && entry.to_value) {
+    const words = (value: string) => RESULT_WORDS[value] ?? value;
+    const on = entry.printer_name ? `On ${entry.printer_name}: ` : "";
+    return `${on}${words(entry.from_value)} → ${words(entry.to_value)}`;
   }
   return null;
 }

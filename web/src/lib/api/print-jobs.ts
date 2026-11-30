@@ -2,7 +2,7 @@
  * and Admins). */
 
 import { api } from "#lib/api/client.ts";
-import type { Progress } from "#lib/api/requests.ts";
+import type { Progress, RequestStatus } from "#lib/api/requests.ts";
 
 export type JobState = "preparing" | "printing" | "paused" | "finished" | "failed";
 
@@ -19,6 +19,7 @@ export interface SlotInUse {
 export interface JobRequest {
   id: number;
   title: string;
+  status: RequestStatus;
   progress: Progress | null;
 }
 
@@ -65,7 +66,11 @@ export interface PrintJobOut {
   ended_at: string | null;
   /** Null while it runs. */
   result: PrintJobResult | null;
+  /** Whether a person corrected its result. */
+  result_corrected: boolean;
   slots: JobSlot[];
+  /** The print request it belongs to, if any. */
+  request: JobRequest | null;
 }
 
 export function listCurrentJobs(): Promise<PrinterNow[]> {
@@ -77,4 +82,10 @@ export function listPrintJobs(printerId?: number): Promise<PrintJobOut[]> {
   return api<PrintJobOut[]>(
     printerId === undefined ? "/print-jobs" : `/print-jobs?printer_id=${printerId}`,
   );
+}
+
+/** Correct a print job's result to finished or failed, or settle one whose end wasn't seen.
+ * A job of an open request recounts it. */
+export function correctPrintJob(id: number, result: "finished" | "failed"): Promise<void> {
+  return api<void>(`/print-jobs/${id}/result`, { method: "PUT", body: { result } });
 }

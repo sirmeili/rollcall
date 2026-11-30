@@ -10,9 +10,11 @@ from rollcall.auth import Principal
 from rollcall.db.models import User
 from rollcall.db.request_models import PrintRequest
 from rollcall.notifications.notification import Notification
+from rollcall.print_requests import notifications
 from rollcall.print_requests.access import may_see
 from rollcall.print_requests.gates import Gate, PersonGate, why_not
 from rollcall.print_requests.parts import Parts
+from rollcall.print_requests.pipeline import Moved
 from rollcall.print_requests.refused import Refused
 from rollcall.print_requests.views import RequestDetail, detail_of
 
@@ -66,3 +68,9 @@ class Core:
     def _notify(self, build: Callable[[], Iterable[Notification]]) -> Callable[[], None]:
         """Work for after the commit: hand the notifications to the notifier."""
         return lambda: self._parts.notifier.send(self._session, build)
+
+    def _notify_moved(self, moved: Moved | None) -> Callable[[], None]:
+        """Work for after the commit: notify a move that followed from a change, if any."""
+        if moved is None:
+            return lambda: None
+        return self._notify(lambda: notifications.request_moved(moved))

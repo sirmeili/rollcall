@@ -8,7 +8,8 @@ whenever its job count is set, so rounding never leaves grams behind. A hold pla
 Each finished job takes each hold's share off it, never below 0, and keeps what it took
 (`TakenShare`). What the current attempt's finished jobs took is no longer wanted: the
 choice's remaining grams are its grams less that (`filament.short`). A failed job, or one
-whose end wasn't seen, takes nothing.
+whose end wasn't seen, takes nothing. Unlinking a finished job, or correcting it to failed,
+puts back what it took (#355).
 """
 
 from math import ceil
@@ -55,4 +56,15 @@ def take(session: Session, link: RequestPrintJob, jobs_left: int) -> None:
         taken = holds.shrink(session, hold, found.grams)
         if taken:
             link.taken.append(TakenShare(hold=hold, grams=taken))
+    session.flush()
+
+
+def put_back(session: Session, link: RequestPrintJob) -> None:
+    """Put back what a job's finish took off the request's holds (#355): onto each hold
+    still active. A hold released since (changed by hand) gets nothing back; the request's
+    remaining grams grow by its share all the same, and the retry holds them."""
+    for taken in link.taken:
+        if taken.hold.released_at is None:
+            holds.grow(session, taken.hold, taken.grams)
+    link.taken.clear()
     session.flush()

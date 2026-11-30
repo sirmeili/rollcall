@@ -7,8 +7,9 @@ several printers. Marking sets the job count, 1 unless given. The marks are clea
 request is Done, Failed or Cancelled (`pipeline.record`), and when the printer is removed.
 
 **Job count**: how many finished print jobs the current attempt needs before the request is
-Done. It can be changed while the request is Waiting on Filament, Queued or Printing, but
-not yet to or below the jobs already finished. Reprint sets it back to 1.
+Done. It can be changed while the request is Waiting on Filament, Queued or Printing.
+Lowering it to the jobs already finished, or below, makes it the jobs finished and moves the
+request to Done (#355); the web app asks first. Reprint sets it back to 1.
 
 **The printer's moves** come from Inventory's print jobs, through the stock-change hook, in
 the link's own transaction (ADR-0020): a job that starts on a marked printer belongs to that
@@ -18,7 +19,7 @@ the job count; otherwise it stays Printing while another of its jobs runs, or go
 Queued, still marked, so the retry links on its own. A failed job never fails the request.
 
 Every mark, count change and automatic move writes request history; automatic ones name the
-printer.
+printer, unless they follow a person's fix (`fixing`, #355), whose own entry names them.
 
 **Holds** (#354): marking and setting the job count set each hold's share over the jobs
 still to print (`shares`). Each finished job takes its share off each hold, and a request
@@ -108,11 +109,15 @@ def countable(request: PrintRequest) -> bool:
     return request.status in COUNTABLE
 
 
+def _in_range(job_count: int) -> None:
+    if not JOB_COUNT_MIN <= job_count <= JOB_COUNT_MAX:
+        raise Refused.invalid({JOB_COUNT: COUNT_RANGE})
+
+
 def _checked_count(request: PrintRequest, job_count: int) -> int:
     """The jobs still to print at this job count; refused when out of range or not above
     the jobs already finished."""
-    if not JOB_COUNT_MIN <= job_count <= JOB_COUNT_MAX:
-        raise Refused.invalid({JOB_COUNT: COUNT_RANGE})
+    _in_range(job_count)
     finished = _finished(current_jobs(request))
     if job_count <= finished:
         raise Refused.invalid({JOB_COUNT: f"Give more than the {finished} already printed."})
@@ -187,15 +192,23 @@ def set_job_count(
     job_count: int,
     user: User,
     now: datetime,
-) -> None:
-    """Change the current attempt's job count, to more than the jobs already finished, and
-    set the holds' shares again over the jobs still to print."""
+) -> Moved | None:
+    """Change the current attempt's job count, and set the holds' shares again over the
+    jobs still to print. At or below the jobs already finished (the web app asks first),
+    the count becomes the jobs finished and the request moves to Done, releasing what's
+    left of its holds (#355); that move, which notifies."""
     _stale(request, expected)
     if not countable(request):
         raise Refused.forbidden(NOT_COUNTABLE)
+    _in_range(job_count)
+    finished = _finished(current_jobs(request))
+    if finished and job_count <= finished:
+        _count(request, finished, user, now)
+        return _move(session, request, S.DONE, now, None)
     jobs_left = _checked_count(request, job_count)
     _count(request, job_count, user, now)
     shares.set_shares(session, request, jobs_left)
+    return None
 
 
 # The printer's moves
@@ -215,8 +228,14 @@ def _printed_before(request: PrintRequest) -> bool:
 
 
 def _move(
-    session: Session, request: PrintRequest, to_status: RequestStatus, job: PrintJob, now: datetime
+    session: Session,
+    request: PrintRequest,
+    to_status: RequestStatus,
+    now: datetime,
+    printer_name: str | None,
 ) -> Moved:
+    """An automatic move, by the printer whose job made it, or None for one that follows
+    a person's fix (#355), whose own entry names them."""
     return filament.make_move(
         session,
         request,
@@ -227,8 +246,30 @@ def _move(
         user=None,
         note="",
         now=now,
-        printer_name=job.printer_name,
+        printer_name=printer_name,
     )
+
+
+def settle(
+    session: Session, request: PrintRequest, now: datetime, printer_name: str | None = None
+) -> Moved | None:
+    """Move an open request to where its current attempt's print jobs put it: Done once its
+    finished jobs reach the job count; Printing while one runs; otherwise, between jobs,
+    Queued or Waiting on Filament by its remaining holds. The move, when it notifies (Done,
+    or the first to Printing in the attempt)."""
+    jobs = current_jobs(request)
+    if _finished(jobs) >= request.job_count:
+        return _move(session, request, S.DONE, now, printer_name)
+    if any(job.ended_at is None for job in jobs):
+        if request.status not in STARTS:
+            return None
+        first = not _printed_before(request)
+        moved = _move(session, request, S.PRINTING, now, printer_name)
+        return moved if first else None
+    landing = filament.between_jobs(session, request, now)
+    if landing is not request.status:
+        _move(session, request, landing, now, printer_name)
+    return None
 
 
 def _started(session: Session, job: PrintJob, now: datetime) -> Moved | None:
@@ -244,7 +285,7 @@ def _started(session: Session, job: PrintJob, now: datetime) -> Moved | None:
     if request.status not in STARTS:
         return None
     first = not _printed_before(request)
-    moved = _move(session, request, S.PRINTING, job, now)
+    moved = _move(session, request, S.PRINTING, now, job.printer_name)
     return moved if first else None
 
 
@@ -254,16 +295,17 @@ def _ended(session: Session, link: RequestPrintJob, now: datetime) -> Moved | No
     request = link.request
     if request.status is not S.PRINTING or link.attempt != pipeline.attempt(request):
         return None
-    jobs = current_jobs(request)
-    finished = _finished(jobs)
     if link.job.result is PrintJobResult.FINISHED:
-        shares.take(session, link, jobs_left=request.job_count - finished + 1)
-    if finished >= request.job_count:
-        return _move(session, request, S.DONE, link.job, now)
-    if any(job.ended_at is None for job in jobs):
-        return None
-    _move(session, request, filament.between_jobs(session, request, now), link.job, now)
-    return None
+        take_share(session, link)
+    return settle(session, request, now, link.job.printer_name)
+
+
+def take_share(session: Session, link: RequestPrintJob) -> None:
+    """Take a finished job's share off its request's holds, over the jobs that were still
+    to print before it."""
+    request = link.request
+    finished = _finished(current_jobs(request))
+    shares.take(session, link, jobs_left=request.job_count - finished + 1)
 
 
 def print_jobs_changed(session: Session, job_ids: list[int], now: datetime) -> list[Moved]:

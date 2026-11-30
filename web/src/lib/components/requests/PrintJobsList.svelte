@@ -1,11 +1,18 @@
 <script lang="ts">
   /** A request's print jobs per attempt, the current attempt first, each newest first:
-   * name, result, printer and when it ran. Attempts are titled only when there are several. */
-  import type { AttemptJobs } from "#lib/api/requests.ts";
+   * name, result (marked when a person corrected it), printer and when it ran. Attempts are
+   * titled only when there are several. `actions` adds a job's fixes (#355). */
+  import type { Snippet } from "svelte";
+  import type { AttemptJobs, RequestJob } from "#lib/api/requests.ts";
   import { dateTime } from "#lib/format.ts";
   import { resultClass, resultLabel } from "#lib/print-jobs.ts";
 
-  let { attempts }: { attempts: AttemptJobs[] } = $props();
+  interface Props {
+    attempts: AttemptJobs[];
+    actions?: Snippet<[RequestJob, number]>;
+  }
+
+  let { attempts, actions }: Props = $props();
 </script>
 
 {#each attempts as attempt (attempt.attempt)}
@@ -16,6 +23,7 @@
         <li>
           <span class="pjname">{job.name ?? "Unnamed job"}</span>
           <span class="result {resultClass(job)}">{resultLabel(job)}</span>
+          {#if job.result_corrected}<span class="corrected">Corrected</span>{/if}
           <span class="pjmeta"
             >{job.printer_name} ·
             <span class="mono"
@@ -24,6 +32,7 @@
                 )}{/if}</span
             ></span
           >
+          {#if actions}<span class="pjfix">{@render actions(job, attempt.attempt)}</span>{/if}
         </li>
       {/each}
     </ul>
@@ -67,6 +76,17 @@
     font-weight: 600;
     font-size: 15px;
     overflow-wrap: anywhere;
+  }
+
+  .corrected {
+    grid-column: 2;
+    justify-self: end;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .pjfix {
+    grid-column: 1 / -1;
   }
 
   .pjmeta {

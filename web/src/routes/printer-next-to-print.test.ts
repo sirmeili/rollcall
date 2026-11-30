@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CurrentJob, PrinterNow } from "#lib/api/print-jobs.ts";
+import type { CurrentJob, JobRequest, PrinterNow } from "#lib/api/print-jobs.ts";
 import { session } from "#lib/auth/session.svelte.ts";
 import { fakeFetch, me } from "../test/fixtures.ts";
 import { request, row } from "../test/request-fixtures.ts";
@@ -31,7 +31,12 @@ function printer(id: number, name: string, fields: Partial<PrinterNow> = {}): Pr
   };
 }
 
-const CLIPS = { id: 39, title: "Cable clips", progress: { finished: 2, failed: 1, job_count: 6 } };
+const CLIPS: JobRequest = {
+  id: 39,
+  title: "Cable clips",
+  status: "queued",
+  progress: { finished: 2, failed: 1, job_count: 6 },
+};
 
 beforeEach(() => {
   session.user = me("editor");

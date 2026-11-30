@@ -444,7 +444,7 @@ main{max-width:1240px;margin:0 auto;padding:32px 24px 56px}
 <div class="mrow"><span>Printers</span><div class="mseg" role="group" aria-label="Printers"><button type="button" data-count="one" aria-pressed="true">One</button><button type="button" data-count="several" aria-pressed="false">Several</button></div></div>
 <div class="mrow"><span>First printer's link</span><div class="mseg" role="group" aria-label="Link"><button type="button" data-link="up" aria-pressed="true">Up</button><button type="button" data-link="down" aria-pressed="false">Down</button></div></div>
 <div class="mrow"><span>Theme</span><div class="mseg" role="group" aria-label="Theme"><button type="button" data-theme="light" aria-pressed="true">Light</button><button type="button" data-theme="dark" aria-pressed="false">Dark</button></div></div>
-<span class="note">Editors and Admins only. Print jobs and the live state (#352). Next to print, linking to a request, result correction and grams per spool come in later tickets of #80. Sample data is fake.</span>
+<span class="note">Editors and Admins only. Print jobs and the live state (#352). Next to print (#353). Each recent job names its request, with Link to a request or Unlink, and Mark finished or Mark failed once it has ended (#355); a corrected result says so. Grams per spool come in a later ticket of #80. Sample data is fake.</span>
 </aside>
 <header class="hdr">
 <div class="inner">
@@ -492,10 +492,10 @@ var PRINTERS = [
   { id: 3, name: "A1 mini", job: { name: "Calibration cube", state: "finished", pct: 100, layer: 50, layers: 50, left: 0, slot: null } }
 ];
 var JOBS = [
-  { printer: "P1S", name: "Cable clip x4", when: "Today 14:02", result: "running", slots: [["#8e9089", "AMS 1, slot 1", "Gray PLA Basic"]] },
+  { printer: "P1S", name: "Cable clip x4", when: "Today 14:02", result: "running", req: "#39 Cable clips", slots: [["#8e9089", "AMS 1, slot 1", "Gray PLA Basic"]] },
   { printer: "X1C", name: "Hinge plate", when: "Today 13:20", result: "running", slots: [["#fec600", "AMS 1, slot 3", "Sunflower Yellow PLA Basic"]] },
   { printer: "A1 mini", name: "Calibration cube", when: "Today 11:47", result: "finished", slots: [["#1b1b1b", "AMS 1, slot 2", "Black PLA Basic"]] },
-  { printer: "P1S", name: "Cable clip x4", when: "Today 11:10", result: "failed", slots: [["#8e9089", "AMS 1, slot 1", "Gray PLA Basic"]] },
+  { printer: "P1S", name: "Cable clip x4", when: "Today 11:10", result: "failed", req: "#39 Cable clips", corrected: true, slots: [["#8e9089", "AMS 1, slot 1", "Gray PLA Basic"]] },
   { printer: "P1S", name: "Lid, two colors", when: "Yesterday 19:31", result: "finished", slots: [["#8e9089", "AMS 1, slot 1", "Gray PLA Basic"], ["#1b1b1b", "AMS 1, slot 3", "Black PLA Basic"]] },
   { printer: "X1C", name: "Bracket", when: "Yesterday 08:15", result: "end_not_seen", slots: [] },
   { printer: "Old Ender", name: "Test tower", when: "12 Nov 10:02", result: "finished", slots: [] }
@@ -527,14 +527,22 @@ function slotsHtml(slots) {
     return '<span class="slotref"><span class="ring xs" style="border-color:' + x[0] + '"></span>' + x[2] + ' <span class="muted">(' + x[1] + ")</span></span>";
   }).join("") + "</span>";
 }
+/* #355: link or unlink, and correct a result once the job has ended. */
+function fixesHtml(j) {
+  var b = j.req ? ['Unlink'] : ['Link to a request'];
+  if (j.result !== "running" && j.result !== "finished") b.push("Mark finished");
+  if (j.result !== "running" && j.result !== "failed") b.push("Mark failed");
+  return '<span style="display:inline-flex;flex-wrap:wrap;gap:6px">' + b.map(function (t) { return '<button type="button" class="small">' + t + "</button>"; }).join("") + "</span>";
+}
 function jobsHtml() {
   var several = s.count === "several";
   var names = shown().map(function (p) { return p.name; });
   var rows = JOBS.filter(function (j) { return several ? (s.filter === "all" || j.printer === s.filter) : j.printer === names[0]; });
-  var head = "<thead><tr><th>When</th>" + (several ? "<th>Printer</th>" : "") + "<th>Name</th><th>Result</th><th>Slots used</th></tr></thead>";
+  var head = "<thead><tr><th>When</th>" + (several ? "<th>Printer</th>" : "") + "<th>Name</th><th>Result</th><th>Request</th><th>Slots used</th><th><span class=\"sr-only\">Fixes</span></th></tr></thead>";
   var body = rows.map(function (j) {
     return '<tr><td class="when">' + j.when + "</td>" + (several ? "<td>" + j.printer + "</td>" : "") + "<td>" + j.name + "</td>" +
-      '<td><span class="result ' + j.result + '">' + RESULTS[j.result] + "</span></td><td>" + slotsHtml(j.slots) + "</td></tr>";
+      '<td><span class="result ' + j.result + '">' + RESULTS[j.result] + "</span>" + (j.corrected ? '<span class="muted small" style="display:block;margin-top:4px">Corrected</span>' : "") + "</td>" +
+      "<td>" + (j.req ? '<a href="#">' + j.req + "</a>" : '<span class="muted">None</span>') + "</td><td>" + slotsHtml(j.slots) + "</td><td>" + fixesHtml(j) + "</td></tr>";
   }).join("");
   return "<table>" + head + "<tbody>" + body + "</tbody></table>";
 }

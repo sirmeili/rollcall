@@ -87,6 +87,13 @@ def recent_jobs(
     return list(session.scalars(query))
 
 
+def correct_result(job: PrintJob, result: PrintJobResult) -> None:
+    """A person's result for a job that has ended: finished or failed, kept as corrected.
+    The caller checks the job has ended and recounts anything that follows from it."""
+    job.result = result
+    job.result_corrected = True
+
+
 def _end(session: Session, job: PrintJob, result: PrintJobResult, now: datetime) -> None:
     job.ended_at = now
     job.result = result

@@ -23,7 +23,7 @@ from rollcall.domain.enums import (
     Priority,
     RequestStatus,
 )
-from rollcall.print_requests import filament, needs, printing
+from rollcall.print_requests import filament, fixing, needs, printing
 from rollcall.print_requests.access import (
     is_admin,
     may_change_holds,
@@ -164,6 +164,8 @@ class RequestJob:
     ended_at: datetime | None
     # None while it runs.
     result: PrintJobResult | None
+    # Whether a person corrected its result (#355).
+    result_corrected: bool
 
 
 @dataclass(frozen=True)
@@ -234,6 +236,9 @@ class RequestDetail:
     next_to_print: list[Mark]
     may_mark_next_to_print: bool
     may_change_job_count: bool
+    # Link a print job afterwards; unlink or correct the current attempt's (#355).
+    may_link_print_job: bool
+    may_fix_print_jobs: bool
 
 
 def _requester(request: PrintRequest) -> Requester:
@@ -344,6 +349,7 @@ def _print_jobs(request: PrintRequest) -> list[AttemptJobs]:
                     started_at=job.started_at,
                     ended_at=job.ended_at,
                     result=job.result,
+                    result_corrected=job.result_corrected,
                 )
                 for job in reversed(printing.attempt_jobs(request, number))
             ],
@@ -441,4 +447,6 @@ def detail_of(
         else [],
         may_mark_next_to_print=printer and printing.markable(request),
         may_change_job_count=printer and printing.countable(request),
+        may_link_print_job=printer and request.status in fixing.LINKABLE,
+        may_fix_print_jobs=printer and request.status in fixing.OPEN,
     )

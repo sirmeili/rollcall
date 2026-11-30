@@ -533,10 +533,19 @@ function jobsHtml(r) {
     var title = many ? '<p class="attempt">Attempt ' + (r.attempts.length - i) + "</p>" : "";
     var body = jobs.length ? '<ul class="pjobs">' + jobs.map(function (j) {
       return '<li><span class="pjname">' + j.name + '</span><span class="result ' + j.result + '">' + RESULTS[j.result] + "</span>" +
-        '<span class="pjmeta">' + j.printer + ' · <span class="mono">' + j.when + "</span></span></li>";
+        '<span class="pjmeta">' + j.printer + ' · <span class="mono">' + j.when + "</span></span>" + (i === 0 ? fixesHtml(r, j) : "") + "</li>";
     }).join("") + "</ul>" : '<p class="hint">No print jobs yet.</p>';
     return title + body;
-  }).join("");
+  }).join("") + (s.role === "editor" && r.status === "queued" ? '<div><button type="button" class="small">Link a print job</button></div>' : "");
+}
+/* #355, for Editors and Admins while the request is open: this attempt's jobs can be
+   unlinked, and once ended marked finished or failed (settling an end not seen). */
+function fixesHtml(r, j) {
+  if (s.role !== "editor") return "";
+  var b = ["Unlink"];
+  if (j.result !== "running" && j.result !== "finished") b.push("Mark finished");
+  if (j.result !== "running" && j.result !== "failed") b.push("Mark failed");
+  return '<span class="pjmeta" style="display:flex;flex-wrap:wrap;gap:6px">' + b.map(function (t) { return '<button type="button" class="small">' + t + "</button>"; }).join("") + "</span>";
 }
 function printingHtml(r) {
   if (s.role !== "editor") return "";
@@ -547,9 +556,11 @@ function printingHtml(r) {
   return '<section class="card sect" aria-labelledby="h-print"><h2 id="h-print">Printing</h2>' +
     '<p class="label">Next to print on</p>' + marks +
     (markable ? '<div><button type="button" class="primary" data-open="1">Next to print on …</button></div>' : "") +
-    '<form class="countrow" onsubmit="return false"><label>Job count<input type="number" min="' + (done + 1) + '" value="' + r.count + '"></label>' +
+    '<form class="countrow" onsubmit="return false"><label>Job count<input type="number" min="1" value="' + r.count + '"></label>' +
     '<button type="submit" class="small">Change</button></form>' +
-    '<p class="hint">How many finished print jobs it needs before it is Done' + (done ? ": more than the " + done + " already printed" : "") + ".</p></section>";
+    /* #355: a count at or below the jobs printed asks first, then moves it to Done. */
+    (done ? '<div class="today">Finish this request? With ' + done + " already printed, a job count of " + done + " moves it to Done and releases what's left of its holds. [Move to Done] [Cancel]</div>" : "") +
+    '<p class="hint">How many finished print jobs it needs before it is Done' + (done ? "; " + done + " or fewer finishes it" : "") + ".</p></section>";
 }
 function dialogHtml(r) {
   if (!s.dialog) return "";

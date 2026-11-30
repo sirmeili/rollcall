@@ -16,7 +16,7 @@ This is the one place holds are placed and read. A holder is named only by its t
   order, each taking up to what it holds there. On an over-held spool the later holders are
   short; a holder not in the order takes none.
 - A hold can be shrunk, never below 0: the grams taken off are available again, a stock
-  change (ADR-0020).
+  change (ADR-0020). Grams can be put back on an active hold, also a stock change.
 - Releasing a holder's holds keeps them, with when and why they were released; their grams
   are then available again. A spool that becomes Empty or Unknown has its holds released as
   `spool_gone`. A release is a stock change (ADR-0020).
@@ -223,6 +223,14 @@ def shrink(session: Session, hold: SpoolHold, grams: int) -> int:
         session.flush()
         stock_changes.changed(session)
     return taken
+
+
+def grow(session: Session, hold: SpoolHold, grams: int) -> None:
+    """Put grams back on an active hold, such as ones a shrink took off: a stock change."""
+    if grams:
+        hold.grams += grams
+        session.flush()
+        stock_changes.changed(session)
 
 
 def active_holds(session: Session, holder: Holder) -> list[SpoolHold]:

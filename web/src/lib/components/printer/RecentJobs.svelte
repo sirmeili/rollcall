@@ -1,20 +1,62 @@
 <script lang="ts">
   /** The Printer page's Recent jobs, newest first: a table, or rows on a phone. With
-   * several printers, each job names its printer (as it was, for a removed one). */
+   * several printers, each job names its printer (as it was, for a removed one). Each names
+   * the request it belongs to, with its badge, and a corrected result says so. With `fixes`,
+   * each job offers link or unlink, and result correction once it has ended (#355). */
   import type { JobSlot, PrintJobOut } from "#lib/api/print-jobs.ts";
+  import JobFixes from "#lib/components/printer/JobFixes.svelte";
+  import ProgressBadge from "#lib/components/requests/ProgressBadge.svelte";
   import Ring from "#lib/components/ui/Ring.svelte";
   import { dateTime } from "#lib/format.ts";
   import { resultClass, resultLabel } from "#lib/print-jobs.ts";
   import { slotName } from "#lib/printers.ts";
 
+  /** What an Editor or Admin can do to a job. */
+  export interface Fixes {
+    busy: boolean;
+    link: (job: PrintJobOut) => void;
+    unlink: (job: PrintJobOut) => void;
+    correct: (job: PrintJobOut, result: "finished" | "failed") => void;
+  }
+
   interface Props {
     jobs: PrintJobOut[];
     showPrinter: boolean;
     phone: boolean;
+    fixes?: Fixes;
   }
 
-  let { jobs, showPrinter, phone }: Props = $props();
+  let { jobs, showPrinter, phone, fixes }: Props = $props();
 </script>
+
+{#snippet result(job: PrintJobOut)}
+  <span class="result {resultClass(job)}">{resultLabel(job)}</span>
+  {#if job.result_corrected}<span class="muted corrected">Corrected</span>{/if}
+{/snippet}
+
+{#snippet linked(job: PrintJobOut)}
+  {#if job.request}
+    <span class="req"
+      ><a href="/requests/{job.request.id}">#{job.request.id} {job.request.title}</a>
+      <ProgressBadge progress={job.request.progress} /></span
+    >
+  {:else}
+    <span class="muted">None</span>
+  {/if}
+{/snippet}
+
+{#snippet jobFixes(job: PrintJobOut)}
+  {#if fixes}
+    {@const found = fixes}
+    <JobFixes
+      result={job.result}
+      busy={found.busy}
+      onlink={job.request ? undefined : () => found.link(job)}
+      onunlink={job.request ? () => found.unlink(job) : undefined}
+      oncorrect={(to) => found.correct(job, to)}
+    />
+  {/if}
+{/snippet}
 
 {#snippet slots(used: JobSlot[])}
   {#if used.length === 0}
@@ -41,13 +83,15 @@
       <li>
         <div class="top">
           <span class="title">{job.name ?? "Unnamed job"}</span>
-          <span class="result {resultClass(job)}">{resultLabel(job)}</span>
+          <span>{@render result(job)}</span>
         </div>
         <span class="meta"
           >{#if showPrinter}{job.printer_name} ·
           {/if}<span class="mono">{dateTime(job.started_at)}</span></span
         >
         {@render slots(job.slots)}
+        {#if job.request}{@render linked(job)}{/if}
+        {@render jobFixes(job)}
       </li>
     {/each}
   </ul>
@@ -60,7 +104,9 @@
           {#if showPrinter}<th>Printer</th>{/if}
           <th>Name</th>
           <th>Result</th>
+          <th>Request</th>
           <th>Slots used</th>
+          {#if fixes}<th><span class="sr-only">Fixes</span></th>{/if}
         </tr>
       </thead>
       <tbody>
@@ -69,8 +115,10 @@
             <td class="mono when">{dateTime(job.started_at)}</td>
             {#if showPrinter}<td>{job.printer_name}</td>{/if}
             <td>{job.name ?? "Unnamed job"}</td>
-            <td><span class="result {resultClass(job)}">{resultLabel(job)}</span></td>
+            <td>{@render result(job)}</td>
+            <td>{@render linked(job)}</td>
             <td>{@render slots(job.slots)}</td>
+            {#if fixes}<td>{@render jobFixes(job)}</td>{/if}
           </tr>
         {/each}
       </tbody>
@@ -116,6 +164,20 @@
   .result.running {
     background: var(--text);
     color: var(--bg);
+  }
+
+  .corrected {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+  }
+
+  .req {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
   }
 
   .slots {

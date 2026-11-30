@@ -43,6 +43,8 @@ function job(id: number, name: string, overrides: Partial<PrintJobOut> = {}): Pr
     started_at: minutesAgo(60 * id),
     ended_at: minutesAgo(60 * id - 10),
     result: "finished",
+    result_corrected: false,
+    request: null,
     slots: [
       {
         ams_index: 0,
@@ -114,7 +116,8 @@ describe("the Printer page with one printer", () => {
       ["Bracket", "End not seen"],
       ["Lid", "Failed"],
     ]);
-    expect(rowTexts(table)[2][3]).toBe("None");
+    // Its slots, after the Request column (#355).
+    expect(rowTexts(table)[2][4]).toBe("None");
     expect(screen.queryByRole("group", { name: "Printer" })).toBeNull();
   });
 
@@ -202,7 +205,8 @@ describe("the Printer page with one printer", () => {
     expect(within(panel).getAllByText("—")).toHaveLength(2);
     expect(within(panel).getByText("AMS HT 1")).toBeTruthy();
     const [row] = rowTexts(screen.getByRole("table", { name: "Recent jobs" }));
-    expect(row.slice(1)).toEqual(["Unnamed job", "Finished", "AMS 1, slot 3"]);
+    // Name, result, request (#355) and slots, before the fixes.
+    expect(row.slice(1, 5)).toEqual(["Unnamed job", "Finished", "None", "AMS 1, slot 3"]);
   });
 
   it("shows the layer alone when the total isn't known", async () => {
