@@ -19,6 +19,7 @@ from rollcall.auth import DbSession, Editor
 from rollcall.db.models import Printer, PrinterSlot, Spool
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.db.types import utcnow
+from rollcall.domain.enums import JobState, PrintJobResult
 from rollcall.printer.job_report import JobReport
 from rollcall.services.print_jobs import RECENT_LIMIT, recent_jobs
 
@@ -39,7 +40,7 @@ class CurrentJob(BaseModel):
         description="The print job recorded for it, to link it to a request; null until recorded"
     )
     name: str | None
-    state: str = Field(description="preparing, printing, paused, finished or failed")
+    state: JobState
     percent: int | None = Field(description="0-100; null before the first layer")
     layer: int | None
     total_layers: int | None
@@ -79,7 +80,7 @@ class PrintJobOut(BaseModel):
     name: str | None
     started_at: datetime
     ended_at: datetime | None
-    result: str | None = Field(description="finished, failed or end_not_seen; null while running")
+    result: PrintJobResult | None = Field(description="Null while it runs")
     result_corrected: bool = Field(description="Whether a person corrected its result")
     slots: list[JobSlotOut] = Field(description="The AMS slots it used")
     request: JobRequestOut | None = Field(
@@ -129,7 +130,7 @@ def _current(
     return CurrentJob(
         id=job_id,
         name=live.name,
-        state=live.state,
+        state=JobState(live.state),
         percent=live.percent,
         layer=live.layer,
         total_layers=live.total_layers,
@@ -190,7 +191,7 @@ def _job(job: PrintJob, request: JobRequestOut | None) -> PrintJobOut:
         name=job.name,
         started_at=job.started_at,
         ended_at=job.ended_at,
-        result=job.result.value if job.result else None,
+        result=job.result,
         result_corrected=job.result_corrected,
         slots=[_job_slot(s) for s in job.slots],
         request=request,

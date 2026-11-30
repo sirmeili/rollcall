@@ -22,6 +22,17 @@ class EventSource(StrEnum):
     AMS = "ams"
 
 
+class JobState(StrEnum):
+    """A running or just-ended print job's state, as its printer last reported it: Bambu's
+    PREPARE, RUNNING, PAUSE, FINISH and FAILED (`printer.job_report`)."""
+
+    PREPARING = "preparing"
+    PRINTING = "printing"
+    PAUSED = "paused"
+    FINISHED = "finished"
+    FAILED = "failed"
+
+
 class PrintJobResult(StrEnum):
     """How a print job ended. A job still running has no result."""
 
