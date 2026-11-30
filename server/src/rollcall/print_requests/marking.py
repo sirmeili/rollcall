@@ -47,6 +47,11 @@ class Marking(Core):
         user = self.check(caller, Gate.PRINTING)
         found = self._find(caller, request_id)
         printing.set_job_count(
-            found, expected=seen, job_count=job_count, user=user, now=self._parts.clock.now()
+            self._session,
+            found,
+            expected=seen,
+            job_count=job_count,
+            user=user,
+            now=self._parts.clock.now(),
         )
         return self._saved(caller, found)
