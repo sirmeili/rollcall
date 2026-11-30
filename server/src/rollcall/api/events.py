@@ -13,6 +13,7 @@ from rollcall.auth import EditorOrScanner
 from rollcall.db.models import Event
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import EventSource
+from rollcall.services.edits import hand_source
 from rollcall.services.events import RevertError, revert_event
 from rollcall.services.scans import may_record, spool_out
 
@@ -37,10 +38,11 @@ def post_revert(
         revert = revert_event(
             session,
             target,
-            EventSource.SCANNER if device else EventSource.UI,
+            EventSource.SCANNER if device else hand_source(caller.token_id),
             utcnow(),
             device_id=device.id if device else None,
             user_id=caller.user.id if caller.user else (device.user_id if device else None),
+            machine_token_id=caller.token_id,
         )
     except RevertError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc

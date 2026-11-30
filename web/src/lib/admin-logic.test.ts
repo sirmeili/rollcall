@@ -78,8 +78,14 @@ describe("activity", () => {
     expect(groupByDay([])).toEqual([]);
   });
 
-  it("offers the four source filters and formats times", () => {
-    expect(SOURCE_FILTERS.map((f) => f.label)).toEqual(["All", "Scanners", "Web app", "Printer"]);
+  it("offers the five source filters and formats times", () => {
+    expect(SOURCE_FILTERS.map((f) => f.label)).toEqual([
+      "All",
+      "Scanners",
+      "Web app",
+      "Machine tokens",
+      "Printer",
+    ]);
     expect(timeOfDay(local(6, 9))).toBe("9:30 AM");
   });
 });

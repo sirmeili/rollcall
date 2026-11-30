@@ -74,6 +74,11 @@ class Principal:
         return self.user.id if self.user is not None else None
 
     @property
+    def token_id(self) -> int | None:
+        """The machine token's ID; None for any other caller, the admin token included."""
+        return self.token.id if self.token is not None else None
+
+    @property
     def role(self) -> Role | None:
         """The caller's role; scanners have none."""
         if self.user is not None:

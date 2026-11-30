@@ -123,6 +123,11 @@ class EventOut(BaseModel):
     device_id: str | None
     device_name: str | None
     username: str | None
+    token_name: str | None = Field(
+        description='The machine token that recorded it, even once revoked; "a token" for one '
+        "recorded by hand with no user or token, such as a token's before #340 or the admin "
+        "token's"
+    )
     reverts: UUID | None = Field(description="For an undo: the event it undid")
     reverted_by: UUID | None
     can_undo: bool

@@ -117,6 +117,7 @@ def manual_action(
         EventType(body.action.value),
         _when(body.occurred_at),
         user_id=caller.user_id,
+        machine_token_id=caller.token_id,
     )
     session.commit()
     return ActionResult(
@@ -138,6 +139,7 @@ def add_spool(
         product,
         _when(body.received_at),
         user_id=caller.user_id,
+        machine_token_id=caller.token_id,
         location=body.location,
         notes=body.notes,
     )

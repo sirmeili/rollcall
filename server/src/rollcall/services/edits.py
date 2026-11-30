@@ -29,10 +29,25 @@ def record_action(
     occurred_at: datetime,
     *,
     user_id: int | None,
+    machine_token_id: int | None = None,
 ) -> AppendResult:
-    """A manual received, opened or empty. The state rules are the scanner's, except
-    that reopening an empty spool from the web app is a correction and not flagged."""
-    return append_event(session, spool, action, EventSource.UI, occurred_at, user_id=user_id)
+    """A manual received, opened or empty, by a person or, with the source Machine token, by
+    a machine token. The state rules are the scanner's, except that reopening an empty spool
+    by hand is a correction and not flagged."""
+    return append_event(
+        session,
+        spool,
+        action,
+        hand_source(machine_token_id),
+        occurred_at,
+        user_id=user_id,
+        machine_token_id=machine_token_id,
+    )
+
+
+def hand_source(machine_token_id: int | None) -> EventSource:
+    """The source of an event recorded by hand: Machine token when a token made it."""
+    return EventSource.UI if machine_token_id is None else EventSource.MACHINE_TOKEN
 
 
 def add_placeholder(
@@ -41,6 +56,7 @@ def add_placeholder(
     received_at: datetime,
     *,
     user_id: int | None,
+    machine_token_id: int | None = None,
     location: str | None = None,
     notes: str | None = None,
 ) -> Spool:
@@ -50,7 +66,14 @@ def add_placeholder(
     session.add(spool)
     grams.give_fallback_net_weight(session, spool)
     session.flush()
-    record_action(session, spool, EventType.RECEIVED, received_at, user_id=user_id)
+    record_action(
+        session,
+        spool,
+        EventType.RECEIVED,
+        received_at,
+        user_id=user_id,
+        machine_token_id=machine_token_id,
+    )
     return spool
 
 
