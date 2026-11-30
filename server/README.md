@@ -177,6 +177,7 @@ claude mcp add --transport http rollcall http://rollcall.lan:8000/mcp --header "
 | `request_get(request_id)` | Editor | `GET /api/v1/requests/{request_id}`: one print request with its filament choices and holds |
 | `check_request(request_id)` | Editor | Built from `GET /api/v1/requests/{request_id}`, for each filament choice: grams wanted, grams held, grams short, covered and, when short, its product's available grams. No 3MF estimates |
 | `shopping_list()` | Viewer | `GET /api/v1/shopping-list`: each shopping list item with its reasons and on order |
+| `shopping_list_add(product_id \| catalog_color, spools)` | Editor | `POST /api/v1/shopping-list/hand-reasons`: adds the spools by hand, by the token, for a product or a catalog color (one with no linked product gets a provisional product), and gives the shopping list as it now stands |
 | `printer_status()` | Editor | Each printer by name, as `GET /api/v1/printers/status` gives it: its link status, its current job and its AMS slots with the spool loaded in each |
 
 To add a tool, write a `Tool` in `src/rollcall/mcp_server/` beside its area's others: its `run` makes the REST route's call, `result` is the route's response model and `role` the role the route needs. Then add it to `TOOLS` in `tools.py`.
