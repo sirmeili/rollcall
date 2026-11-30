@@ -23,7 +23,7 @@ printer, unless they follow a person's fix (`fixing`, #355), whose own entry nam
 
 **Holds** (#354): marking and setting the job count set each hold's share over the jobs
 still to print (`shares`). Each finished job takes its share off each hold, and a request
-going back between jobs lands on Queued when its remaining grams are covered (holding more
+going back between jobs lands on Queued when its grams still to print are covered (holding more
 for any short), otherwise on Waiting on Filament. A failed job, or one whose end wasn't seen,
 leaves the holds as they are.
 
@@ -46,7 +46,7 @@ from rollcall.db.request_models import (
     RequestPrintJob,
 )
 from rollcall.domain.enums import HistoryKind, PrintJobResult, RequestStatus
-from rollcall.print_requests import filament, pipeline, shares, usage
+from rollcall.print_requests import filament, filament_retry, pipeline, shares, usage
 from rollcall.print_requests.pipeline import Moved, Mover
 from rollcall.print_requests.refused import Refused
 
@@ -269,7 +269,7 @@ def settle(
         first = not _printed_before(request)
         moved = _move(session, request, S.PRINTING, now, printer_name)
         return moved if first else None
-    landing = filament.between_jobs(session, request, now)
+    landing = filament_retry.between_jobs(session, request, now)
     if landing is not request.status:
         _move(session, request, landing, now, printer_name)
     return None

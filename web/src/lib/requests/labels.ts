@@ -279,7 +279,7 @@ export function spoolText(spool: SpoolRow): string {
 }
 
 /** The warning beside a request's status, "Short 550 g": the grams its choices still need
- * held, in all. Null when nothing is short, or for anyone not shown shortfalls; the server
+ * held, in all. Null when nothing is short, or for anyone not shown how short; the server
  * gives none while a request is Printing. */
 export function shortWarning(choices: Choice[]): string | null {
   const short = choices.reduce((sum, choice) => sum + (choice.short_g ?? 0), 0);

@@ -1,7 +1,8 @@
 <script lang="ts">
   /** A request's print jobs per attempt, the current attempt first, each newest first:
    * name, result (marked when a person corrected it), printer and when it ran, and once it
-   * ended, the grams it used on each spool, which an Editor or Admin can correct. Attempts
+   * ended, the grams it used on each spool (not shown to a Requester), which an Editor or
+   * Admin can correct. Attempts
    * are titled only when there are several. `actions` adds a job's fixes (#355). */
   import type { Snippet } from "svelte";
   import type { AttemptJobs, RequestJob } from "#lib/api/requests.ts";
@@ -27,7 +28,7 @@
     <ul class="pjobs" aria-label="Attempt {attempt.attempt} print jobs">
       {#each attempt.jobs as job (job.id)}
         <li>
-          <span class="pjname">{job.name ?? "Unnamed job"}</span>
+          <span class="pjname">{job.name ?? "Unnamed print job"}</span>
           <span class="result {resultClass(job)}">{resultLabel(job)}</span>
           {#if job.result_corrected}<span class="corrected">Corrected</span>{/if}
           <span class="pjmeta"
@@ -39,7 +40,7 @@
             ></span
           >
           {#if actions}<span class="pjfix">{@render actions(job, attempt.attempt)}</span>{/if}
-          {#if job.ended_at && job.usage.length}
+          {#if job.ended_at && job.usage?.length}
             <ul class="pjusage" aria-label="Grams used">
               {#each job.usage as used (used.spool_id)}
                 <li>

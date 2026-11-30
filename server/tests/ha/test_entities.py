@@ -2,7 +2,6 @@ import json
 
 import pytest
 
-from rollcall.api.print_job_requests import JobRequest
 from rollcall.domain.enums import Priority, RequestStatus
 from rollcall.ha.entities import (
     AVAILABILITY_TOPIC,
@@ -15,6 +14,7 @@ from rollcall.ha.entities import (
     owned_topics,
 )
 from rollcall.ha.snapshot import PrinterRequest, ProductState, Snapshot
+from rollcall.services.job_requests import JobRequest, RequestProgress
 
 BLACK = ProductState(7, "Black PLA Basic", "PLA", "000000ff", 1, 2, True, 2)
 WHITE = ProductState(8, "White PETG", "PETG", "FFFFFFFF", 4, 0, False, 1)
@@ -148,9 +148,7 @@ def test_home_assistant_announces_itself_on_the_prefix_status_topic() -> None:
 LAMP = JobRequest(
     id=12,
     title="Lithophane lamp shade",
-    finished=1,
-    failed=0,
-    job_count=3,
+    progress=RequestProgress(finished=1, failed=0, job_count=3),
     requester="Sam Smith",
     priority=Priority.URGENT,
     status=RequestStatus.PRINTING,

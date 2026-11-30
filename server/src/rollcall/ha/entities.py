@@ -177,8 +177,8 @@ def _printer_request(printer: PrinterRequest, prefix: str) -> dict[str, str]:
     )
     request = printer.request
     progress = None
-    if request is not None and request.job_count is not None:
-        progress = f"{request.finished} of {request.job_count} printed"
+    if request is not None and request.progress is not None:
+        progress = f"{request.progress.finished} of {request.progress.job_count} printed"
     state = {
         "state": "None" if request is None else request.title,
         "attributes": {

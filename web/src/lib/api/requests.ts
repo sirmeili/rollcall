@@ -11,6 +11,7 @@ import {
 } from "#lib/api/client.ts";
 import type { SimilarColor } from "#lib/api/catalog.ts";
 import type { SpoolUsage } from "#lib/api/job-usage.ts";
+import type { PrintJobResult } from "#lib/api/print-jobs.ts";
 
 export type Priority = "urgent" | "normal" | "no_rush";
 export type RequestStatus =
@@ -165,8 +166,6 @@ export interface HistoryEntry {
   printer_name: string | null;
 }
 
-export type PrintJobResult = "finished" | "failed" | "end_not_seen";
-
 /** One of a request's print jobs. */
 export interface RequestJob {
   id: number;
@@ -179,8 +178,9 @@ export interface RequestJob {
   result: PrintJobResult | null;
   /** Whether a person corrected its result. */
   result_corrected: boolean;
-  /** What it used on each spool, by slot; empty while it runs. */
-  usage: SpoolUsage[];
+  /** What it used on each spool, by slot; empty while it runs. Null for a caller who
+   * doesn't run printing, such as a Requester. */
+  usage: SpoolUsage[] | null;
 }
 
 export interface AttemptJobs {

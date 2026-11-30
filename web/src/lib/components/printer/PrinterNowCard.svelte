@@ -1,9 +1,10 @@
 <script lang="ts">
   /** One printer on the Printer page: its link and its current job as last reported, with
-   * the request it is for, and its Next to print request with its badge, or "Nothing
+   * the request it is for or "Link to a request", and its Next to print request with its badge, or "Nothing
    * marked". Greyed, with its last report time, while its link is down, so stale progress
    * isn't trusted. */
   import type { JobRequest, PrinterNow, SlotInUse } from "#lib/api/print-jobs.ts";
+  import type { LinkableJob } from "#lib/components/printer/LinkJobDialog.svelte";
   import ProgressBadge from "#lib/components/requests/ProgressBadge.svelte";
   import PctBar from "#lib/components/ui/PctBar.svelte";
   import Ring from "#lib/components/ui/Ring.svelte";
@@ -17,9 +18,11 @@
     single?: boolean;
     /** Choose a request to mark Next to print on it. */
     onmark?: (printer: PrinterNow) => void;
+    /** Link its current job, which belongs to no request, to one. */
+    onlink?: (job: LinkableJob) => void;
   }
 
-  let { printer, single = false, onmark }: Props = $props();
+  let { printer, single = false, onmark, onlink }: Props = $props();
 
   const job = $derived(printer.current_job);
 
@@ -43,8 +46,8 @@
     <span class="link"><span class="dot" aria-hidden="true"></span>{linkText}</span>
   </div>
   {#if job}
-    <p class="label">Current job</p>
-    <p class="name">{job.name ?? "Unnamed job"}</p>
+    <p class="label">Current print job</p>
+    <p class="name">{job.name ?? "Unnamed print job"}</p>
     <span class="state {job.state}">{JOB_STATE_LABELS[job.state]}</span>
     {#if job.percent !== null}
       <PctBar pct={job.percent} />
@@ -71,9 +74,16 @@
       <p class="forreq">
         For {@render requestLink(job.request)}
       </p>
+    {:else if onlink && job.id !== null}
+      {@const recorded = { id: job.id, name: job.name }}
+      <div>
+        <button type="button" class="small" onclick={() => onlink(recorded)}
+          >Link to a request</button
+        >
+      </div>
     {/if}
   {:else}
-    <p class="muted none">No job reported yet.</p>
+    <p class="muted none">No print job reported yet.</p>
   {/if}
   <div class="next">
     <p class="label">Next to print</p>

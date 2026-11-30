@@ -12,31 +12,39 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from rollcall.api.print_job_requests import JobRequestOut, JobRequestReader, job_request_out
+from rollcall.api.print_job_requests import JobRequestOut, job_request_out
 from rollcall.api.print_job_usage import UsageOut, usage_out
 from rollcall.api.printers import ONLINE_WINDOW
 from rollcall.auth import DbSession, Editor
 from rollcall.db.models import Printer, PrinterSlot, Spool
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.db.types import utcnow
-from rollcall.printer.job_report import JobReport
-from rollcall.services.print_jobs import RECENT_LIMIT, recent_jobs
+from rollcall.domain.enums import JobState, PrintJobResult
+from rollcall.printer.job_report import AmsSlot, JobReport
+from rollcall.services.job_requests import JobRequest, JobRequestReader
+from rollcall.services.print_jobs import RECENT_LIMIT, recent_jobs, recorded_job
 
 router = APIRouter(tags=["print jobs"])
 
 MAX_LIMIT = 200
 
 
-class SlotInUse(BaseModel):
+class AmsSlotOut(BaseModel):
     ams_index: int = Field(description="0-3: AMS 1 to 4; 128 and up: AMS HT 1, 2...")
     tray_index: int = Field(description="0-based; shown as slot 1 to 4")
+
+
+class SlotInUse(AmsSlotOut):
     color_rgba: str | None = Field(description="What the AMS reports loaded there")
     product_name: str | None = Field(description="The spool's product, when the AMS knows it")
 
 
 class CurrentJob(BaseModel):
+    id: int | None = Field(
+        description="The print job recorded for it, to link it to a request; null until recorded"
+    )
     name: str | None
-    state: str = Field(description="preparing, printing, paused, finished or failed")
+    state: JobState
     percent: int | None = Field(description="0-100; null before the first layer")
     layer: int | None
     total_layers: int | None
@@ -60,9 +68,7 @@ class PrinterNow(BaseModel):
     )
 
 
-class JobSlotOut(BaseModel):
-    ams_index: int
-    tray_index: int
+class JobSlotOut(AmsSlotOut):
     spool_id: int | None = Field(description="The spool loaded there while the job ran")
     product_name: str | None
     color_rgba: str | None
@@ -76,7 +82,7 @@ class PrintJobOut(BaseModel):
     name: str | None
     started_at: datetime
     ended_at: datetime | None
-    result: str | None = Field(description="finished, failed or end_not_seen; null while running")
+    result: PrintJobResult | None = Field(description="Null while it runs")
     result_corrected: bool = Field(description="Whether a person corrected its result")
     slots: list[JobSlotOut] = Field(description="The AMS slots it used")
     request: JobRequestOut | None = Field(
@@ -89,14 +95,15 @@ def _live(request: Request, printer_id: int) -> JobReport | None:
     return manager.job(printer_id) if manager else None
 
 
-def _slot_in_use(printer: Printer, slot: tuple[int, int] | None) -> SlotInUse | None:
+def _slot_in_use(printer: Printer, slot: AmsSlot | None) -> SlotInUse | None:
     if slot is None:
         return None
     loaded = next((s for s in printer.slots if (s.ams_index, s.tray_index) == slot), None)
     spool = loaded.spool if loaded else None
+    ams_index, tray_index = slot
     return SlotInUse(
-        ams_index=slot[0],
-        tray_index=slot[1],
+        ams_index=ams_index,
+        tray_index=tray_index,
         color_rgba=loaded.color_rgba if loaded else None,
         product_name=spool.product.display_name if spool else None,
     )
@@ -106,26 +113,20 @@ def _job_requests(request: Request) -> JobRequestReader:
     return request.app.state.job_request_reader
 
 
-def _job_of(session: DbSession, printer: Printer, live: JobReport | None) -> int | None:
-    """The recorded print job the live report is of: the printer's latest with its task."""
-    if live is None or live.task_id is None:
-        return None
-    return session.scalar(
-        select(PrintJob.id)
-        .where(PrintJob.printer_id == printer.id, PrintJob.task_id == live.task_id)
-        .order_by(PrintJob.started_at.desc(), PrintJob.id.desc())
-        .limit(1)
-    )
+def _linked_to(linked: dict[int, JobRequest], job_id: int | None) -> JobRequestOut | None:
+    """The request a recorded print job belongs to; None for one not yet recorded."""
+    return None if job_id is None else job_request_out(linked.get(job_id))
 
 
 def _current(
-    printer: Printer, live: JobReport | None, request: JobRequestOut | None
+    printer: Printer, live: JobReport | None, job_id: int | None, request: JobRequestOut | None
 ) -> CurrentJob | None:
     if live is None or live.state is None:
         return None
     return CurrentJob(
+        id=job_id,
         name=live.name,
-        state=live.state,
+        state=JobState(live.state),
         percent=live.percent,
         layer=live.layer,
         total_layers=live.total_layers,
@@ -147,7 +148,7 @@ def current_jobs(request: Request, _: Editor, session: DbSession) -> list[Printe
     now = utcnow()
     printers = list(session.scalars(query))
     live = {p.id: _live(request, p.id) for p in printers}
-    jobs = {p.id: _job_of(session, p, live[p.id]) for p in printers}
+    jobs = {p.id: recorded_job(session, p.id, live[p.id]) for p in printers}
     reader = _job_requests(request)
     marked = reader.next_to_print(session, [p.id for p in printers])
     linked = reader.linked(session, [j for j in jobs.values() if j is not None])
@@ -157,7 +158,7 @@ def current_jobs(request: Request, _: Editor, session: DbSession) -> list[Printe
             name=p.name,
             online=p.last_report_at is not None and now - p.last_report_at <= ONLINE_WINDOW,
             last_report_at=p.last_report_at,
-            current_job=_current(p, live[p.id], job_request_out(linked.get(jobs[p.id] or 0))),
+            current_job=_current(p, live[p.id], jobs[p.id], _linked_to(linked, jobs[p.id])),
             next_to_print=job_request_out(marked.get(p.id)),
         )
         for p in printers
@@ -184,7 +185,7 @@ def _job(job: PrintJob, request: JobRequestOut | None) -> PrintJobOut:
         name=job.name,
         started_at=job.started_at,
         ended_at=job.ended_at,
-        result=job.result.value if job.result else None,
+        result=job.result,
         result_corrected=job.result_corrected,
         slots=[_job_slot(s) for s in job.slots],
         request=request,

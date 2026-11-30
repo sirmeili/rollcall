@@ -12,6 +12,7 @@ const PrinterPage = (await import("./printer/+page.svelte")).default;
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
 
 const PRINTING: CurrentJob = {
+  id: 7,
   name: "Cable clip",
   state: "printing",
   percent: 78,
@@ -110,7 +111,7 @@ describe("the Printer page with one printer", () => {
     expect(within(panel).getByText("6 min")).toBeTruthy();
     expect(within(panel).getByText("AMS 1, slot 1 · Gray PLA Basic")).toBeTruthy();
 
-    const table = screen.getByRole("table", { name: "Recent jobs" });
+    const table = screen.getByRole("table", { name: "Recent print jobs" });
     expect(within(table).queryByRole("columnheader", { name: "Printer" })).toBeNull();
     expect(rowTexts(table).map((cells) => cells.slice(1, 3))).toEqual([
       ["Cable clip", "Printing"],
@@ -144,7 +145,7 @@ describe("the Printer page with one printer", () => {
     render(PrinterPage);
 
     const panel = await screen.findByRole("region", { name: "P1S" });
-    expect(within(panel).getByText("No job reported yet.")).toBeTruthy();
+    expect(within(panel).getByText("No print job reported yet.")).toBeTruthy();
     expect(await screen.findByText("No print jobs yet.")).toBeTruthy();
   });
 
@@ -171,7 +172,7 @@ describe("the Printer page with one printer", () => {
     serve([printer(1, "P1S")]);
     render(PrinterPage);
 
-    const list = await screen.findByRole("list", { name: "Recent jobs" });
+    const list = await screen.findByRole("list", { name: "Recent print jobs" });
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(3);
     expect(within(items[1]).getByText("End not seen")).toBeTruthy();
@@ -180,6 +181,7 @@ describe("the Printer page with one printer", () => {
 
   it("shows what it knows of a job reported only in part", async () => {
     const sparse: CurrentJob = {
+      id: null,
       name: null,
       state: "printing",
       percent: null,
@@ -209,12 +211,12 @@ describe("the Printer page with one printer", () => {
 
     const panel = await screen.findByRole("region", { name: "P1S" });
     expect(within(panel).getByText("No report yet")).toBeTruthy();
-    expect(within(panel).getByText("Unnamed job")).toBeTruthy();
+    expect(within(panel).getByText("Unnamed print job")).toBeTruthy();
     expect(within(panel).getAllByText("—")).toHaveLength(2);
     expect(within(panel).getByText("AMS HT 1")).toBeTruthy();
-    const [row] = rowTexts(screen.getByRole("table", { name: "Recent jobs" }));
+    const [row] = rowTexts(screen.getByRole("table", { name: "Recent print jobs" }));
     // Name, result, request (#355) and slots, before the fixes.
-    expect(row.slice(1, 5)).toEqual(["Unnamed job", "Finished", "None", "AMS 1, slot 3"]);
+    expect(row.slice(1, 5)).toEqual(["Unnamed print job", "Finished", "None", "AMS 1, slot 3"]);
   });
 
   it("shows the layer alone when the total isn't known", async () => {
@@ -242,7 +244,7 @@ describe("the Printer page with several printers", () => {
         .getAllByRole("region")
         .map((r) => r.getAttribute("aria-label")),
     ).toEqual(["P1S", "X1C"]);
-    const table = screen.getByRole("table", { name: "Recent jobs" });
+    const table = screen.getByRole("table", { name: "Recent print jobs" });
     expect(within(table).getByRole("columnheader", { name: "Printer" })).toBeTruthy();
     expect(rowTexts(table).map((cells) => cells.slice(1, 3))).toEqual([
       ["P1S", "Cable clip"],
@@ -260,7 +262,7 @@ describe("the Printer page with several printers", () => {
 
     await userEvent.click(within(filter).getByRole("button", { name: "X1C" }));
 
-    const table = screen.getByRole("table", { name: "Recent jobs" });
+    const table = screen.getByRole("table", { name: "Recent print jobs" });
     await vi.waitFor(() => expect(rowTexts(table)).toHaveLength(1));
     expect(rowTexts(table)[0][2]).toBe("Bracket");
     expect(fetch.calls.map((c) => c.path)).toContain("/print-jobs?printer_id=2");

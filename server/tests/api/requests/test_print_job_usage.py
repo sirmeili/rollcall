@@ -380,6 +380,23 @@ def test_a_request_says_whether_the_caller_may_correct_its_jobs_grams(
     assert read(sam, request_id)["can_correct_usage"] is False
 
 
+def test_a_requester_sees_their_requests_print_jobs_without_grams(
+    app: FastAPI, sam: TestClient, frank: TestClient, gray: int, p1s: Feed
+) -> None:
+    """A Requester sees their own request's print jobs and badge only (#80)."""
+    request_id, _ = _linked(app, sam, frank, gray, p1s)
+    slot_1_roll(app, gray)
+
+    p1s.play(dropping("2000000001", 75))
+
+    [mine] = read(sam, request_id)["print_jobs"][0]["jobs"]
+    assert (mine["result"], mine["printer_name"]) == ("finished", "P1S")
+    assert mine["ended_at"] is not None
+    assert mine["usage"] is None
+    [staffs] = read(frank, request_id)["print_jobs"][0]["jobs"]
+    assert [u["used_g"] for u in staffs["usage"]] == [50]
+
+
 def test_a_linked_job_on_a_product_its_request_doesnt_hold_has_no_estimate(
     app: FastAPI, sam: TestClient, frank: TestClient, gray: int, p1s: Feed
 ) -> None:

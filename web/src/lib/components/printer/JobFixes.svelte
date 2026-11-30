@@ -1,9 +1,9 @@
 <script lang="ts">
-  /** The fixes a print job offers an Editor or Admin (#355), on the Printer page's Recent jobs
-   * and a request's Print jobs: link it to a request or unlink it, and, once it has ended,
-   * correct its result (finished ↔ failed) or settle an end not seen. Each is offered only
-   * when its handler is given. */
-  import type { PrintJobResult } from "#lib/api/print-jobs.ts";
+  /** The fixes a print job offers an Editor or Admin (#355), on the Printer page's Recent
+   * print jobs and a request's Print jobs: link it to a request or unlink it, and, once it
+   * has ended, correct its result (finished ↔ failed) or settle an end not seen. Each is
+   * offered only when its handler is given. */
+  import type { CorrectedResult, PrintJobResult } from "#lib/api/print-jobs.ts";
 
   interface Props {
     /** Null while it runs: there is no result to correct yet. */
@@ -11,7 +11,7 @@
     busy: boolean;
     onlink?: () => void;
     onunlink?: () => void;
-    oncorrect?: (result: "finished" | "failed") => void;
+    oncorrect?: (result: CorrectedResult) => void;
   }
 
   let { result, busy, onlink, onunlink, oncorrect }: Props = $props();

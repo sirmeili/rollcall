@@ -2,9 +2,8 @@
   /** What an ended print job used on one spool: the grams that count with their source,
    * and the AMS figure and estimate beside them. An Editor or Admin can correct the grams;
    * a refused correction says why. */
-  import { describeError } from "#lib/api/errors.ts";
+  import { Action, describeProblems } from "#lib/action.svelte.ts";
   import { correctUsage, type SlotUsage } from "#lib/api/job-usage.ts";
-  import { problemsOf } from "#lib/api/requests.ts";
   import { besideTexts, sourceText, USAGE_MAX_G, usedText } from "#lib/job-usage.ts";
 
   interface Props {
@@ -21,30 +20,23 @@
 
   let editing = $state(false);
   let grams = $state<number | null>(null);
-  let busy = $state(false);
-  let failure = $state<string | null>(null);
+  const correcting = new Action(describeProblems);
 
   function start(): void {
     grams = usage.used_g;
-    failure = null;
+    correcting.failure = null;
     editing = true;
   }
 
   async function save(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (grams === null) return;
-    busy = true;
-    failure = null;
-    try {
-      await correctUsage(jobId, usage.spool_id, grams);
+    const given = grams;
+    if (given === null) return;
+    await correcting.run(async () => {
+      await correctUsage(jobId, usage.spool_id, given);
       editing = false;
       oncorrected();
-    } catch (error) {
-      const problems = problemsOf(error);
-      failure = problems ? Object.values(problems).join(" ") : describeError(error);
-    } finally {
-      busy = false;
-    }
+    });
   }
 </script>
 
@@ -64,13 +56,13 @@
       >Grams used on {spoolName}
       <input type="number" min="0" max={USAGE_MAX_G} step="1" required bind:value={grams} /></label
     >
-    <button type="submit" class="small" disabled={busy || grams === null}>Save</button>
-    <button type="button" class="small" disabled={busy} onclick={() => (editing = false)}
+    <button type="submit" class="small" disabled={correcting.busy || grams === null}>Save</button>
+    <button type="button" class="small" disabled={correcting.busy} onclick={() => (editing = false)}
       >Cancel</button
     >
   </form>
 {/if}
-{#if failure}<p role="alert" class="error">{failure}</p>{/if}
+{#if correcting.failure}<p role="alert" class="error">{correcting.failure}</p>{/if}
 
 <style>
   .usage {

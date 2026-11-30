@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { JobRequest, PrinterNow, PrintJobOut } from "#lib/api/print-jobs.ts";
+import type { CurrentJob, JobRequest, PrinterNow, PrintJobOut } from "#lib/api/print-jobs.ts";
 import { session } from "#lib/auth/session.svelte.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
 import { fakeFetch, me } from "../test/fixtures.ts";
@@ -74,7 +74,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Recent jobs' linked requests", () => {
+describe("Recent print jobs' linked requests", () => {
   it("names each job's request with its badge, or offers to link it", async () => {
     serve();
     render(PrinterPage);
@@ -136,7 +136,111 @@ describe("Recent jobs' linked requests", () => {
   });
 });
 
-describe("Recent jobs' results", () => {
+describe("The current job's request", () => {
+  const RUNNING: CurrentJob = {
+    id: 9,
+    name: "Hinge plate",
+    state: "printing",
+    percent: 40,
+    layer: 10,
+    total_layers: 40,
+    remaining_minutes: 30,
+    slot: null,
+    request: null,
+  };
+
+  function current(job: CurrentJob | null) {
+    return { "GET /printers/current-jobs": [{ ...printer(1, "P1S"), current_job: job }] };
+  }
+
+  it("links an unlinked running job to a request from the printer's card", async () => {
+    const fetch = serve({
+      ...current(RUNNING),
+      "GET /requests?tab=active&status=queued&status=waiting_on_filament": [
+        row({ id: 42, title: "Hinge", status: "queued" }),
+      ],
+      "POST /requests/42/print-jobs": request({ id: 42 }),
+    });
+    render(PrinterPage);
+    const user = userEvent.setup();
+
+    const card = await screen.findByRole("region", { name: "P1S" });
+    await user.click(within(card).getByRole("button", { name: "Link to a request" }));
+    const dialog = await screen.findByRole("dialog", { name: "Link Hinge plate" });
+    await user.click(within(dialog).getByRole("radio", { name: /Hinge/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Link" }));
+
+    expect(fetch.calls).toContainEqual({
+      method: "POST",
+      path: "/requests/42/print-jobs",
+      body: { from_status: "queued", print_job_id: 9 },
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("says why a link from the card was refused, keeping the dialog open", async () => {
+    serve({
+      ...current(RUNNING),
+      "GET /requests?tab=active&status=queued&status=waiting_on_filament": [
+        row({ id: 42, title: "Hinge", status: "queued" }),
+      ],
+      "POST /requests/42/print-jobs": new Response(
+        JSON.stringify({
+          detail: "This print job already belongs to a request. Reload to see it.",
+        }),
+        { status: 409 },
+      ),
+    });
+    render(PrinterPage);
+    const user = userEvent.setup();
+
+    const card = await screen.findByRole("region", { name: "P1S" });
+    await user.click(within(card).getByRole("button", { name: "Link to a request" }));
+    const dialog = await screen.findByRole("dialog", { name: "Link Hinge plate" });
+    await user.click(within(dialog).getByRole("button", { name: "Link" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "This print job already belongs to a request.",
+    );
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("says so when the requests to link to can't be read", async () => {
+    serve({
+      ...current(RUNNING),
+      "GET /requests?tab=active&status=queued&status=waiting_on_filament": new Response(
+        JSON.stringify({ detail: "Server error" }),
+        { status: 500 },
+      ),
+    });
+    render(PrinterPage);
+    const user = userEvent.setup();
+
+    const card = await screen.findByRole("region", { name: "P1S" });
+    await user.click(within(card).getByRole("button", { name: "Link to a request" }));
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("offers no link for a job that has a request, or isn't recorded yet", async () => {
+    serve(current({ ...RUNNING, request: CLIPS }));
+    const { unmount } = render(PrinterPage);
+
+    const linked = await screen.findByRole("region", { name: "P1S" });
+    await within(linked).findByRole("link", { name: "#39 Cable clips" });
+    expect(within(linked).queryByRole("button", { name: "Link to a request" })).toBeNull();
+    unmount();
+
+    serve(current({ ...RUNNING, id: null }));
+    render(PrinterPage);
+    const unrecorded = await screen.findByRole("region", { name: "P1S" });
+    await within(unrecorded).findByText("Hinge plate");
+    expect(within(unrecorded).queryByRole("button", { name: "Link to a request" })).toBeNull();
+  });
+});
+
+describe("Recent print jobs' results", () => {
   it("corrects a result, settles an unseen end, and offers nothing while a job runs", async () => {
     const fetch = serve({
       "PUT /print-jobs/1/result": undefined,

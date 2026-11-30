@@ -1,23 +1,18 @@
 """Print requests as the API returns them: Print Requests' dataclasses mapped onto the
 response schemas."""
 
+from rollcall.api.request_job_schemas import AttemptJobsOut, MarkOut, ProgressOut, RequestJobOut
+from rollcall.api.request_model_schemas import ModelDetailsOut, ModelFileOut, SimilarOut
 from rollcall.api.request_schemas import (
-    AttemptJobsOut,
     ChoiceOut,
     HistoryOut,
     HoldOut,
-    MarkOut,
-    ModelDetailsOut,
-    ModelFileOut,
     MoveOut,
     PhotoOut,
-    ProgressOut,
     RequesterOut,
-    RequestJobOut,
     RequestOut,
     RequestRowOut,
     ShoppingStageOut,
-    SimilarOut,
     SwatchOut,
 )
 from rollcall.print_requests.interface import (

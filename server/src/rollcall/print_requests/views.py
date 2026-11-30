@@ -167,8 +167,9 @@ class RequestJob:
     result: PrintJobResult | None
     # Whether a person corrected its result (#355).
     result_corrected: bool
-    # What it used on each spool (#356); empty while it runs.
-    usage: list[SpoolUsage]
+    # What it used on each spool (#356); empty while it runs. None for a caller who doesn't
+    # run printing: a Requester sees their request's print jobs, not their grams.
+    usage: list[SpoolUsage] | None
 
 
 @dataclass(frozen=True)
@@ -342,7 +343,7 @@ def _history(request: PrintRequest) -> list[HistoryEntry]:
     ]
 
 
-def _print_jobs(request: PrintRequest) -> list[AttemptJobs]:
+def _print_jobs(request: PrintRequest, sees_grams: bool) -> list[AttemptJobs]:
     return [
         AttemptJobs(
             attempt=number,
@@ -355,7 +356,7 @@ def _print_jobs(request: PrintRequest) -> list[AttemptJobs]:
                     ended_at=job.ended_at,
                     result=job.result,
                     result_corrected=job.result_corrected,
-                    usage=usage_of(job),
+                    usage=usage_of(job) if sees_grams else None,
                 )
                 for job in reversed(printing.attempt_jobs(request, number))
             ],
@@ -445,7 +446,7 @@ def detail_of(
         store_address=parts.settings.store_address(),
         job_count=request.job_count,
         progress=printing.progress(request),
-        print_jobs=_print_jobs(request),
+        print_jobs=_print_jobs(request, printer),
         next_to_print=[
             Mark(printer_id=m.printer_id, printer_name=m.printer_name) for m in request.marks
         ]

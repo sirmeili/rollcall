@@ -54,7 +54,7 @@ from rollcall.notifications.low_stock import LowStockNotifications
 from rollcall.notifications.nearly_out import NearlyOutNotifications
 from rollcall.notifications.notifier import Notifier
 from rollcall.poll import Poll
-from rollcall.print_requests import filament, holders, needs, printer_moves
+from rollcall.print_requests import filament_retry, holders, needs, printer_moves
 from rollcall.print_requests.files import MAX_MODEL_BYTES, ModelFiles, files_dir
 from rollcall.print_requests.interface import Clock, Parts
 from rollcall.print_requests.job_requests import JOB_REQUESTS
@@ -120,7 +120,7 @@ def create_app(
         # print requests take filament as soon as stock changes (ADR-0020). What the moves
         # notify goes to the notifier, made below.
         printer_moves.wire(app.state.session_factory, lambda: getattr(app.state, "notifier", None))
-        on_change(app.state.session_factory, filament.retry)
+        on_change(app.state.session_factory, filament_retry.retry)
         box = SecretBox(load_key(settings.settings_key, settings.database_url))
         app.state.secret_box = box
         with app.state.session_factory() as session:

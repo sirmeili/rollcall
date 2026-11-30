@@ -230,7 +230,7 @@ The server publishes Home Assistant entities through MQTT discovery, under one d
 - **Total spools** (sealed and open, not used up), **Total open** and **Total sealed**;
 - **Low filament**: on while any product's sealed count is at or below its low-stock threshold (set on the Products page; 0 turns it off). Its `products` attribute lists the low products with their name, type, color, sealed count and threshold, and `count` says how many;
 - **Items in review**: the Review page's count: flagged events, unidentified tags, likely-empty suggestions and possible duplicates;
-- ***Printer name* request**, one per printer: the title of the request one of the printer's jobs is printing, or `None`, with the requester, "*k* of *N* printed", the priority and a link to the request (when `PUBLIC_URL` is set) as attributes. A removed printer's sensor is removed. [docs/home-assistant/](../docs/home-assistant/README.md) lists every entity.
+- ***Printer name* request**, one per printer: the title of the request one of the printer's print jobs is printing, or `None`, with the requester, "*k* of *N* printed", the priority and a link to the request (when `PUBLIC_URL` is set) as attributes. A removed printer's sensor is removed. [docs/home-assistant/](../docs/home-assistant/README.md) lists every entity.
 
 The entities use the `rollcall` node (their discovery topics, unique IDs and the `rollcall/status` availability topic). Entities from an earlier version of the server (such as per-product sensors, or anything under the old `filament_tracker` node) are removed automatically: on every connect the server clears what is still retained there.
 
@@ -345,7 +345,7 @@ It publishes the full report, then each `--then` change every 5 seconds (`--inte
 $env:PRINTERS = '[{"name": "Fake", "host": "127.0.0.1", "serial": "FAKE01", "access_code": "fake-access-code"}]'
 ```
 
-**Play back a captured print**, to try the Printer page by hand: a `.jsonl` change file holds one report per line, and each line is published in turn. The captured P1S prints take about 100 reports, so a short interval plays one in a couple of minutes. The paused print shows a job preparing, printing, paused and finished; the stopped one ends failed. Their tray UIDs are redacted, so the AMS shows the slots but tracks no spools.
+**Play back a captured print**, to try the Printer page by hand: a `.jsonl` change file holds one report per line, and each line is published in turn. The captured P1S prints take about 100 reports, so a short interval plays one in a couple of minutes. The paused print shows a print job preparing, printing, paused and finished; the stopped one ends failed. Their tray UIDs are redacted, so the AMS shows the slots but tracks no spools.
 
 ```powershell
 uv run rc-fakeprinter --serial FAKE01 --report tests\printer\reports\pushall.json --then tests\printer\reports\p1s-print-paused.jsonl --interval 1

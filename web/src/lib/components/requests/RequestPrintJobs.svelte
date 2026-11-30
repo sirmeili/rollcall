@@ -3,8 +3,14 @@
    * the fixes. Each of the current attempt's jobs can be unlinked and its result corrected
    * while the request is open; "Link a print job" chooses one of the recent jobs that belong
    * to no request, while it is Queued or Waiting on Filament. A refused fix says why. */
+  import { Action } from "#lib/action.svelte.ts";
   import { describeError } from "#lib/api/errors.ts";
-  import { correctPrintJob, listPrintJobs, type PrintJobOut } from "#lib/api/print-jobs.ts";
+  import {
+    correctPrintJob,
+    type CorrectedResult,
+    listPrintJobs,
+    type PrintJobOut,
+  } from "#lib/api/print-jobs.ts";
   import {
     getRequest,
     linkPrintJob,
@@ -27,32 +33,22 @@
 
   let { request, onchange }: Props = $props();
 
-  let busy = $state(false);
-  let failure = $state<string | null>(null);
+  const fixing = new Action();
   // Linking: the recent jobs that belong to no request, while choosing.
   let linkable = $state<PrintJobOut[] | null>(null);
-  let linkFailure = $state<string | null>(null);
+  const linking = new Action();
+  const busy = $derived(fixing.busy || linking.busy);
 
-  async function run(change: () => Promise<PrintRequest>): Promise<boolean> {
-    busy = true;
-    failure = null;
-    try {
-      onchange(await change());
-      return true;
-    } catch (error) {
-      failure = describeError(error);
-      return false;
-    } finally {
-      busy = false;
-    }
+  function run(change: () => Promise<PrintRequest>): void {
+    void fixing.run(async () => onchange(await change()));
   }
 
   function unlink(job: RequestJob): void {
-    void run(() => unlinkPrintJob(request.id, request.status, job.id));
+    run(() => unlinkPrintJob(request.id, request.status, job.id));
   }
 
-  function correct(job: RequestJob, result: "finished" | "failed"): void {
-    void run(async () => {
+  function correct(job: RequestJob, result: CorrectedResult): void {
+    run(async () => {
       await correctPrintJob(job.id, result);
       return getRequest(request.id);
     });
@@ -60,38 +56,32 @@
 
   /** A job's grams were corrected (#356): read the request again. */
   function corrected(): void {
-    void run(() => getRequest(request.id));
+    run(() => getRequest(request.id));
   }
 
   async function startLinking(): Promise<void> {
-    failure = null;
-    linkFailure = null;
+    fixing.failure = null;
+    linking.failure = null;
     try {
       linkable = (await listPrintJobs()).filter((job) => job.request === null);
     } catch (error) {
-      failure = describeError(error);
+      fixing.failure = describeError(error);
     }
   }
 
   function options(jobs: PrintJobOut[]): Option[] {
     return jobs.map((job) => ({
       id: job.id,
-      name: job.name ?? "Unnamed job",
+      name: job.name ?? "Unnamed print job",
       note: `${job.printer_name} · ${dateTime(job.started_at)} · ${resultLabel(job)}`,
     }));
   }
 
   async function link(jobId: number): Promise<void> {
-    busy = true;
-    linkFailure = null;
-    try {
+    await linking.run(async () => {
       onchange(await linkPrintJob(request.id, request.status, jobId));
       linkable = null;
-    } catch (error) {
-      linkFailure = describeError(error);
-    } finally {
-      busy = false;
-    }
+    });
   }
 </script>
 
@@ -128,7 +118,7 @@
       >
     </div>
   {/if}
-  {#if failure}<p role="alert" class="error">{failure}</p>{/if}
+  {#if fixing.failure}<p role="alert" class="error">{fixing.failure}</p>{/if}
 </section>
 
 {#if linkable}
@@ -138,9 +128,9 @@
     options={options(linkable)}
     jobCount={null}
     confirmLabel="Link"
-    hint="It counts as if it had been linked while it printed: a finished job takes its share of the holds."
+    hint="It counts as if it had been linked while it printed: a finished print job takes its share of the holds."
     {busy}
-    failure={linkFailure}
+    failure={linking.failure}
     onconfirm={(jobId) => link(jobId)}
     onclose={() => (linkable = null)}
   />

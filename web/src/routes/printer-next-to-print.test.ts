@@ -9,6 +9,7 @@ import { request, row } from "../test/request-fixtures.ts";
 const PrinterPage = (await import("./printer/+page.svelte")).default;
 
 const PRINTING: CurrentJob = {
+  id: 7,
   name: "Cable clip",
   state: "printing",
   percent: 78,

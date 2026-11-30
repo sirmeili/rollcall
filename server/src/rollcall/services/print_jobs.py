@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session, selectinload
 from rollcall.db.models import Printer, Spool
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.domain.enums import PrintJobResult
-from rollcall.printer.job_report import JobReport
+from rollcall.printer.job_report import AmsSlot, JobReport
 from rollcall.services import job_usage, stock_changes
 
 RECENT_LIMIT = 50
@@ -66,6 +66,19 @@ def open_job(session: Session, printer_id: int) -> PrintJob | None:
     return session.scalar(
         select(PrintJob)
         .where(PrintJob.printer_id == printer_id, PrintJob.ended_at.is_(None))
+        .order_by(PrintJob.started_at.desc(), PrintJob.id.desc())
+        .limit(1)
+    )
+
+
+def recorded_job(session: Session, printer_id: int, report: JobReport | None) -> int | None:
+    """The recorded print job a live report is of: the printer's latest with its task. None
+    with no report, or before the job is recorded."""
+    if report is None or report.task_id is None:
+        return None
+    return session.scalar(
+        select(PrintJob.id)
+        .where(PrintJob.printer_id == printer_id, PrintJob.task_id == report.task_id)
         .order_by(PrintJob.started_at.desc(), PrintJob.id.desc())
         .limit(1)
     )
@@ -113,7 +126,7 @@ def _end(
     stock_changes.print_job_changed(session, job.id)
 
 
-def _use_slot(job: PrintJob, printer: Printer, slot: tuple[int, int]) -> None:
+def _use_slot(job: PrintJob, printer: Printer, slot: AmsSlot) -> None:
     if any((s.ams_index, s.tray_index) == slot for s in job.slots):
         return
     loaded = next(
@@ -121,7 +134,9 @@ def _use_slot(job: PrintJob, printer: Printer, slot: tuple[int, int]) -> None:
         None,
     )
     used = PrintJobSlot(
-        ams_index=slot[0], tray_index=slot[1], spool_id=loaded.spool_id if loaded else None
+        ams_index=slot.ams_index,
+        tray_index=slot.tray_index,
+        spool_id=loaded.spool_id if loaded else None,
     )
     job_usage.start(printer, used)
     job.slots.append(used)

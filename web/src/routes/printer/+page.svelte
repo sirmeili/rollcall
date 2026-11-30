@@ -1,10 +1,11 @@
 <script lang="ts">
   /** The Printer page (Editors and Admins): what each printer is doing now and what it ran
    * recently. One printer is a single panel with its recent jobs below; several are a card
-   * each (side by side on a desktop, stacked on a phone), then one Recent jobs list with a
+   * each (side by side on a desktop, stacked on a phone), then one Recent print jobs list with a
    * printer column and filter. Each printer shows its Next to print request, and "Mark a
-   * request" chooses one of the Queued requests for it. Recent jobs can be linked, unlinked
-   * and corrected (#355). The page refreshes while open. */
+   * request" chooses one of the Queued requests for it. A current job that belongs to no
+   * request can be linked to one, and Recent print jobs can be linked, unlinked and corrected
+   * (#355). The page refreshes while open. */
   import { describeError } from "#lib/api/errors.ts";
   import {
     listCurrentJobs,
@@ -15,6 +16,10 @@
   import { listRequests, markNextToPrint, problemsOf, type RequestRow } from "#lib/api/requests.ts";
   import PrinterNowCard from "#lib/components/printer/PrinterNowCard.svelte";
   import FixableRecentJobs from "#lib/components/printer/FixableRecentJobs.svelte";
+  import LinkJobDialog, {
+    type LinkableJob,
+    linkableRequests,
+  } from "#lib/components/printer/LinkJobDialog.svelte";
   import NextToPrintDialog, {
     type Option,
   } from "#lib/components/requests/NextToPrintDialog.svelte";
@@ -103,6 +108,18 @@
     }
   }
 
+  // Linking a printer's current job, which belongs to no request: the job, and the requests
+  // it can be linked to.
+  let linking = $state<{ job: LinkableJob; requests: RequestRow[] } | null>(null);
+
+  async function startLinking(job: LinkableJob): Promise<void> {
+    try {
+      linking = { job, requests: await linkableRequests() };
+    } catch (error) {
+      failure = describeError(error);
+    }
+  }
+
   function choose(printerId: number | undefined): void {
     shown = printerId;
     void load();
@@ -133,12 +150,21 @@
     {:else if several}
       <ul class="printers" aria-label="Printers">
         {#each printers as printer (printer.id)}
-          <li><PrinterNowCard {printer} onmark={startMarking} /></li>
+          <li><PrinterNowCard {printer} onmark={startMarking} onlink={startLinking} /></li>
         {/each}
       </ul>
     {:else}
-      <PrinterNowCard printer={printers[0]} single onmark={startMarking} />
+      <PrinterNowCard printer={printers[0]} single onmark={startMarking} onlink={startLinking} />
     {/if}
+  {/if}
+
+  {#if linking}
+    <LinkJobDialog
+      job={linking.job}
+      requests={linking.requests}
+      onlinked={load}
+      onclose={() => (linking = null)}
+    />
   {/if}
 
   {#if marking}
@@ -159,7 +185,7 @@
   {#if jobs}
     <section class="recent" aria-labelledby="recent-jobs">
       <div class="rhead">
-        <h2 id="recent-jobs">Recent jobs</h2>
+        <h2 id="recent-jobs">Recent print jobs</h2>
         {#if several && printers}
           <div class="filter" role="group" aria-label="Printer">
             <button

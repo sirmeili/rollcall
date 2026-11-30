@@ -75,7 +75,7 @@ const P1S: PrinterNow = {
   next_to_print: null,
 };
 
-function requestJob(used: SpoolUsage[]): RequestJob {
+function requestJob(used: SpoolUsage[] | null): RequestJob {
   return {
     id: 7,
     name: "Cable clip",
@@ -124,7 +124,7 @@ describe("a print job's grams", () => {
   });
 });
 
-describe("Recent jobs on the Printer page", () => {
+describe("Recent print jobs on the Printer page", () => {
   beforeEach(() => {
     session.user = DANA;
   });
@@ -143,7 +143,7 @@ describe("Recent jobs on the Printer page", () => {
     );
     render(PrinterPage);
 
-    const table = await screen.findByRole("table", { name: "Recent jobs" });
+    const table = await screen.findByRole("table", { name: "Recent print jobs" });
     const [, runningRow, endedRow] = within(table).getAllByRole("row");
     expect(within(runningRow).queryByText("Unknown")).toBeNull();
     expect(within(endedRow).getByText("50 g")).toBeTruthy();
@@ -232,8 +232,24 @@ describe("Recent jobs on the Printer page", () => {
 });
 
 describe("a request's Print jobs", () => {
-  it("shows a Requester the grams each job used, without correcting them", async () => {
+  it("shows a Requester each job's result, printer and when, without grams", async () => {
     session.user = SAM;
+    const shown = request({
+      status: "queued",
+      print_jobs: [{ attempt: 1, jobs: [requestJob(null)] }],
+    });
+    vi.stubGlobal("fetch", fakeFetch({ "GET /requests/41": shown }));
+    render(DetailPage);
+
+    const jobs = await screen.findByRole("list", { name: "Attempt 1 print jobs" });
+    expect(within(jobs).getByText("Finished")).toBeTruthy();
+    expect(within(jobs).getByText(/P1S/)).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Grams used" })).toBeNull();
+    expect(screen.queryByText("50 g")).toBeNull();
+  });
+
+  it("shows an Editor the grams each job used on each spool", async () => {
+    session.user = DANA;
     const shown = request({
       status: "queued",
       print_jobs: [{ attempt: 1, jobs: [requestJob([spoolUsage()])] }],

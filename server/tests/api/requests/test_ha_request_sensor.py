@@ -62,7 +62,8 @@ def test_each_printer_names_the_request_its_job_is_printing(
     assert printing.request is not None
     assert (printing.request.id, printing.request.title) == (request_id, "Lithophane lamp shade")
     assert (printing.request.requester, printing.request.priority) == ("sam", Priority.NORMAL)
-    assert (printing.request.finished, printing.request.job_count) == (1, 2)
+    assert printing.request.progress is not None
+    assert (printing.request.progress.finished, printing.request.progress.job_count) == (1, 2)
     assert printing.url == f"{PUBLIC_URL}/requests/{request_id}"
     assert (printers["X1C"].request, printers["X1C"].url) == (None, None)
 

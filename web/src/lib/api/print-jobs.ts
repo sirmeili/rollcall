@@ -9,6 +9,10 @@ export type JobState = "preparing" | "printing" | "paused" | "finished" | "faile
 
 export type PrintJobResult = "finished" | "failed" | "end_not_seen";
 
+/** A result a person may give a print job: correcting one, or settling an end not
+ * seen. */
+export type CorrectedResult = Exclude<PrintJobResult, "end_not_seen">;
+
 export interface SlotInUse {
   ams_index: number;
   tray_index: number;
@@ -26,6 +30,8 @@ export interface JobRequest {
 
 /** The job as the printer last reported it. */
 export interface CurrentJob {
+  /** The print job recorded for it, to link it to a request; null until recorded. */
+  id: number | null;
   name: string | null;
   state: JobState;
   /** 0 to 100; null before the first layer. */
@@ -89,6 +95,6 @@ export function listPrintJobs(printerId?: number): Promise<PrintJobOut[]> {
 
 /** Correct a print job's result to finished or failed, or settle one whose end wasn't seen.
  * A job of an open request recounts it. */
-export function correctPrintJob(id: number, result: "finished" | "failed"): Promise<void> {
+export function correctPrintJob(id: number, result: CorrectedResult): Promise<void> {
   return api<void>(`/print-jobs/${id}/result`, { method: "PUT", body: { result } });
 }

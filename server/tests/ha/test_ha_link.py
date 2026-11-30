@@ -8,7 +8,6 @@ from pydantic import SecretStr
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from rollcall.api.print_job_requests import JobRequest
 from rollcall.app_settings.crypto import SecretBox
 from rollcall.app_settings.store import SettingsStore
 from rollcall.config import Settings
@@ -17,6 +16,7 @@ from rollcall.db.models import Printer
 from rollcall.db.print_job_models import PrintJob
 from rollcall.domain.enums import Priority, RequestStatus
 from rollcall.ha.link import HomeAssistantLink, ha_config
+from rollcall.services.job_requests import JobRequest, RequestProgress
 
 TOKEN = "ha-token-value-1234"  # noqa: S105 - test value
 
@@ -152,7 +152,12 @@ class EveryJobIsTheLamp:
 
     def linked(self, session: Session, job_ids: Collection[int]) -> dict[int, JobRequest]:
         lamp = JobRequest(
-            12, "Lithophane lamp shade", 0, 0, 2, "sam", Priority.NORMAL, RequestStatus.PRINTING
+            12,
+            "Lithophane lamp shade",
+            RequestProgress(0, 0, 2),
+            "sam",
+            Priority.NORMAL,
+            RequestStatus.PRINTING,
         )
         return dict.fromkeys(job_ids, lamp)
 
