@@ -229,7 +229,8 @@ The server publishes Home Assistant entities through MQTT discovery, under one d
 
 - **Total spools** (sealed and open, not used up), **Total open** and **Total sealed**;
 - **Low filament**: on while any product's sealed count is at or below its low-stock threshold (set on the Products page; 0 turns it off). Its `products` attribute lists the low products with their name, type, color, sealed count and threshold, and `count` says how many;
-- **Items in review**: the Review page's count: flagged events, unidentified tags, likely-empty suggestions and possible duplicates.
+- **Items in review**: the Review page's count: flagged events, unidentified tags, likely-empty suggestions and possible duplicates;
+- ***Printer name* request**, one per printer: the title of the request one of the printer's jobs is printing, or `None`, with the requester, "*k* of *N* printed", the priority and a link to the request (when `PUBLIC_URL` is set) as attributes. A removed printer's sensor is removed. [docs/home-assistant/](../docs/home-assistant/README.md) lists every entity.
 
 The entities use the `rollcall` node (their discovery topics, unique IDs and the `rollcall/status` availability topic). Entities from an earlier version of the server (such as per-product sensors, or anything under the old `filament_tracker` node) are removed automatically: on every connect the server clears what is still retained there.
 
@@ -286,20 +287,21 @@ Secrets are encrypted with a key from `SETTINGS_KEY`, or else from `data/setting
 uv run rc-ha check            # add --event to fire one rollcall_check event
 ```
 
-- **Broker**: connects with the MQTT user, then lists the five discovery messages, any old ones still retained, availability, and the published totals and low filament.
+- **Broker**: connects with the MQTT user, then lists the five discovery messages, how many printer request sensors there are, any old ones still retained, availability, and the published totals and low filament.
 - **Home Assistant**: checks the token, then shows each of the five entities and whether it matches what the broker holds. A value changed in the last few seconds may still be on its way; run it again.
 - It prints counts and states only, never the broker or Home Assistant address, the user name, the password or the token. It exits with 1 when anything is marked as a problem.
 
 Checklist before a release that changes the Home Assistant link:
 
 1. `rc-ha check` passes with no problems.
-2. In Home Assistant, Settings → Devices & services → Devices shows **RollCall** with its five entities (one of them **Items in review**), and no second device or leftover entities from the old `filament_tracker` node.
+2. In Home Assistant, Settings → Devices & services → Devices shows **RollCall** with its five entities (one of them **Items in review**) and a ***Printer name* request** sensor per printer, and no second device or leftover entities from the old `filament_tracker` node.
 3. Record an action (a scan, the phone or the web app): the totals change in Home Assistant within about 5 seconds.
 4. Stop the server: the entities show as unavailable. Start it: they come back.
 5. Restart Home Assistant: the entities come back with their values without restarting the server.
 6. Developer tools → Events, listening to `rollcall_spool_opened` (and the others; the listener takes an exact event name, or `*` for every event, not a pattern such as `rollcall_*`): each action fires one event with the spool, product, color and source. `rc-ha check --event` fires `rollcall_check`.
 7. Set a product's low-stock threshold to its sealed count: `rollcall_low_stock` fires once, Low filament turns on and lists it, and the example automation adds it to the shopping list and notifies the phone. Put the threshold back.
-8. On the Settings page, **Test** reports both links working; with a wrong password typed in, it reports the broker refused it. **Save** a change and the link reconnects without a restart.
+8. Mark a request Next to print and start a print on that printer: within about 5 seconds its ***Printer name* request** sensor shows the request's title, with the requester, "0 of *N* printed", the priority and the link. When the print ends it shows `None`.
+9. On the Settings page, **Test** reports both links working; with a wrong password typed in, it reports the broker refused it. **Save** a change and the link reconnects without a restart.
 
 ## Email
 
