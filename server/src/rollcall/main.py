@@ -128,7 +128,10 @@ def create_app(
         printer_links.start()
         store = SettingsStore(settings, app.state.session_factory, box)
         app.state.settings_store = store
-        home_assistant = HomeAssistantLink(store, app.state.session_factory)
+        # Its request sensors name the requests printers are printing through this.
+        home_assistant = HomeAssistantLink(
+            store, app.state.session_factory, job_requests=JOB_REQUESTS
+        )
         app.state.home_assistant = home_assistant
         home_assistant.start()
         app.state.setup_gate.start(app.state.session_factory)

@@ -12,12 +12,14 @@ from dataclasses import dataclass
 from pydantic import SecretStr
 from sqlalchemy.orm import Session, sessionmaker
 
+from rollcall.api.print_job_requests import JobRequestReader
 from rollcall.app_settings.registry import BY_KEY
 from rollcall.app_settings.store import SettingsStore
 from rollcall.ha.broker import BrokerConfig, broker_config
 from rollcall.ha.events import HaEventSender
 from rollcall.ha.publisher import HaPublisher
 from rollcall.ha.rest import HaRest
+from rollcall.ha.snapshot import Snapshot, take_snapshot
 from rollcall.poll import Changes
 
 logger = logging.getLogger(__name__)
@@ -83,9 +85,12 @@ class HomeAssistantLink:
         *,
         publisher_factory: PublisherFactory = HaPublisher,
         sender_factory: SenderFactory = HaEventSender,
+        job_requests: JobRequestReader | None = None,
     ) -> None:
         self._store = store
         self._sessions = session_factory
+        # Print Requests' reader, wired in at start (ADR-0020), for the request sensors.
+        self._job_requests = job_requests
         self._publisher_factory = publisher_factory
         self._sender_factory = sender_factory
         self._lock = threading.Lock()
@@ -116,10 +121,16 @@ class HomeAssistantLink:
 
     def _start(self) -> None:
         config = ha_config(self._store)
-        self.publisher = self._publisher_factory(config.broker, config.prefix, self._sessions)
+        self.publisher = self._publisher_factory(
+            config.broker, config.prefix, self._sessions, self.snapshot
+        )
         self.sender = self._sender_factory(config.rest, self._sessions)
         self.publisher.start()
         self.sender.start()
+
+    def snapshot(self, session: Session) -> Snapshot:
+        """What the publisher shows, with PUBLIC_URL read each time, for the request links."""
+        return take_snapshot(session, self._job_requests, self._store.text("public_url"))
 
     def _stop(self) -> None:
         if self.sender is not None:

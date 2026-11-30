@@ -95,6 +95,21 @@ def test_no_link_without_a_public_url(
     assert printing.url is None
 
 
+def test_the_app_wires_print_requests_into_home_assistant(
+    app: FastAPI, sam: TestClient, frank: TestClient, pla: int, feeds: tuple[Feed, Feed]
+) -> None:
+    p1s, _ = feeds
+    request_id = queued(sam, frank, pla)
+    marked(frank, request_id, p1s.link.printer_id)
+    p1s.play(finished_print("2000000001")[0])
+
+    with app.state.session_factory() as session:
+        printing = app.state.home_assistant.snapshot(session).printers[0]
+
+    assert printing.request is not None
+    assert printing.request.id == request_id
+
+
 def test_a_removed_printer_is_left_out(app: FastAPI, feeds: tuple[Feed, Feed]) -> None:
     _, x1c = feeds
 
