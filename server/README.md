@@ -179,6 +179,12 @@ claude mcp add --transport http rollcall http://rollcall.lan:8000/mcp --header "
 | `shopping_list()` | Viewer | `GET /api/v1/shopping-list`: each shopping list item with its reasons and on order |
 | `shopping_list_add(product_id \| catalog_color, spools)` | Editor | `POST /api/v1/shopping-list/hand-reasons`: adds the spools by hand, by the token, for a product or a catalog color (one with no linked product gets a provisional product), and gives the shopping list as it now stands |
 | `printer_status()` | Editor | Each printer by name, as `GET /api/v1/printers/status` gives it: its link status, its current job and its AMS slots with the spool loaded in each |
+| `request_set_status(request_id, from_status, to_status, note, grams)` | Editor | `POST /api/v1/requests/{request_id}/moves` without photos: moves the request, by the token, with the same allowed moves and required reasons (`note`); Approve, an Admin's, takes `grams` for each filament choice. Gives the request as it now stands |
+| `hold_add(request_id, choice_id, from_status, spool_id, grams)` | Editor | `POST /api/v1/requests/{request_id}/choices/{choice_id}/holds`: holds grams of a spool for a filament choice, by the token |
+| `hold_set(request_id, hold_id, from_status, spool_id, grams)` | Editor | `PUT /api/v1/requests/{request_id}/holds/{hold_id}`: replaces a hold with grams of a spool (its own to keep it), by the token |
+| `hold_release(request_id, hold_id, from_status)` | Editor | `DELETE /api/v1/requests/{request_id}/holds/{hold_id}`: releases a hold, by the token |
+
+An Editor or Admin machine token moves requests and changes holds as a person of its role does, recorded under its name, over REST as over MCP (ADR-0028). `from_status` is the request status the request was in when read; the change is refused if it has moved on.
 
 To add a tool, write a `Tool` in `src/rollcall/mcp_server/` beside its area's others: its `run` makes the REST route's call, `result` is the route's response model and `role` the role the route needs. Then add it to `TOOLS` in `tools.py`.
 
