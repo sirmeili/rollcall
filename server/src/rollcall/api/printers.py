@@ -77,7 +77,7 @@ class PrinterOut(BaseModel):
     slots: list[SlotOut]
 
 
-def _slot(slot: PrinterSlot) -> SlotOut:
+def slot_out(slot: PrinterSlot) -> SlotOut:
     spool: Spool | None = slot.spool
     return SlotOut(
         ams_index=slot.ams_index,
@@ -96,6 +96,14 @@ def _slot(slot: PrinterSlot) -> SlotOut:
     )
 
 
+def connection(link: LinkStatus | None) -> str:
+    return link.state.value if link else "not_configured"
+
+
+def is_online(printer: Printer, now: datetime) -> bool:
+    return printer.last_report_at is not None and now - printer.last_report_at <= ONLINE_WINDOW
+
+
 def _out(printer: Printer, link: LinkStatus | None, now: datetime, box: SecretBox) -> PrinterOut:
     return PrinterOut(
         id=printer.id,
@@ -106,16 +114,16 @@ def _out(printer: Printer, link: LinkStatus | None, now: datetime, box: SecretBo
         configured=link is not None,
         access_code_set=bool(printer.access_code),
         access_code_unreadable=access_code_unreadable(box, printer),
-        connection=link.state.value if link else "not_configured",
-        online=printer.last_report_at is not None and now - printer.last_report_at <= ONLINE_WINDOW,
+        connection=connection(link),
+        online=is_online(printer, now),
         last_report_at=printer.last_report_at,
         pinned_sha256=printer.cert_sha256,
         presented_sha256=link.presented_sha256 if link else None,
-        slots=[_slot(s) for s in printer.slots],
+        slots=[slot_out(s) for s in printer.slots],
     )
 
 
-def _status(request: Request, printer_id: int) -> LinkStatus | None:
+def link_status(request: Request, printer_id: int) -> LinkStatus | None:
     manager = getattr(request.app.state, "printers", None)
     return manager.status(printer_id) if manager else None
 
@@ -143,7 +151,7 @@ def _one(session: Session, printer_id: int) -> Printer:
 
 def _respond(request: Request, session: Session, printer: Printer) -> PrinterOut:
     session.refresh(printer)
-    return _out(printer, _status(request, printer.id), utcnow(), _box(request))
+    return _out(printer, link_status(request, printer.id), utcnow(), _box(request))
 
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -278,7 +286,7 @@ def list_printers(request: Request, _: Admin, session: DbSession) -> list[Printe
     )
     now = utcnow()
     box = _box(request)
-    return [_out(p, _status(request, p.id), now, box) for p in session.scalars(query)]
+    return [_out(p, link_status(request, p.id), now, box) for p in session.scalars(query)]
 
 
 @router.post("/printers/{printer_id}/unpin", response_model=PrinterOut)
