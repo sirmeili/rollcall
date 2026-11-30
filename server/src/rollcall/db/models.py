@@ -199,6 +199,9 @@ class Event(Base):
     source: Mapped[EventSource] = mapped_column(str_enum(EventSource, "event_source"))
     device_id: Mapped[str | None] = mapped_column(ForeignKey("device.id"))
     user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"))
+    # The machine token that recorded it, for the Machine token source. Tokens are never
+    # deleted, so it always resolves. Events tokens made before #340 have neither this nor a user.
+    machine_token_id: Mapped[int | None] = mapped_column(ForeignKey("machine_token.id"))
     occurred_at: Mapped[datetime]
     recorded_at: Mapped[datetime] = mapped_column(default=utcnow)
     flagged: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -213,6 +216,7 @@ class Event(Base):
     spool: Mapped[Spool] = relationship(back_populates="events")
     device: Mapped[Device | None] = relationship()
     user: Mapped["User | None"] = relationship(foreign_keys=[user_id])
+    machine_token: Mapped["MachineToken | None"] = relationship()
     reviewer: Mapped["User | None"] = relationship(foreign_keys=[reviewed_by])
 
 
