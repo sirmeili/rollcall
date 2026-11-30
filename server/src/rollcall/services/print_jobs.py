@@ -9,6 +9,8 @@
 - A job replaced by another without an end is ended as end not seen.
 - Each AMS slot `tray_now` points at while the job runs is added to its slots, with the
   spool loaded there then. Pausing changes nothing here: it is only the live state.
+- What the job used on each of those spools is worked out when it ends (`job_usage`), with
+  the progress it last reported while running.
 
 The open job is read from the database, not kept on the link, so a restart picks it up.
 Callers own the transaction: this flushes but does not commit. Each job that starts or ends
@@ -25,7 +27,7 @@ from rollcall.db.models import Printer, Spool
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.domain.enums import PrintJobResult
 from rollcall.printer.job_report import JobReport
-from rollcall.services import stock_changes
+from rollcall.services import job_usage, stock_changes
 
 RECENT_LIMIT = 50
 
@@ -35,7 +37,7 @@ def track(session: Session, printer: Printer, report: JobReport, now: datetime) 
     job = open_job(session, printer.id)
     replaced = report.task_id is not None and (report.running or report.ended)
     if job is not None and replaced and report.task_id != job.task_id:
-        _end(session, job, PrintJobResult.END_NOT_SEEN, now)
+        _end(session, printer, job, PrintJobResult.END_NOT_SEEN, None, now)
         job = None
     if report.running and report.task_id:
         if job is None:
@@ -54,7 +56,8 @@ def track(session: Session, printer: Printer, report: JobReport, now: datetime) 
             _use_slot(job, printer, report.slot)
     elif job is not None and report.ended:
         finished = report.state == "finished"
-        _end(session, job, PrintJobResult.FINISHED if finished else PrintJobResult.FAILED, now)
+        result = PrintJobResult.FINISHED if finished else PrintJobResult.FAILED
+        _end(session, printer, job, result, report.progress, now)
     session.flush()
 
 
@@ -94,9 +97,19 @@ def correct_result(job: PrintJob, result: PrintJobResult) -> None:
     job.result_corrected = True
 
 
-def _end(session: Session, job: PrintJob, result: PrintJobResult, now: datetime) -> None:
+def _end(
+    session: Session,
+    printer: Printer,
+    job: PrintJob,
+    result: PrintJobResult,
+    progress: int | None,
+    now: datetime,
+) -> None:
     job.ended_at = now
     job.result = result
+    job.progress_pct = progress
+    session.flush()
+    job_usage.measure(session, job, printer)
     stock_changes.print_job_changed(session, job.id)
 
 
@@ -107,8 +120,8 @@ def _use_slot(job: PrintJob, printer: Printer, slot: tuple[int, int]) -> None:
         (s for s in printer.slots if (s.ams_index, s.tray_index) == slot),
         None,
     )
-    job.slots.append(
-        PrintJobSlot(
-            ams_index=slot[0], tray_index=slot[1], spool_id=loaded.spool_id if loaded else None
-        )
+    used = PrintJobSlot(
+        ams_index=slot[0], tray_index=slot[1], spool_id=loaded.spool_id if loaded else None
     )
+    job_usage.start(printer, used)
+    job.slots.append(used)

@@ -1,13 +1,14 @@
 """Print jobs' tables (Inventory, the printer side). A print job names no print request
 (ADR-0014). Its live state (progress, layer, time left) is shown from the printer link and
-never stored."""
+never stored; only the progress it reached when it ended is kept, for its estimate. What it
+used on each spool is kept on its slot (#356, ADR-0019)."""
 
 from datetime import datetime
 
 from sqlalchemy import ForeignKey, String, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from rollcall.db.models import Base, Spool
+from rollcall.db.models import Base, Spool, User
 from rollcall.db.types import str_enum
 from rollcall.domain.enums import PrintJobResult
 
@@ -36,6 +37,9 @@ class PrintJob(Base):
     )
     # Whether a person corrected its result, or settled one whose end wasn't seen (#355).
     result_corrected: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # The last progress the printer reported while it ran, 0 to 100, kept when it ended;
+    # None when RollCall didn't see it run to its end.
+    progress_pct: Mapped[int | None]
 
     slots: Mapped[list["PrintJobSlot"]] = relationship(
         back_populates="job",
@@ -60,6 +64,22 @@ class PrintJobSlot(Base):
     spool_id: Mapped[int | None] = mapped_column(
         ForeignKey("spool.id", ondelete="SET NULL"), index=True
     )
+    # What the job used on that spool (`services/job_usage.py`). The AMS's remaining % when
+    # the job first used the slot, while it runs.
+    start_pct: Mapped[int | None]
+    # Start % minus end % times net weight, as measured: it can be 0 or negative. None
+    # when the AMS didn't report a remaining % for the spool at both ends.
+    ams_g: Mapped[int | None]
+    # The job's share of its request's holds on the spool's product; None when unlinked.
+    estimate_g: Mapped[int | None]
+    # Set by hand by an Editor or Admin, by whom and when; it replaces the others.
+    admin_g: Mapped[int | None]
+    admin_by_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"))
+    admin_at: Mapped[datetime | None]
+    # The grams this job has taken off the spool's grams left: only on a spool the AMS
+    # doesn't measure.
+    applied_g: Mapped[int] = mapped_column(default=0, server_default="0")
 
     job: Mapped[PrintJob] = relationship(back_populates="slots")
     spool: Mapped[Spool | None] = relationship()
+    admin_by: Mapped[User | None] = relationship()

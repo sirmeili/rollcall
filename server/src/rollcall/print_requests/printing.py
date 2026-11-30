@@ -26,6 +26,9 @@ still to print (`shares`). Each finished job takes its share off each hold, and 
 going back between jobs lands on Queued when its remaining grams are covered (holding more
 for any short), otherwise on Waiting on Filament. A failed job, or one whose end wasn't seen,
 leaves the holds as they are.
+
+**Usage** (#356): when a linked job ends, its estimate on each spool it used is set from
+the holds' shares (`usage`), before they shrink.
 """
 
 from dataclasses import dataclass
@@ -43,7 +46,7 @@ from rollcall.db.request_models import (
     RequestPrintJob,
 )
 from rollcall.domain.enums import HistoryKind, PrintJobResult, RequestStatus
-from rollcall.print_requests import filament, pipeline, shares
+from rollcall.print_requests import filament, pipeline, shares, usage
 from rollcall.print_requests.pipeline import Moved, Mover
 from rollcall.print_requests.refused import Refused
 
@@ -320,6 +323,8 @@ def print_jobs_changed(session: Session, job_ids: list[int], now: datetime) -> l
         if link is None and job.ended_at is None:
             moved = _started(session, job, now)
         elif link is not None and job.ended_at is not None:
+            # Before the holds shrink and Done releases them: the estimate is their share.
+            usage.estimate(session, job)
             moved = _ended(session, link, now)
         else:
             moved = None

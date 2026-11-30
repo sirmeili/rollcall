@@ -44,6 +44,7 @@ from rollcall.print_requests.printing import Progress
 from rollcall.print_requests.read import model_source
 from rollcall.print_requests.service import why_not_editable
 from rollcall.print_requests.suggestions import SuggestedDetails, suggested_details
+from rollcall.print_requests.usage_views import SpoolUsage, usage_of
 from rollcall.services import holds, shopping_list
 from rollcall.services.shopping_list import ItemStage, Stage
 
@@ -166,6 +167,8 @@ class RequestJob:
     result: PrintJobResult | None
     # Whether a person corrected its result (#355).
     result_corrected: bool
+    # What it used on each spool (#356); empty while it runs.
+    usage: list[SpoolUsage]
 
 
 @dataclass(frozen=True)
@@ -239,6 +242,8 @@ class RequestDetail:
     # Link a print job afterwards; unlink or correct the current attempt's (#355).
     may_link_print_job: bool
     may_fix_print_jobs: bool
+    # Correct what its print jobs used (#356): a signed-in Editor or Admin.
+    may_correct_usage: bool
 
 
 def _requester(request: PrintRequest) -> Requester:
@@ -350,6 +355,7 @@ def _print_jobs(request: PrintRequest) -> list[AttemptJobs]:
                     ended_at=job.ended_at,
                     result=job.result,
                     result_corrected=job.result_corrected,
+                    usage=usage_of(job),
                 )
                 for job in reversed(printing.attempt_jobs(request, number))
             ],
@@ -449,4 +455,5 @@ def detail_of(
         may_change_job_count=printer and printing.countable(request),
         may_link_print_job=printer and request.status in fixing.LINKABLE,
         may_fix_print_jobs=printer and request.status in fixing.OPEN,
+        may_correct_usage=printer,
     )

@@ -165,4 +165,5 @@ def request_out(detail: RequestDetail) -> RequestOut:
         can_change_job_count=detail.may_change_job_count,
         can_link_print_job=detail.may_link_print_job,
         can_fix_print_jobs=detail.may_fix_print_jobs,
+        can_correct_usage=detail.may_correct_usage,
     )

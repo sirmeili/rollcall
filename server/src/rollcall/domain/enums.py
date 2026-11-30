@@ -31,6 +31,19 @@ class PrintJobResult(StrEnum):
     END_NOT_SEEN = "end_not_seen"
 
 
+class UsageSource(StrEnum):
+    """Where the grams a print job used on a spool came from (#356)."""
+
+    # The drop in the AMS's remaining % over the job, times the spool's net weight.
+    AMS = "ams"
+    # The job's share of its request's holds on the spool's product.
+    ESTIMATE = "estimate"
+    # Neither: an unlinked job on a spool the AMS doesn't measure. No grams.
+    UNKNOWN = "unknown"
+    # Set by hand by an Editor or Admin.
+    ADMIN = "admin"
+
+
 class Role(StrEnum):
     """Web app roles. Each role can do everything the roles before it can."""
 

@@ -10,8 +10,11 @@ Each finished job takes each hold's share off it, never below 0, and keeps what 
 choice's remaining grams are its grams less that (`filament.short`). A failed job, or one
 whose end wasn't seen, takes nothing. Unlinking a finished job, or correcting it to failed,
 puts back what it took (#355).
+
+A job's estimate (`usage`) is its share of the holds on each product: `by_product`.
 """
 
+from collections import defaultdict
 from math import ceil
 
 from sqlalchemy.orm import Session
@@ -68,3 +71,13 @@ def put_back(session: Session, link: RequestPrintJob) -> None:
             holds.grow(session, taken.hold, taken.grams)
     link.taken.clear()
     session.flush()
+
+
+def by_product(session: Session, request: PrintRequest, jobs_left: int) -> dict[int, int]:
+    """The share of the request's holds one job takes, by the held spools' product: each
+    hold's share, or for a hold without one yet, its grams over `jobs_left`."""
+    found: dict[int, int] = defaultdict(int)
+    for hold in _active(session, request):
+        share = session.get(HoldShare, hold.id)
+        found[hold.spool.product_id] += share.grams if share else _share(hold, jobs_left)
+    return dict(found)

@@ -22,6 +22,7 @@ from rollcall.domain.enums import (
     PrintJobResult,
     Priority,
     RequestStatus,
+    UsageSource,
 )
 from rollcall.print_requests.interface import (
     CHOICE_NOTE_MAX,
@@ -360,6 +361,27 @@ class ProgressOut(BaseModel):
     job_count: int
 
 
+class SpoolUsageOut(BaseModel):
+    """What a print job used on one spool: the grams that count and their source, with the
+    AMS figure and the estimate side by side."""
+
+    spool_id: int
+    product_name: str
+    color_rgba: str
+    # The grams that count; null when unknown.
+    used_g: int | None
+    # ams, estimate, unknown or admin.
+    source: UsageSource
+    # Measured by the AMS, as measured: can be 0 or negative; null when it doesn't measure
+    # the spool.
+    ams_g: int | None
+    # The job's share of the request's holds on the spool's product.
+    estimate_g: int | None
+    # Who set the grams by hand, and when.
+    corrected_by: str | None
+    corrected_at: datetime | None
+
+
 class RequestJobOut(BaseModel):
     id: int
     name: str | None
@@ -371,6 +393,8 @@ class RequestJobOut(BaseModel):
     result: PrintJobResult | None
     # Whether a person corrected its result.
     result_corrected: bool
+    # What it used on each spool (#356), by slot.
+    usage: list[SpoolUsageOut]
 
 
 class AttemptJobsOut(BaseModel):
@@ -452,6 +476,8 @@ class RequestOut(BaseModel):
     # Unlink or correct its current attempt's print jobs: a signed-in Editor or Admin, while
     # it is Queued, Waiting on Filament or Printing.
     can_fix_print_jobs: bool
+    # Correct the grams its print jobs used: a signed-in Editor or Admin.
+    can_correct_usage: bool
 
 
 class SubmittedCountOut(BaseModel):
