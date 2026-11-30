@@ -2,6 +2,7 @@
  * and Admins). */
 
 import { api } from "#lib/api/client.ts";
+import type { SlotUsage } from "#lib/api/job-usage.ts";
 import type { Progress, RequestStatus } from "#lib/api/requests.ts";
 
 export type JobState = "preparing" | "printing" | "paused" | "finished" | "failed";
@@ -53,6 +54,8 @@ export interface JobSlot {
   spool_id: number | null;
   product_name: string | null;
   color_rgba: string | null;
+  /** What the job used on that spool; null when the AMS didn't know the spool. */
+  usage: SlotUsage | null;
 }
 
 export interface PrintJobOut {

@@ -57,6 +57,7 @@ function job(id: number, result: RequestJob["result"]): RequestJob {
     ended_at: result ? "2026-11-18T10:58:00Z" : null,
     result,
     result_corrected: false,
+    usage: [],
   };
 }
 
