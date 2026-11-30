@@ -504,7 +504,8 @@ button.linkbtn{background:none;border:0;padding:0;min-height:0;color:var(--accen
    layer 1 (the printer's own percent climbs before the first layer). */
 var PRINTERS = [
   { id: 1, name: "P1S", job: { name: "Cable clip x4", state: "printing", pct: 78, layer: 18, layers: 40, left: 6,
-    slot: { name: "AMS 1, slot 1", rgba: "#8e9089", product: "Gray PLA Basic" }, req: "#39 Cable clips" }, lastReport: "12 min ago" },
+    slot: { name: "AMS 1, slot 1", rgba: "#8e9089", product: "Gray PLA Basic" }, req: "#39 Cable clips" }, lastReport: "12 min ago",
+    next: { req: "#39 Cable clips", badge: "2 of 6 printed · 1 failed" } },
   { id: 2, name: "X1C", job: { name: "Hinge plate", state: "paused", pct: 41, layer: 52, layers: 130, left: 48,
     slot: { name: "AMS 1, slot 3", rgba: "#fec600", product: "Sunflower Yellow PLA Basic" } } },
   { id: 3, name: "A1 mini", job: { name: "Calibration cube", state: "finished", pct: 100, layer: 50, layers: 50, left: 0, slot: null } }
@@ -537,7 +538,14 @@ function cardHtml(p, i) {
   return '<article class="pcard' + (down ? " down" : "") + '" aria-label="' + p.name + '"><div class="phead"><h2>' + p.name + "</h2>" +
     '<span class="link"><span class="dot" aria-hidden="true"></span>' + (down ? "Last report " + (p.lastReport || "3 h ago") : "Online") + "</span></div>" +
     (j ? '<p class="label">Current print job</p><p class="jname">' + j.name + '</p><span class="jstate ' + j.state + '">' + STATES[j.state] + "</span>" + factsHtml(j) + forHtml(j)
-       : '<p class="nojob">No print job reported yet.</p>') + "</article>";
+       : '<p class="nojob">No print job reported yet.</p>') + nextHtml(p) + "</article>";
+}
+/* #353: the request marked Next to print on this printer, with its badge, or Nothing marked. */
+function nextHtml(p) {
+  return '<div class="next"><p class="label">Next to print</p>' +
+    (p.next ? '<p class="forreq"><a href="#">' + p.next.req + '</a> <span class="muted small">' + p.next.badge + "</span></p>"
+      : '<p class="muted">Nothing marked</p>') +
+    '<div><button type="button" class="small">Mark a request</button></div></div>';
 }
 /* #80: the current print job's request, or Link to a request when it belongs to none. */
 function forHtml(j) {
