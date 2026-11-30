@@ -46,7 +46,7 @@ def _stock(client: TestClient, scanner: str, db: Session) -> None:
 def test_every_role_is_offered_stock_lookup(client: TestClient, role: Role) -> None:
     token = machine_token(client, role)
 
-    assert tool_names(client, token) == ["stock_lookup"]
+    assert "stock_lookup" in tool_names(client, token)
 
 
 @pytest.mark.parametrize(
@@ -117,8 +117,8 @@ def with_editor_tool(monkeypatch: pytest.MonkeyPatch) -> None:
     ("role", "names"),
     [
         (Role.VIEWER, ["stock_lookup"]),
-        (Role.EDITOR, ["stock_lookup", "editor_tool"]),
-        (Role.ADMIN, ["stock_lookup", "editor_tool"]),
+        (Role.EDITOR, ["stock_lookup", "printer_status", "editor_tool"]),
+        (Role.ADMIN, ["stock_lookup", "printer_status", "editor_tool"]),
     ],
 )
 def test_a_token_is_offered_only_the_tools_its_role_allows(

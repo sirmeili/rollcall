@@ -172,6 +172,7 @@ claude mcp add --transport http rollcall http://rollcall.lan:8000/mcp --header "
 | Tool | Role | Gives |
 | --- | --- | --- |
 | `stock_lookup(query)` | Viewer | The products whose name, material or color has every word of `query`, each as `GET /api/v1/inventory` gives it: its ID, spool counts by spool state and available grams |
+| `printer_status()` | Editor | Each printer by name, as `GET /api/v1/printers/status` gives it: its link status, its current job and its AMS slots with the spool loaded in each |
 
 To add a tool, write a `Tool` in `src/rollcall/mcp_server/` beside its area's others: its `run` makes the REST route's call, `result` is the route's response model and `role` the role the route needs. Then add it to `TOOLS` in `tools.py`.
 
