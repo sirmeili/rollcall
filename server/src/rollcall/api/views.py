@@ -20,6 +20,7 @@ from rollcall.db.models import Event, Product, Spool, Tag
 from rollcall.domain.enums import BY_HAND, EventType
 from rollcall.services.catalog_links import CatalogLink, catalog_link
 from rollcall.services.holds import ProductGrams
+from rollcall.services.made_by import SOME_TOKEN
 from rollcall.services.queries import UNKNOWN, ProductCounts, is_nearly_out
 
 
@@ -123,12 +124,9 @@ def event_out(event: Event) -> EventOut:
     )
 
 
-# Who made an event by hand with no user or machine token recorded: one only a token could
-# make, the admin token's or a machine token's from before tokens were recorded (#340).
-SOME_TOKEN = "a token"  # noqa: S105 - a label, not a secret
-
-
 def _token_name(event: Event) -> str | None:
+    """An event made by hand with no user or machine token recorded is one only a token
+    could make: the admin token's, or a machine token's from before tokens were recorded."""
     if event.machine_token is not None:
         return event.machine_token.name
     if event.source in BY_HAND and event.user is None:

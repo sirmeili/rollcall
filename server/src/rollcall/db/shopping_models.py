@@ -7,7 +7,7 @@ from datetime import datetime
 from sqlalchemy import CheckConstraint, ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from rollcall.db.models import Base, Product, User
+from rollcall.db.models import Base, MachineToken, Product, User
 from rollcall.db.types import str_enum, utcnow
 from rollcall.domain.enums import DuplicateState, ShoppingAction, SuggestionStatus
 
@@ -40,10 +40,14 @@ class HandReason(Base):
     spools: Mapped[int]
     # None for the admin token or a machine token, which act for no user.
     user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"))
+    # The machine token that added them. Reasons tokens added before #341 have neither this
+    # nor a user.
+    machine_token_id: Mapped[int | None] = mapped_column(ForeignKey("machine_token.id"))
     at: Mapped[datetime] = mapped_column(default=utcnow)
 
     product: Mapped[Product] = relationship()
     user: Mapped[User | None] = relationship()
+    machine_token: Mapped[MachineToken | None] = relationship()
 
 
 class Suggestion(Base):
@@ -63,12 +67,20 @@ class Suggestion(Base):
     catalog_uuid: Mapped[str | None] = mapped_column(String(36))
     spools: Mapped[int]
     suggested_by: Mapped[int | None] = mapped_column(ForeignKey("user.id"))
+    # The machine token that suggested it. Suggestions tokens made before #341 have neither
+    # this nor a user.
+    suggested_by_token_id: Mapped[int | None] = mapped_column(ForeignKey("machine_token.id"))
     suggested_at: Mapped[datetime] = mapped_column(default=utcnow)
     status: Mapped[SuggestionStatus] = mapped_column(
         str_enum(SuggestionStatus, "suggestion_status"), default=SuggestionStatus.OPEN
     )
     decided_by: Mapped[int | None] = mapped_column(ForeignKey("user.id"))
+    decided_by_token_id: Mapped[int | None] = mapped_column(ForeignKey("machine_token.id"))
     decided_at: Mapped[datetime | None]
+
+    suggester_token: Mapped[MachineToken | None] = relationship(
+        foreign_keys=[suggested_by_token_id]
+    )
 
 
 class ShoppingHistory(Base):
@@ -87,9 +99,13 @@ class ShoppingHistory(Base):
     on_order: Mapped[int]
     # None for the admin token or a machine token, which act for no user.
     user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"))
+    # The machine token that did it. Entries tokens made before #341 have neither this nor a
+    # user.
+    machine_token_id: Mapped[int | None] = mapped_column(ForeignKey("machine_token.id"))
     at: Mapped[datetime] = mapped_column(default=utcnow)
 
     user: Mapped[User | None] = relationship()
+    machine_token: Mapped[MachineToken | None] = relationship()
 
 
 class PossibleDuplicate(Base):

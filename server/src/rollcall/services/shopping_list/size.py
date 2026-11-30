@@ -78,10 +78,22 @@ def item_size(session: Session, product: Product, color: IndexedColor | None) ->
 
 
 def set_size(
-    session: Session, product: Product, size_g: int, user_id: int | None, now: datetime
+    session: Session,
+    product: Product,
+    size_g: int,
+    user_id: int | None,
+    now: datetime,
+    *,
+    machine_token_id: int | None = None,
 ) -> None:
     item_for(session, product.id).chosen_size_g = size_g
     session.flush()
     shopping_history.record(
-        session, product.id, ShoppingAction.SIZE_CHANGED, user_id, now, size_g=size_g
+        session,
+        product.id,
+        ShoppingAction.SIZE_CHANGED,
+        user_id,
+        now,
+        size_g=size_g,
+        machine_token_id=machine_token_id,
     )

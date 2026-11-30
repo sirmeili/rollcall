@@ -190,6 +190,7 @@ def _copy_history(session: Session, scanned: Product, candidate: Product) -> Non
                 size_g=entry.size_g,
                 on_order=entry.on_order,
                 user_id=entry.user_id,
+                machine_token_id=entry.machine_token_id,
                 at=entry.at,
             )
         )

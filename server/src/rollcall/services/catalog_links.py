@@ -229,7 +229,13 @@ def linked_product(session: Session, uuid: str) -> Product | None:
 
 
 def set_manual(
-    session: Session, product: Product, uuid: str | None, user_id: int | None, now: datetime
+    session: Session,
+    product: Product,
+    uuid: str | None,
+    user_id: int | None,
+    now: datetime,
+    *,
+    machine_token_id: int | None = None,
 ) -> None:
     """Link the product to a catalog color by hand, or clear its manual link (None). A color
     is the link of at most one product: one another product has is refused (ColorTaken)."""

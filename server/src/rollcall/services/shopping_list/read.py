@@ -40,8 +40,8 @@ class HandAdded:
 
     id: int
     spools: int
-    # Who added them: None for a token, which acts for no user.
-    by: str | None
+    # Who added them: a person, a machine token, or "a token" (made_by).
+    by: str
     at: datetime
 
 
@@ -155,12 +155,12 @@ def _hand_added(session: Session) -> dict[int, list[HandAdded]]:
     found: dict[int, list[HandAdded]] = defaultdict(list)
     query = (
         select(HandReason)
-        .options(selectinload(HandReason.user))
+        .options(selectinload(HandReason.user), selectinload(HandReason.machine_token))
         .order_by(HandReason.at, HandReason.id)
     )
     for reason in session.scalars(query):
         found[reason.product_id].append(
-            HandAdded(reason.id, reason.spools, by(reason.user), reason.at)
+            HandAdded(reason.id, reason.spools, by(reason.user, reason.machine_token), reason.at)
         )
     return found
 
