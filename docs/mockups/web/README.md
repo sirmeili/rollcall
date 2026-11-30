@@ -30,8 +30,8 @@ The live, clickable version is the Claude design canvas "RollCall — Inventory 
 | [RequestForm.html](RequestForm.html) | `/requests/new`, `/requests/{id}/edit` | New request, Edit request (#75) | Requester (edit: own request, while Submitted) |
 | [RequestDetail.html](RequestDetail.html) | `/requests/{id}` | Request detail (#75) | Requester (own request); Editor (every request, change priority) |
 | [ShoppingList.html](ShoppingList.html) | `/shopping-list` | Shopping list (#78, #186) | Viewer (actions: Editor; suggest: Viewer) |
-| [Printer.html](Printer.html) | `/printer` | Printer (#80, #352): each printer's current job, then Recent jobs | Editor |
-| [RequestPrintJobs.html](RequestPrintJobs.html) | `/requests/{id}` | Request detail's Print jobs section, its "k of N printed" badge and the "Next to print on …" action with the job count (#80, #353) | Requester (own request's jobs and badge); Editor (mark, job count) |
+| [Printer.html](Printer.html) | `/printer` | Printer (#80, #352): each printer's current job, then Recent jobs, each with its request and link, unlink and result correction (#355) | Editor |
+| [RequestPrintJobs.html](RequestPrintJobs.html) | `/requests/{id}` | Request detail's Print jobs section, its "k of N printed" badge and the "Next to print on …" action with the job count (#80, #353); unlinking, correcting and linking its jobs, and the confirm before a lowered job count finishes it (#355) | Requester (own request's jobs and badge); Editor (mark, job count, fix jobs) |
 
 The routes are the ones already in `web/src/lib/nav.ts`, except `/catalog`, which #73 adds.
 
