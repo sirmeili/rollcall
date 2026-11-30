@@ -296,8 +296,9 @@ export interface PrintRequest {
   can_change_priority: boolean;
   /** Add and remove photos: a signed-in Admin, while the request is Done or Picked Up. */
   can_change_photos: boolean;
-  /** Change its holds: a signed-in Admin, while it is Approved, Waiting on Filament or
-   * Queued. */
+  /** Change its holds: an Admin, signed in or by machine token, while it is Approved,
+   * Waiting on Filament or Queued; an Editor, likewise, while it is Waiting on Filament or
+   * Queued (ADR-0028). */
   can_change_holds: boolean;
   /** The moves the caller may make, the main next step first. */
   moves: Move[];
