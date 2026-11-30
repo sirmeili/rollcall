@@ -41,6 +41,7 @@ def test_each_row_has_what_the_list_shows(app: FastAPI, client: TestClient) -> N
         "model": "link",
         "choices": [{"name": "Jade White PLA Basic", "hexes": ["FFFFFF"]}],
         "created_at": created["created_at"],
+        "progress": None,
     }
 
 
