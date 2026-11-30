@@ -4,7 +4,12 @@
    * while the request is open; "Link a print job" chooses one of the recent jobs that belong
    * to no request, while it is Queued or Waiting on Filament. A refused fix says why. */
   import { describeError } from "#lib/api/errors.ts";
-  import { correctPrintJob, listPrintJobs, type PrintJobOut } from "#lib/api/print-jobs.ts";
+  import {
+    correctPrintJob,
+    type CorrectedResult,
+    listPrintJobs,
+    type PrintJobOut,
+  } from "#lib/api/print-jobs.ts";
   import {
     getRequest,
     linkPrintJob,
@@ -51,7 +56,7 @@
     void run(() => unlinkPrintJob(request.id, request.status, job.id));
   }
 
-  function correct(job: RequestJob, result: "finished" | "failed"): void {
+  function correct(job: RequestJob, result: CorrectedResult): void {
     void run(async () => {
       await correctPrintJob(job.id, result);
       return getRequest(request.id);

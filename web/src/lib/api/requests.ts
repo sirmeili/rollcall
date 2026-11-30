@@ -11,6 +11,7 @@ import {
 } from "#lib/api/client.ts";
 import type { SimilarColor } from "#lib/api/catalog.ts";
 import type { SpoolUsage } from "#lib/api/job-usage.ts";
+import type { PrintJobResult } from "#lib/api/print-jobs.ts";
 
 export type Priority = "urgent" | "normal" | "no_rush";
 export type RequestStatus =
@@ -164,8 +165,6 @@ export interface HistoryEntry {
   /** The printer whose print job made an automatic move. A mark's printer is `to_value`. */
   printer_name: string | null;
 }
-
-export type PrintJobResult = "finished" | "failed" | "end_not_seen";
 
 /** One of a request's print jobs. */
 export interface RequestJob {

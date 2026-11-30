@@ -4,7 +4,7 @@
    * the request it belongs to, with its badge, and a corrected result says so. With `fixes`,
    * each job offers link or unlink, and result correction once it has ended (#355). Once a
    * job has ended, each spool it used shows its grams, which can be corrected (#356). */
-  import type { PrintJobOut } from "#lib/api/print-jobs.ts";
+  import type { CorrectedResult, PrintJobOut } from "#lib/api/print-jobs.ts";
   import JobFixes from "#lib/components/printer/JobFixes.svelte";
   import JobUsage from "#lib/components/printer/JobUsage.svelte";
   import ProgressBadge from "#lib/components/requests/ProgressBadge.svelte";
@@ -18,7 +18,7 @@
     busy: boolean;
     link: (job: PrintJobOut) => void;
     unlink: (job: PrintJobOut) => void;
-    correct: (job: PrintJobOut, result: "finished" | "failed") => void;
+    correct: (job: PrintJobOut, result: CorrectedResult) => void;
   }
 
   interface Props {
