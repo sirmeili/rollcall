@@ -16,13 +16,20 @@ from rollcall.domain.enums import Priority, RequestStatus
 
 
 @dataclass(frozen=True)
+class RequestProgress:
+    """A request's current attempt's print jobs: "finished of job_count printed"."""
+
+    finished: int
+    failed: int
+    job_count: int
+
+
+@dataclass(frozen=True)
 class JobRequest:
     id: int
     title: str
-    # The current attempt's print jobs, while it has one: "finished of job_count printed".
-    finished: int | None
-    failed: int | None
-    job_count: int | None
+    # None until the current attempt has a print job.
+    progress: RequestProgress | None
     # For Home Assistant's request sensor (#357): the requester's username, the name users
     # go by, and the request's priority.
     requester: str

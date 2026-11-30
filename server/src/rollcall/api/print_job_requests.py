@@ -25,9 +25,4 @@ class JobRequestOut(BaseModel):
 def job_request_out(found: JobRequest | None) -> JobRequestOut | None:
     if found is None:
         return None
-    progress = None
-    if found.finished is not None and found.failed is not None and found.job_count is not None:
-        progress = ProgressOut(
-            finished=found.finished, failed=found.failed, job_count=found.job_count
-        )
-    return JobRequestOut(id=found.id, title=found.title, status=found.status, progress=progress)
+    return JobRequestOut.model_validate(found, from_attributes=True)
