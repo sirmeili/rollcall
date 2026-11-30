@@ -30,6 +30,7 @@ from rollcall.db.print_job_models import PrintJob
 from rollcall.db.request_models import PrintRequest, RequestHistory, RequestPrintJob
 from rollcall.domain.enums import HistoryKind, PrintJobResult, RequestStatus
 from rollcall.print_requests import pipeline, printing, shares, usage
+from rollcall.print_requests.job_lookup import NO_SUCH_JOB, job_or_not_found, refuse_running
 from rollcall.print_requests.pipeline import Moved
 from rollcall.print_requests.refused import Refused
 from rollcall.services import print_jobs
@@ -44,20 +45,11 @@ OPEN = (S.QUEUED, S.WAITING_ON_FILAMENT, S.PRINTING)
 RESULTS = (PrintJobResult.FINISHED, PrintJobResult.FAILED)
 
 RESULT = "result"
-NO_SUCH_JOB = "no such print job"
 NOT_LINKABLE = "A print job can be linked only to a Queued request, or one waiting on filament."
 ALREADY_LINKED = "This print job already belongs to a request. Reload to see it."
 CLOSED = "This request is closed, so its print jobs can't be changed."
 EARLIER_ATTEMPT = "This print job belongs to an earlier attempt, so it can't be changed."
-STILL_RUNNING = "This print job is still running."
 NOT_A_RESULT = "Choose finished or failed."
-
-
-def _job(session: Session, job_id: int) -> PrintJob:
-    found = session.get(PrintJob, job_id)
-    if found is None:
-        raise Refused.not_found(NO_SUCH_JOB)
-    return found
 
 
 def _link_of(session: Session, job: PrintJob) -> RequestPrintJob | None:
@@ -101,7 +93,7 @@ def link(
         raise Refused.stale(pipeline.STALE)
     if request.status not in LINKABLE:
         raise Refused.forbidden(NOT_LINKABLE)
-    job = _job(session, job_id)
+    job = job_or_not_found(session, job_id)
     if _link_of(session, job) is not None:
         raise Refused.stale(ALREADY_LINKED)
     linked = RequestPrintJob(job=job, attempt=pipeline.attempt(request))
@@ -127,7 +119,7 @@ def unlink(
     recount the request."""
     if request.status != expected:
         raise Refused.stale(pipeline.STALE)
-    job = _job(session, job_id)
+    job = job_or_not_found(session, job_id)
     found = _link_of(session, job)
     if found is None or found.request_id != request.id:
         raise Refused.not_found(NO_SUCH_JOB)
@@ -148,9 +140,8 @@ def correct(
     move that follows, when it notifies (Done)."""
     if result not in RESULTS:
         raise Refused.invalid({RESULT: NOT_A_RESULT})
-    job = _job(session, job_id)
-    if job.ended_at is None:
-        raise Refused.forbidden(STILL_RUNNING)
+    job = job_or_not_found(session, job_id)
+    refuse_running(job)
     found = _link_of(session, job)
     if found is not None:
         _open(found.request, found)
