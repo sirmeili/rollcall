@@ -1,7 +1,10 @@
 <script lang="ts">
-  /** One printer on the Printer page: its link and its current job as last reported. Greyed,
-   * with its last report time, while its link is down, so stale progress isn't trusted. */
-  import type { PrinterNow, SlotInUse } from "#lib/api/print-jobs.ts";
+  /** One printer on the Printer page: its link and its current job as last reported, with
+   * the request it is for, and its Next to print request with its badge, or "Nothing
+   * marked". Greyed, with its last report time, while its link is down, so stale progress
+   * isn't trusted. */
+  import type { JobRequest, PrinterNow, SlotInUse } from "#lib/api/print-jobs.ts";
+  import ProgressBadge from "#lib/components/requests/ProgressBadge.svelte";
   import PctBar from "#lib/components/ui/PctBar.svelte";
   import Ring from "#lib/components/ui/Ring.svelte";
   import { ago } from "#lib/devices.ts";
@@ -12,9 +15,11 @@
     printer: PrinterNow;
     /** The only printer: a larger panel. */
     single?: boolean;
+    /** Choose a request to mark Next to print on it. */
+    onmark?: (printer: PrinterNow) => void;
   }
 
-  let { printer, single = false }: Props = $props();
+  let { printer, single = false, onmark }: Props = $props();
 
   const job = $derived(printer.current_job);
 
@@ -62,10 +67,33 @@
     {:else}
       <div class="inuse muted">No AMS slot in use</div>
     {/if}
+    {#if job.request}
+      <p class="forreq">
+        For {@render requestLink(job.request)}
+      </p>
+    {/if}
   {:else}
     <p class="muted none">No job reported yet.</p>
   {/if}
+  <div class="next">
+    <p class="label">Next to print</p>
+    {#if printer.next_to_print}
+      <p class="forreq">{@render requestLink(printer.next_to_print)}</p>
+    {:else}
+      <p class="muted none">Nothing marked</p>
+    {/if}
+    {#if onmark}
+      <div>
+        <button type="button" class="small" onclick={() => onmark(printer)}>Mark a request</button>
+      </div>
+    {/if}
+  </div>
 </section>
+
+{#snippet requestLink(request: JobRequest)}
+  <a href="/requests/{request.id}">#{request.id} {request.title}</a>
+  <ProgressBadge progress={request.progress} />
+{/snippet}
 
 <style>
   .card {
@@ -188,5 +216,28 @@
 
   .none {
     margin: 0;
+  }
+
+  .next {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  .forreq {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    font-size: 14px;
+  }
+
+  .forreq a {
+    font-weight: 600;
+    text-decoration: underline;
+    overflow-wrap: anywhere;
   }
 </style>

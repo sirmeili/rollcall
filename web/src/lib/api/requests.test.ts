@@ -7,10 +7,12 @@ import {
   fileUrl,
   getRequest,
   listRequests,
+  markNextToPrint,
   moveRequest,
   photoUrl,
   problemsOf,
   removePhoto,
+  setJobCount,
   submitRequest,
   submittedCount,
   uploadModel,
@@ -20,6 +22,28 @@ import {
 import { fakeFetch } from "../../test/fixtures.ts";
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("Next to print", () => {
+  it("marks a request on a printer, and changes its job count", async () => {
+    const fetch = fakeFetch({
+      "POST /requests/41/next-to-print": { id: 41 },
+      "PUT /requests/41/job-count": { id: 41 },
+    });
+    vi.stubGlobal("fetch", fetch);
+
+    await markNextToPrint(41, "queued", 2, 6);
+    await setJobCount(41, "printing", 8);
+
+    expect(fetch.calls.map((c) => [c.method, c.path, c.body])).toEqual([
+      [
+        "POST",
+        "/requests/41/next-to-print",
+        { from_status: "queued", printer_id: 2, job_count: 6 },
+      ],
+      ["PUT", "/requests/41/job-count", { from_status: "printing", job_count: 8 }],
+    ]);
+  });
+});
 
 describe("the request calls", () => {
   it("list, read, submit, edit and reprioritise requests", async () => {

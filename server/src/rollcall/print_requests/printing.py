@@ -1,0 +1,267 @@
+"""Next to print, job counts, and the moves a printer's print jobs make (#353).
+
+**Next to print**: an Editor or Admin marks a request on a printer, while it is Queued, or
+Waiting on Filament with a print job in its current attempt. A printer has at most one mark,
+and a new one replaces it (the old request's history says so); a request may be marked on
+several printers. Marking sets the job count, 1 unless given. The marks are cleared when the
+request is Done, Failed or Cancelled (`pipeline.record`), and when the printer is removed.
+
+**Job count**: how many finished print jobs the current attempt needs before the request is
+Done. It can be changed while the request is Waiting on Filament, Queued or Printing, but
+not yet to or below the jobs already finished. Reprint sets it back to 1.
+
+**The printer's moves** come from Inventory's print jobs, through the stock-change hook, in
+the link's own transaction (ADR-0020): a job that starts on a marked printer belongs to that
+request, in its current attempt, and moves it to Printing from Queued or Waiting on Filament.
+When a job of a Printing request ends, the request moves to Done once its finished jobs reach
+the job count; otherwise it stays Printing while another of its jobs runs, or goes back to
+Queued, still marked, so the retry links on its own. A failed job never fails the request.
+
+Every mark, count change and automatic move writes request history; automatic ones name the
+printer. Holds are left as they are.
+"""
+
+from dataclasses import dataclass
+from datetime import datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from rollcall.db.models import Printer, User
+from rollcall.db.print_job_models import PrintJob
+from rollcall.db.request_models import (
+    NextToPrint,
+    PrintRequest,
+    RequestHistory,
+    RequestPrintJob,
+)
+from rollcall.domain.enums import HistoryKind, PrintJobResult, RequestStatus
+from rollcall.print_requests import filament, pipeline
+from rollcall.print_requests.pipeline import Moved, Mover
+from rollcall.print_requests.refused import Refused
+
+JOB_COUNT_MIN = 1
+JOB_COUNT_MAX = 1000
+JOB_COUNT = "job_count"
+PRINTER = "printer_id"
+
+NOT_MARKABLE = (
+    "Only a Queued request, or one waiting on filament after a print job, can be marked "
+    "next to print."
+)
+NOT_COUNTABLE = "The job count can be changed only while a request is being printed."
+NO_SUCH_PRINTER = "Choose a printer."
+COUNT_RANGE = f"The job count must be {JOB_COUNT_MIN} to {JOB_COUNT_MAX:,}."
+
+S = RequestStatus
+# Where the job count can be changed.
+COUNTABLE = (S.WAITING_ON_FILAMENT, S.QUEUED, S.PRINTING)
+# Where a job's start moves its request to Printing.
+STARTS = (S.QUEUED, S.WAITING_ON_FILAMENT)
+
+
+@dataclass(frozen=True)
+class Progress:
+    """The current attempt's print jobs: "k of N printed · j failed"."""
+
+    finished: int
+    failed: int
+    job_count: int
+
+
+def attempt_jobs(request: PrintRequest, attempt: int) -> list[PrintJob]:
+    """The attempt's print jobs, oldest first."""
+    return [link.job for link in request.print_jobs if link.attempt == attempt]
+
+
+def current_jobs(request: PrintRequest) -> list[PrintJob]:
+    return attempt_jobs(request, pipeline.attempt(request))
+
+
+def _finished(jobs: list[PrintJob]) -> int:
+    return sum(1 for job in jobs if job.result is PrintJobResult.FINISHED)
+
+
+def progress(request: PrintRequest) -> Progress | None:
+    """The current attempt's progress, while it has a print job; else None."""
+    jobs = current_jobs(request)
+    if not jobs:
+        return None
+    failed = sum(1 for job in jobs if job.result is PrintJobResult.FAILED)
+    return Progress(finished=_finished(jobs), failed=failed, job_count=request.job_count)
+
+
+def markable(request: PrintRequest) -> bool:
+    """Queued, or Waiting on Filament with a print job in its current attempt."""
+    if request.status is S.QUEUED:
+        return True
+    return request.status is S.WAITING_ON_FILAMENT and bool(current_jobs(request))
+
+
+def countable(request: PrintRequest) -> bool:
+    return request.status in COUNTABLE
+
+
+def _checked_count(request: PrintRequest, job_count: int) -> None:
+    if not JOB_COUNT_MIN <= job_count <= JOB_COUNT_MAX:
+        raise Refused.invalid({JOB_COUNT: COUNT_RANGE})
+    finished = _finished(current_jobs(request))
+    if job_count <= finished:
+        raise Refused.invalid({JOB_COUNT: f"Give more than the {finished} already printed."})
+
+
+def _history(
+    request: PrintRequest, kind: HistoryKind, user: User | None, now: datetime, **values: str
+) -> None:
+    request.history.append(RequestHistory(kind=kind, user=user, at=now, **values))
+    request.updated_at = now
+
+
+def _count(request: PrintRequest, job_count: int, user: User, now: datetime) -> None:
+    if job_count == request.job_count:
+        return
+    _history(
+        request,
+        HistoryKind.JOB_COUNT_CHANGED,
+        user,
+        now,
+        from_value=str(request.job_count),
+        to_value=str(job_count),
+    )
+    request.job_count = job_count
+
+
+def _stale(request: PrintRequest, expected: RequestStatus) -> None:
+    if request.status != expected:
+        raise Refused.stale(pipeline.STALE)
+
+
+def mark(
+    session: Session,
+    request: PrintRequest,
+    printer_id: int,
+    *,
+    expected: RequestStatus,
+    job_count: int | None,
+    user: User,
+    now: datetime,
+) -> None:
+    """Mark the request Next to print on the printer, replacing that printer's mark, and
+    set its job count (1 unless given)."""
+    _stale(request, expected)
+    if not markable(request):
+        raise Refused.forbidden(NOT_MARKABLE)
+    printer = session.get(Printer, printer_id)
+    if printer is None:
+        raise Refused.invalid({PRINTER: NO_SUCH_PRINTER})
+    count = 1 if job_count is None else job_count
+    _checked_count(request, count)
+    existing = session.scalar(select(NextToPrint).where(NextToPrint.printer_id == printer_id))
+    if existing is None or existing.request_id != request.id:
+        if existing is not None:
+            replaced = existing.request
+            replaced.marks.remove(existing)
+            _history(replaced, HistoryKind.UNMARKED, user, now, to_value=printer.name)
+            # Free the printer's one mark before the new one is written.
+            session.flush()
+        request.marks.append(NextToPrint(printer=printer, printer_name=printer.name, marked_at=now))
+        _history(request, HistoryKind.NEXT_TO_PRINT, user, now, to_value=printer.name)
+    _count(request, count, user, now)
+    session.flush()
+
+
+def set_job_count(
+    request: PrintRequest, *, expected: RequestStatus, job_count: int, user: User, now: datetime
+) -> None:
+    """Change the current attempt's job count, to more than the jobs already finished."""
+    _stale(request, expected)
+    if not countable(request):
+        raise Refused.forbidden(NOT_COUNTABLE)
+    _checked_count(request, job_count)
+    _count(request, job_count, user, now)
+
+
+# The printer's moves
+
+
+def _printed_before(request: PrintRequest) -> bool:
+    """Whether the request has been Printing already in its current attempt."""
+    printing = False
+    for entry in request.history:
+        if entry.kind is not HistoryKind.STATUS_CHANGED:
+            continue
+        if (entry.from_value, entry.to_value) in pipeline.REPRINTS:
+            printing = False
+        elif entry.to_value == S.PRINTING.value:
+            printing = True
+    return printing
+
+
+def _move(
+    session: Session, request: PrintRequest, to_status: RequestStatus, job: PrintJob, now: datetime
+) -> Moved:
+    return filament.make_move(
+        session,
+        request,
+        expected=request.status,
+        to_status=to_status,
+        grams={},
+        movers={Mover.AUTOMATIC},
+        user=None,
+        note="",
+        now=now,
+        printer_name=job.printer_name,
+    )
+
+
+def _started(session: Session, job: PrintJob, now: datetime) -> Moved | None:
+    """Link a job that started on a marked printer to its request, and move it to
+    Printing; the move, when it notifies (the first to Printing in the attempt)."""
+    if job.printer_id is None:
+        return None
+    marked = session.scalar(select(NextToPrint).where(NextToPrint.printer_id == job.printer_id))
+    if marked is None:
+        return None
+    request = marked.request
+    request.print_jobs.append(RequestPrintJob(job=job, attempt=pipeline.attempt(request)))
+    if request.status not in STARTS:
+        return None
+    first = not _printed_before(request)
+    moved = _move(session, request, S.PRINTING, job, now)
+    return moved if first else None
+
+
+def _ended(session: Session, link: RequestPrintJob, now: datetime) -> Moved | None:
+    """Move a Printing request on after one of its jobs ended; the move, when it notifies
+    (Done)."""
+    request = link.request
+    if request.status is not S.PRINTING or link.attempt != pipeline.attempt(request):
+        return None
+    jobs = current_jobs(request)
+    if _finished(jobs) >= request.job_count:
+        return _move(session, request, S.DONE, link.job, now)
+    if any(job.ended_at is None for job in jobs):
+        return None
+    _move(session, request, S.QUEUED, link.job, now)
+    return None
+
+
+def print_jobs_changed(session: Session, job_ids: list[int], now: datetime) -> list[Moved]:
+    """React to print jobs that started or ended, in order; the moves that notify the
+    requester."""
+    notify: list[Moved] = []
+    for job_id in job_ids:
+        job = session.get(PrintJob, job_id)
+        if job is None:
+            continue
+        link = session.scalar(select(RequestPrintJob).where(RequestPrintJob.print_job_id == job_id))
+        if link is None and job.ended_at is None:
+            moved = _started(session, job, now)
+        elif link is not None and job.ended_at is not None:
+            moved = _ended(session, link, now)
+        else:
+            moved = None
+        if moved is not None:
+            notify.append(moved)
+        session.flush()
+    return notify

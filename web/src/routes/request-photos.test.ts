@@ -317,6 +317,7 @@ describe("Photo history", () => {
             to_value: null,
             note: "blurry.jpg",
             automatic: false,
+            printer_name: null,
           },
           {
             kind: "photo_added",
@@ -327,6 +328,7 @@ describe("Photo history", () => {
             to_value: null,
             note: "blurry.jpg",
             automatic: false,
+            printer_name: null,
           },
         ],
       }),

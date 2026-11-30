@@ -16,7 +16,9 @@ from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import JSONResponse
 
 from rollcall.api.request_schemas import (
+    JobCountIn,
     MoveIn,
+    NextToPrintIn,
     PriorityIn,
     RequestEdit,
     RequestIn,
@@ -81,6 +83,7 @@ PriorityCaller = Annotated[Principal, Depends(allowed(Gate.PRIORITY))]
 CountingCaller = Annotated[Principal, Depends(allowed(Gate.COUNT))]
 HoldsCaller = Annotated[Principal, Depends(allowed(Gate.HOLDS))]
 PhotosCaller = Annotated[Principal, Depends(allowed(Gate.PHOTOS))]
+PrintingCaller = Annotated[Principal, Depends(allowed(Gate.PRINTING))]
 
 
 def _fields(body: RequestIn) -> RequestFields:
@@ -165,4 +168,33 @@ def make_move(
             note=body.note,
             photo_ids=body.photo_ids,
         )
+    )
+
+
+@router.post("/{request_id}/next-to-print", response_model=RequestOut)
+def mark_next_to_print(
+    request_id: int, body: NextToPrintIn, caller: PrintingCaller, requests: Requests
+) -> RequestOut:
+    """Mark the request Next to print on a printer, with its job count (1 unless given): the
+    next print job that starts there is the request's. A printer has one mark, which this
+    replaces. For signed-in Editors and Admins, while the request is Queued, or Waiting on
+    Filament with a print job in this attempt. It answers 409 when the request is no longer
+    in `from_status`, 403 when it can't be marked, and 422 for an unknown printer or a job
+    count out of range."""
+    return request_out(
+        requests.mark_next_to_print(
+            caller, request_id, body.printer_id, seen=body.from_status, job_count=body.job_count
+        )
+    )
+
+
+@router.put("/{request_id}/job-count", response_model=RequestOut)
+def set_job_count(
+    request_id: int, body: JobCountIn, caller: PrintingCaller, requests: Requests
+) -> RequestOut:
+    """Change how many finished print jobs the current attempt needs: 1 to 1,000, and more
+    than it has finished. For signed-in Editors and Admins, while the request is Waiting on
+    Filament, Queued or Printing."""
+    return request_out(
+        requests.set_job_count(caller, request_id, seen=body.from_status, job_count=body.job_count)
     )

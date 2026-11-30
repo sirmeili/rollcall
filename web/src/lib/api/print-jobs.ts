@@ -2,6 +2,7 @@
  * and Admins). */
 
 import { api } from "#lib/api/client.ts";
+import type { Progress } from "#lib/api/requests.ts";
 
 export type JobState = "preparing" | "printing" | "paused" | "finished" | "failed";
 
@@ -14,6 +15,13 @@ export interface SlotInUse {
   product_name: string | null;
 }
 
+/** A print request the Printer page names, with its current attempt's progress. */
+export interface JobRequest {
+  id: number;
+  title: string;
+  progress: Progress | null;
+}
+
 /** The job as the printer last reported it. */
 export interface CurrentJob {
   name: string | null;
@@ -24,6 +32,8 @@ export interface CurrentJob {
   total_layers: number | null;
   remaining_minutes: number | null;
   slot: SlotInUse | null;
+  /** The print request the job belongs to, if any. */
+  request: JobRequest | null;
 }
 
 export interface PrinterNow {
@@ -32,6 +42,8 @@ export interface PrinterNow {
   online: boolean;
   last_report_at: string | null;
   current_job: CurrentJob | null;
+  /** The request its next print job will belong to, if one is marked. */
+  next_to_print: JobRequest | null;
 }
 
 export interface JobSlot {

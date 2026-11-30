@@ -52,9 +52,10 @@ from rollcall.notifications.low_stock import LowStockNotifications
 from rollcall.notifications.nearly_out import NearlyOutNotifications
 from rollcall.notifications.notifier import Notifier
 from rollcall.poll import Poll
-from rollcall.print_requests import filament, holders, needs
+from rollcall.print_requests import filament, holders, needs, printer_moves
 from rollcall.print_requests.files import MAX_MODEL_BYTES, ModelFiles, files_dir
 from rollcall.print_requests.interface import Clock, Parts
+from rollcall.print_requests.job_requests import JOB_REQUESTS
 from rollcall.print_requests.photos import MAX_PHOTO_BYTES, Photos
 from rollcall.print_requests.refused import Refused
 from rollcall.printer.manager import PrinterManager
@@ -113,7 +114,10 @@ def create_app(
         upgrade(settings.database_url)
         engine = create_db_engine(settings.database_url)
         app.state.session_factory = create_session_factory(engine)
-        # Waiting print requests take filament as soon as stock changes (ADR-0020).
+        # Print jobs move the requests marked Next to print on their printers, then waiting
+        # print requests take filament as soon as stock changes (ADR-0020). What the moves
+        # notify goes to the notifier, made below.
+        printer_moves.wire(app.state.session_factory, lambda: getattr(app.state, "notifier", None))
         on_change(app.state.session_factory, filament.retry)
         box = SecretBox(load_key(settings.settings_key, settings.database_url))
         app.state.secret_box = box
@@ -200,6 +204,8 @@ def create_app(
     app.state.model_files = ModelFiles(files_dir(settings.database_url))
     # Spool detail names the requests holding a spool through this (ADR-0020).
     app.state.holder_reader = holders.holding_requests
+    # The Printer page names the requests its printers and jobs are for through this.
+    app.state.job_request_reader = JOB_REQUESTS
     app.state.request_needs_reader = needs.request_needs
     app.add_exception_handler(RequestValidationError, validation_error)
     app.add_exception_handler(Refused, requests.refused)

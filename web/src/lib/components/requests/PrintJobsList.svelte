@@ -1,0 +1,117 @@
+<script lang="ts">
+  /** A request's print jobs per attempt, the current attempt first, each newest first:
+   * name, result, printer and when it ran. Attempts are titled only when there are several. */
+  import type { AttemptJobs } from "#lib/api/requests.ts";
+  import { dateTime } from "#lib/format.ts";
+  import { resultClass, resultLabel } from "#lib/print-jobs.ts";
+
+  let { attempts }: { attempts: AttemptJobs[] } = $props();
+</script>
+
+{#each attempts as attempt (attempt.attempt)}
+  {#if attempts.length > 1}<p class="attempt">Attempt {attempt.attempt}</p>{/if}
+  {#if attempt.jobs.length}
+    <ul class="pjobs" aria-label="Attempt {attempt.attempt} print jobs">
+      {#each attempt.jobs as job (job.id)}
+        <li>
+          <span class="pjname">{job.name ?? "Unnamed job"}</span>
+          <span class="result {resultClass(job)}">{resultLabel(job)}</span>
+          <span class="pjmeta"
+            >{job.printer_name} ·
+            <span class="mono"
+              >{dateTime(job.started_at)} –{#if job.ended_at}&nbsp;{dateTime(
+                  job.ended_at,
+                )}{/if}</span
+            ></span
+          >
+        </li>
+      {/each}
+    </ul>
+  {:else}
+    <p class="hint">No print jobs yet.</p>
+  {/if}
+{/each}
+
+<style>
+  .attempt {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .pjobs {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pjobs li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 10px 0;
+    align-items: center;
+  }
+
+  .pjobs li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .pjname {
+    font-family: var(--font-head);
+    font-weight: 600;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+
+  .pjmeta {
+    grid-column: 1 / -1;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+  }
+
+  .result {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 3px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  .result.finished {
+    background: var(--okbg);
+    color: var(--oktext);
+  }
+
+  .result.failed {
+    background: var(--lowbg);
+    color: var(--danger);
+  }
+
+  .result.end_not_seen {
+    border: 1px dashed var(--muted);
+    color: var(--muted);
+  }
+
+  .result.running {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  .hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+</style>

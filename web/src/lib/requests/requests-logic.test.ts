@@ -41,6 +41,7 @@ function entry(fields: Partial<HistoryEntry>): HistoryEntry {
     to_value: null,
     note: null,
     automatic: false,
+    printer_name: null,
     ...fields,
   };
 }

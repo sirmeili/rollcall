@@ -11,7 +11,9 @@
   spool loaded there then. Pausing changes nothing here: it is only the live state.
 
 The open job is read from the database, not kept on the link, so a restart picks it up.
-Callers own the transaction: this flushes but does not commit.
+Callers own the transaction: this flushes but does not commit. Each job that starts or ends
+is noted on the session (`stock_changes.print_job_changed`), so anything outside Inventory
+may react before the commit (ADR-0020).
 """
 
 from datetime import datetime
@@ -23,6 +25,7 @@ from rollcall.db.models import Printer, Spool
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.domain.enums import PrintJobResult
 from rollcall.printer.job_report import JobReport
+from rollcall.services import stock_changes
 
 RECENT_LIMIT = 50
 
@@ -32,7 +35,7 @@ def track(session: Session, printer: Printer, report: JobReport, now: datetime) 
     job = open_job(session, printer.id)
     replaced = report.task_id is not None and (report.running or report.ended)
     if job is not None and replaced and report.task_id != job.task_id:
-        _end(job, PrintJobResult.END_NOT_SEEN, now)
+        _end(session, job, PrintJobResult.END_NOT_SEEN, now)
         job = None
     if report.running and report.task_id:
         if job is None:
@@ -43,13 +46,15 @@ def track(session: Session, printer: Printer, report: JobReport, now: datetime) 
                 started_at=now,
             )
             session.add(job)
+            session.flush()
+            stock_changes.print_job_changed(session, job.id)
         if report.name:
             job.name = report.name
         if report.slot is not None:
             _use_slot(job, printer, report.slot)
     elif job is not None and report.ended:
         finished = report.state == "finished"
-        _end(job, PrintJobResult.FINISHED if finished else PrintJobResult.FAILED, now)
+        _end(session, job, PrintJobResult.FINISHED if finished else PrintJobResult.FAILED, now)
     session.flush()
 
 
@@ -82,9 +87,10 @@ def recent_jobs(
     return list(session.scalars(query))
 
 
-def _end(job: PrintJob, result: PrintJobResult, now: datetime) -> None:
+def _end(session: Session, job: PrintJob, result: PrintJobResult, now: datetime) -> None:
     job.ended_at = now
     job.result = result
+    stock_changes.print_job_changed(session, job.id)
 
 
 def _use_slot(job: PrintJob, printer: Printer, slot: tuple[int, int]) -> None:

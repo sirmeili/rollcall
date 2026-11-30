@@ -19,11 +19,13 @@ from rollcall.domain.enums import (
     HistoryKind,
     ModelFileKind,
     ModelSource,
+    PrintJobResult,
     Priority,
     RequestStatus,
 )
 from rollcall.print_requests.interface import (
     CHOICE_NOTE_MAX,
+    JOB_COUNT_MAX,
     LINK_MAX,
     MAX_PHOTOS,
     NOTES_MAX,
@@ -101,6 +103,23 @@ class HoldIn(Strict):
     from_status: RequestStatus
     spool_id: int
     grams: int
+
+
+class NextToPrintIn(Strict):
+    """Mark the request Next to print on a printer, naming the status the caller saw it in.
+    The job count is checked by the action: 1 to 1,000, above the jobs already finished."""
+
+    from_status: RequestStatus
+    printer_id: int
+    # 1 unless given.
+    job_count: Annotated[int, Field(le=JOB_COUNT_MAX * 10)] | None = None
+
+
+class JobCountIn(Strict):
+    """The current attempt's new job count, naming the status the caller saw it in."""
+
+    from_status: RequestStatus
+    job_count: Annotated[int, Field(le=JOB_COUNT_MAX * 10)]
 
 
 class MoveOut(BaseModel):
@@ -315,6 +334,38 @@ class HistoryOut(BaseModel):
     note: str | None
     # Made by RollCall itself, with no user, such as the move on after Approve.
     automatic: bool
+    # The printer whose print job made an automatic move; a mark's printer is `to_value`.
+    printer_name: str | None
+
+
+class ProgressOut(BaseModel):
+    """The current attempt's print jobs: "finished of job_count printed, failed failed"."""
+
+    finished: int
+    failed: int
+    job_count: int
+
+
+class RequestJobOut(BaseModel):
+    id: int
+    name: str | None
+    # The printer's name as it was when the job ran.
+    printer_name: str
+    started_at: datetime
+    ended_at: datetime | None
+    # finished, failed or end_not_seen; null while it runs.
+    result: PrintJobResult | None
+
+
+class AttemptJobsOut(BaseModel):
+    attempt: int
+    # Newest first.
+    jobs: list[RequestJobOut]
+
+
+class MarkOut(BaseModel):
+    printer_id: int
+    printer_name: str
 
 
 class RequestRowOut(BaseModel):
@@ -329,6 +380,8 @@ class RequestRowOut(BaseModel):
     model: ModelSource
     choices: list[SwatchOut]
     created_at: datetime
+    # While the current attempt has a print job; null otherwise.
+    progress: ProgressOut | None
 
 
 class RequestOut(BaseModel):
@@ -364,6 +417,19 @@ class RequestOut(BaseModel):
     attempt: int
     # The store Find in store searches, without a trailing slash.
     store_address: str
+    # How many finished print jobs the current attempt needs before it is Done.
+    job_count: int
+    # While the current attempt has a print job; null otherwise.
+    progress: ProgressOut | None
+    # Every attempt's print jobs, the current attempt first.
+    print_jobs: list[AttemptJobsOut]
+    # The printers it is Next to print on: for Editors and Admins, empty for anyone else.
+    next_to_print: list[MarkOut]
+    # Mark it Next to print: a signed-in Editor or Admin, while it is Queued, or Waiting on
+    # Filament with a print job in this attempt.
+    can_mark_next_to_print: bool
+    # Change its job count: a signed-in Editor or Admin, while it is being printed.
+    can_change_job_count: bool
 
 
 class SubmittedCountOut(BaseModel):

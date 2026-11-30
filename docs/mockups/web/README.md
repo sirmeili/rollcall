@@ -31,10 +31,11 @@ The live, clickable version is the Claude design canvas "RollCall — Inventory 
 | [RequestDetail.html](RequestDetail.html) | `/requests/{id}` | Request detail (#75) | Requester (own request); Editor (every request, change priority) |
 | [ShoppingList.html](ShoppingList.html) | `/shopping-list` | Shopping list (#78, #186) | Viewer (actions: Editor; suggest: Viewer) |
 | [Printer.html](Printer.html) | `/printer` | Printer (#80, #352): each printer's current job, then Recent jobs | Editor |
+| [RequestPrintJobs.html](RequestPrintJobs.html) | `/requests/{id}` | Request detail's Print jobs section, its "k of N printed" badge and the "Next to print on …" action with the job count (#80, #353) | Requester (own request's jobs and badge); Editor (mark, job count) |
 
 The routes are the ones already in `web/src/lib/nav.ts`, except `/catalog`, which #73 adds.
 
-The two Catalog mockups, the Products mockup, the Requests and Users mockups (#75) the Shopping list mockup (#186) and the Printer mockup (#352) are plain HTML, unlike the `.dc.html` files: open them straight in a browser. Each has a Mockup controls panel to switch the theme, the role or the state (before the first sync, or a failed sync). The phone version of the Catalog page is in [../mobile-web/PhoneCatalog.html](../mobile-web/PhoneCatalog.html). Where they differ from #73, the issue wins: the sample sync times show 03:12, but scheduled syncs run at 04:00. The mockups are drawn for an Admin, so every control is visible. Hide the controls a role does not allow, as the spec says.
+The two Catalog mockups, the Products mockup, the Requests and Users mockups (#75) the Shopping list mockup (#186) the Printer mockup (#352) and the Request print jobs mockup (#353) are plain HTML, unlike the `.dc.html` files: open them straight in a browser. Each has a Mockup controls panel to switch the theme, the role or the state (before the first sync, or a failed sync). The phone version of the Catalog page is in [../mobile-web/PhoneCatalog.html](../mobile-web/PhoneCatalog.html). Where they differ from #73, the issue wins: the sample sync times show 03:12, but scheduled syncs run at 04:00. The mockups are drawn for an Admin, so every control is visible. Hide the controls a role does not allow, as the spec says.
 
 One layout difference from the current nav: the mockups take Account out of the nav links and reach it from the account button (initial and username) at the right of the header.
 

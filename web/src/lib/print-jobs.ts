@@ -1,6 +1,12 @@
 /** Words for the Printer page: job states and results. */
 
-import type { JobState, PrintJobOut, PrintJobResult } from "#lib/api/print-jobs.ts";
+import type { JobState, PrintJobResult } from "#lib/api/print-jobs.ts";
+
+/** A print job: a recent job on the Printer page, or one of a request's. */
+interface WithResult {
+  /** Null while it runs. */
+  result: PrintJobResult | null;
+}
 
 export const JOB_STATE_LABELS: Record<JobState, string> = {
   preparing: "Preparing",
@@ -16,13 +22,13 @@ const RESULT_LABELS: Record<PrintJobResult, string> = {
   end_not_seen: "End not seen",
 };
 
-/** A recent job's result, or "Printing" while it runs. */
-export function resultLabel(job: PrintJobOut): string {
+/** A print job's result, or "Printing" while it runs. */
+export function resultLabel(job: WithResult): string {
   return job.result ? RESULT_LABELS[job.result] : "Printing";
 }
 
 /** The class a result chip takes: its result, or "running". */
-export function resultClass(job: PrintJobOut): string {
+export function resultClass(job: WithResult): string {
   return job.result ?? "running";
 }
 

@@ -55,6 +55,7 @@ function moved(to: string, note: string | null): HistoryEntry {
     to_value: to,
     note,
     automatic: false,
+    printer_name: null,
   };
 }
 

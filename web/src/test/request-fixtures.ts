@@ -63,6 +63,7 @@ export function row(fields: Partial<RequestRow> = {}): RequestRow {
       { name: "Hot Pink PLA Basic", hexes: ["FF69B4"] },
     ],
     created_at: "2026-11-16T15:00:00Z",
+    progress: null,
     ...fields,
   };
 }
@@ -151,6 +152,7 @@ export function request(fields: Partial<PrintRequest> = {}): PrintRequest {
         to_value: "normal",
         note: null,
         automatic: false,
+        printer_name: null,
       },
       {
         kind: "edited",
@@ -161,6 +163,7 @@ export function request(fields: Partial<PrintRequest> = {}): PrintRequest {
         to_value: null,
         note: null,
         automatic: false,
+        printer_name: null,
       },
       {
         kind: "submitted",
@@ -171,6 +174,7 @@ export function request(fields: Partial<PrintRequest> = {}): PrintRequest {
         to_value: null,
         note: "From the shared folder",
         automatic: false,
+        printer_name: null,
       },
     ],
     created_at: "2026-11-16T15:00:00Z",
@@ -182,6 +186,12 @@ export function request(fields: Partial<PrintRequest> = {}): PrintRequest {
     moves: [],
     attempt: 1,
     store_address: "https://store.example",
+    job_count: 1,
+    progress: null,
+    print_jobs: [{ attempt: 1, jobs: [] }],
+    next_to_print: [],
+    can_mark_next_to_print: false,
+    can_change_job_count: false,
     ...fields,
   };
 }

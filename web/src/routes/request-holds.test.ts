@@ -91,6 +91,7 @@ function holdsChanged(username: string): HistoryEntry {
     to_value: null,
     note: null,
     automatic: false,
+    printer_name: null,
   };
 }
 
