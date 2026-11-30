@@ -19,7 +19,7 @@ from printing_helpers import (
     read,
     set_job_count,
 )
-from request_helpers import person, stock
+from request_helpers import REQUESTS, person, stock
 
 from rollcall.domain.enums import Role
 
@@ -100,6 +100,24 @@ def test_changing_the_job_count_sets_the_share_again(
     assert (_held(second), _held(third)) == ([33], [16])
     # Done releases what's left.
     assert (done["status"], _held(done)) == ("done", [])
+
+
+def test_a_hold_changed_by_hand_between_jobs_shrinks_by_its_grams_over_the_jobs_left(
+    sam: TestClient, frank: TestClient, pla: int, p1s: Feed
+) -> None:
+    request_id = queued(sam, frank, pla, grams=100)
+    marked(frank, request_id, p1s.link.printer_id, job_count=3)
+    _finish(p1s, "2000000001")
+    between = read(frank, request_id)
+    [hold] = between["choices"][0]["holds"]
+    body = {"from_status": "queued", "spool_id": hold["spool_id"], "grams": 70}
+    changed = frank.put(f"{REQUESTS}/{request_id}/holds/{hold['id']}", json=body, headers=CSRF)
+
+    _finish(p1s, "2000000002")
+
+    assert changed.status_code == 200, changed.text
+    # The new 70 g hold over the 2 jobs still to print: 35 g a job.
+    assert _held(read(frank, request_id)) == [35]
 
 
 def test_a_failed_job_or_one_whose_end_wasnt_seen_leaves_the_holds(
