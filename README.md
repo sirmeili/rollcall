@@ -87,7 +87,7 @@ docs/testing.md               Test layers, coverage exclusions and the manual ch
 docs/releasing.md             Releasing RollCall, the app and the server together: versions, release candidates, the test server, the scoped checklist and the release record
 docs/checklist.md             The checklist run on each release candidate: phone, web app and server steps
 docs/deploy.md                Running RollCall with Docker Compose or Portainer: setup, proxy, Cloudflare Tunnel, backups, updates, upgrading to the RollCall names
-docs/home-assistant/          Example Home Assistant automation
+docs/home-assistant/          Home Assistant entities, and an example automation
 docs/mockups/web/             Web app page mockups and design tokens
 docs/mockups/mobile-scanner/  Phone app Scan screen mockups
 docs/mockups/mobile-web/      Phone layout mockups: bottom bar, menu, Account, Inventory

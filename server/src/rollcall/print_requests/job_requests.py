@@ -3,7 +3,8 @@ request, and the request a print job belongs to.
 
 Wired in at start as the app's `JobRequestReader` (`api/print_job_requests.py`), so Inventory
 reads it without importing Print Requests (ADR-0014, ADR-0020). The Printer page is for
-Editors and Admins only, who see every request.
+Editors and Admins only, who see every request. Home Assistant's request sensors read the
+request a printer's running job belongs to through it too (#357).
 """
 
 from collections.abc import Collection
@@ -24,6 +25,8 @@ def _request(request: PrintRequest) -> JobRequest:
         finished=progress.finished if progress else None,
         failed=progress.failed if progress else None,
         job_count=progress.job_count if progress else None,
+        requester=request.requester.username,
+        priority=request.priority,
     )
 
 

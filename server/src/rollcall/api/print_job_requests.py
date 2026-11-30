@@ -13,6 +13,8 @@ from typing import Protocol
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from rollcall.domain.enums import Priority
+
 
 @dataclass(frozen=True)
 class JobRequest:
@@ -22,6 +24,10 @@ class JobRequest:
     finished: int | None
     failed: int | None
     job_count: int | None
+    # For Home Assistant's request sensor (#357): the requester's username, the name users
+    # go by, and the request's priority.
+    requester: str
+    priority: Priority
 
 
 class JobRequestReader(Protocol):

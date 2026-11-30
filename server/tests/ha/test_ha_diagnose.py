@@ -145,6 +145,13 @@ def test_missing_and_old_entities_are_problems() -> None:
     assert "  Old discovery messages still retained: 1  <-- problem" in report.lines
 
 
+def test_printer_request_sensors_are_counted_not_old() -> None:
+    sensors = {f"{PREFIX}/sensor/rollcall/printer_{i}_request/config": "{}" for i in (3, 4)}
+    report = broker_report(retained(**sensors), PREFIX)
+    assert report.ok
+    assert "  Printer request sensors: 2" in report.lines
+
+
 def test_server_offline_or_nothing_published() -> None:
     report = broker_report({}, PREFIX)
     assert not report.ok

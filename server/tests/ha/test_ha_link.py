@@ -1,4 +1,6 @@
 import logging
+from collections.abc import Collection
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -6,10 +8,14 @@ from pydantic import SecretStr
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from rollcall.api.print_job_requests import JobRequest
 from rollcall.app_settings.crypto import SecretBox
 from rollcall.app_settings.store import SettingsStore
 from rollcall.config import Settings
 from rollcall.db.engine import create_session_factory
+from rollcall.db.models import Printer
+from rollcall.db.print_job_models import PrintJob
+from rollcall.domain.enums import Priority
 from rollcall.ha.link import HomeAssistantLink, ha_config
 
 TOKEN = "ha-token-value-1234"  # noqa: S105 - test value
@@ -136,3 +142,45 @@ def test_what_the_poll_saw_goes_to_the_sender_in_use(sessions: sessionmaker[Sess
 
 def test_stopping_before_starting_is_harmless(sessions: sessionmaker[Session]) -> None:
     HomeAssistantLink(make_store(sessions), sessions).stop()
+
+
+class EveryJobIsTheLamp:
+    """Stands in for Print Requests' reader: every job belongs to request 12."""
+
+    def next_to_print(self, session: Session, printer_ids: Collection[int]) -> dict:
+        return {}
+
+    def linked(self, session: Session, job_ids: Collection[int]) -> dict[int, JobRequest]:
+        lamp = JobRequest(12, "Lithophane lamp shade", 0, 0, 2, "sam", Priority.NORMAL)
+        return dict.fromkeys(job_ids, lamp)
+
+
+def test_the_publisher_reads_requests_through_the_wired_reader(
+    sessions: sessionmaker[Session],
+) -> None:
+    store = make_store(sessions, public_url="https://rollcall.example")
+    link = HomeAssistantLink(
+        store, sessions, publisher_factory=Fake, job_requests=EveryJobIsTheLamp()
+    )
+    with sessions() as session:
+        printer = Printer(name="P1S", serial="01P00A000000001", host="192.168.1.40")
+        session.add(printer)
+        session.flush()
+        session.add(
+            PrintJob(
+                printer_id=printer.id,
+                printer_name="P1S",
+                task_id="2000000001",
+                started_at=datetime(2026, 11, 29, 9, 0, tzinfo=UTC),
+            )
+        )
+        session.commit()
+
+    link.start()
+    read = link.publisher.args[3]  # type: ignore[union-attr]
+    with sessions() as session:
+        printing = read(session).printers
+
+    assert [(p.printer_name, p.request.title, p.url) for p in printing] == [
+        ("P1S", "Lithophane lamp shade", "https://rollcall.example/requests/12")
+    ]
