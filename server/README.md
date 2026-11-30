@@ -159,6 +159,22 @@ Invoke-RestMethod -Uri http://localhost:8000/api/v1/inventory -Headers $headers
 
 Give each script its own token with the lowest role that does the job, so one can be revoked without breaking the others. `ADMIN_TOKEN` from `.env` keeps working as an Admin token, for setups made before machine tokens.
 
+## Connect an agent (MCP)
+
+Agents such as Claude Code reach RollCall through its MCP server at `/mcp` (stateless Streamable HTTP), in the same app as the REST API and always on. Make the agent its own machine token as above, with the lowest role that does the job (Viewer to only ask), then add the server to the agent from a computer on the LAN:
+
+```powershell
+claude mcp add --transport http rollcall http://rollcall.lan:8000/mcp --header "Authorization: Bearer $env:RC_MACHINE_TOKEN"
+```
+
+`/mcp` accepts only a machine token: no token, an unknown one or a revoked one gets 401, and the admin token or a scanner's gets 403, as does any token from outside `TRUSTED_NETWORKS`. Calls update the token's last used. The agent is offered only the tools its token's role may use over REST, and each tool returns the same JSON as the REST route it wraps (ADR-0027):
+
+| Tool | Role | Gives |
+| --- | --- | --- |
+| `stock_lookup(query)` | Viewer | The products whose name, material or color has every word of `query`, each as `GET /api/v1/inventory` gives it: its ID, spool counts by spool state and available grams |
+
+To add a tool, write a `Tool` in `src/rollcall/mcp_server/` beside its area's others: its `run` makes the REST route's call, `result` is the route's response model and `role` the role the route needs. Then add it to `TOOLS` in `tools.py`.
+
 ## Register a scanner
 
 Every scanner, including the simulator, needs its own token. Register one on the Devices page, or with an Admin machine token or the admin token as below; the token in the reply is shown only once.
