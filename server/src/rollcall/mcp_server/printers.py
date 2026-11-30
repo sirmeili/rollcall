@@ -1,16 +1,10 @@
 """Printer tools: what each printer is printing and what is loaded in its AMS, as the printer
 status read gives it."""
 
-from pydantic import BaseModel
-
 from rollcall.api import print_jobs
 from rollcall.api.print_jobs import PrinterStatus
 from rollcall.domain.enums import Role
-from rollcall.mcp_server.tool import Tool, ToolCall
-
-
-class NoArguments(BaseModel):
-    pass
+from rollcall.mcp_server.tool import NoArguments, Tool, ToolCall
 
 
 def _printer_status(call: ToolCall, arguments: NoArguments) -> list[PrinterStatus]:
