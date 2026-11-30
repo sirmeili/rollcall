@@ -49,6 +49,7 @@ function moved(to: string, note: string | null): HistoryEntry {
   return {
     kind: "status_changed",
     username: "frank",
+    token_name: null,
     at: "2026-11-18T14:00:00Z",
     fields: null,
     from_value: "submitted",

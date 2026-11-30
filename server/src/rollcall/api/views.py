@@ -20,6 +20,7 @@ from rollcall.db.models import Event, Product, Spool, Tag
 from rollcall.domain.enums import BY_HAND, EventType
 from rollcall.services.catalog_links import CatalogLink, catalog_link
 from rollcall.services.holds import ProductGrams
+from rollcall.services.made_by import SOME_TOKEN, made_by
 from rollcall.services.queries import UNKNOWN, ProductCounts, is_nearly_out
 
 
@@ -119,16 +120,19 @@ def event_out(event: Event) -> EventOut:
         reverted_by=event.reverted_by,
         can_undo=event.type != EventType.REVERT and event.reverted_by is None,
         reviewed_at=event.reviewed_at,
-        reviewed_by=event.reviewer.username if event.reviewer else None,
+        reviewed_by=_reviewed_by(event),
     )
 
 
-# Who made an event by hand with no user or machine token recorded: one only a token could
-# make, the admin token's or a machine token's from before tokens were recorded (#340).
-SOME_TOKEN = "a token"  # noqa: S105 - a label, not a secret
+def _reviewed_by(event: Event) -> str | None:
+    if event.reviewed_at is None:
+        return None
+    return made_by(event.reviewer, event.reviewer_token)
 
 
 def _token_name(event: Event) -> str | None:
+    """An event made by hand with no user or machine token recorded is one only a token
+    could make: the admin token's, or a machine token's from before tokens were recorded."""
     if event.machine_token is not None:
         return event.machine_token.name
     if event.source in BY_HAND and event.user is None:

@@ -65,8 +65,8 @@ def test_a_new_token_is_shown_once_and_stored_hashed(
     assert "token" not in listed[0]
 
 
-def test_a_token_made_with_the_admin_token_has_no_creator(client: TestClient) -> None:
-    assert make_token(client)["created_by"] is None
+def test_a_token_made_with_the_admin_token_is_made_by_a_token(client: TestClient) -> None:
+    assert make_token(client)["created_by"] == "a token"
 
 
 def test_each_token_is_different(client: TestClient) -> None:

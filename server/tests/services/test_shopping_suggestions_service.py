@@ -109,7 +109,7 @@ def test_suggestions_wait_oldest_first(session: Session, vic: User) -> None:
         "Black",
         "White",
     ]
-    assert open_suggestions(session)[0].by is None
+    assert open_suggestions(session)[0].by == "a token"
 
 
 def test_adding_a_suggestion_makes_it_a_hand_added_reason(

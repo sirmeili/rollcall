@@ -47,8 +47,8 @@ class OpenSuggestion:
     catalog_uuid: str | None
     color: IndexedColor | None
     spools: int
-    # Who suggested it: None for a token, which acts for no user.
-    by: str | None
+    # Who suggested it: a person, a machine token, or "a token" (made_by).
+    by: str
     at: datetime
 
 
@@ -59,6 +59,8 @@ def suggest(
     spools: int,
     user_id: int | None,
     now: datetime,
+    *,
+    machine_token_id: int | None = None,
 ) -> Suggestion:
     """Suggest spools of a product, or of a catalog color (its UUID). A color already linked
     to a product suggests that product; one not in the catalog is refused (UnknownColor)."""
@@ -71,6 +73,7 @@ def suggest(
         catalog_uuid=None if product else uuid,
         spools=spools,
         suggested_by=user_id,
+        suggested_by_token_id=machine_token_id,
         suggested_at=now,
     )
     session.add(suggestion)
@@ -88,6 +91,7 @@ def _record_suggested(session: Session, product: Product, suggestion: Suggestion
         suggestion.suggested_by,
         suggestion.suggested_at,
         spools=suggestion.spools,
+        machine_token_id=suggestion.suggested_by_token_id,
     )
 
 
@@ -107,12 +111,14 @@ def _decide(
     product: Product | None,
     user_id: int | None,
     now: datetime,
+    machine_token_id: int | None,
 ) -> None:
     """Mark the suggestion decided and record it on the product, if it has one. A catalog
     color's suggestion is first recorded on the product it now has."""
     from_color = suggestion.product_id is None
     suggestion.status = status
     suggestion.decided_by = user_id
+    suggestion.decided_by_token_id = machine_token_id
     suggestion.decided_at = now
     if product is None:
         return
@@ -123,26 +129,48 @@ def _decide(
         if status is SuggestionStatus.ADDED
         else ShoppingAction.SUGGESTION_DISMISSED
     )
-    shopping_history.record(session, product.id, action, user_id, now, spools=suggestion.spools)
+    shopping_history.record(
+        session,
+        product.id,
+        action,
+        user_id,
+        now,
+        spools=suggestion.spools,
+        machine_token_id=machine_token_id,
+    )
 
 
 def add_suggestion(
-    session: Session, suggestion_id: int, user_id: int | None, now: datetime
+    session: Session,
+    suggestion_id: int,
+    user_id: int | None,
+    now: datetime,
+    *,
+    machine_token_id: int | None = None,
 ) -> HandReason:
     """Add an open suggestion: its spools become a hand-added reason by the person adding it.
     A catalog color with no linked product gets its "From the catalog" product now."""
     suggestion = _open(session, suggestion_id)
     if suggestion.catalog_uuid is not None:
-        product = product_for_color(session, suggestion.catalog_uuid, user_id, now)
+        product = product_for_color(
+            session, suggestion.catalog_uuid, user_id, now, machine_token_id=machine_token_id
+        )
     else:
         product = session.get_one(Product, suggestion.product_id)
-    reason = new_reason(session, product, suggestion.spools, user_id, now)
-    _decide(session, suggestion, SuggestionStatus.ADDED, product, user_id, now)
+    reason = new_reason(
+        session, product, suggestion.spools, user_id, now, machine_token_id=machine_token_id
+    )
+    _decide(session, suggestion, SuggestionStatus.ADDED, product, user_id, now, machine_token_id)
     return reason
 
 
 def dismiss_suggestion(
-    session: Session, suggestion_id: int, user_id: int | None, now: datetime
+    session: Session,
+    suggestion_id: int,
+    user_id: int | None,
+    now: datetime,
+    *,
+    machine_token_id: int | None = None,
 ) -> None:
     """Set an open suggestion aside. It adds nothing, and a catalog color gets no product."""
     suggestion = _open(session, suggestion_id)
@@ -150,7 +178,9 @@ def dismiss_suggestion(
         product = linked_product(session, suggestion.catalog_uuid)
     else:
         product = session.get(Product, suggestion.product_id)
-    _decide(session, suggestion, SuggestionStatus.DISMISSED, product, user_id, now)
+    _decide(
+        session, suggestion, SuggestionStatus.DISMISSED, product, user_id, now, machine_token_id
+    )
 
 
 def open_suggestions(session: Session) -> list[OpenSuggestion]:
@@ -171,7 +201,7 @@ def open_suggestions(session: Session) -> list[OpenSuggestion]:
             catalog_uuid=suggestion.catalog_uuid,
             color=colors.get(suggestion.catalog_uuid) if suggestion.catalog_uuid else None,
             spools=suggestion.spools,
-            by=shopping_history.by(user),
+            by=shopping_history.by(user, suggestion.suggester_token),
             at=suggestion.suggested_at,
         )
         for suggestion, product, user in found

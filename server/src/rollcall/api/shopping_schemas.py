@@ -14,6 +14,12 @@ from rollcall.services.shopping_list import SizeFrom
 # More than anyone would buy at once; it only stops absurd input.
 MAX_SPOOLS = 999
 
+# Who made a shopping list record, as each `by` gives it.
+MADE_BY = (
+    'a username, or the machine token\'s name, even once revoked; "a token" for the admin'
+    " token or a machine token before tokens were recorded"
+)
+
 
 class LowStockReasonOut(BaseModel):
     kind: Literal["low_stock"] = "low_stock"
@@ -38,7 +44,7 @@ class HandReasonOut(BaseModel):
     kind: Literal["hand"] = "hand"
     id: int
     spools: int
-    by: str | None = Field(description="Who added them; null for a token")
+    by: str = Field(description=f"Who added them: {MADE_BY}")
     at: datetime
 
 
@@ -60,7 +66,7 @@ class ShoppingHistoryEntryOut(BaseModel):
     spools: int | None = Field(description="The spools the action concerned, if any")
     size_g: int | None = Field(description="The size in grams it concerned, if any")
     on_order: int = Field(description="The item's on order once it was done")
-    by: str | None = Field(description="Who did it; null for a token")
+    by: str = Field(description=f"Who did it: {MADE_BY}")
     at: datetime
 
 
@@ -109,7 +115,7 @@ class SuggestionOut(BaseModel):
     product: ProductDetail | None
     catalog_color: SuggestedColorOut | None
     spools: int
-    by: str | None = Field(description="Who suggested it; null for a token")
+    by: str = Field(description=f"Who suggested it: {MADE_BY}")
     at: datetime
 
 

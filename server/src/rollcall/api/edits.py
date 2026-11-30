@@ -170,7 +170,14 @@ def update_product(
         setattr(product, name, value)
     if "catalog_color" in body.model_fields_set:
         try:
-            set_manual(session, product, body.catalog_color, caller.user_id, utcnow())
+            set_manual(
+                session,
+                product,
+                body.catalog_color,
+                caller.user_id,
+                utcnow(),
+                machine_token_id=caller.token_id,
+            )
         except UnknownColor:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "no such catalog color"

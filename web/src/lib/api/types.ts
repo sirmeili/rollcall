@@ -71,7 +71,8 @@ export interface CatalogLink {
   /** tag: automatic, from its tag; hand: set by a person. */
   how: "tag" | "hand";
   in_catalog: boolean;
-  /** For a manual link: who set it, and when. */
+  /** For a manual link: who set it (a username or a machine token's name, or "a token"), and
+   * when. */
   linked_by: string | null;
   linked_at: string | null;
   /** No longer in the catalog: the line and color it was. */
@@ -181,6 +182,7 @@ export interface EventOut {
   reverted_by: string | null;
   can_undo: boolean;
   reviewed_at: string | null;
+  /** Who accepted it: a username or a machine token's name, or "a token"; null when not. */
   reviewed_by: string | null;
 }
 

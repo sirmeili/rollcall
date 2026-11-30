@@ -14,7 +14,8 @@ export interface HandReason {
   kind: "hand";
   id: number;
   spools: number;
-  /** Who added them; null for a token. */
+  /** Who added them: a username, or a machine token's name; "a token" when the server can't
+   * name the token. */
   by: string | null;
   at: string;
 }
@@ -61,7 +62,8 @@ export interface ShoppingHistoryEntry {
   size_g: number | null;
   /** The item's on order once it was done. */
   on_order: number;
-  /** Who did it; null for a token. */
+  /** Who did it: a username, or a machine token's name; "a token" when the server can't
+   * name the token. */
   by: string | null;
   at: string;
 }
@@ -111,7 +113,8 @@ export interface Suggestion {
   product: Product | null;
   catalog_color: SuggestedColor | null;
   spools: number;
-  /** Who suggested it; null for a token. */
+  /** Who suggested it: a username, or a machine token's name; "a token" when the server
+   * can't name the token. */
   by: string | null;
   at: string;
 }

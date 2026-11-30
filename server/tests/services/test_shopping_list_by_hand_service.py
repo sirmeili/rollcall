@@ -94,7 +94,7 @@ def test_adding_to_a_product_already_on_the_list_adds_a_reason_to_its_one_item(
     [item] = shopping_list.read(session).not_in_catalog
     assert item.to_buy == 2 + 1 + 2
     assert [type(r) for r in item.reasons] == [LowStock, HandAdded, HandAdded]
-    assert [r.by for r in item.reasons if isinstance(r, HandAdded)] == ["frank", None]
+    assert [r.by for r in item.reasons if isinstance(r, HandAdded)] == ["frank", "a token"]
 
 
 def test_a_from_the_catalog_product_added_by_hand_is_listed_in_its_line(
@@ -153,7 +153,7 @@ def test_adding_and_removing_by_hand_go_into_the_items_history_newest_first(
     assert item.shopping_history == [
         ShoppingHistoryEntry(ShoppingAction.REMOVED_BY_HAND, 2, None, 0, "frank", later),
         ShoppingHistoryEntry(
-            ShoppingAction.ADDED_BY_HAND, 1, None, 0, None, NOW + timedelta(minutes=30)
+            ShoppingAction.ADDED_BY_HAND, 1, None, 0, "a token", NOW + timedelta(minutes=30)
         ),
         ShoppingHistoryEntry(ShoppingAction.ADDED_BY_HAND, 2, None, 0, "frank", NOW),
     ]
