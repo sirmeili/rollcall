@@ -35,6 +35,7 @@ function entry(fields: Partial<HistoryEntry>): HistoryEntry {
   return {
     kind: "submitted",
     username: "sam",
+    token_name: null,
     at: "2026-11-18T10:00:00Z",
     fields: null,
     from_value: null,

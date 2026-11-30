@@ -14,7 +14,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from rollcall.auth import Principal
-from rollcall.db.request_models import FilamentChoice, PrintRequest
+from rollcall.db.request_models import FilamentChoice, PrintRequest, RequestHistory
 from rollcall.domain.enums import (
     HistoryKind,
     ModelFileKind,
@@ -46,6 +46,7 @@ from rollcall.print_requests.service import why_not_editable
 from rollcall.print_requests.suggestions import SuggestedDetails, suggested_details
 from rollcall.print_requests.usage_views import SpoolUsage, usage_of
 from rollcall.services import holds, shopping_list
+from rollcall.services.made_by import made_by
 from rollcall.services.shopping_list import ItemStage, Stage
 
 
@@ -143,6 +144,9 @@ class ChoiceDetail:
 class HistoryEntry:
     kind: HistoryKind
     username: str | None
+    # The machine token that made it, even once revoked; "a token" for one with neither a
+    # user nor a token that isn't automatic (made_by).
+    token_name: str | None
     at: datetime
     fields: list[str] | None
     from_value: str | None
@@ -326,11 +330,18 @@ def _stage(
     )
 
 
+def _token_name(entry: RequestHistory) -> str | None:
+    if entry.user is not None or entry.automatic:
+        return None
+    return made_by(None, entry.machine_token)
+
+
 def _history(request: PrintRequest) -> list[HistoryEntry]:
     return [
         HistoryEntry(
             kind=entry.kind,
             username=entry.user.username if entry.user is not None else None,
+            token_name=_token_name(entry),
             at=entry.at,
             fields=entry.fields,
             from_value=entry.from_value,

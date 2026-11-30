@@ -89,7 +89,9 @@ def set_location(session: Session, spool_ids: Sequence[int], location: str | Non
     return spools
 
 
-def accept_event(event: Event, now: datetime, *, user_id: int | None) -> None:
+def accept_event(
+    event: Event, now: datetime, *, user_id: int | None, machine_token_id: int | None = None
+) -> None:
     """Review: the flagged event was right. Accepting twice changes nothing."""
     if not event.flagged:
         raise EditError("only flagged events can be accepted")
@@ -98,6 +100,7 @@ def accept_event(event: Event, now: datetime, *, user_id: int | None) -> None:
     if event.reviewed_at is None:
         event.reviewed_at = now
         event.reviewed_by = user_id
+        event.reviewed_by_token_id = machine_token_id
 
 
 def unaccept_event(event: Event) -> None:
@@ -109,6 +112,7 @@ def unaccept_event(event: Event) -> None:
         raise EditError("the event has been undone")
     event.reviewed_at = None
     event.reviewed_by = None
+    event.reviewed_by_token_id = None
 
 
 def _unidentified(session: Session, uid: str) -> Tag:

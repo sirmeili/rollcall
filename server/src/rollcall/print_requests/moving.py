@@ -48,6 +48,7 @@ class Moving(Core):
             user=user,
             note=note,
             now=now,
+            token=caller.token,
         )
         added: list[RequestPhoto] = []
         if photo_ids:

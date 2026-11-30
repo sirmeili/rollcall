@@ -8,9 +8,10 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from rollcall.db.models import User
+from rollcall.db.models import MachineToken, User
 from rollcall.db.shopping_models import ShoppingHistory
 from rollcall.domain.enums import ShoppingAction
+from rollcall.services.made_by import made_by
 from rollcall.services.shopping_list.items import find_item
 
 # How many entries an item's expanded view shows.
@@ -25,15 +26,14 @@ class ShoppingHistoryEntry:
     size_g: int | None
     # The item's on order once it was done.
     on_order: int
-    # Who did it: None for a token, which acts for no user.
-    by: str | None
+    # Who did it: a person, a machine token, or "a token" (made_by).
+    by: str
     at: datetime
 
 
-def by(user: User | None) -> str | None:
-    """Who did something, as the shopping list shows it: their username, or None for a token,
-    which acts for no user."""
-    return user.username if user is not None else None
+def by(user: User | None, token: MachineToken | None) -> str:
+    """Who did something, as the shopping list shows it (made_by)."""
+    return made_by(user, token)
 
 
 def on_order(session: Session, product_id: int) -> int:
@@ -50,6 +50,7 @@ def record(
     *,
     spools: int | None = None,
     size_g: int | None = None,
+    machine_token_id: int | None = None,
 ) -> None:
     session.add(
         ShoppingHistory(
@@ -59,6 +60,7 @@ def record(
             size_g=size_g,
             on_order=on_order(session, product_id),
             user_id=user_id,
+            machine_token_id=machine_token_id,
             at=now,
         )
     )
@@ -70,7 +72,7 @@ def recent(session: Session) -> dict[int, list[ShoppingHistoryEntry]]:
     found: dict[int, list[ShoppingHistoryEntry]] = defaultdict(list)
     query = (
         select(ShoppingHistory)
-        .options(selectinload(ShoppingHistory.user))
+        .options(selectinload(ShoppingHistory.user), selectinload(ShoppingHistory.machine_token))
         .order_by(ShoppingHistory.at.desc(), ShoppingHistory.id.desc())
     )
     for entry in session.scalars(query):
@@ -82,7 +84,7 @@ def recent(session: Session) -> dict[int, list[ShoppingHistoryEntry]]:
                     entry.spools,
                     entry.size_g,
                     entry.on_order,
-                    by(entry.user),
+                    by(entry.user, entry.machine_token),
                     entry.at,
                 )
             )

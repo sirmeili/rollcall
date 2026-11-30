@@ -18,20 +18,47 @@ class NotDismissed(LookupError):
     """The product's item is not dismissed."""
 
 
-def dismiss(session: Session, item: ShoppingListItem, user_id: int | None, now: datetime) -> None:
+def dismiss(
+    session: Session,
+    item: ShoppingListItem,
+    user_id: int | None,
+    now: datetime,
+    *,
+    machine_token_id: int | None = None,
+) -> None:
     """Hide the item while its need stays at or below what it is now."""
     product_id = item.product.id
     item_for(session, product_id).dismissed_need = item.need
     session.execute(delete(HandReason).where(HandReason.product_id == product_id))
     shopping_history.record(
-        session, product_id, ShoppingAction.DISMISSED, user_id, now, spools=item.need
+        session,
+        product_id,
+        ShoppingAction.DISMISSED,
+        user_id,
+        now,
+        spools=item.need,
+        machine_token_id=machine_token_id,
     )
 
 
-def bring_back(session: Session, product_id: int, user_id: int | None, now: datetime) -> None:
+def bring_back(
+    session: Session,
+    product_id: int,
+    user_id: int | None,
+    now: datetime,
+    *,
+    machine_token_id: int | None = None,
+) -> None:
     """Clear the product's dismissal, so its item shows again whatever its need."""
     row = find_item(session, product_id)
     if row is None or row.dismissed_need is None:
         raise NotDismissed(product_id)
     row.dismissed_need = None
-    shopping_history.record(session, product_id, ShoppingAction.BROUGHT_BACK, user_id, now)
+    shopping_history.record(
+        session,
+        product_id,
+        ShoppingAction.BROUGHT_BACK,
+        user_id,
+        now,
+        machine_token_id=machine_token_id,
+    )

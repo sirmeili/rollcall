@@ -13,7 +13,7 @@ from datetime import date, datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from rollcall.db.models import User
+from rollcall.db.models import MachineToken, User
 from rollcall.db.request_models import (
     FilamentChoice,
     PrintRequest,
@@ -240,7 +240,12 @@ def edit(
 
 
 def change_priority(
-    request: PrintRequest, user: User | None, priority: Priority, *, now: datetime
+    request: PrintRequest,
+    user: User | None,
+    priority: Priority,
+    *,
+    now: datetime,
+    token: MachineToken | None = None,
 ) -> None:
     """An Editor's or Admin's triage, while the request is open. The same priority again
     changes nothing."""
@@ -252,6 +257,7 @@ def change_priority(
         RequestHistory(
             kind=HistoryKind.PRIORITY_CHANGED,
             user=user,
+            machine_token=token,
             at=now,
             from_value=request.priority.value,
             to_value=priority.value,

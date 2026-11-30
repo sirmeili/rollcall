@@ -85,6 +85,7 @@ function holdsChanged(username: string): HistoryEntry {
   return {
     kind: "holds_changed",
     username,
+    token_name: null,
     at: "2026-11-18T14:00:00Z",
     fields: null,
     from_value: null,

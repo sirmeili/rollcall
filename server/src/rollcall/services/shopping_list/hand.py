@@ -16,28 +16,57 @@ class NoSuchReason(LookupError):
 
 
 def add_by_hand(
-    session: Session, product: Product, spools: int, user_id: int | None, now: datetime
+    session: Session,
+    product: Product,
+    spools: int,
+    user_id: int | None,
+    now: datetime,
+    *,
+    machine_token_id: int | None = None,
 ) -> HandReason:
     """Add spools to the product's item, as a reason of their own. A product already on the
     list gets another reason, never a second item."""
-    reason = new_reason(session, product, spools, user_id, now)
+    reason = new_reason(session, product, spools, user_id, now, machine_token_id=machine_token_id)
     shopping_history.record(
-        session, product.id, ShoppingAction.ADDED_BY_HAND, user_id, now, spools=spools
+        session,
+        product.id,
+        ShoppingAction.ADDED_BY_HAND,
+        user_id,
+        now,
+        spools=spools,
+        machine_token_id=machine_token_id,
     )
     return reason
 
 
 def new_reason(
-    session: Session, product: Product, spools: int, user_id: int | None, now: datetime
+    session: Session,
+    product: Product,
+    spools: int,
+    user_id: int | None,
+    now: datetime,
+    *,
+    machine_token_id: int | None = None,
 ) -> HandReason:
     """The hand-added reason alone, for a caller that records its own shopping list history."""
-    reason = HandReason(product_id=product.id, spools=spools, user_id=user_id, at=now)
+    reason = HandReason(
+        product_id=product.id,
+        spools=spools,
+        user_id=user_id,
+        machine_token_id=machine_token_id,
+        at=now,
+    )
     session.add(reason)
     return reason
 
 
 def remove_hand_reason(
-    session: Session, reason_id: int, user_id: int | None, now: datetime
+    session: Session,
+    reason_id: int,
+    user_id: int | None,
+    now: datetime,
+    *,
+    machine_token_id: int | None = None,
 ) -> None:
     reason = session.get(HandReason, reason_id)
     if reason is None:
@@ -50,4 +79,5 @@ def remove_hand_reason(
         user_id,
         now,
         spools=reason.spools,
+        machine_token_id=machine_token_id,
     )

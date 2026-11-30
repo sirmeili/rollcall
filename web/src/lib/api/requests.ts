@@ -152,6 +152,10 @@ export type HistoryKind =
 export interface HistoryEntry {
   kind: HistoryKind;
   username: string | null;
+  /** The machine token that made it, even once revoked; "a token" for one with no user or
+   * token that isn't automatic (the admin token's, or a token's from before tokens were
+   * recorded). */
+  token_name: string | null;
   at: string;
   /** An edit's changed fields. */
   fields: string[] | null;

@@ -859,3 +859,84 @@ def test_events_saved_before_machine_token_references_are_not_backfilled(
         ("opened", "ui"),
     ]
     assert "machine_token_id" not in columns
+
+
+# The records besides events that a machine token's write leaves with no user, each with its
+# machine token reference (#341).
+TOKEN_REFERENCES = {
+    ("request_history", "machine_token_id"),
+    ("shopping_history", "machine_token_id"),
+    ("shopping_hand_reason", "machine_token_id"),
+    ("shopping_suggestion", "suggested_by_token_id"),
+    ("shopping_suggestion", "decided_by_token_id"),
+    ("event", "reviewed_by_token_id"),
+    ("machine_token", "created_by_token_id"),
+    ("possible_duplicate", "decided_by_token_id"),
+    ("setting", "updated_by_token_id"),
+}
+
+
+def _token_references(engine: Engine) -> set[tuple[str, str]]:
+    with engine.connect() as connection:
+        inspector = inspect(connection)
+        found = {
+            (table, key["constrained_columns"][0])
+            for table in inspector.get_table_names()
+            for key in inspector.get_foreign_keys(table)
+            if key["referred_table"] == "machine_token"
+        }
+    return found - {("event", "machine_token_id")}
+
+
+def test_records_saved_before_machine_token_references_are_not_backfilled(
+    tmp_path: Path,
+) -> None:
+    url = f"sqlite:///{tmp_path / 'token_records.db'}"
+    upgrade(url, "16f06cee02a8")
+    engine = create_db_engine(url)
+    when = "2026-11-29 12:00:00.000000"
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO product (id, filament_type, color_rgba, display_name,"
+                " low_stock_threshold, provisional, created_at, catalog_manual_uuid)"
+                " VALUES (1, 'PLA', 'FF0000FF', 'PLA', 0, 0, :w, 'var-jade')"
+            ),
+            {"w": when},
+        )
+        # A token's hand reason and manual link, made before tokens were recorded.
+        connection.execute(
+            text(
+                "INSERT INTO shopping_hand_reason (id, product_id, spools, at) VALUES (1, 1, 2, :w)"
+            ),
+            {"w": when},
+        )
+    engine.dispose()
+
+    upgrade(url)
+
+    engine = create_db_engine(url)
+    references = _token_references(engine)
+    with engine.connect() as connection:
+        reason = connection.execute(
+            text("SELECT spools, user_id, machine_token_id FROM shopping_hand_reason")
+        ).one()
+        link = connection.execute(
+            text("SELECT catalog_manual_uuid, catalog_manual_token_id FROM product")
+        ).one()
+    engine.dispose()
+    assert references == TOKEN_REFERENCES
+    assert tuple(reason) == (2, None, None)
+    assert tuple(link) == ("var-jade", None)
+
+    downgrade(url, "16f06cee02a8")
+
+    engine = create_db_engine(url)
+    references = _token_references(engine)
+    with engine.connect() as connection:
+        kept = connection.execute(text("SELECT spools FROM shopping_hand_reason")).all()
+        columns = {c["name"] for c in inspect(connection).get_columns("product")}
+    engine.dispose()
+    assert references == set()
+    assert [tuple(row) for row in kept] == [(2,)]
+    assert "catalog_manual_token_id" not in columns

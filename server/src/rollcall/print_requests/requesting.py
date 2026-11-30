@@ -102,7 +102,9 @@ class Requesting(Core):
         """An Editor's or Admin's triage of an open request."""
         user = self.check(caller, Gate.PRIORITY)
         found = self._find(caller, request_id)
-        service.change_priority(found, user, priority, now=self._parts.clock.now())
+        service.change_priority(
+            found, user, priority, now=self._parts.clock.now(), token=caller.token
+        )
         return self._saved(caller, found)
 
     def model_file(self, caller: Principal, request_id: int) -> StoredModel:
