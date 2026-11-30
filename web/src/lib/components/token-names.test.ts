@@ -1,11 +1,13 @@
 import { render, screen } from "@testing-library/svelte";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { HistoryEntry } from "#lib/api/requests.ts";
 import type { ShoppingHistoryEntry } from "#lib/api/shopping.ts";
 import CurrentLink from "#lib/components/products/CurrentLink.svelte";
 import RequestHistory from "#lib/components/requests/RequestHistory.svelte";
+import ItemReasons from "#lib/components/shopping/ItemReasons.svelte";
 import ShoppingHistory from "#lib/components/shopping/ShoppingHistory.svelte";
-import { link } from "../../test/shopping-fixtures.ts";
+import SuggestionsSection from "#lib/components/shopping/SuggestionsSection.svelte";
+import { STORE, handItem, handReason, link, suggestion } from "../../test/shopping-fixtures.ts";
 
 // Wherever a person's name shows for a record a machine token can make, a token's name or,
 // when the server can't name the token, "a token" shows instead (#341).
@@ -66,6 +68,40 @@ describe("ShoppingHistory", () => {
   it("shows a token when the server can't name it", () => {
     render(ShoppingHistory, { props: { entries: [shoppingEntry("a token")] } });
     expect(screen.getByText(/^a token · /)).toBeInTheDocument();
+  });
+});
+
+describe("ItemReasons", () => {
+  it("names the machine token that added spools by hand, or a token", () => {
+    const item = handItem(4, "Red PETG", [
+      handReason(1, 2, "Kitchen HA"),
+      handReason(2, 1, "a token"),
+    ]);
+    render(ItemReasons, {
+      props: {
+        item,
+        storeAddress: STORE,
+        onremove: vi.fn(),
+        onchanged: vi.fn(),
+        ondismiss: vi.fn(),
+      },
+    });
+    expect(screen.getByText("Added by hand by Kitchen HA · 2 spools")).toBeInTheDocument();
+    expect(screen.getByText("Added by hand by a token · 1 spool")).toBeInTheDocument();
+  });
+});
+
+describe("SuggestionsSection", () => {
+  it("names the machine token that made a suggestion", () => {
+    render(SuggestionsSection, {
+      props: {
+        suggestions: [suggestion(1, { by: "Agent" })],
+        onadd: vi.fn(),
+        ondismiss: vi.fn(),
+        busy: false,
+      },
+    });
+    expect(screen.getByText(/suggested by Agent/)).toBeInTheDocument();
   });
 });
 
