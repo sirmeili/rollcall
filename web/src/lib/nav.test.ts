@@ -27,6 +27,7 @@ describe("visibleNav", () => {
       "Products",
       "Catalog",
       "Requests",
+      "Printer",
       "Review",
       "Shopping list",
       "Activity",

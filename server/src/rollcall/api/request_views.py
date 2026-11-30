@@ -1,29 +1,37 @@
 """Print requests as the API returns them: Print Requests' dataclasses mapped onto the
 response schemas."""
 
+from rollcall.api.request_job_schemas import AttemptJobsOut, MarkOut, ProgressOut, RequestJobOut
+from rollcall.api.request_model_schemas import ModelDetailsOut, ModelFileOut, SimilarOut
 from rollcall.api.request_schemas import (
     ChoiceOut,
     HistoryOut,
     HoldOut,
-    ModelDetailsOut,
-    ModelFileOut,
     MoveOut,
     PhotoOut,
     RequesterOut,
     RequestOut,
     RequestRowOut,
     ShoppingStageOut,
-    SimilarOut,
     SwatchOut,
 )
 from rollcall.print_requests.interface import (
     ChoiceDetail,
     ModelFile,
+    Progress,
     RequestDetail,
     Requester,
     RequestRow,
     SuggestedDetails,
 )
+
+
+def _progress_out(progress: Progress | None) -> ProgressOut | None:
+    if progress is None:
+        return None
+    return ProgressOut(
+        finished=progress.finished, failed=progress.failed, job_count=progress.job_count
+    )
 
 
 def _requester_out(requester: Requester) -> RequesterOut:
@@ -42,6 +50,7 @@ def row_out(row: RequestRow) -> RequestRowOut:
         model=row.model,
         choices=[SwatchOut(name=s.name, hexes=s.hexes) for s in row.choices],
         created_at=row.created_at,
+        progress=_progress_out(row.progress),
     )
 
 
@@ -134,4 +143,22 @@ def request_out(detail: RequestDetail) -> RequestOut:
         ],
         attempt=detail.attempt,
         store_address=detail.store_address,
+        job_count=detail.job_count,
+        progress=_progress_out(detail.progress),
+        print_jobs=[
+            AttemptJobsOut(
+                attempt=a.attempt,
+                jobs=[RequestJobOut.model_validate(j, from_attributes=True) for j in a.jobs],
+            )
+            for a in detail.print_jobs
+        ],
+        next_to_print=[
+            MarkOut(printer_id=m.printer_id, printer_name=m.printer_name)
+            for m in detail.next_to_print
+        ],
+        can_mark_next_to_print=detail.may_mark_next_to_print,
+        can_change_job_count=detail.may_change_job_count,
+        can_link_print_job=detail.may_link_print_job,
+        can_fix_print_jobs=detail.may_fix_print_jobs,
+        can_correct_usage=detail.may_correct_usage,
     )

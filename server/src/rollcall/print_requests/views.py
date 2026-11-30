@@ -19,15 +19,17 @@ from rollcall.domain.enums import (
     HistoryKind,
     ModelFileKind,
     ModelSource,
+    PrintJobResult,
     Priority,
     RequestStatus,
 )
-from rollcall.print_requests import filament, needs
+from rollcall.print_requests import filament, fixing, needs, printing
 from rollcall.print_requests.access import (
     is_admin,
     may_change_holds,
     may_change_photos,
     movers,
+    runs_printing,
     sees_every_request,
 )
 from rollcall.print_requests.choices import (
@@ -38,9 +40,11 @@ from rollcall.print_requests.choices import (
 from rollcall.print_requests.model_details import ModelDetails
 from rollcall.print_requests.parts import Parts
 from rollcall.print_requests.pipeline import allowed_moves, attempt
+from rollcall.print_requests.printing import Progress
 from rollcall.print_requests.read import model_source
 from rollcall.print_requests.service import why_not_editable
 from rollcall.print_requests.suggestions import SuggestedDetails, suggested_details
+from rollcall.print_requests.usage_views import SpoolUsage, usage_of
 from rollcall.services import holds, shopping_list
 from rollcall.services.shopping_list import ItemStage, Stage
 
@@ -72,6 +76,8 @@ class RequestRow:
     model: ModelSource
     choices: list[Swatch]
     created_at: datetime
+    # The current attempt's print jobs, while it has one.
+    progress: Progress | None
 
 
 @dataclass(frozen=True)
@@ -143,6 +149,42 @@ class HistoryEntry:
     to_value: str | None
     note: str | None
     automatic: bool
+    # The printer whose print job made an automatic move.
+    printer_name: str | None
+
+
+@dataclass(frozen=True)
+class RequestJob:
+    """One of a request's print jobs."""
+
+    id: int
+    name: str | None
+    # As it was named when the job ran.
+    printer_name: str
+    started_at: datetime
+    ended_at: datetime | None
+    # None while it runs.
+    result: PrintJobResult | None
+    # Whether a person corrected its result (#355).
+    result_corrected: bool
+    # What it used on each spool (#356); empty while it runs. None for a caller who doesn't
+    # run printing: a Requester sees their request's print jobs, not their grams.
+    usage: list[SpoolUsage] | None
+
+
+@dataclass(frozen=True)
+class AttemptJobs:
+    attempt: int
+    # Newest first.
+    jobs: list[RequestJob]
+
+
+@dataclass(frozen=True)
+class Mark:
+    """A printer the request is Next to print on."""
+
+    printer_id: int
+    printer_name: str
 
 
 @dataclass(frozen=True)
@@ -189,6 +231,20 @@ class RequestDetail:
     moves: list[AllowedMove]
     attempt: int
     store_address: str
+    # The current attempt's job count, and its print jobs' progress while it has one.
+    job_count: int
+    progress: Progress | None
+    # Every attempt's print jobs, the current attempt first.
+    print_jobs: list[AttemptJobs]
+    # For Editors and Admins only; empty for anyone else.
+    next_to_print: list[Mark]
+    may_mark_next_to_print: bool
+    may_change_job_count: bool
+    # Link a print job afterwards; unlink or correct the current attempt's (#355).
+    may_link_print_job: bool
+    may_fix_print_jobs: bool
+    # Correct what its print jobs used (#356): a signed-in Editor or Admin.
+    may_correct_usage: bool
 
 
 def _requester(request: PrintRequest) -> Requester:
@@ -207,6 +263,7 @@ def row_of(request: PrintRequest) -> RequestRow:
         model=model_source(request),
         choices=[Swatch(name=n, hexes=h) for n, h in map(swatch, request.choices)],
         created_at=request.created_at,
+        progress=printing.progress(request),
     )
 
 
@@ -280,8 +337,31 @@ def _history(request: PrintRequest) -> list[HistoryEntry]:
             to_value=entry.to_value,
             note=entry.note,
             automatic=entry.automatic,
+            printer_name=entry.printer_name,
         )
         for entry in reversed(request.history)
+    ]
+
+
+def _print_jobs(request: PrintRequest, sees_grams: bool) -> list[AttemptJobs]:
+    return [
+        AttemptJobs(
+            attempt=number,
+            jobs=[
+                RequestJob(
+                    id=job.id,
+                    name=job.name,
+                    printer_name=job.printer_name,
+                    started_at=job.started_at,
+                    ended_at=job.ended_at,
+                    result=job.result,
+                    result_corrected=job.result_corrected,
+                    usage=usage_of(job) if sees_grams else None,
+                )
+                for job in reversed(printing.attempt_jobs(request, number))
+            ],
+        )
+        for number in range(attempt(request), 0, -1)
     ]
 
 
@@ -331,6 +411,8 @@ def detail_of(
     """The request as the caller sees it. Reads only: nothing is saved."""
     admin = is_admin(caller)
     details = ModelDetails.from_json(request.model_details)
+    staff = sees_every_request(caller)
+    printer = runs_printing(caller)
     return RequestDetail(
         id=request.id,
         title=request.title,
@@ -362,4 +444,17 @@ def detail_of(
         ],
         attempt=attempt(request),
         store_address=parts.settings.store_address(),
+        job_count=request.job_count,
+        progress=printing.progress(request),
+        print_jobs=_print_jobs(request, printer),
+        next_to_print=[
+            Mark(printer_id=m.printer_id, printer_name=m.printer_name) for m in request.marks
+        ]
+        if staff
+        else [],
+        may_mark_next_to_print=printer and printing.markable(request),
+        may_change_job_count=printer and printing.countable(request),
+        may_link_print_job=printer and request.status in fixing.LINKABLE,
+        may_fix_print_jobs=printer and request.status in fixing.OPEN,
+        may_correct_usage=printer,
     )

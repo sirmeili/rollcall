@@ -1,5 +1,5 @@
 """One printer's MQTT connection: pin its certificate, read its reports, keep the AMS
-slots and spools up to date, and reconnect with backoff.
+slots, spools and print jobs up to date, and reconnect with backoff.
 
 The only thing ever published is `pushall`, on connect and every 30 minutes, because P1
 printers otherwise report only what changed. The access code is never logged.
@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from rollcall.config import PrinterConfig
 from rollcall.db.models import Printer
 from rollcall.db.types import utcnow
+from rollcall.printer.job_report import JobReport, JobView
 from rollcall.printer.report import AmsView, TrayReport
 from rollcall.printer.tls import (
     CertificateMismatchError,
@@ -28,6 +29,7 @@ from rollcall.printer.tls import (
     pinned_context,
 )
 from rollcall.services.ams import ingest
+from rollcall.services.print_jobs import track
 
 logger = logging.getLogger(__name__)
 
@@ -104,6 +106,9 @@ class PrinterLink:
         self._clock = clock
         self._view = AmsView()
         self._ingested: list[TrayReport] | None = None
+        self._jobs = JobView()
+        # What print jobs were last brought up to date with: the task, state and slot.
+        self._tracked: tuple[object, ...] | None = None
         self._last_seen_write: datetime | None = None
         self._connected = False
         self.status = LinkStatus(LinkState.STARTING, clock())
@@ -192,6 +197,13 @@ class PrinterLink:
             # One bad report must not end the connection; the next pushall resyncs.
             logger.exception("%s: could not apply a report", self.config.name)
             self._ingested = None
+            self._tracked = None
+
+    @property
+    def job(self) -> JobReport | None:
+        """The printer's job as last reported, for the Printer page; None before any report
+        of one."""
+        return self._jobs.report()
 
     def handle(self, payload: object) -> None:
         """Merge one report and write what changed."""
@@ -205,11 +217,15 @@ class PrinterLink:
             logger.debug("%s: report is not JSON", self.config.name)
             return
         changed = self._view.apply(message)
+        job = self._jobs.report() if self._jobs.apply(message) else None
+        # Progress alone is live state; only the task, state or slot changes print jobs.
+        tracked = (job.task_id, job.state, job.slot) if job is not None else None
+        new_job = tracked is not None and tracked != self._tracked
         now = self._clock()
         trays = self._view.trays() if changed else None
         new_trays = trays is not None and trays != self._ingested
         seen_due = self._last_seen_write is None or now - self._last_seen_write >= SEEN_WRITE_EVERY
-        if not (new_trays or seen_due):
+        if not (new_trays or new_job or seen_due):
             return
         with self._sessions() as session:
             printer = session.get_one(Printer, self.printer_id)
@@ -219,6 +235,10 @@ class PrinterLink:
             if new_trays and trays is not None:
                 ingest(session, printer, trays, now)
                 self._ingested = trays
+            if new_job and job is not None:
+                # After the AMS, so a slot resolves to the spool loaded there now.
+                track(session, printer, job, now)
+                self._tracked = tracked
             session.commit()
 
     def _set(self, state: LinkState, presented: str | None = None) -> None:

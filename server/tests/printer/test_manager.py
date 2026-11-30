@@ -59,6 +59,7 @@ class FakeLink:
         self.started = threading.Event()
         self.cancelled = threading.Event()
         self.thread: str | None = None
+        self.job = object()
         FakeLink.made.append(self)
 
     async def run(self) -> None:
@@ -143,6 +144,8 @@ def test_links_run_on_their_own_thread_until_stopped(sessions: sessionmaker[Sess
     printer_id = links[0].printer_id
     assert manager.status(printer_id) is links[0].status
     assert manager.status(9999) is None
+    assert manager.job(printer_id) is links[0].job
+    assert manager.job(9999) is None
     manager.stop()  # twice is harmless
     manager.reload(printer_id)  # after stopping: nothing happens
 

@@ -123,7 +123,8 @@
   {#if removing}
     <div class="actions" role="group" aria-label="Confirm removal">
       <span class="small"
-        >The server stops watching {printer.name} and forgets its AMS slots. Its events stay.</span
+        >The server stops watching {printer.name} and forgets its AMS slots. Its events and print jobs
+        stay.</span
       >
       <button
         type="button"

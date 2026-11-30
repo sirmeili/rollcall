@@ -1,12 +1,15 @@
 """MQTT discovery messages for Home Assistant.
 
 Everything is published retained, so Home Assistant finds the entities and their latest
-state whenever it (re)connects. One device, "RollCall", holds five entities:
+state whenever it (re)connects. One device, "RollCall", holds five entities, and one more
+per printer:
 
 - Total spools (sealed and open, not used up), Total open, Total sealed;
 - Low filament, on while any product is low on stock, listing those products;
 - Items in review (the Review page's count: flagged events, unidentified tags, likely-empty
-  suggestions and possible duplicates).
+  suggestions and possible duplicates);
+- "<printer> request": the title of the request one of the printer's jobs is printing, or
+  "None", with its requester, progress, priority and link. A removed printer's goes.
 
 The entities are unavailable while the server is not connected to the broker.
 
@@ -17,7 +20,7 @@ connect clears whatever retained messages it left behind (nothing to do once the
 import json
 from typing import Any
 
-from rollcall.ha.snapshot import Snapshot
+from rollcall.ha.snapshot import PrinterRequest, Snapshot
 from rollcall.services.stock_snapshot import ProductState
 
 NODE = "rollcall"
@@ -143,7 +146,49 @@ def messages(snapshot: Snapshot, prefix: str) -> dict[str, str]:
     )
     low = [_low_product(p) for p in snapshot.low_stock]
     out[LOW_STOCK_TOPIC] = _dump({"low": bool(low), "count": len(low), "products": low})
+    for printer in snapshot.printers:
+        out.update(_printer_request(printer, prefix))
     return out
+
+
+def request_topic(printer_id: int) -> str:
+    return f"{BASE}/printer/{printer_id}/request"
+
+
+def request_object_id(printer_id: int) -> str:
+    return f"printer_{printer_id}_request"
+
+
+def _printer_request(printer: PrinterRequest, prefix: str) -> dict[str, str]:
+    """A printer's request sensor: the title of the request being printed, or "None"."""
+    state_topic = request_topic(printer.printer_id)
+    topic, payload = _config(
+        prefix,
+        "sensor",
+        request_object_id(printer.printer_id),
+        {
+            "name": f"{printer.printer_name} request",
+            "state_topic": state_topic,
+            "value_template": "{{ value_json.state }}",
+            "json_attributes_topic": state_topic,
+            "json_attributes_template": "{{ value_json.attributes | tojson }}",
+            "icon": "mdi:printer-3d",
+        },
+    )
+    request = printer.request
+    progress = None
+    if request is not None and request.progress is not None:
+        progress = f"{request.progress.finished} of {request.progress.job_count} printed"
+    state = {
+        "state": "None" if request is None else request.title,
+        "attributes": {
+            "requester": None if request is None else request.requester,
+            "progress": progress,
+            "priority": None if request is None else request.priority.value,
+            "url": printer.url,
+        },
+    }
+    return {topic: payload, state_topic: _dump(state)}
 
 
 def changes(published: dict[str, str], current: dict[str, str]) -> list[tuple[str, str]]:

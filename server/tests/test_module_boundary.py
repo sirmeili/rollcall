@@ -18,7 +18,9 @@ REQUEST_ROUTES = (
     "api/requests.py",
     "api/request_files.py",
     "api/request_holds.py",
+    "api/request_job_usage.py",
     "api/request_photos.py",
+    "api/request_print_jobs.py",
     "api/request_schemas.py",
     "api/request_views.py",
 )

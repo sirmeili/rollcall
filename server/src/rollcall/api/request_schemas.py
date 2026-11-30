@@ -13,17 +13,20 @@ from pydantic import (
     model_validator,
 )
 
+from rollcall.api.request_job_schemas import AttemptJobsOut, MarkOut, ProgressOut
+from rollcall.api.request_model_schemas import ModelDetailsOut, ModelFileOut, SimilarOut
 from rollcall.api.schemas import Strict
 from rollcall.domain.enums import (
     ChoiceKind,
     HistoryKind,
-    ModelFileKind,
     ModelSource,
+    PrintJobResult,
     Priority,
     RequestStatus,
 )
 from rollcall.print_requests.interface import (
     CHOICE_NOTE_MAX,
+    JOB_COUNT_MAX,
     LINK_MAX,
     MAX_PHOTOS,
     NOTES_MAX,
@@ -103,6 +106,37 @@ class HoldIn(Strict):
     grams: int
 
 
+class NextToPrintIn(Strict):
+    """Mark the request Next to print on a printer, naming the status the caller saw it in.
+    The job count is checked by the action: 1 to 1,000, above the jobs already finished."""
+
+    from_status: RequestStatus
+    printer_id: int
+    # 1 unless given.
+    job_count: Annotated[int, Field(le=JOB_COUNT_MAX * 10)] | None = None
+
+
+class JobCountIn(Strict):
+    """The current attempt's new job count, naming the status the caller saw it in."""
+
+    from_status: RequestStatus
+    job_count: Annotated[int, Field(le=JOB_COUNT_MAX * 10)]
+
+
+class PrintJobLinkIn(Strict):
+    """Link a print job that belongs to no request, naming the status the caller saw the
+    request in."""
+
+    from_status: RequestStatus
+    print_job_id: int
+
+
+class PrintJobResultIn(Strict):
+    """A print job's result, given by a person: finished or failed."""
+
+    result: PrintJobResult
+
+
 class MoveOut(BaseModel):
     """A move the caller may make now."""
 
@@ -135,87 +169,6 @@ class PhotoUploadOut(BaseModel):
 class RequesterOut(BaseModel):
     id: int
     username: str
-
-
-class ModelFileOut(BaseModel):
-    name: str
-    size: int
-    kind: ModelFileKind
-    # Not on disk (say, after restoring onto a fresh volume): it can't be downloaded.
-    missing: bool
-
-
-class SlicerOut(BaseModel):
-    name: str
-    version: str | None
-
-
-class PlateOut(BaseModel):
-    # 1-based, as the slicer numbers it.
-    number: int
-    # The slicer's estimates for this plate; null when the file isn't sliced.
-    seconds: int | None
-    grams: int | None
-    # The objects printed on it.
-    objects: list[str]
-
-
-class ModelFilamentOut(BaseModel):
-    # Its 1-based number in the file.
-    number: int
-    type: str | None
-    # RRGGBB.
-    color: str | None
-    # Its grams on each plate rounded up to a whole gram, then added up; null when the file
-    # isn't sliced.
-    grams: int | None
-    # The in-stock products closest to its color, as the Catalog page finds similar colors,
-    # closest first; worked out now, and empty with no color.
-    similar: list["SimilarOut"] = []
-
-
-class PartOut(BaseModel):
-    name: str
-    plate: int
-    # The number of the model filament it prints in.
-    model_filament: int
-
-
-class ModelDetailsOut(BaseModel):
-    """What RollCall read from a 3MF when it was uploaded."""
-
-    # Which parser read it.
-    parser_version: int
-    slicer: SlicerOut | None
-    # The slicer's estimates of grams and time are in the file.
-    sliced: bool
-    plates: list[PlateOut]
-    # Only the filaments the model uses.
-    model_filaments: list[ModelFilamentOut]
-    # A project file's parts; a sliced file has none.
-    parts: list[PartOut]
-    # What couldn't be read, or isn't in the file.
-    warnings: list[str]
-
-
-class UploadOut(BaseModel):
-    id: UUID
-    name: str
-    size: int
-    kind: ModelFileKind
-    # A 3MF's details; null for an STL. A 3MF whose model can't be read has just a warning.
-    details: ModelDetailsOut | None
-
-
-class SimilarOut(BaseModel):
-    product_id: int
-    name: str
-    hex: str
-    material: str
-    delta_e: float
-    sealed: int
-    open: int
-    different_material: bool
 
 
 class HoldOut(BaseModel):
@@ -315,6 +268,8 @@ class HistoryOut(BaseModel):
     note: str | None
     # Made by RollCall itself, with no user, such as the move on after Approve.
     automatic: bool
+    # The printer whose print job made an automatic move; a mark's printer is `to_value`.
+    printer_name: str | None
 
 
 class RequestRowOut(BaseModel):
@@ -329,6 +284,8 @@ class RequestRowOut(BaseModel):
     model: ModelSource
     choices: list[SwatchOut]
     created_at: datetime
+    # While the current attempt has a print job; null otherwise.
+    progress: ProgressOut | None
 
 
 class RequestOut(BaseModel):
@@ -364,6 +321,27 @@ class RequestOut(BaseModel):
     attempt: int
     # The store Find in store searches, without a trailing slash.
     store_address: str
+    # How many finished print jobs the current attempt needs before it is Done.
+    job_count: int
+    # While the current attempt has a print job; null otherwise.
+    progress: ProgressOut | None
+    # Every attempt's print jobs, the current attempt first.
+    print_jobs: list[AttemptJobsOut]
+    # The printers it is Next to print on: for Editors and Admins, empty for anyone else.
+    next_to_print: list[MarkOut]
+    # Mark it Next to print: a signed-in Editor or Admin, while it is Queued, or Waiting on
+    # Filament with a print job in this attempt.
+    can_mark_next_to_print: bool
+    # Change its job count: a signed-in Editor or Admin, while it is being printed.
+    can_change_job_count: bool
+    # Link a print job to it afterwards: a signed-in Editor or Admin, while it is Queued or
+    # Waiting on Filament.
+    can_link_print_job: bool
+    # Unlink or correct its current attempt's print jobs: a signed-in Editor or Admin, while
+    # it is Queued, Waiting on Filament or Printing.
+    can_fix_print_jobs: bool
+    # Correct the grams its print jobs used: a signed-in Editor or Admin.
+    can_correct_usage: bool
 
 
 class SubmittedCountOut(BaseModel):

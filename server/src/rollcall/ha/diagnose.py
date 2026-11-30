@@ -7,6 +7,7 @@ a user name, a password or a token.
 
 import asyncio
 import json
+import re
 import secrets
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -27,6 +28,8 @@ from rollcall.ha.entities import (
 
 TIMEOUT_SECONDS = 10.0
 LOW_FILAMENT = ("low_filament", "Low filament")
+# A printer's request sensor (one per printer, so not among the five), under any prefix.
+REQUEST_CONFIG = re.compile(rf".+/sensor/{NODE}/printer_\d+_request/config")
 
 
 @dataclass(frozen=True)
@@ -132,7 +135,10 @@ def broker_report(retained: dict[str, str], prefix: str) -> Report:
     for entity in ENTITIES:
         if entity not in found:
             report.add(f"    missing: {entity.name}", False)
-    extra = sum(1 for topic in retained if topic.endswith("/config")) - len(found)
+    requests = sum(1 for topic in retained if REQUEST_CONFIG.fullmatch(topic))
+    if requests:
+        report.add(f"  Printer request sensors: {requests}")
+    extra = sum(1 for topic in retained if topic.endswith("/config")) - len(found) - requests
     if extra > 0:
         report.add(f"  Old discovery messages still retained: {extra}", False)
     availability = retained.get(AVAILABILITY_TOPIC)

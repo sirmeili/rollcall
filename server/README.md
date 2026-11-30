@@ -229,7 +229,8 @@ The server publishes Home Assistant entities through MQTT discovery, under one d
 
 - **Total spools** (sealed and open, not used up), **Total open** and **Total sealed**;
 - **Low filament**: on while any product's sealed count is at or below its low-stock threshold (set on the Products page; 0 turns it off). Its `products` attribute lists the low products with their name, type, color, sealed count and threshold, and `count` says how many;
-- **Items in review**: the Review page's count: flagged events, unidentified tags, likely-empty suggestions and possible duplicates.
+- **Items in review**: the Review page's count: flagged events, unidentified tags, likely-empty suggestions and possible duplicates;
+- ***Printer name* request**, one per printer: the title of the request one of the printer's print jobs is printing, or `None`, with the requester, "*k* of *N* printed", the priority and a link to the request (when `PUBLIC_URL` is set) as attributes. A removed printer's sensor is removed. [docs/home-assistant/](../docs/home-assistant/README.md) lists every entity.
 
 The entities use the `rollcall` node (their discovery topics, unique IDs and the `rollcall/status` availability topic). Entities from an earlier version of the server (such as per-product sensors, or anything under the old `filament_tracker` node) are removed automatically: on every connect the server clears what is still retained there.
 
@@ -286,20 +287,21 @@ Secrets are encrypted with a key from `SETTINGS_KEY`, or else from `data/setting
 uv run rc-ha check            # add --event to fire one rollcall_check event
 ```
 
-- **Broker**: connects with the MQTT user, then lists the five discovery messages, any old ones still retained, availability, and the published totals and low filament.
+- **Broker**: connects with the MQTT user, then lists the five discovery messages, how many printer request sensors there are, any old ones still retained, availability, and the published totals and low filament.
 - **Home Assistant**: checks the token, then shows each of the five entities and whether it matches what the broker holds. A value changed in the last few seconds may still be on its way; run it again.
 - It prints counts and states only, never the broker or Home Assistant address, the user name, the password or the token. It exits with 1 when anything is marked as a problem.
 
 Checklist before a release that changes the Home Assistant link:
 
 1. `rc-ha check` passes with no problems.
-2. In Home Assistant, Settings → Devices & services → Devices shows **RollCall** with its five entities (one of them **Items in review**), and no second device or leftover entities from the old `filament_tracker` node.
+2. In Home Assistant, Settings → Devices & services → Devices shows **RollCall** with its five entities (one of them **Items in review**) and a ***Printer name* request** sensor per printer, and no second device or leftover entities from the old `filament_tracker` node.
 3. Record an action (a scan, the phone or the web app): the totals change in Home Assistant within about 5 seconds.
 4. Stop the server: the entities show as unavailable. Start it: they come back.
 5. Restart Home Assistant: the entities come back with their values without restarting the server.
 6. Developer tools → Events, listening to `rollcall_spool_opened` (and the others; the listener takes an exact event name, or `*` for every event, not a pattern such as `rollcall_*`): each action fires one event with the spool, product, color and source. `rc-ha check --event` fires `rollcall_check`.
 7. Set a product's low-stock threshold to its sealed count: `rollcall_low_stock` fires once, Low filament turns on and lists it, and the example automation adds it to the shopping list and notifies the phone. Put the threshold back.
-8. On the Settings page, **Test** reports both links working; with a wrong password typed in, it reports the broker refused it. **Save** a change and the link reconnects without a restart.
+8. Mark a request Next to print and start a print on that printer: within about 5 seconds its ***Printer name* request** sensor shows the request's title, with the requester, "0 of *N* printed", the priority and the link. When the print ends it shows `None`.
+9. On the Settings page, **Test** reports both links working; with a wrong password typed in, it reports the broker refused it. **Save** a change and the link reconnects without a restart.
 
 ## Email
 
@@ -343,6 +345,12 @@ It publishes the full report, then each `--then` change every 5 seconds (`--inte
 $env:PRINTERS = '[{"name": "Fake", "host": "127.0.0.1", "serial": "FAKE01", "access_code": "fake-access-code"}]'
 ```
 
+**Play back a captured print**, to try the Printer page by hand: a `.jsonl` change file holds one report per line, and each line is published in turn. The captured P1S prints take about 100 reports, so a short interval plays one in a couple of minutes. The paused print shows a print job preparing, printing, paused and finished; the stopped one ends failed. Their tray UIDs are redacted, so the AMS shows the slots but tracks no spools.
+
+```powershell
+uv run rc-fakeprinter --serial FAKE01 --report tests\printer\reports\pushall.json --then tests\printer\reports\p1s-print-paused.jsonl --interval 1
+```
+
 The integration tests use the same broker: set `RC_FAKE_BROKER=127.0.0.1:8883` before `uv run pytest` to include them (CI does). The broker also listens for plain MQTT on `127.0.0.1:11883` (change it with `FAKE_HA_BROKER_PORT`), standing in for Home Assistant's broker: set `RC_HA_BROKER=127.0.0.1:11883` to include the Home Assistant broker tests. Stop it with `docker compose -f fakeprinter/compose.yaml down`.
 
 ## Check a real printer
@@ -354,7 +362,16 @@ uv run rc-printer check --dump C:\tag-dumps\spool.zip --save captures\p1s.jsonl
 ```
 
 - `--dump` (one or more tag dumps) says whether each tag's tray UID or UID is what a slot reports. Tags are labelled by position and product, and no UID is printed.
-- `--save` writes only the AMS parts of each message, with every tray UUID, tag UID and unit serial replaced. `captures/` is ignored by git; check a capture before using it as a test fixture.
+- `--save` writes only the AMS and print job parts of each message (`gcode_state`, progress, layers, time left, `tray_now`, `print_error`, and the job and task IDs and start time), with every tray UUID, tag UID and unit serial replaced, and the job and file names (`subtask_name`, `gcode_file`) too. Network, camera and firmware parts are left out. `captures/` is ignored by git; check a capture before using it as a test fixture.
+- `--seconds` sets how long it listens (default 15).
+
+To capture a print, start the check just before starting the print, and give it longer than the print takes, in seconds:
+
+```powershell
+uv run rc-printer check --seconds 14400 --save captures\p1s-print.jsonl
+```
+
+It stops listening when the time is up, so a print that runs longer is cut short. Press Ctrl+C to stop it early: what it heard is still printed and saved, so give it plenty of time and stop it once the print has ended. Capture a whole print with a pause in it, and a print stopped at the printer, each to its own file.
 
 Checklist before a release that changes the printer link:
 

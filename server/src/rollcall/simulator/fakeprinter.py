@@ -7,6 +7,9 @@ messages from files to `device/{serial}/report`, and answers every `pushall` on
 
     rc-fakeprinter --serial FAKE01 --report pushall.json --then remain-delta.json
 
+A `.jsonl` change file holds one report per line, such as a print captured from start to
+finish (`p1s-print-paused.jsonl`): its lines are published in order, one per interval.
+
 The access code is read from RC_ACCESS_CODE, never from the command line.
 """
 
@@ -100,7 +103,13 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--port", type=int, default=8883)
     parser.add_argument("--serial", required=True)
     parser.add_argument("--report", type=Path, required=True, help="the full report (JSON)")
-    parser.add_argument("--then", type=Path, nargs="*", default=[], help="changes to send")
+    parser.add_argument(
+        "--then",
+        type=Path,
+        nargs="*",
+        default=[],
+        help="changes to send: JSON files, or .jsonl files of one report per line",
+    )
     parser.add_argument("--interval", type=float, default=5.0, help="seconds between changes")
     return parser
 
@@ -111,11 +120,29 @@ def _read_json(path: Path) -> str:
     return text
 
 
+def _read_lines(path: Path) -> list[str]:
+    lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    for line in lines:
+        json.loads(line)  # fail early on a broken line
+    return lines
+
+
+def read_changes(paths: Sequence[Path]) -> list[str]:
+    """The changes to publish, in order: each JSON file, or each line of a .jsonl file."""
+    changes: list[str] = []
+    for path in paths:
+        if path.suffix == ".jsonl":
+            changes.extend(_read_lines(path))
+        else:
+            changes.append(_read_json(path))
+    return changes
+
+
 async def _run(args: argparse.Namespace, access_code: str) -> None:
     printer = FakePrinter(
         args.serial,
         _read_json(args.report),
-        [_read_json(p) for p in args.then],
+        read_changes(args.then),
         interval=args.interval,
     )
     async with aiomqtt.Client(
@@ -137,9 +164,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Set {ACCESS_CODE_ENV} to the broker's access code.", file=sys.stderr)
         return 2
     try:
-        files = [args.report, *args.then]
-        for path in files:
-            _read_json(path)
+        _read_json(args.report)
+        read_changes(args.then)
     except (OSError, ValueError) as error:
         print(f"Cannot read a report file: {error}", file=sys.stderr)
         return 2

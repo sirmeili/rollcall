@@ -22,6 +22,39 @@ class EventSource(StrEnum):
     AMS = "ams"
 
 
+class JobState(StrEnum):
+    """A running or just-ended print job's state, as its printer last reported it: Bambu's
+    PREPARE, RUNNING, PAUSE, FINISH and FAILED (`printer.job_report`)."""
+
+    PREPARING = "preparing"
+    PRINTING = "printing"
+    PAUSED = "paused"
+    FINISHED = "finished"
+    FAILED = "failed"
+
+
+class PrintJobResult(StrEnum):
+    """How a print job ended. A job still running has no result."""
+
+    FINISHED = "finished"
+    FAILED = "failed"
+    # Replaced by another job, or gone, without a report showing how it ended.
+    END_NOT_SEEN = "end_not_seen"
+
+
+class UsageSource(StrEnum):
+    """Where the grams a print job used on a spool came from (#356)."""
+
+    # The drop in the AMS's remaining % over the job, times the spool's net weight.
+    AMS = "ams"
+    # The job's share of its request's holds on the spool's product.
+    ESTIMATE = "estimate"
+    # Neither: an unlinked job on a spool the AMS doesn't measure. No grams.
+    UNKNOWN = "unknown"
+    # Set by hand by an Editor or Admin.
+    ADMIN = "admin"
+
+
 class Role(StrEnum):
     """Web app roles. Each role can do everything the roles before it can."""
 
@@ -93,6 +126,18 @@ class HistoryKind(StrEnum):
     PHOTO_REMOVED = "photo_removed"
     # An Admin changed its holds by hand.
     HOLDS_CHANGED = "holds_changed"
+    # Marked Next to print on a printer (`to_value`: the printer's name).
+    NEXT_TO_PRINT = "next_to_print"
+    # Its mark on a printer (`to_value`) was replaced by another request's.
+    UNMARKED = "unmarked"
+    # Its job count for the current attempt changed (`from_value` to `to_value`).
+    JOB_COUNT_CHANGED = "job_count_changed"
+    # A print job was linked to it afterwards, or unlinked (`to_value`: the job's name;
+    # `printer_name`: its printer's, as it was).
+    JOB_LINKED = "job_linked"
+    JOB_UNLINKED = "job_unlinked"
+    # One of its print jobs' results was corrected by hand (`from_value` to `to_value`).
+    RESULT_CORRECTED = "result_corrected"
 
 
 class ModelFileKind(StrEnum):

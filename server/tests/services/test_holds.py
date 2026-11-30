@@ -259,6 +259,23 @@ def test_releasing_keeps_the_holds_with_when_and_why_and_makes_their_grams_avail
     assert holds.release(session, FIRST, ReleaseReason.DONE, LATER) == []
 
 
+def test_shrinking_a_hold_takes_grams_off_it_never_below_0_and_makes_them_available(
+    session: Session, black: Product
+) -> None:
+    opened = spool(session, black, SpoolState.OPEN, 300)
+    holds.place(session, FIRST, black.id, 100, NOW)
+    [hold] = holds.active_holds(session, FIRST)
+
+    first = holds.shrink(session, hold, 60)
+    second = holds.shrink(session, hold, 60)
+    third = holds.shrink(session, hold, 60)
+
+    assert (first, second, third) == (60, 40, 0)
+    # Still active, at 0 g.
+    assert held(session, FIRST) == [(opened.id, 0)]
+    assert holds.product_available(session, black.id) == 300
+
+
 def test_a_hand_hold_takes_the_given_spool_of_any_product_and_adds_to_the_holders_hold(
     session: Session, black: Product
 ) -> None:
