@@ -3,6 +3,7 @@
    * of the Queued requests, or those waiting on filament; unlink it from its request;
    * correct its result once it has ended. Each fix asks the page to read its data again; a
    * refused one says why. */
+  import { Action } from "#lib/action.svelte.ts";
   import { describeError } from "#lib/api/errors.ts";
   import { correctPrintJob, type PrintJobOut } from "#lib/api/print-jobs.ts";
   import { type RequestRow, unlinkPrintJob } from "#lib/api/requests.ts";
@@ -19,45 +20,38 @@
 
   let { jobs, showPrinter, phone, onchanged }: Props = $props();
 
-  let busy = $state(false);
-  let failure = $state<string | null>(null);
+  const fixing = new Action();
   // Linking: the job, and the requests it can be linked to.
   let linking = $state<{ job: PrintJobOut; requests: RequestRow[] } | null>(null);
 
-  async function run(change: () => Promise<unknown>): Promise<void> {
-    busy = true;
-    failure = null;
-    try {
+  function run(change: () => Promise<unknown>): void {
+    void fixing.run(async () => {
       await change();
       await onchanged();
-    } catch (error) {
-      failure = describeError(error);
-    } finally {
-      busy = false;
-    }
+    });
   }
 
   async function startLinking(job: PrintJobOut): Promise<void> {
-    failure = null;
+    fixing.failure = null;
     try {
       linking = { job, requests: await linkableRequests() };
     } catch (error) {
-      failure = describeError(error);
+      fixing.failure = describeError(error);
     }
   }
 
   const fixes: Fixes = $derived({
-    busy,
+    busy: fixing.busy,
     link: (job) => void startLinking(job),
     unlink: (job) => {
       const found = job.request;
-      if (found) void run(() => unlinkPrintJob(found.id, found.status, job.id));
+      if (found) run(() => unlinkPrintJob(found.id, found.status, job.id));
     },
-    correct: (job, result) => void run(() => correctPrintJob(job.id, result)),
+    correct: (job, result) => run(() => correctPrintJob(job.id, result)),
   });
 </script>
 
-{#if failure}<p class="error" role="alert">{failure}</p>{/if}
+{#if fixing.failure}<p class="error" role="alert">{fixing.failure}</p>{/if}
 <RecentJobs {jobs} {showPrinter} {phone} {fixes} oncorrected={onchanged} />
 
 {#if linking}

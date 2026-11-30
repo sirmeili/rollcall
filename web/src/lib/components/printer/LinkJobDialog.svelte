@@ -21,7 +21,7 @@
 <script lang="ts">
   /** "Link …": choose one of `requests` to link a print job to (#355), from the Printer
    * page's Recent print jobs or its current-job card. A refused link says why. */
-  import { describeError } from "#lib/api/errors.ts";
+  import { Action } from "#lib/action.svelte.ts";
   import { linkPrintJob } from "#lib/api/requests.ts";
   import NextToPrintDialog, {
     type Option,
@@ -38,8 +38,7 @@
 
   let { job, requests, onlinked, onclose }: Props = $props();
 
-  let busy = $state(false);
-  let failure = $state<string | null>(null);
+  const linking = new Action();
 
   function options(rows: RequestRow[]): Option[] {
     return rows.map((row) => ({
@@ -52,17 +51,11 @@
   async function link(requestId: number): Promise<void> {
     const row = requests.find((found) => found.id === requestId);
     if (!row) return;
-    busy = true;
-    failure = null;
-    try {
+    await linking.run(async () => {
       await linkPrintJob(requestId, row.status, job.id);
       onclose();
       await onlinked();
-    } catch (error) {
-      failure = describeError(error);
-    } finally {
-      busy = false;
-    }
+    });
   }
 </script>
 
@@ -73,8 +66,8 @@
   jobCount={null}
   confirmLabel="Link"
   hint="It counts as if it had been linked while it printed: a finished print job takes its share of the holds, and may finish the request."
-  {busy}
-  {failure}
+  busy={linking.busy}
+  failure={linking.failure}
   onconfirm={(requestId) => link(requestId)}
   {onclose}
 />

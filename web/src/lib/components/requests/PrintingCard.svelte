@@ -4,13 +4,9 @@
    * lowered. Lowering it to the jobs already printed, or below, asks first: it moves the
    * request to Done, releasing what's left of its holds. A refused change says why. */
   import { listCurrentJobs, type PrinterNow } from "#lib/api/print-jobs.ts";
+  import { Action, describeProblems } from "#lib/action.svelte.ts";
   import { describeError } from "#lib/api/errors.ts";
-  import {
-    markNextToPrint,
-    type PrintRequest,
-    problemsOf,
-    setJobCount,
-  } from "#lib/api/requests.ts";
+  import { markNextToPrint, type PrintRequest, setJobCount } from "#lib/api/requests.ts";
   import NextToPrintDialog, {
     type Option,
   } from "#lib/components/requests/NextToPrintDialog.svelte";
@@ -25,10 +21,11 @@
 
   const printed = $derived(request.progress?.finished ?? 0);
   let count = $state<number | null>(null);
-  let busy = $state(false);
-  let failure = $state<string | null>(null);
+  // Changing the job count, and marking from the dialog.
+  const counting = new Action(describeProblems);
   let printers = $state<PrinterNow[] | null>(null);
-  let dialogFailure = $state<string | null>(null);
+  const marking = new Action(describeProblems);
+  const busy = $derived(counting.busy || marking.busy);
   // Lowering the job count to the jobs printed, or below, waits for a confirm.
   let finishing = $state(false);
 
@@ -55,31 +52,20 @@
   }
 
   async function open(): Promise<void> {
-    failure = null;
-    dialogFailure = null;
+    counting.failure = null;
+    marking.failure = null;
     try {
       printers = await listCurrentJobs();
     } catch (error) {
-      failure = describeError(error);
+      counting.failure = describeError(error);
     }
-  }
-
-  function said(error: unknown): string {
-    const problems = problemsOf(error);
-    return problems ? Object.values(problems).join(" ") : describeError(error);
   }
 
   async function mark(printerId: number, jobCount: number): Promise<void> {
-    busy = true;
-    dialogFailure = null;
-    try {
+    await marking.run(async () => {
       onchange(await markNextToPrint(request.id, request.status, printerId, jobCount));
       printers = null;
-    } catch (error) {
-      dialogFailure = said(error);
-    } finally {
-      busy = false;
-    }
+    });
   }
 
   function change(event: SubmitEvent): void {
@@ -90,16 +76,10 @@
   }
 
   async function save(jobCount: number): Promise<void> {
-    busy = true;
-    failure = null;
-    try {
+    await counting.run(async () => {
       onchange(await setJobCount(request.id, request.status, jobCount));
       finishing = false;
-    } catch (error) {
-      failure = said(error);
-    } finally {
-      busy = false;
-    }
+    });
   }
 </script>
 
@@ -162,7 +142,7 @@
         it{/if}.
     </p>
   {/if}
-  {#if failure}<p role="alert" class="error">{failure}</p>{/if}
+  {#if counting.failure}<p role="alert" class="error">{counting.failure}</p>{/if}
 </section>
 
 {#if printers}
@@ -173,7 +153,7 @@
     jobCount={request.job_count}
     minCount={printed + 1}
     {busy}
-    failure={dialogFailure}
+    failure={marking.failure}
     onconfirm={mark}
     onclose={() => (printers = null)}
   />
