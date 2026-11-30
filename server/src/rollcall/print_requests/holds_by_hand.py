@@ -13,15 +13,13 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from rollcall.db.models import MachineToken, Spool, SpoolHold, User
+from rollcall.db.models import Spool, SpoolHold
 from rollcall.db.request_models import FilamentChoice, PrintRequest, RequestHistory
 from rollcall.domain.enums import HistoryKind, ReleaseReason, RequestStatus
 from rollcall.print_requests import filament, filament_retry, pipeline
 from rollcall.print_requests.refused import Refused
 from rollcall.services import holds
-
-# Who changes the holds: a signed-in user, or a machine token (ADR-0028).
-type By = tuple[User | None, MachineToken | None]
+from rollcall.services.made_by import MadeBy
 
 NOT_NOW = "Holds can be changed only while a request is Approved, Waiting on Filament or Queued."
 _SPOOL = "spool_id"
@@ -37,13 +35,12 @@ def _changing(request: PrintRequest, expected: RequestStatus) -> None:
         raise Refused.forbidden(NOT_NOW)
 
 
-def _changed(session: Session, request: PrintRequest, by: By, now: datetime) -> None:
-    """Record the change, by the person or machine token, and check the request again,
-    without holding more for it: in this transaction, the retry that a release sets off only
-    checks it too."""
-    user, token = by
+def _changed(session: Session, request: PrintRequest, by: MadeBy, now: datetime) -> None:
+    """Record the change, by the person or machine token (ADR-0028), and check the request
+    again, without holding more for it: in this transaction, the retry that a release sets off
+    only checks it too."""
     request.history.append(
-        RequestHistory(kind=HistoryKind.HOLDS_CHANGED, user=user, machine_token=token, at=now)
+        RequestHistory(kind=HistoryKind.HOLDS_CHANGED, user=by.user, machine_token=by.token, at=now)
     )
     request.updated_at = now
     filament_retry.changed_by_hand(session, request)
@@ -71,7 +68,7 @@ def set_grams(
     *,
     expected: RequestStatus,
     grams: int,
-    by: By,
+    by: MadeBy,
     now: datetime,
 ) -> None:
     """Give the choice new grams and hold them again, as Approve does."""
@@ -120,7 +117,7 @@ def add_hold(
     expected: RequestStatus,
     spool_id: int,
     grams: int,
-    by: By,
+    by: MadeBy,
     now: datetime,
 ) -> None:
     """Hold grams of a spool, of any product, for the choice."""
@@ -137,7 +134,7 @@ def change_hold(
     expected: RequestStatus,
     spool_id: int,
     grams: int,
-    by: By,
+    by: MadeBy,
     now: datetime,
 ) -> None:
     """Replace one of the request's holds with grams of a spool: the same spool or another."""
@@ -155,7 +152,7 @@ def remove_hold(
     hold_id: int,
     *,
     expected: RequestStatus,
-    by: By,
+    by: MadeBy,
     now: datetime,
 ) -> None:
     """Release one of the request's holds."""

@@ -15,7 +15,14 @@ from sqlalchemy.orm import Session, selectinload
 
 from rollcall.api.print_job_requests import JobRequestOut, job_request_out
 from rollcall.api.print_job_usage import UsageOut, usage_out
-from rollcall.api.printers import SlotOut, connection, is_online, link_status, slot_out
+from rollcall.api.printers import (
+    Connection,
+    SlotOut,
+    connection,
+    is_online,
+    link_status,
+    slot_out,
+)
 from rollcall.auth import DbSession, Editor
 from rollcall.db.models import Printer, PrinterSlot, Spool
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
@@ -72,7 +79,7 @@ class PrinterNow(BaseModel):
 class PrinterStatus(BaseModel):
     id: int
     name: str
-    connection: str = Field(
+    connection: Connection = Field(
         description="The printer's link: starting, connected, disconnected, pin_mismatch, "
         "or not_configured"
     )

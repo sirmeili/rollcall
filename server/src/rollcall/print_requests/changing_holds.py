@@ -24,6 +24,7 @@ from rollcall.print_requests.gates import Gate
 from rollcall.print_requests.pipeline import HOLDING
 from rollcall.print_requests.refused import Refused
 from rollcall.print_requests.views import RequestDetail
+from rollcall.services.made_by import MadeBy
 
 
 class ChangingHolds(Core):
@@ -130,16 +131,16 @@ class ChangingHolds(Core):
         caller: Principal,
         request_id: int,
         seen: RequestStatus,
-        change: Callable[[Session, PrintRequest, holds_by_hand.By, datetime], None],
+        change: Callable[[Session, PrintRequest, MadeBy, datetime], None],
     ) -> RequestDetail:
         """Check the caller may change the request's holds, make the change with the session,
         the request, who makes it (the user or machine token) and now, and save it. A request
         still as the caller saw it, whose holds can change but not by them (an Editor's
         Approved request), is refused before the change's own checks."""
-        user = self.check(caller, Gate.HOLDS)
+        self.check(caller, Gate.HOLDS)
         found = self._find(caller, request_id)
         changeable = found.status == seen and found.status in HOLDING
         if changeable and not may_change_holds(caller, found):
             raise Refused.forbidden(EDITORS_NOT_NOW)
-        change(self._session, found, (user, caller.token), self._parts.clock.now())
+        change(self._session, found, MadeBy.of(caller), self._parts.clock.now())
         return self._saved(caller, found)

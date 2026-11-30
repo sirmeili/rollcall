@@ -5,11 +5,7 @@ from pydantic import BaseModel, Field
 from rollcall.api import requests
 from rollcall.api.request_schemas import ChoiceOut
 from rollcall.domain.enums import RequestStatus, Role
-from rollcall.mcp_server.tool import Tool, ToolCall
-
-
-class RequestId(BaseModel):
-    request_id: int = Field(description="The print request's ID.")
+from rollcall.mcp_server.tool import RequestId, Tool, ToolCall
 
 
 class ChoiceCheck(BaseModel):
@@ -17,20 +13,19 @@ class ChoiceCheck(BaseModel):
     Approve, and once it is Printing or closed."""
 
     id: int
-    # The product's name, or the catalog color's name and line.
-    name: str
+    name: str = Field(description="The product's name, or the catalog color's name and line.")
     product_id: int | None
     catalog_color: str | None
-    # The grams for the whole quantity, from Approve; null until then.
-    wanted_g: int | None
-    # The grams its holds hold.
-    held_g: int | None
-    # The grams not yet held.
-    short_g: int | None
-    # Short 0 g.
-    covered: bool | None
-    # When short: the grams not held of the product it would be held on (0 with none).
-    available_g: int | None
+    wanted_g: int | None = Field(
+        description="The grams for the whole quantity, from Approve; null until then."
+    )
+    held_g: int | None = Field(description="The grams its holds hold.")
+    short_g: int | None = Field(description="The grams not yet held.")
+    covered: bool | None = Field(description="Short 0 g.")
+    available_g: int | None = Field(
+        description="When short: the grams not held of the product it would be held on (0 "
+        "with none)."
+    )
 
 
 class RequestCheck(BaseModel):

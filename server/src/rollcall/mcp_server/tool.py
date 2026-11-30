@@ -6,12 +6,22 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import mcp_types as types
-from pydantic import BaseModel, create_model
+from pydantic import BaseModel, Field, create_model
 from sqlalchemy.orm import Session
 from starlette.requests import Request
 
 from rollcall.auth import Principal
 from rollcall.domain.enums import Role
+
+
+class NoArguments(BaseModel):
+    """The arguments of a tool that takes none."""
+
+
+class RequestId(BaseModel):
+    """The arguments of a tool that takes one print request."""
+
+    request_id: int = Field(description="The print request's ID, from request_list.")
 
 
 @dataclass(frozen=True)

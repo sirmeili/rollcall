@@ -1,16 +1,10 @@
 """Shopping list tools: what to buy and why, as the shopping list read gives it, and adding
 spools to it by hand, as the hand-reason add does."""
 
-from pydantic import BaseModel
-
 from rollcall.api import shopping_list
 from rollcall.api.shopping_schemas import HandReasonIn, ShoppingListOut
 from rollcall.domain.enums import Role
-from rollcall.mcp_server.tool import Tool, ToolCall
-
-
-class NoArguments(BaseModel):
-    pass
+from rollcall.mcp_server.tool import NoArguments, Tool, ToolCall
 
 
 def _shopping_list(call: ToolCall, arguments: NoArguments) -> ShoppingListOut:

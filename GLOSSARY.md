@@ -90,6 +90,9 @@ The token a scanner sends its scans with.
 A token with a role, for Home Assistant and scripts, made on the Settings page.
 _Avoid_: Admin token, API key
 
+**Admin token**:
+The one token set by `ADMIN_TOKEN`, from before machine tokens, which replace it. It acts as an Admin, from the LAN only, and what it changes is recorded as "a token", not by name. It isn't a machine token and can't be revoked in the app.
+
 **Revoke**:
 Stop accepting a device token or machine token. The record is kept; a device with no history can then be deleted.
 

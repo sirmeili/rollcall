@@ -17,6 +17,7 @@ from rollcall.print_requests.core import Core
 from rollcall.print_requests.gates import Gate
 from rollcall.print_requests.refused import Refused
 from rollcall.print_requests.views import RequestDetail
+from rollcall.services.made_by import MadeBy
 
 NO_PHOTOS = "Photos can be added only when moving a request to Done."
 
@@ -45,10 +46,9 @@ class Moving(Core):
             to_status=to_status,
             grams=grams or {},
             movers=movers(caller, found),
-            user=user,
+            by=MadeBy.of(caller),
             note=note,
             now=now,
-            token=caller.token,
         )
         added: list[RequestPhoto] = []
         if photo_ids:

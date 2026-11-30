@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from rollcall.api import request_holds, requests
 from rollcall.api.request_schemas import HoldIn, MoveIn, RequestOut, RequestRowOut
 from rollcall.domain.enums import RequestStatus, Role
-from rollcall.mcp_server.tool import Tool, ToolCall
+from rollcall.mcp_server.tool import RequestId, Tool, ToolCall
 from rollcall.print_requests.interface import PrintRequests, Tab
 
 
@@ -47,10 +47,6 @@ REQUEST_LIST = Tool(
 )
 
 
-class RequestId(BaseModel):
-    request_id: int = Field(description="The print request's ID, from request_list.")
-
-
 def _request_get(call: ToolCall, arguments: RequestId) -> RequestOut:
     return requests.read(arguments.request_id, call.caller, _print_requests(call))
 
@@ -67,7 +63,7 @@ REQUEST_GET = Tool(
 )
 
 
-SEEN = (
+FROM_STATUS_DESCRIPTION = (
     "The request status the request was in when you read it; the change is refused if it has "
     "moved on since."
 )
@@ -78,7 +74,7 @@ class RequestMove(BaseModel):
     without photos."""
 
     request_id: int = Field(description="The print request's ID, from request_list.")
-    from_status: RequestStatus = Field(description=SEEN)
+    from_status: RequestStatus = Field(description=FROM_STATUS_DESCRIPTION)
     to_status: RequestStatus = Field(
         description="The request status to move it to: one of the request's moves, which "
         "request_get lists for you."
@@ -122,17 +118,18 @@ REQUEST_SET_STATUS = Tool(
 class HoldAdd(BaseModel):
     request_id: int = Field(description="The print request's ID.")
     choice_id: int = Field(description="The filament choice's ID, from request_get.")
-    from_status: RequestStatus = Field(description=SEEN)
+    from_status: RequestStatus = Field(description=FROM_STATUS_DESCRIPTION)
     spool_id: int = Field(description="A Sealed or Open spool's ID, of any product.")
     grams: int = Field(description="The grams to hold: no more than the spool has available.")
 
 
 def _hold_add(call: ToolCall, arguments: HoldAdd) -> RequestOut:
-    body = HoldIn(
-        from_status=arguments.from_status, spool_id=arguments.spool_id, grams=arguments.grams
-    )
     return request_holds.add_hold(
-        arguments.request_id, arguments.choice_id, body, call.caller, _print_requests(call)
+        arguments.request_id,
+        arguments.choice_id,
+        _hold_in(arguments),
+        call.caller,
+        _print_requests(call),
     )
 
 
@@ -151,7 +148,7 @@ HOLD_ADD = Tool(
 class HoldSet(BaseModel):
     request_id: int = Field(description="The print request's ID.")
     hold_id: int = Field(description="The hold's ID, from the request's holds in request_get.")
-    from_status: RequestStatus = Field(description=SEEN)
+    from_status: RequestStatus = Field(description=FROM_STATUS_DESCRIPTION)
     spool_id: int = Field(
         description="The spool to hold: the hold's own spool_id to keep it, or another "
         "Sealed or Open spool's ID."
@@ -159,12 +156,21 @@ class HoldSet(BaseModel):
     grams: int = Field(description="The grams to hold: no more than the spool has available.")
 
 
-def _hold_set(call: ToolCall, arguments: HoldSet) -> RequestOut:
-    body = HoldIn(
+def _hold_in(arguments: HoldAdd | HoldSet) -> HoldIn:
+    """A new hold's spool and grams as hold_add and hold_set take them, as the REST routes
+    take them."""
+    return HoldIn(
         from_status=arguments.from_status, spool_id=arguments.spool_id, grams=arguments.grams
     )
+
+
+def _hold_set(call: ToolCall, arguments: HoldSet) -> RequestOut:
     return request_holds.change_hold(
-        arguments.request_id, arguments.hold_id, body, call.caller, _print_requests(call)
+        arguments.request_id,
+        arguments.hold_id,
+        _hold_in(arguments),
+        call.caller,
+        _print_requests(call),
     )
 
 
@@ -183,7 +189,7 @@ HOLD_SET = Tool(
 class HoldRelease(BaseModel):
     request_id: int = Field(description="The print request's ID.")
     hold_id: int = Field(description="The hold's ID, from the request's holds in request_get.")
-    from_status: RequestStatus = Field(description=SEEN)
+    from_status: RequestStatus = Field(description=FROM_STATUS_DESCRIPTION)
 
 
 def _hold_release(call: ToolCall, arguments: HoldRelease) -> RequestOut:
