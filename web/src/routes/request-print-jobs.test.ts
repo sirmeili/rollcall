@@ -184,7 +184,8 @@ describe("Next to print", () => {
     const card = (await screen.findByRole("heading", { name: "Printing" })).closest("section")!;
     expect(within(card).getByText("P1S")).toBeTruthy();
     expect(within(card).getByLabelText("Job count")).toHaveValue(6);
-    expect(within(card).getByText(/more than the 1\s+already printed/)).toBeTruthy();
+    // Lowering it to the 1 already printed, or below, finishes the request (#355).
+    expect(within(card).getByText(/1 or fewer\s+finishes it/)).toBeTruthy();
   });
 
   it("is not shown to the requester", async () => {
