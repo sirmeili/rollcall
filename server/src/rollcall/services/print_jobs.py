@@ -71,6 +71,19 @@ def open_job(session: Session, printer_id: int) -> PrintJob | None:
     )
 
 
+def recorded_job(session: Session, printer_id: int, report: JobReport | None) -> int | None:
+    """The recorded print job a live report is of: the printer's latest with its task. None
+    with no report, or before the job is recorded."""
+    if report is None or report.task_id is None:
+        return None
+    return session.scalar(
+        select(PrintJob.id)
+        .where(PrintJob.printer_id == printer_id, PrintJob.task_id == report.task_id)
+        .order_by(PrintJob.started_at.desc(), PrintJob.id.desc())
+        .limit(1)
+    )
+
+
 def recent_jobs(
     session: Session, *, printer_id: int | None = None, limit: int = RECENT_LIMIT
 ) -> list[PrintJob]:

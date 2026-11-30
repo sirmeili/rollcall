@@ -21,8 +21,8 @@ from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import JobState, PrintJobResult
 from rollcall.printer.job_report import AmsSlot, JobReport
-from rollcall.services.job_requests import JobRequestReader
-from rollcall.services.print_jobs import RECENT_LIMIT, recent_jobs
+from rollcall.services.job_requests import JobRequest, JobRequestReader
+from rollcall.services.print_jobs import RECENT_LIMIT, recent_jobs, recorded_job
 
 router = APIRouter(tags=["print jobs"])
 
@@ -113,16 +113,9 @@ def _job_requests(request: Request) -> JobRequestReader:
     return request.app.state.job_request_reader
 
 
-def _job_of(session: DbSession, printer: Printer, live: JobReport | None) -> int | None:
-    """The recorded print job the live report is of: the printer's latest with its task."""
-    if live is None or live.task_id is None:
-        return None
-    return session.scalar(
-        select(PrintJob.id)
-        .where(PrintJob.printer_id == printer.id, PrintJob.task_id == live.task_id)
-        .order_by(PrintJob.started_at.desc(), PrintJob.id.desc())
-        .limit(1)
-    )
+def _linked_to(linked: dict[int, JobRequest], job_id: int | None) -> JobRequestOut | None:
+    """The request a recorded print job belongs to; None for one not yet recorded."""
+    return None if job_id is None else job_request_out(linked.get(job_id))
 
 
 def _current(
@@ -155,7 +148,7 @@ def current_jobs(request: Request, _: Editor, session: DbSession) -> list[Printe
     now = utcnow()
     printers = list(session.scalars(query))
     live = {p.id: _live(request, p.id) for p in printers}
-    jobs = {p.id: _job_of(session, p, live[p.id]) for p in printers}
+    jobs = {p.id: recorded_job(session, p.id, live[p.id]) for p in printers}
     reader = _job_requests(request)
     marked = reader.next_to_print(session, [p.id for p in printers])
     linked = reader.linked(session, [j for j in jobs.values() if j is not None])
@@ -165,9 +158,7 @@ def current_jobs(request: Request, _: Editor, session: DbSession) -> list[Printe
             name=p.name,
             online=p.last_report_at is not None and now - p.last_report_at <= ONLINE_WINDOW,
             last_report_at=p.last_report_at,
-            current_job=_current(
-                p, live[p.id], jobs[p.id], job_request_out(linked.get(jobs[p.id] or 0))
-            ),
+            current_job=_current(p, live[p.id], jobs[p.id], _linked_to(linked, jobs[p.id])),
             next_to_print=job_request_out(marked.get(p.id)),
         )
         for p in printers
