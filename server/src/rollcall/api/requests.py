@@ -49,11 +49,15 @@ STATUS = {
 }
 
 
+def refusal_detail(exc: Refused) -> str | dict[str, dict[str, str]]:
+    """A refusal's `detail`: its message, or for INVALID each field's problem."""
+    return {"problems": exc.problems} if exc.kind is Kind.INVALID else exc.message
+
+
 async def refused(request: Request, exc: Exception) -> JSONResponse:
     """The app's handler for a Print Requests refusal."""
     assert isinstance(exc, Refused)  # noqa: S101 - registered for this type
-    detail = {"problems": exc.problems} if exc.kind is Kind.INVALID else exc.message
-    return JSONResponse(status_code=STATUS[exc.kind], content={"detail": detail})
+    return JSONResponse(status_code=STATUS[exc.kind], content={"detail": refusal_detail(exc)})
 
 
 def print_requests(http: Request, session: DbSession) -> PrintRequests:

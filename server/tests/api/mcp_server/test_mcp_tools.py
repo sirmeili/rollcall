@@ -15,6 +15,7 @@ from rollcall.db.models import Product
 from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 from rollcall.mcp_server import tools
+from rollcall.mcp_server.stock import STOCK_LOOKUP
 from rollcall.mcp_server.tool import Tool, ToolCall
 
 WHITE_PLA = {"color_rgba": "FFFFFFFF"}
@@ -109,7 +110,7 @@ EDITOR_TOOL = Tool(
 
 @pytest.fixture
 def with_editor_tool(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tools, "TOOLS", [*tools.TOOLS, EDITOR_TOOL])
+    monkeypatch.setattr(tools, "TOOLS", [STOCK_LOOKUP, EDITOR_TOOL])
 
 
 @pytest.mark.usefixtures("with_editor_tool")
@@ -117,8 +118,8 @@ def with_editor_tool(monkeypatch: pytest.MonkeyPatch) -> None:
     ("role", "names"),
     [
         (Role.VIEWER, ["stock_lookup"]),
-        (Role.EDITOR, ["stock_lookup", "printer_status", "editor_tool"]),
-        (Role.ADMIN, ["stock_lookup", "printer_status", "editor_tool"]),
+        (Role.EDITOR, ["stock_lookup", "editor_tool"]),
+        (Role.ADMIN, ["stock_lookup", "editor_tool"]),
     ],
 )
 def test_a_token_is_offered_only_the_tools_its_role_allows(
