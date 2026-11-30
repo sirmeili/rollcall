@@ -30,6 +30,7 @@ rc-ha = "rollcall.ha.cli:main"
 
 [dependency-groups]
 dev = [
+    "cosmic-ray>=8.9,<9",
     "hypothesis>=6.170,<7",
     "pip-audit>=2.10,<3",
     "pytest>=9.2,<10",
