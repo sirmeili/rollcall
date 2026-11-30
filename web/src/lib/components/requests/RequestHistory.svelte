@@ -16,6 +16,9 @@
     photo_added: "M4 8h3l2-3h6l2 3h3v11H4zM12 10v6M9 13h6",
     photo_removed: "M4 8h3l2-3h6l2 3h3v11H4zM9 13h6",
     holds_changed: "M4 7h16M4 12h16M4 17h10",
+    next_to_print: "M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z",
+    unmarked: "M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z",
+    job_count_changed: "M4 6h16M4 12h10M4 18h6",
   };
 </script>
 

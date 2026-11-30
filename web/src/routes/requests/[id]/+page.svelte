@@ -20,7 +20,10 @@
   import MoveButtons from "#lib/components/requests/MoveButtons.svelte";
   import MoveDialog from "#lib/components/requests/MoveDialog.svelte";
   import RequestPhotos from "#lib/components/requests/RequestPhotos.svelte";
+  import PrintingCard from "#lib/components/requests/PrintingCard.svelte";
+  import PrintJobsList from "#lib/components/requests/PrintJobsList.svelte";
   import PriorityChip from "#lib/components/requests/PriorityChip.svelte";
+  import ProgressBadge from "#lib/components/requests/ProgressBadge.svelte";
   import PriorityControl from "#lib/components/requests/PriorityControl.svelte";
   import RequestHistory from "#lib/components/requests/RequestHistory.svelte";
   import StatusChip from "#lib/components/requests/StatusChip.svelte";
@@ -28,6 +31,7 @@
   import { whyNoEdit } from "#lib/requests/access.ts";
   import {
     neededByDate,
+    PRINTING_STAGE,
     relativeDay,
     relativeTime,
     shortWarning,
@@ -40,6 +44,12 @@
 
   let request = $state<PrintRequest | null>(null);
   const short = $derived(request ? shortWarning(request.choices) : null);
+  // The Print jobs section: once it has a job, or while it is being printed.
+  const showJobs = $derived(
+    request !== null &&
+      (request.print_jobs.some((attempt) => attempt.jobs.length > 0) ||
+        PRINTING_STAGE.includes(request.status)),
+  );
   let failure = $state<string | null>(null);
 
   // The move being confirmed, and how it went.
@@ -195,6 +205,7 @@
           <StatusChip status={request.status} />
           <PriorityChip priority={request.priority} />
           {#if short}<span class="tagchip short">{short}</span>{/if}
+          <ProgressBadge progress={request.progress} />
         </div>
         {#if request.attempt >= 2}
           <p class="attempt">Attempt {request.attempt}</p>
@@ -356,6 +367,13 @@
           {/if}
         </section>
 
+        {#if showJobs}
+          <section class="card sect" aria-labelledby="h-jobs">
+            <h2 id="h-jobs">Print jobs</h2>
+            <PrintJobsList attempts={request.print_jobs} />
+          </section>
+        {/if}
+
         <section class="card sect" aria-labelledby="h-hist">
           <div class="histhead">
             <h2 id="h-hist">History</h2>
@@ -392,6 +410,9 @@
             <PriorityControl priority={request.priority} onchange={setPriority} />
           {/if}
         </section>
+        {#if request.can_mark_next_to_print || request.can_change_job_count || request.next_to_print.length}
+          <PrintingCard {request} onchange={(changed) => (request = changed)} />
+        {/if}
       </aside>
     </div>
   {/if}

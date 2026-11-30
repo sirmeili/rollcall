@@ -3,6 +3,7 @@
   import type { RequestRow } from "#lib/api/requests.ts";
   import ModelSourceText from "#lib/components/requests/ModelSourceText.svelte";
   import PriorityChip from "#lib/components/requests/PriorityChip.svelte";
+  import ProgressBadge from "#lib/components/requests/ProgressBadge.svelte";
   import StatusChip from "#lib/components/requests/StatusChip.svelte";
   import Swatches from "#lib/components/requests/Swatches.svelte";
   import { calendarDay } from "#lib/format.ts";
@@ -28,6 +29,7 @@
         {/if}
         <PriorityChip priority={request.priority} />
         <StatusChip status={request.status} />
+        <ProgressBadge progress={request.progress} />
         <span class="num">#{request.id}</span>
       </div>
       <h2 class="rtitle"><a href="/requests/{request.id}">{request.title}</a></h2>

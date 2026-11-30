@@ -19,6 +19,7 @@ const PRINTING: CurrentJob = {
   total_layers: 40,
   remaining_minutes: 6,
   slot: { ams_index: 0, tray_index: 0, color_rgba: "8E9089FF", product_name: "Gray PLA Basic" },
+  request: null,
 };
 
 function printer(id: number, name: string, overrides: Partial<PrinterNow> = {}): PrinterNow {
@@ -28,6 +29,7 @@ function printer(id: number, name: string, overrides: Partial<PrinterNow> = {}):
     online: true,
     last_report_at: minutesAgo(0),
     current_job: PRINTING,
+    next_to_print: null,
     ...overrides,
   };
 }
@@ -181,6 +183,7 @@ describe("the Printer page with one printer", () => {
       total_layers: null,
       remaining_minutes: null,
       slot: { ams_index: 128, tray_index: 0, color_rgba: null, product_name: null },
+      request: null,
     };
     const untracked = job(1, "", {
       name: null,

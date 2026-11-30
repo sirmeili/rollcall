@@ -5,6 +5,7 @@ import type {
   HistoryEntry,
   ModelSource,
   Priority,
+  Progress,
   RequestStatus,
 } from "#lib/api/requests.ts";
 import type { SpoolRow } from "#lib/api/types.ts";
@@ -24,6 +25,12 @@ export const NOTE_MAX = 500;
 
 /** The most grams a filament choice or a hold takes, as the server allows. */
 export const GRAMS_MAX = 100_000;
+
+/** Where a request takes print jobs, and its Print jobs section shows even with none. */
+export const PRINTING_STAGE: RequestStatus[] = ["waiting_on_filament", "queued", "printing"];
+
+/** The most finished print jobs a request's job count takes, as the server allows. */
+export const JOB_COUNT_MAX = 1000;
 
 export const STATUS_LABELS: Record<RequestStatus, string> = {
   submitted: "Submitted",
@@ -171,6 +178,9 @@ const HISTORY_VERBS: Record<Exclude<HistoryEntry["kind"], "status_changed">, str
   photo_added: "Photo added",
   photo_removed: "Photo removed",
   holds_changed: "Holds changed",
+  next_to_print: "Next to print",
+  unmarked: "No longer next to print",
+  job_count_changed: "Job count changed",
 };
 
 /** A hold change, as a requester (anyone but Editors and Admins) reads it. */
@@ -190,6 +200,8 @@ export function historyTitle(entry: HistoryEntry, staff = true): string {
       : entry.kind === "holds_changed" && !staff
         ? FILAMENT_UPDATED
         : HISTORY_VERBS[entry.kind];
+  if (entry.automatic && entry.printer_name)
+    return `${verb}, by the printer: ${entry.printer_name}`;
   if (entry.automatic) return `${verb} automatically`;
   return entry.username ? `${verb} by ${entry.username}` : verb;
 }
@@ -206,7 +218,25 @@ export function historyDetail(entry: HistoryEntry): string | null {
   if (entry.kind === "status_changed") {
     return `${statusLabel(entry.from_value)} → ${statusLabel(entry.to_value)}`;
   }
+  if ((entry.kind === "next_to_print" || entry.kind === "unmarked") && entry.to_value) {
+    return `On ${entry.to_value}`;
+  }
+  if (entry.kind === "job_count_changed" && entry.from_value && entry.to_value) {
+    return `${entry.from_value} → ${entry.to_value}`;
+  }
   return null;
+}
+
+/** The badge, "2 of 6 printed" and its "· 1 failed" part (null when none failed); null
+ * while the current attempt has no print job. */
+export function progressText(
+  progress: Progress | null,
+): { printed: string; failed: string | null } | null {
+  if (!progress) return null;
+  return {
+    printed: `${progress.finished} of ${progress.job_count} printed`,
+    failed: progress.failed ? `· ${progress.failed} failed` : null,
+  };
 }
 
 /** "18.6 MB", "740 KB" */

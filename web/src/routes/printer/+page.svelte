@@ -2,7 +2,8 @@
   /** The Printer page (Editors and Admins): what each printer is doing now and what it ran
    * recently. One printer is a single panel with its recent jobs below; several are a card
    * each (side by side on a desktop, stacked on a phone), then one Recent jobs list with a
-   * printer column and filter. The page refreshes while open. */
+   * printer column and filter. Each printer shows its Next to print request, and "Mark a
+   * request" chooses one of the Queued requests for it. The page refreshes while open. */
   import { describeError } from "#lib/api/errors.ts";
   import {
     listCurrentJobs,
@@ -10,8 +11,13 @@
     type PrinterNow,
     type PrintJobOut,
   } from "#lib/api/print-jobs.ts";
+  import { listRequests, markNextToPrint, problemsOf, type RequestRow } from "#lib/api/requests.ts";
   import PrinterNowCard from "#lib/components/printer/PrinterNowCard.svelte";
   import RecentJobs from "#lib/components/printer/RecentJobs.svelte";
+  import NextToPrintDialog, {
+    type Option,
+  } from "#lib/components/requests/NextToPrintDialog.svelte";
+  import { progressText } from "#lib/requests/labels.ts";
   import { viewport } from "#lib/viewport.svelte.ts";
 
   /** How often the page asks again: the printer reports about once a second. */
@@ -36,6 +42,63 @@
       failure = null;
     } catch (error) {
       failure = describeError(error);
+    }
+  }
+
+  // Marking a request Next to print on a printer: the printer, and the requests that can be.
+  let marking = $state<PrinterNow | null>(null);
+  let markable = $state<RequestRow[]>([]);
+  let markBusy = $state(false);
+  let markFailure = $state<string | null>(null);
+
+  /** The Queued requests, and those waiting on filament after a print job, in queue order;
+   * each says whose mark it would take over. */
+  function options(printer: PrinterNow, rows: RequestRow[]): Option[] {
+    return rows.map((row) => {
+      const here = printer.next_to_print?.id === row.id;
+      const other = printer.next_to_print && !here ? printer.next_to_print : null;
+      return {
+        id: row.id,
+        name: `#${row.id} ${row.title}`,
+        note: here
+          ? "Already next to print here"
+          : other
+            ? `Replaces #${other.id} ${other.title}`
+            : (progressText(row.progress)?.printed ?? "Not started"),
+        replaces: other !== null,
+      };
+    });
+  }
+
+  async function startMarking(printer: PrinterNow): Promise<void> {
+    markFailure = null;
+    try {
+      const rows = await listRequests({
+        tab: "active",
+        statuses: ["queued", "waiting_on_filament"],
+        mine: false,
+      });
+      markable = rows.filter((row) => row.status === "queued" || row.progress !== null);
+      marking = printer;
+    } catch (error) {
+      failure = describeError(error);
+    }
+  }
+
+  async function mark(printer: PrinterNow, requestId: number, jobCount: number): Promise<void> {
+    const row = markable.find((found) => found.id === requestId);
+    if (!row) return;
+    markBusy = true;
+    markFailure = null;
+    try {
+      await markNextToPrint(requestId, row.status, printer.id, jobCount);
+      marking = null;
+      await load();
+    } catch (error) {
+      const problems = problemsOf(error);
+      markFailure = problems ? Object.values(problems).join(" ") : describeError(error);
+    } finally {
+      markBusy = false;
     }
   }
 
@@ -69,12 +132,27 @@
     {:else if several}
       <ul class="printers" aria-label="Printers">
         {#each printers as printer (printer.id)}
-          <li><PrinterNowCard {printer} /></li>
+          <li><PrinterNowCard {printer} onmark={startMarking} /></li>
         {/each}
       </ul>
     {:else}
-      <PrinterNowCard printer={printers[0]} single />
+      <PrinterNowCard printer={printers[0]} single onmark={startMarking} />
     {/if}
+  {/if}
+
+  {#if marking}
+    {@const printer = marking}
+    <NextToPrintDialog
+      title="Next to print on {printer.name}"
+      legend="Request"
+      options={options(printer, markable)}
+      chosen={printer.next_to_print?.id ?? null}
+      jobCount={1}
+      busy={markBusy}
+      failure={markFailure}
+      onconfirm={(requestId, jobCount) => mark(printer, requestId, jobCount)}
+      onclose={() => (marking = null)}
+    />
   {/if}
 
   {#if jobs}
