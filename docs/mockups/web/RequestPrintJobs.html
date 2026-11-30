@@ -408,6 +408,19 @@ main{max-width:1240px;margin:0 auto;padding:32px 24px 56px}
 .result.failed{background:var(--lowbg);color:var(--danger)}
 .result.end_not_seen{border:1px dashed var(--muted);color:var(--muted)}
 .result.running{background:var(--text);color:var(--bg)}
+/* What an ended print job used on each spool (#356), for Editors and Admins only. */
+.pjusage{grid-column:1 / -1;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.pjobs .pjusage li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:0;border:0;font-size:13px}
+.ring.xs{width:18px;height:18px;border-width:5px;box-shadow:var(--ringShadowSmall)}
+.usage{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:13px}
+.usage .used{font-family:var(--font-mono)}
+.usage .source{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.usage .beside{font-family:var(--font-mono);color:var(--muted)}
+button.linkbtn{background:none;border:0;padding:0;min-height:0;color:var(--accent);text-decoration:underline;font-size:13px;font-weight:500}
+.correct{display:flex;flex-wrap:wrap;align-items:end;gap:6px 8px;margin-top:6px;font-size:13px;flex-basis:100%}
+.correct label{display:flex;flex-direction:column;gap:4px}
+.correct input{width:7em;min-height:36px}
+.corrected{grid-column:2;justify-self:end;font-size:12px;color:var(--muted)}
 .marks{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .marks li{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:8px;background:var(--chip);font-weight:600;font-size:14px}
 .countrow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
@@ -448,7 +461,7 @@ aside.col{flex:1 1 300px}
 <div class="mrow"><span>Request</span><div class="mseg" role="group" aria-label="Request"><button type="button" data-state="fresh" aria-pressed="false">Queued, no jobs</button><button type="button" data-state="between" aria-pressed="true">Between jobs</button><button type="button" data-state="printing" aria-pressed="false">Printing on two</button><button type="button" data-state="reprinted" aria-pressed="false">Reprinted</button></div></div>
 <div class="mrow"><span>Viewing as</span><div class="mseg" role="group" aria-label="Viewing as"><button type="button" data-role="editor" aria-pressed="true">Editor or Admin</button><button type="button" data-role="requester" aria-pressed="false">Sam, its requester</button></div></div>
 <div class="mrow"><span>Theme</span><div class="mseg" role="group" aria-label="Theme"><button type="button" data-theme="light" aria-pressed="true">Light</button><button type="button" data-theme="dark" aria-pressed="false">Dark</button></div></div>
-<span class="note">#353: only what this adds to a request's page; the model, filament, notes and history stay as they are. The badge shows while this attempt has a print job. Next to print is offered on a Queued request, or a Waiting on Filament one with a job in this attempt. Sample data is fake.</span>
+<span class="note">#353: only what this adds to a request's page; the model, filament, notes and history stay as they are. The badge shows while this attempt has a print job. Next to print is offered on a Queued request, or a Waiting on Filament one with a job in this attempt. For Editors and Admins, this attempt's print jobs can be unlinked and their results corrected, a corrected result says so, Link a print job is offered while it is Queued or Waiting on Filament, and a job count lowered to the jobs printed asks first (#355). Each ended print job shows its grams per spool with their source and the other figures beside them, and Correct, to Editors and Admins only (#356). Sample data is fake.</span>
 </aside>
 <header class="hdr">
 <div class="inner">
@@ -498,20 +511,20 @@ var PRINTERS = [{ name: "P1S", marked: null }, { name: "X1C", marked: "#41 Hinge
 var STATES = {
   fresh: { status: "queued", label: "Queued", count: 1, marks: [], attempts: [[]] },
   between: { status: "queued", label: "Queued", count: 6, marks: ["P1S"], attempts: [[
-    { name: "Cable clip x4", printer: "P1S", when: "Today 11:10 – 11:42", result: "failed" },
-    { name: "Cable clip x4", printer: "P1S", when: "Today 09:20 – 10:58", result: "finished" },
-    { name: "Cable clip x4", printer: "P1S", when: "Yesterday 19:31 – 21:05", result: "finished" }
+    { name: "Cable clip x4", printer: "P1S", when: "Today 11:10 – 11:42", result: "failed", corrected: true, grams: [{ spool: "Gray PLA Basic", rgba: "#8e9089", used: "9 g", source: "Estimate", beside: ["AMS 10 g"], editing: true }] },
+    { name: "Cable clip x4", printer: "P1S", when: "Today 09:20 – 10:58", result: "finished", grams: [{ spool: "Gray PLA Basic", rgba: "#8e9089", used: "40 g", source: "Set by frank", beside: ["AMS 30 g", "Estimate 50 g"] }] },
+    { name: "Cable clip x4", printer: "P1S", when: "Yesterday 19:31 – 21:05", result: "finished", grams: [{ spool: "Gray PLA Basic", rgba: "#8e9089", used: "50 g", source: "Estimate", beside: ["AMS 30 g"] }] }
   ]] },
   printing: { status: "printing", label: "Printing", count: 6, marks: ["P1S", "X1C"], attempts: [[
     { name: "Cable clip x4", printer: "X1C", when: "Today 14:20 –", result: "running" },
     { name: "Cable clip x4", printer: "P1S", when: "Today 14:02 –", result: "running" },
-    { name: "Cable clip x4", printer: "P1S", when: "Today 11:10 – 11:42", result: "failed" },
-    { name: "Cable clip x4", printer: "P1S", when: "Today 09:20 – 10:58", result: "finished" },
-    { name: "Cable clip x4", printer: "P1S", when: "Yesterday 19:31 – 21:05", result: "finished" }
+    { name: "Cable clip x4", printer: "P1S", when: "Today 11:10 – 11:42", result: "failed", grams: [{ spool: "Gray PLA Basic", rgba: "#8e9089", used: "10 g", source: "AMS" }] },
+    { name: "Cable clip x4", printer: "P1S", when: "Today 09:20 – 10:58", result: "finished", grams: [{ spool: "Gray PLA Basic", rgba: "#8e9089", used: "50 g", source: "Estimate", beside: ["AMS 30 g"] }] },
+    { name: "Cable clip x4", printer: "P1S", when: "Yesterday 19:31 – 21:05", result: "finished", grams: [{ spool: "Gray PLA Basic", rgba: "#8e9089", used: "50 g", source: "Estimate", beside: ["AMS 40 g"] }] }
   ]] },
   reprinted: { status: "queued", label: "Queued", count: 1, marks: [], attempts: [[], [
-    { name: "Cable clip x4", printer: "P1S", when: "12 Nov 10:02 – 11:30", result: "end_not_seen" },
-    { name: "Cable clip x4", printer: "P1S", when: "11 Nov 18:44 – 20:10", result: "finished" }
+    { name: "Cable clip x4", printer: "P1S", when: "12 Nov 10:02 – 11:30", result: "end_not_seen", grams: [{ spool: "Gray PLA Basic", rgba: "#8e9089", used: "—", source: "Unknown" }] },
+    { name: "Cable clip x4", printer: "P1S", when: "11 Nov 18:44 – 20:10", result: "finished", grams: [{ spool: "Gray PLA Basic", rgba: "#8e9089", used: "48 g", source: "AMS" }] }
   ]] }
 };
 var RESULTS = { running: "Printing", finished: "Finished", failed: "Failed", end_not_seen: "End not seen" };
@@ -533,10 +546,25 @@ function jobsHtml(r) {
     var title = many ? '<p class="attempt">Attempt ' + (r.attempts.length - i) + "</p>" : "";
     var body = jobs.length ? '<ul class="pjobs">' + jobs.map(function (j) {
       return '<li><span class="pjname">' + j.name + '</span><span class="result ' + j.result + '">' + RESULTS[j.result] + "</span>" +
-        '<span class="pjmeta">' + j.printer + ' · <span class="mono">' + j.when + "</span></span>" + (i === 0 ? fixesHtml(r, j) : "") + "</li>";
+        (j.corrected ? '<span class="corrected">Corrected</span>' : "") +
+        '<span class="pjmeta">' + j.printer + ' · <span class="mono">' + j.when + "</span></span>" + (i === 0 ? fixesHtml(r, j) : "") + gramsHtml(j) + "</li>";
     }).join("") + "</ul>" : '<p class="hint">No print jobs yet.</p>';
     return title + body;
   }).join("") + (s.role === "editor" && r.status === "queued" ? '<div><button type="button" class="small">Link a print job</button></div>' : "");
+}
+/* #356: what an ended job used on each spool, for Editors and Admins only: a Requester
+   sees each job's result, printer and when, not its grams. */
+function gramsHtml(j) {
+  if (s.role !== "editor" || j.result === "running" || !j.grams) return "";
+  return '<ul class="pjusage" aria-label="Grams used">' + j.grams.map(function (u) {
+    var html = '<li><span class="ring xs" style="border-color:' + u.rgba + '"></span><span>' + u.spool + "</span>" +
+      '<span class="usage"><strong class="used">' + u.used + '</strong><span class="source">' + u.source + "</span>" +
+      (u.beside || []).map(function (b) { return '<span class="beside">' + b + "</span>"; }).join("") +
+      (u.editing ? "" : '<button type="button" class="linkbtn" aria-label="Correct grams on ' + u.spool + '">Correct</button>') + "</span>";
+    if (u.editing) html += '<form class="correct"><label>Grams used on ' + u.spool + '<input type="number" value="' + parseInt(u.used, 10) + '"></label>' +
+      '<button type="button" class="small">Save</button><button type="button" class="small">Cancel</button></form>';
+    return html + "</li>";
+  }).join("") + "</ul>";
 }
 /* #355, for Editors and Admins while the request is open: this attempt's jobs can be
    unlinked, and once ended marked finished or failed (settling an end not seen). */

@@ -429,6 +429,22 @@ body{background:#d9d5ce}
 .slotref{display:inline-flex;align-items:center;gap:6px;font-size:13px}
 .ring.xs{width:18px;height:18px;border-width:5px;box-shadow:var(--ringShadowSmall)}
 .when{font-family:var(--font-mono);font-size:13px;white-space:nowrap}
+/* What an ended print job used on a spool (#356): the grams that count, their source, the other figures beside them. */
+.usage{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:13px}
+.usage .used{font-family:var(--font-mono)}
+.usage .source{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.usage .source.unknown{font-style:italic}
+.usage .beside{font-family:var(--font-mono);color:var(--muted)}
+button.linkbtn{background:none;border:0;padding:0;min-height:0;color:var(--accent);text-decoration:underline;font-size:13px;font-weight:500}
+.correct{display:flex;flex-wrap:wrap;align-items:end;gap:6px 8px;margin-top:6px;font-size:13px}
+.correct label{display:flex;flex-direction:column;gap:4px}
+.correct input{width:7em;min-height:36px}
+.slotref{flex-wrap:wrap}
+.forreq{margin:0;font-size:14px}
+.forreq a,.jreq a{text-decoration:underline}
+.jreq{font-size:13px}
+.jfix{display:flex;flex-wrap:wrap;gap:6px}
+.corrected{font-size:12px;color:var(--muted)}
 
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
 .chips button{flex:none}
@@ -455,7 +471,7 @@ body{background:#d9d5ce}
 <div class="mrow"><span>Printers</span><div class="mseg" role="group" aria-label="Printers"><button type="button" data-count="one" aria-pressed="true">One</button><button type="button" data-count="several" aria-pressed="false">Several</button></div></div>
 <div class="mrow"><span>First printer's link</span><div class="mseg" role="group" aria-label="Link"><button type="button" data-link="up" aria-pressed="true">Up</button><button type="button" data-link="down" aria-pressed="false">Down</button></div></div>
 <div class="mrow"><span>Theme</span><div class="mseg" role="group" aria-label="Theme"><button type="button" data-theme="light" aria-pressed="true">Light</button><button type="button" data-theme="dark" aria-pressed="false">Dark</button></div></div>
-<span class="note">Editors and Admins only; Printer is in the menu after Requests. With several printers the cards stack, then one Recent jobs list with a printer filter. Next to print, linking to a request, result correction and grams per spool come in later tickets of #80. Sample data is fake.</span>
+<span class="note">Editors and Admins only; Printer is in the menu after Requests. With several printers the cards stack, then one Recent print jobs list with a printer filter. The current print job names its request, or offers Link to a request (#80). Each recent print job names its request, with Link to a request or Unlink, and Mark finished or Mark failed once it has ended (#355); a corrected result says so. Once it has ended, each spool it used shows its grams, their source, the AMS figure and estimate beside them, and Correct (#356). Next to print is not drawn here. Sample data is fake.</span>
 </aside>
 
 <div class="stage">
@@ -469,7 +485,7 @@ body{background:#d9d5ce}
 <h1 class="sr-only">Printer</h1>
 <div id="printers" class="printers"></div>
 <section class="recent" aria-labelledby="recent-h">
-<h2 id="recent-h">Recent jobs</h2>
+<h2 id="recent-h">Recent print jobs</h2>
 <div id="filter" class="chips"></div>
 <ul class="jobs" id="jobs"></ul>
 </section>
@@ -488,17 +504,17 @@ body{background:#d9d5ce}
    layer 1 (the printer's own percent climbs before the first layer). */
 var PRINTERS = [
   { id: 1, name: "P1S", job: { name: "Cable clip x4", state: "printing", pct: 78, layer: 18, layers: 40, left: 6,
-    slot: { name: "AMS 1, slot 1", rgba: "#8e9089", product: "Gray PLA Basic" } }, lastReport: "12 min ago" },
+    slot: { name: "AMS 1, slot 1", rgba: "#8e9089", product: "Gray PLA Basic" }, req: "#39 Cable clips" }, lastReport: "12 min ago" },
   { id: 2, name: "X1C", job: { name: "Hinge plate", state: "paused", pct: 41, layer: 52, layers: 130, left: 48,
     slot: { name: "AMS 1, slot 3", rgba: "#fec600", product: "Sunflower Yellow PLA Basic" } } },
   { id: 3, name: "A1 mini", job: { name: "Calibration cube", state: "finished", pct: 100, layer: 50, layers: 50, left: 0, slot: null } }
 ];
 var JOBS = [
-  { printer: "P1S", name: "Cable clip x4", when: "Today 14:02", result: "running", slots: [["#8e9089", "AMS 1, slot 1", "Gray PLA Basic"]] },
+  { printer: "P1S", name: "Cable clip x4", when: "Today 14:02", result: "running", req: "#39 Cable clips", slots: [["#8e9089", "AMS 1, slot 1", "Gray PLA Basic"]] },
   { printer: "X1C", name: "Hinge plate", when: "Today 13:20", result: "running", slots: [["#fec600", "AMS 1, slot 3", "Sunflower Yellow PLA Basic"]] },
-  { printer: "A1 mini", name: "Calibration cube", when: "Today 11:47", result: "finished", slots: [["#1b1b1b", "AMS 1, slot 2", "Black PLA Basic"]] },
-  { printer: "P1S", name: "Cable clip x4", when: "Today 11:10", result: "failed", slots: [["#8e9089", "AMS 1, slot 1", "Gray PLA Basic"]] },
-  { printer: "P1S", name: "Lid, two colors", when: "Yesterday 19:31", result: "finished", slots: [["#8e9089", "AMS 1, slot 1", "Gray PLA Basic"], ["#1b1b1b", "AMS 1, slot 3", "Black PLA Basic"]] },
+  { printer: "A1 mini", name: "Calibration cube", when: "Today 11:47", result: "finished", slots: [["#1b1b1b", "AMS 1, slot 2", "Black PLA Basic", { used: "12 g", source: "AMS" }]] },
+  { printer: "P1S", name: "Cable clip x4", when: "Today 11:10", result: "failed", req: "#39 Cable clips", corrected: true, slots: [["#8e9089", "AMS 1, slot 1", "Gray PLA Basic", { used: "9 g", source: "Estimate", beside: ["AMS 10 g"], editing: true }]] },
+  { printer: "P1S", name: "Lid, two colors", when: "Yesterday 19:31", result: "finished", slots: [["#8e9089", "AMS 1, slot 1", "Gray PLA Basic", { used: "40 g", source: "Set by frank", beside: ["AMS 30 g", "Estimate 50 g"] }], ["#1b1b1b", "AMS 1, slot 3", "Black PLA Basic", { used: "—", source: "Unknown", unknown: true }]] },
   { printer: "X1C", name: "Bracket", when: "Yesterday 08:15", result: "end_not_seen", slots: [] },
   { printer: "Old Ender", name: "Test tower", when: "12 Nov 10:02", result: "finished", slots: [] }
 ];
@@ -520,13 +536,35 @@ function cardHtml(p, i) {
   var j = p.job;
   return '<article class="pcard' + (down ? " down" : "") + '" aria-label="' + p.name + '"><div class="phead"><h2>' + p.name + "</h2>" +
     '<span class="link"><span class="dot" aria-hidden="true"></span>' + (down ? "Last report " + (p.lastReport || "3 h ago") : "Online") + "</span></div>" +
-    (j ? '<p class="label">Current job</p><p class="jname">' + j.name + '</p><span class="jstate ' + j.state + '">' + STATES[j.state] + "</span>" + factsHtml(j)
-       : '<p class="nojob">No job reported yet.</p>') + "</article>";
+    (j ? '<p class="label">Current print job</p><p class="jname">' + j.name + '</p><span class="jstate ' + j.state + '">' + STATES[j.state] + "</span>" + factsHtml(j) + forHtml(j)
+       : '<p class="nojob">No print job reported yet.</p>') + "</article>";
+}
+/* #80: the current print job's request, or Link to a request when it belongs to none. */
+function forHtml(j) {
+  return j.req ? '<p class="forreq">For <a href="#">' + j.req + "</a></p>"
+    : '<div><button type="button" class="small">Link to a request</button></div>';
+}
+/* #355: link or unlink, and correct a result once the job has ended. */
+function fixesHtml(j) {
+  var b = j.req ? ['Unlink'] : ['Link to a request'];
+  if (j.result !== "running" && j.result !== "finished") b.push("Mark finished");
+  if (j.result !== "running" && j.result !== "failed") b.push("Mark failed");
+  return '<div class="jfix">' + b.map(function (t) { return '<button type="button" class="small">' + t + "</button>"; }).join("") + "</div>";
+}
+/* #356: the grams that count, their source, the other figures beside them, and Correct. */
+function usageHtml(u, spool) {
+  if (!u) return "";
+  var html = '<span class="usage"><strong class="used">' + u.used + '</strong><span class="source' + (u.unknown ? " unknown" : "") + '">' + u.source + "</span>" +
+    (u.beside || []).map(function (b) { return '<span class="beside">' + b + "</span>"; }).join("") +
+    (u.editing ? "" : '<button type="button" class="linkbtn" aria-label="Correct grams on ' + spool + '">Correct</button>') + "</span>";
+  if (u.editing) html += '<form class="correct"><label>Grams used on ' + spool + '<input type="number" value="' + parseInt(u.used, 10) + '"></label>' +
+    '<button type="button" class="small">Save</button><button type="button" class="small">Cancel</button></form>';
+  return html;
 }
 function slotsHtml(slots) {
   if (!slots.length) return '<span class="muted">None</span>';
   return '<span class="slots">' + slots.map(function (x) {
-    return '<span class="slotref"><span class="ring xs" style="border-color:' + x[0] + '"></span>' + x[2] + ' <span class="muted">(' + x[1] + ")</span></span>";
+    return '<span class="slotref"><span class="ring xs" style="border-color:' + x[0] + '"></span>' + x[2] + ' <span class="muted">(' + x[1] + ")</span>" + usageHtml(x[3], x[2]) + "</span>";
   }).join("") + "</span>";
 }
 function jobsHtml() {
@@ -535,7 +573,10 @@ function jobsHtml() {
   var rows = JOBS.filter(function (j) { return several ? (s.filter === "all" || j.printer === s.filter) : j.printer === names[0]; });
   return rows.map(function (j) {
     return '<li><div class="jtop"><span class="jtitle">' + j.name + '</span><span class="result ' + j.result + '">' + RESULTS[j.result] + "</span></div>" +
-      '<span class="jmeta">' + (several ? j.printer + " · " : "") + '<span class="when">' + j.when + "</span></span>" + slotsHtml(j.slots) + "</li>";
+      (j.corrected ? '<span class="corrected">Corrected</span>' : "") +
+      '<span class="jmeta">' + (several ? j.printer + " · " : "") + '<span class="when">' + j.when + "</span></span>" +
+      '<span class="jreq">' + (j.req ? '<a href="#">' + j.req + "</a>" : '<span class="muted">No request</span>') + "</span>" +
+      slotsHtml(j.slots) + fixesHtml(j) + "</li>";
   }).join("");
 }
 function filterHtml() {
