@@ -3,7 +3,8 @@
    * recently. One printer is a single panel with its recent jobs below; several are a card
    * each (side by side on a desktop, stacked on a phone), then one Recent jobs list with a
    * printer column and filter. Each printer shows its Next to print request, and "Mark a
-   * request" chooses one of the Queued requests for it. The page refreshes while open. */
+   * request" chooses one of the Queued requests for it. Recent jobs can be linked, unlinked
+   * and corrected (#355). The page refreshes while open. */
   import { describeError } from "#lib/api/errors.ts";
   import {
     listCurrentJobs,
@@ -13,7 +14,7 @@
   } from "#lib/api/print-jobs.ts";
   import { listRequests, markNextToPrint, problemsOf, type RequestRow } from "#lib/api/requests.ts";
   import PrinterNowCard from "#lib/components/printer/PrinterNowCard.svelte";
-  import RecentJobs from "#lib/components/printer/RecentJobs.svelte";
+  import FixableRecentJobs from "#lib/components/printer/FixableRecentJobs.svelte";
   import NextToPrintDialog, {
     type Option,
   } from "#lib/components/requests/NextToPrintDialog.svelte";
@@ -178,7 +179,7 @@
           </div>
         {/if}
       </div>
-      <RecentJobs {jobs} showPrinter={several} phone={screen.phone} />
+      <FixableRecentJobs {jobs} showPrinter={several} phone={screen.phone} onchanged={load} />
     </section>
   {/if}
 </div>

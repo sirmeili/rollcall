@@ -1,0 +1,198 @@
+import { render, screen, within } from "@testing-library/svelte";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { JobRequest, PrinterNow, PrintJobOut } from "#lib/api/print-jobs.ts";
+import { session } from "#lib/auth/session.svelte.ts";
+import { viewport } from "#lib/viewport.svelte.ts";
+import { fakeFetch, me } from "../test/fixtures.ts";
+import { request, row } from "../test/request-fixtures.ts";
+
+const PrinterPage = (await import("./printer/+page.svelte")).default;
+
+const CLIPS: JobRequest = {
+  id: 39,
+  title: "Cable clips",
+  status: "queued",
+  progress: { finished: 1, failed: 0, job_count: 6 },
+};
+
+function printer(id: number, name: string): PrinterNow {
+  return {
+    id,
+    name,
+    online: true,
+    last_report_at: new Date().toISOString(),
+    current_job: null,
+    next_to_print: null,
+  };
+}
+
+function job(id: number, name: string, overrides: Partial<PrintJobOut> = {}): PrintJobOut {
+  return {
+    id,
+    printer_id: 1,
+    printer_name: "P1S",
+    name,
+    started_at: new Date(Date.now() - id * 3_600_000).toISOString(),
+    ended_at: new Date(Date.now() - id * 3_600_000 + 600_000).toISOString(),
+    result: "finished",
+    result_corrected: false,
+    slots: [],
+    request: null,
+    ...overrides,
+  };
+}
+
+const JOBS = [
+  job(1, "Clip plate", { request: CLIPS }),
+  job(2, "Calibration cube"),
+  job(3, "Bracket", { result: "end_not_seen", request: CLIPS }),
+  job(4, "Lid", { result: null, ended_at: null }),
+];
+
+function serve(routes: Record<string, unknown> = {}) {
+  const fetch = fakeFetch({
+    "GET /printers/current-jobs": [printer(1, "P1S")],
+    "GET /print-jobs": JOBS,
+    ...routes,
+  });
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+
+function jobRow(name: string): HTMLElement {
+  return screen.getByText(name).closest("tr, li") as HTMLElement;
+}
+
+beforeEach(() => {
+  session.user = me("editor");
+});
+
+afterEach(() => {
+  session.user = null;
+  viewport().phone = false;
+  vi.unstubAllGlobals();
+});
+
+describe("Recent jobs' linked requests", () => {
+  it("names each job's request with its badge, or offers to link it", async () => {
+    serve();
+    render(PrinterPage);
+
+    await screen.findByText("Clip plate");
+    const linked = within(jobRow("Clip plate"));
+    expect(linked.getByRole("link", { name: "#39 Cable clips" })).toHaveAttribute(
+      "href",
+      "/requests/39",
+    );
+    expect(linked.getByText("1 of 6 printed")).toBeTruthy();
+    expect(linked.getByRole("button", { name: "Unlink" })).toBeTruthy();
+    const lone = within(jobRow("Calibration cube"));
+    expect(lone.getByRole("button", { name: "Link to a request" })).toBeTruthy();
+    expect(lone.queryByRole("button", { name: "Unlink" })).toBeNull();
+  });
+
+  it("links a job to a Queued request, or one waiting on filament", async () => {
+    const fetch = serve({
+      "GET /requests?tab=active&status=queued&status=waiting_on_filament": [
+        row({ id: 39, title: "Cable clips", status: "queued" }),
+        row({ id: 42, title: "Hinge", status: "waiting_on_filament" }),
+      ],
+      "POST /requests/42/print-jobs": request({ id: 42 }),
+    });
+    render(PrinterPage);
+    const user = userEvent.setup();
+
+    await screen.findByText("Calibration cube");
+    await user.click(
+      within(jobRow("Calibration cube")).getByRole("button", { name: "Link to a request" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Link Calibration cube" });
+    expect(within(dialog).getAllByRole("radio")).toHaveLength(2);
+    await user.click(within(dialog).getByRole("radio", { name: /Hinge/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Link" }));
+
+    expect(fetch.calls).toContainEqual({
+      method: "POST",
+      path: "/requests/42/print-jobs",
+      body: { from_status: "waiting_on_filament", print_job_id: 2 },
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("unlinks a job from its request, naming the status it saw", async () => {
+    const fetch = serve({
+      "DELETE /requests/39/print-jobs/1?from_status=queued": request({ id: 39 }),
+    });
+    render(PrinterPage);
+    const user = userEvent.setup();
+
+    await screen.findByText("Clip plate");
+    await user.click(within(jobRow("Clip plate")).getByRole("button", { name: "Unlink" }));
+
+    expect(fetch.calls.map((call) => `${call.method} ${call.path}`)).toContain(
+      "DELETE /requests/39/print-jobs/1?from_status=queued",
+    );
+  });
+});
+
+describe("Recent jobs' results", () => {
+  it("corrects a result, settles an unseen end, and offers nothing while a job runs", async () => {
+    const fetch = serve({
+      "PUT /print-jobs/1/result": undefined,
+      "PUT /print-jobs/3/result": undefined,
+    });
+    render(PrinterPage);
+    const user = userEvent.setup();
+
+    await screen.findByText("Clip plate");
+    await user.click(within(jobRow("Clip plate")).getByRole("button", { name: "Mark failed" }));
+    await user.click(within(jobRow("Bracket")).getByRole("button", { name: "Mark finished" }));
+
+    const corrections = fetch.calls.filter((call) => call.method === "PUT");
+    expect(corrections).toEqual([
+      { method: "PUT", path: "/print-jobs/1/result", body: { result: "failed" } },
+      { method: "PUT", path: "/print-jobs/3/result", body: { result: "finished" } },
+    ]);
+    const running = within(jobRow("Lid"));
+    expect(running.queryByRole("button", { name: /Mark/ })).toBeNull();
+  });
+
+  it("marks a corrected result", async () => {
+    serve({ "GET /print-jobs": [job(1, "Clip plate", { result_corrected: true })] });
+    render(PrinterPage);
+
+    await screen.findByText("Clip plate");
+    expect(within(jobRow("Clip plate")).getByText("Corrected")).toBeTruthy();
+  });
+
+  it("says why a fix was refused", async () => {
+    serve({
+      "PUT /print-jobs/1/result": new Response(
+        JSON.stringify({ detail: "This request has changed. Reload to see it." }),
+        { status: 409 },
+      ),
+    });
+    render(PrinterPage);
+    const user = userEvent.setup();
+
+    await screen.findByText("Clip plate");
+    await user.click(within(jobRow("Clip plate")).getByRole("button", { name: "Mark failed" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("This request has changed.");
+  });
+
+  it("offers the same fixes on a phone", async () => {
+    viewport().phone = true;
+    serve();
+    render(PrinterPage);
+
+    await screen.findByText("Clip plate");
+    const linked = within(jobRow("Clip plate"));
+    expect(linked.getByRole("button", { name: "Unlink" })).toBeTruthy();
+    expect(linked.getByRole("button", { name: "Mark failed" })).toBeTruthy();
+    expect(
+      within(jobRow("Calibration cube")).getByRole("button", { name: "Link to a request" }),
+    ).toBeTruthy();
+  });
+});

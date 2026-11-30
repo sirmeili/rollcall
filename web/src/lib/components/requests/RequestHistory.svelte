@@ -19,8 +19,10 @@
     next_to_print: "M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z",
     unmarked: "M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z",
     job_count_changed: "M4 6h16M4 12h10M4 18h6",
-    job_linked: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1",
-    job_unlinked: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7M4 4l16 16",
+    job_linked:
+      "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1",
+    job_unlinked:
+      "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7M4 4l16 16",
     result_corrected: "M20 6 9 17l-5-5",
   };
 </script>
