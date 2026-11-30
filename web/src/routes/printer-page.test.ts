@@ -43,6 +43,8 @@ function job(id: number, name: string, overrides: Partial<PrintJobOut> = {}): Pr
     started_at: minutesAgo(60 * id),
     ended_at: minutesAgo(60 * id - 10),
     result: "finished",
+    result_corrected: false,
+    request: null,
     slots: [
       {
         ams_index: 0,

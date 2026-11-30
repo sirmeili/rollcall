@@ -142,7 +142,10 @@ export type HistoryKind =
   | "holds_changed"
   | "next_to_print"
   | "unmarked"
-  | "job_count_changed";
+  | "job_count_changed"
+  | "job_linked"
+  | "job_unlinked"
+  | "result_corrected";
 
 export interface HistoryEntry {
   kind: HistoryKind;
@@ -173,6 +176,8 @@ export interface RequestJob {
   ended_at: string | null;
   /** Null while it runs. */
   result: PrintJobResult | null;
+  /** Whether a person corrected its result. */
+  result_corrected: boolean;
 }
 
 export interface AttemptJobs {
@@ -306,6 +311,12 @@ export interface PrintRequest {
   can_mark_next_to_print: boolean;
   /** A signed-in Editor or Admin, while it is Waiting on Filament, Queued or Printing. */
   can_change_job_count: boolean;
+  /** Link a print job to it afterwards: a signed-in Editor or Admin, while it is Queued or
+   * Waiting on Filament. */
+  can_link_print_job: boolean;
+  /** Unlink or correct its current attempt's print jobs: a signed-in Editor or Admin, while
+   * it is Queued, Waiting on Filament or Printing. */
+  can_fix_print_jobs: boolean;
 }
 
 /** A filament choice as sent: a product or a catalog color (its UUID), and the model filament
@@ -419,6 +430,30 @@ export function setJobCount(
   return api<PrintRequest>(`/requests/${id}/job-count`, {
     method: "PUT",
     body: { from_status: from, job_count: jobCount },
+  });
+}
+
+/** Link a print job that belongs to no request to this one, counting it as if it had been
+ * linked live. `from` is the status the caller saw the request in. */
+export function linkPrintJob(
+  id: number,
+  from: RequestStatus,
+  jobId: number,
+): Promise<PrintRequest> {
+  return api<PrintRequest>(`/requests/${id}/print-jobs`, {
+    method: "POST",
+    body: { from_status: from, print_job_id: jobId },
+  });
+}
+
+/** Unlink one of the request's print jobs, putting back the hold share its finish took. */
+export function unlinkPrintJob(
+  id: number,
+  from: RequestStatus,
+  jobId: number,
+): Promise<PrintRequest> {
+  return api<PrintRequest>(`/requests/${id}/print-jobs/${jobId}?from_status=${from}`, {
+    method: "DELETE",
   });
 }
 

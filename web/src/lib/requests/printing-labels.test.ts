@@ -71,3 +71,34 @@ describe("the printing stage in request history", () => {
     expect(historyDetail(changed)).toBe("1 → 6");
   });
 });
+
+describe("fixing print jobs in request history", () => {
+  it("says who linked or unlinked a print job, and its printer", () => {
+    const linked = entry({
+      kind: "job_linked",
+      username: "dana",
+      from_value: null,
+      to_value: "12",
+      automatic: false,
+      printer_name: "P1S",
+    });
+    expect(historyTitle(linked)).toBe("Print job linked by dana");
+    expect(historyDetail(linked)).toBe("On P1S");
+    const unlinked = { ...linked, kind: "job_unlinked" as const };
+    expect(historyTitle(unlinked)).toBe("Print job unlinked by dana");
+    expect(historyDetail(unlinked)).toBe("On P1S");
+  });
+
+  it("shows a corrected result from and to", () => {
+    const corrected = entry({
+      kind: "result_corrected",
+      username: "dana",
+      from_value: "end_not_seen",
+      to_value: "finished",
+      automatic: false,
+      printer_name: "P1S",
+    });
+    expect(historyTitle(corrected)).toBe("Print job result corrected by dana");
+    expect(historyDetail(corrected)).toBe("On P1S: End not seen → Finished");
+  });
+});

@@ -54,6 +54,7 @@ function job(id: number, result: RequestJob["result"], printer = "P1S"): Request
     started_at: "2026-11-18T09:20:00Z",
     ended_at: result ? "2026-11-18T10:58:00Z" : null,
     result,
+    result_corrected: false,
   };
 }
 
@@ -202,8 +203,12 @@ describe("Next to print", () => {
     signIn(DANA);
     api.getRequest.mockResolvedValue(between());
     api.listCurrentJobs.mockResolvedValue([
-      printerNow(1, "P1S", { next_to_print: { id: 41, title: "Wingspan insert", progress: null } }),
-      printerNow(2, "X1C", { next_to_print: { id: 39, title: "Hinge plate", progress: null } }),
+      printerNow(1, "P1S", {
+        next_to_print: { id: 41, title: "Wingspan insert", status: "queued", progress: null },
+      }),
+      printerNow(2, "X1C", {
+        next_to_print: { id: 39, title: "Hinge plate", status: "queued", progress: null },
+      }),
       printerNow(3, "A1"),
     ]);
     api.markNextToPrint.mockResolvedValue(
