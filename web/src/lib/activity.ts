@@ -9,6 +9,7 @@ export const SOURCE_FILTERS: { value: EventSource | "all"; label: string }[] = [
   { value: "all", label: "All" },
   { value: "scanner", label: "Scanners" },
   { value: "ui", label: "Web app" },
+  { value: "machine_token", label: "Machine tokens" },
   { value: "ams", label: "Printer" },
 ];
 

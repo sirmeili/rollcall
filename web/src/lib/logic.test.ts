@@ -68,7 +68,15 @@ describe("format", () => {
     expect(eventBy(event({ username: "bob" }))).toBe("bob (Workbench scanner)");
     expect(eventBy(event())).toBe("Workbench scanner");
     expect(eventBy(event({ device_name: null, source: "ams" }))).toBe("AMS");
-    expect(eventBy(event({ device_name: null, source: "ui" }))).toBe("Admin token");
+    expect(eventBy(event({ device_name: null, source: "ui", token_name: "a token" }))).toBe(
+      "a token",
+    );
+    expect(
+      eventBy(event({ device_name: null, source: "machine_token", token_name: "Kitchen HA" })),
+    ).toBe("Kitchen HA (machine token)");
+    expect(eventBy(event({ device_name: null, source: "machine_token" }))).toBe(
+      "a token (machine token)",
+    );
     expect(eventBy(event({ device_name: null, source: "other" }))).toBe("other");
   });
 });

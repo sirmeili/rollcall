@@ -12,7 +12,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from rollcall.domain.enums import EventSource, EventType, SpoolState
+from rollcall.domain.enums import BY_HAND, EventSource, EventType, SpoolState
 
 ACTION_TYPES = frozenset({EventType.RECEIVED, EventType.OPENED, EventType.EMPTY})
 
@@ -85,9 +85,9 @@ def apply(current: Projection, action: EventType, source: EventSource, at: datet
         opened = replace(current, state=SpoolState.OPEN, opened_at=current.opened_at or at)
         if state == SpoolState.SEALED:
             return Step(opened, Outcome.APPLIED)
-        # Empty back to open: a UI correction, or a queued scan that is flagged.
+        # Empty back to open: a correction by hand, or a queued scan that is flagged.
         reopened = replace(opened, emptied_at=None)
-        outcome = Outcome.APPLIED if source == EventSource.UI else Outcome.FLAGGED
+        outcome = Outcome.APPLIED if source in BY_HAND else Outcome.FLAGGED
         return Step(reopened, outcome)
 
     # EventType.EMPTY

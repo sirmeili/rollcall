@@ -124,13 +124,13 @@ export function eventTitle(type: string): string {
   return EVENT_TITLES[type] ?? type;
 }
 
-/** Who recorded an event: a person in the web app or with their own phone, a scanner, or
- * the admin token. */
+/** Who recorded an event: a person in the web app or with their own phone, a scanner, a
+ * machine token, or a token the server can't name ("a token"). */
 export function eventBy(event: EventOut): string {
   if (event.username && event.device_name) return `${event.username} (${event.device_name})`;
   if (event.username) return `${event.username} (web)`;
   if (event.device_name) return event.device_name;
   if (event.source === "ams") return "AMS";
-  if (event.source === "ui") return "Admin token";
-  return event.source;
+  if (event.source === "machine_token") return `${event.token_name ?? "a token"} (machine token)`;
+  return event.token_name ?? event.source;
 }
