@@ -19,18 +19,20 @@ from printing_helpers import (
     Feed,
     add_printer,
     finished_print,
+    latest_job,
+    link,
     marked,
     queued,
     read,
+    unlink,
 )
+from printing_helpers import correct as correct_result
 from request_helpers import person
 from sqlalchemy import select
 
 from rollcall.db.models import Product, Spool
 from rollcall.db.print_job_models import PrintJob
-from rollcall.db.request_models import RequestPrintJob
 from rollcall.domain.enums import Role, SpoolState
-from rollcall.print_requests.usage import estimate as usage_estimate
 
 # Slot 1 in both captures: a gray PLA Basic roll at 78 %.
 SLOT_1 = '"id": "0", "state": 3, "remain": 78'
@@ -417,24 +419,59 @@ def test_a_failed_job_whose_progress_wasnt_seen_has_no_estimate(
 def test_unlinking_a_job_clears_its_estimate_and_puts_grams_left_back(
     app: FastAPI, sam: TestClient, frank: TestClient, gray: int, p1s: Feed
 ) -> None:
-    """What #355's unlink calls: the estimate worked out again from the job's link."""
-    _linked(app, sam, frank, gray, p1s)
+    request_id, _ = _linked(app, sam, frank, gray, p1s)
     roll = slot_1_roll(app, gray, grams_left=500)
     start, end = finished_print("2000000001")
     p1s.play(remain([*start, *end], -1))
     assert grams_left(app, roll) == 450
 
-    with app.state.session_factory() as session:
-        job = session.scalars(select(PrintJob)).one()
-        link = session.scalars(select(RequestPrintJob)).one()
-        session.delete(link)
-        session.flush()
-        usage_estimate(session, job)
-        session.commit()
+    response = unlink(frank, request_id, latest_job(frank))
 
+    assert response.status_code == 200, response.text
     [used] = usage(jobs(frank)[0])
     assert (used["used_g"], used["source"], used["estimate_g"]) == (None, "unknown", None)
     assert grams_left(app, roll) == 500
+
+
+def test_a_job_linked_afterwards_gets_its_estimate(
+    app: FastAPI, sam: TestClient, frank: TestClient, gray: int, p1s: Feed
+) -> None:
+    """Printed with nothing marked, then linked to a request holding 100 g for 1 job."""
+    add_spool(app, gray, 1000)
+    request_id = queued(sam, frank, gray, grams=100)
+    roll = slot_1_roll(app, gray, grams_left=500)
+    start, end = finished_print("2000000001")
+    p1s.play(remain([*start, *end], -1))
+    assert grams_left(app, roll) == 500
+
+    response = link(frank, request_id, latest_job(frank))
+
+    assert response.status_code == 200, response.text
+    [used] = usage(jobs(frank)[0])
+    assert (used["used_g"], used["source"], used["estimate_g"]) == (100, "estimate", 100)
+    assert grams_left(app, roll) == 400
+
+
+def test_correcting_a_jobs_result_scales_its_estimate_again(
+    app: FastAPI, sam: TestClient, frank: TestClient, gray: int, p1s: Feed
+) -> None:
+    """Stopped at 80 %, then settled as finished, then as failed again."""
+    _linked(app, sam, frank, gray, p1s)
+    roll = slot_1_roll(app, gray, grams_left=500, uid=STOPPED_SLOT_1_UID)
+    p1s.play(remain([*FAILED_UNTIL_RUNNING, *FAILED_ENDING], -1))
+    job_id = latest_job(frank)
+
+    finished = correct_result(frank, job_id, "finished")
+    as_finished = usage(jobs(frank)[0])
+    left_finished = grams_left(app, roll)
+    failed = correct_result(frank, job_id, "failed")
+
+    assert (finished.status_code, failed.status_code) == (204, 204)
+    assert [(u["used_g"], u["source"]) for u in as_finished] == [(50, "estimate")]
+    assert left_finished == 450
+    [used] = usage(jobs(frank)[0])
+    assert (used["used_g"], used["source"]) == (40, "estimate")
+    assert grams_left(app, roll) == 460
 
 
 def test_a_job_on_a_spool_of_unknown_grams_left_leaves_them_unknown(
