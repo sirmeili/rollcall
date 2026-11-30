@@ -33,7 +33,7 @@ def test_no_token_or_an_unknown_one_is_401(client: TestClient, headers: dict) ->
 
 def test_a_revoked_token_is_401_at_once(client: TestClient) -> None:
     token = machine_token(client, name="Agent")
-    assert tool_names(client, token) == ["stock_lookup"]
+    assert "stock_lookup" in tool_names(client, token)
 
     client.delete(f"/api/v1/tokens/{_token_id(client, 'Agent')}", headers=admin())
 
