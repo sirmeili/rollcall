@@ -1,11 +1,11 @@
 """Security suite for print requests (see docs/testing.md): every route refuses no
 credentials, scanners and machine tokens below its role; uploads stop at 95 MB without the
 whole body being read, on their route only (20 MB for photos); a model file is never served
-as something a browser would run, and a photo only as an image; holds are changed only by a
-signed-in Admin; a request's grams, holds and available grams, and the requests holding a
-spool, are shown only to Editors and Admins; a hostile or unreadable 3MF never refuses or
-errors its upload, no path from inside its zip reaches the disk, and its details are shown
-only to those who see the request."""
+as something a browser would run, and a photo only as an image; holds are changed only by an
+Editor or Admin, signed in or by machine token; a request's grams, holds and available
+grams, and the requests holding a spool, are shown only to Editors and Admins; a hostile or
+unreadable 3MF never refuses or errors its upload, no path from inside its zip reaches the
+disk, and its details are shown only to those who see the request."""
 
 import io
 import zipfile

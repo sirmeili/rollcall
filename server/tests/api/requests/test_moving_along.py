@@ -233,7 +233,7 @@ def test_an_editor_makes_no_move_before_printing(
 
 
 @pytest.mark.parametrize(("from_status", "to_status"), PRINTING_MOVES)
-def test_viewers_requesters_and_tokens_do_not_run_printing(
+def test_viewers_requesters_and_viewer_tokens_do_not_run_printing(
     app: FastAPI,
     client: TestClient,
     sam: TestClient,
@@ -244,7 +244,7 @@ def test_viewers_requesters_and_tokens_do_not_run_printing(
     request_id = _in(sam, frank, from_status)
     maya = person(app, "maya")
     viewer = person(app, "vic", requester=False)
-    made = client.post("/api/v1/tokens", json={"name": "Script", "role": "editor"}, headers=admin())
+    made = client.post("/api/v1/tokens", json={"name": "Script", "role": "viewer"}, headers=admin())
     body = {"from_status": from_status, "to_status": to_status, "grams": {}}
 
     by_token = client.post(

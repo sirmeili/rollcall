@@ -318,7 +318,8 @@ class RequestOut(BaseModel):
     can_change_priority: bool
     # Add and remove photos: a signed-in Admin, while the request is Done or Picked Up.
     can_change_photos: bool
-    # Change its holds: a signed-in Admin, while it is Approved, Waiting on Filament or Queued.
+    # Change its holds: an Admin while it is Approved, Waiting on Filament or Queued, an
+    # Editor while it is one of the last two; signed in or by machine token.
     can_change_holds: bool
     # The moves the caller may make, the main next step first.
     moves: list[MoveOut]

@@ -3,7 +3,9 @@
 Requester is checked apart from the role and never passes a role check. Editors and Admins
 see every request and change priorities, and run the printing stage: Editors make every move
 from Queued on, change holds once a request is Waiting on Filament or Queued, and add
-photos, while Approve, Reject and the moves before Queued stay an Admin's. Anyone else sees
+photos, while Approve, Reject and the moves before Queued stay an Admin's. An Editor or Admin
+machine token moves requests and changes holds as its role does, recorded under its name
+(ADR-0028); the rest of the printing stage is a signed-in person's. Anyone else sees
 only their own requests, which stay readable whatever their Requester setting. Another
 user's request reads as not found, so its existence isn't revealed.
 """
@@ -62,14 +64,24 @@ def runs_printing(principal: Principal) -> bool:
     return user is not None and user.role.allows(Role.EDITOR)
 
 
+def acts_for_staff(principal: Principal) -> bool:
+    """Whether the caller moves requests and changes holds as an Editor or Admin: a
+    signed-in Editor or Admin, or an Editor or Admin machine token, which each change records
+    by name (ADR-0028). Not the admin token, which records no one."""
+    if principal.user is None and principal.token is None:
+        return False
+    role = principal.role
+    return role is not None and role.allows(Role.EDITOR)
+
+
 def movers(principal: Principal, request: PrintRequest) -> set[Mover]:
-    """Who the caller moves a request as: an Admin, an Editor running printing, its
-    requester, or none of these. Owning the request is what counts, not holding Requester
-    (ADR-0017)."""
+    """Who the caller moves a request as: an Admin, an Editor running printing (or an Editor
+    machine token), its requester, or none of these. Owning the request is what counts, not
+    holding Requester (ADR-0017)."""
     found = set()
     if is_admin(principal):
         found.add(Mover.ADMIN)
-    if runs_printing(principal):
+    if acts_for_staff(principal):
         found.add(Mover.EDITOR)
     if principal.user is not None and request.requester_id == principal.user.id:
         found.add(Mover.REQUESTER)
@@ -78,16 +90,17 @@ def movers(principal: Principal, request: PrintRequest) -> set[Mover]:
 
 def holding(principal: Principal) -> tuple[RequestStatus, ...]:
     """The statuses in which the caller changes a request's holds: Approved, Waiting on
-    Filament or Queued for an Admin, the last two for an Editor."""
-    if principal.user is not None and is_admin(principal):
+    Filament or Queued for an Admin (or an Admin machine token), the last two for an
+    Editor."""
+    if acts_for_staff(principal) and is_admin(principal):
         return HOLDING
     return EDITOR_HOLDING
 
 
 def may_change_holds(principal: Principal, request: PrintRequest) -> bool:
-    """A signed-in Editor or Admin changes a request's holds by hand while it is in one of
-    their `holding` statuses."""
-    return runs_printing(principal) and request.status in holding(principal)
+    """An Editor or Admin, signed in or by machine token, changes a request's holds by hand
+    while it is in one of their `holding` statuses."""
+    return acts_for_staff(principal) and request.status in holding(principal)
 
 
 def may_change_photos(principal: Principal, request: PrintRequest) -> bool:
