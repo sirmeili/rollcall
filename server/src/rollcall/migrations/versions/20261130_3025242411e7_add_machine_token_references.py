@@ -22,8 +22,14 @@ depends_on: str | Sequence[str] | None = None
 
 
 SOURCES_BEFORE = ("scanner", "ui", "ams")
-# The other records that name who made them, each with its machine token reference (#341).
+# The other records that store the user who made a write a machine token can make, each with
+# its machine token reference (#341).
 TOKEN_REFERENCES = (
+    ("event", "reviewed_by_token_id"),
+    ("machine_token", "created_by_token_id"),
+    ("possible_duplicate", "decided_by_token_id"),
+    ("setting", "updated_by_token_id"),
+    ("request_history", "machine_token_id"),
     ("shopping_hand_reason", "machine_token_id"),
     ("shopping_history", "machine_token_id"),
     ("shopping_suggestion", "suggested_by_token_id"),
@@ -58,6 +64,8 @@ def upgrade() -> None:
     _event_upgrade()
     for table, column in TOKEN_REFERENCES:
         _add_token_reference(table, column)
+    # Without a foreign key, as catalog_manual_by, so it is added and dropped in place.
+    op.add_column("product", sa.Column("catalog_manual_token_id", sa.Integer(), nullable=True))
     _foreign_keys_checked()
 
 
@@ -91,6 +99,7 @@ def downgrade() -> None:
     _foreign_keys_off()
     # A token's events are kept, as by hand with no user, as such events were before.
     op.execute("UPDATE event SET source = 'ui' WHERE source = 'machine_token'")
+    op.drop_column("product", "catalog_manual_token_id")
     for table, column in reversed(TOKEN_REFERENCES):
         _drop_token_reference(table, column)
     _event_downgrade()

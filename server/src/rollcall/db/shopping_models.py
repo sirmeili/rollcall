@@ -122,6 +122,8 @@ class PossibleDuplicate(Base):
     )
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     decided_by: Mapped[int | None] = mapped_column(ForeignKey("user.id"))
+    # The machine token that decided it.
+    decided_by_token_id: Mapped[int | None] = mapped_column(ForeignKey("machine_token.id"))
     decided_at: Mapped[datetime | None]
 
     candidates: Mapped[list["DuplicateCandidate"]] = relationship(

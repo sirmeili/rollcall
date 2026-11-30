@@ -30,8 +30,9 @@ from rollcall.db.catalog_models import (
     CatalogSize,
     CatalogVariant,
 )
-from rollcall.db.models import Product, User
+from rollcall.db.models import MachineToken, Product, User
 from rollcall.services import stock_changes
+from rollcall.services.made_by import made_by
 
 TAG = "tag"
 HAND = "hand"
@@ -241,6 +242,7 @@ def set_manual(
     is the link of at most one product: one another product has is refused (ColorTaken)."""
     if uuid is None:
         product.catalog_manual_uuid = product.catalog_manual_by = None
+        product.catalog_manual_token_id = None
         product.catalog_manual_at = None
         product.catalog_manual_line = product.catalog_manual_name = None
     else:
@@ -252,6 +254,7 @@ def set_manual(
             raise ColorTaken(other)
         product.catalog_manual_uuid = uuid
         product.catalog_manual_by = user_id
+        product.catalog_manual_token_id = machine_token_id
         product.catalog_manual_at = now
         product.catalog_manual_line, product.catalog_manual_name = color.line, color.name
     _relinked(session)
@@ -264,10 +267,12 @@ def take_manual_link(session: Session, product: Product, other: Product) -> None
         return
     product.catalog_manual_uuid = other.catalog_manual_uuid
     product.catalog_manual_by = other.catalog_manual_by
+    product.catalog_manual_token_id = other.catalog_manual_token_id
     product.catalog_manual_at = other.catalog_manual_at
     product.catalog_manual_line = other.catalog_manual_line
     product.catalog_manual_name = other.catalog_manual_name
     other.catalog_manual_uuid = other.catalog_manual_by = None
+    other.catalog_manual_token_id = None
     other.catalog_manual_at = None
     other.catalog_manual_line = other.catalog_manual_name = None
     _relinked(session)
@@ -337,10 +342,12 @@ def catalog_link(product: Product) -> CatalogLink | None:
         return CatalogLink(auto, TAG, None, None, None, None, tag_link_exists=True)
     color = index.colors.get(product.catalog_manual_uuid)
     user = session.get(User, product.catalog_manual_by) if product.catalog_manual_by else None
+    token_id = product.catalog_manual_token_id
+    token = session.get(MachineToken, token_id) if token_id else None
     return CatalogLink(
         color=color,
         how=HAND,
-        linked_by=user.username if user else None,
+        linked_by=made_by(user, token),
         linked_at=product.catalog_manual_at,
         was_line=None if color else product.catalog_manual_line,
         was_name=None if color else product.catalog_manual_name,

@@ -16,7 +16,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 
-from rollcall.db.models import User
+from rollcall.db.models import MachineToken, User
 from rollcall.db.request_models import PrintRequest, RequestHistory
 from rollcall.domain.enums import HistoryKind, RequestStatus
 from rollcall.print_requests.refused import Refused
@@ -259,6 +259,7 @@ def record(
     note: str,
     now: datetime,
     printer_name: str | None = None,
+    token: MachineToken | None = None,
 ) -> Moved:
     """Make a checked move: one history entry, naming the printer whose job made an
     automatic move, and the request's new status. Done, Failed and Cancelled clear its
@@ -267,6 +268,7 @@ def record(
         RequestHistory(
             kind=HistoryKind.STATUS_CHANGED,
             user=user,
+            machine_token=token,
             at=now,
             from_value=request.status.value,
             to_value=rule.to_status.value,
@@ -292,9 +294,12 @@ def make_move(
     note: str,
     now: datetime,
     printer_name: str | None = None,
+    token: MachineToken | None = None,
 ) -> Moved:
     """Move the request on, or refuse as `check_move` does."""
     rule, cleaned = check_move(
         request, expected=expected, to_status=to_status, movers=movers, note=note
     )
-    return record(request, rule, user=user, note=cleaned, now=now, printer_name=printer_name)
+    return record(
+        request, rule, user=user, note=cleaned, now=now, printer_name=printer_name, token=token
+    )

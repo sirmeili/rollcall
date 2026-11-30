@@ -158,6 +158,7 @@ class SettingsStore:
         *,
         keys: Iterable[str] | None = None,
         user_id: int | None = None,
+        machine_token_id: int | None = None,
     ) -> list[str]:
         """Save values (an empty secret keeps the current one) and clear secrets. Returns
         the keys written. Nothing is written if any value is refused."""
@@ -174,10 +175,10 @@ class SettingsStore:
                 if definition.secret and (not value or key in clear):
                     continue  # blank keeps the current secret; Clear is handled below
                 stored = self._box.seal(key, value) if definition.secret and value else value
-                self._write(session, definition, stored, user_id)
+                self._write(session, definition, stored, user_id, machine_token_id)
                 written.append(key)
             for key in sorted(clear):
-                self._write(session, BY_KEY[key], "", user_id)
+                self._write(session, BY_KEY[key], "", user_id, machine_token_id)
                 written.append(key)
             session.commit()
         if written:
@@ -198,7 +199,13 @@ class SettingsStore:
         return True
 
     @staticmethod
-    def _write(session: Session, definition: SettingDef, value: str, user_id: int | None) -> None:
+    def _write(
+        session: Session,
+        definition: SettingDef,
+        value: str,
+        user_id: int | None,
+        machine_token_id: int | None,
+    ) -> None:
         row = session.get(Setting, definition.key)
         if row is None:
             row = Setting(key=definition.key)
@@ -207,3 +214,4 @@ class SettingsStore:
         row.secret = definition.secret
         row.updated_at = utcnow()
         row.updated_by = user_id
+        row.updated_by_token_id = machine_token_id
