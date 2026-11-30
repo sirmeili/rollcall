@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Request print jobs · RollCall (phone mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Global styles from the approved mockups (docs/mockups/web/, direction A "Workshop").
+ * Tokens come from docs/mockups/web/tokens.css. The theme is set on <html data-theme>
+ * by the script in app.html and by lib/theme.svelte.ts. Components add scoped styles. */
+
+:root,
+:root[data-theme="light"] {
+  --bg: #f4f2ee; /* page background */
+  --surface: #ffffff; /* cards, header, tables */
+  --line: #ddd8cf; /* borders and dividers */
+  --text: #1c1b19;
+  --muted: #5e5a53; /* secondary text; 6.5:1 on --surface */
+  --accent: #b45309; /* primary buttons, active filter, Review badge */
+  --onaccent: #ffffff;
+  --chip: #ece8e1; /* neutral fills: hover, open-state chip, avatars */
+  --lowbg: #fdecd3; /* low stock, flagged, warnings */
+  --lowtext: #7c3500;
+  --okbg: #dcefe2;
+  --oktext: #1f5c33;
+  --okdot: #2f8a4e;
+  --track: #e9e5de; /* % left bar: track */
+  --fill: #3f3b35; /* % left bar: fill */
+  --fillLow: #c2410c; /* % left bar: nearly out */
+  --danger: #b3261e;
+
+  /* Spool ring swatch: same treatment for every color */
+  --ringShadow: 0 1px 3px rgba(0, 0, 0, 0.22), 0 4px 12px rgba(0, 0, 0, 0.16);
+  --holeShadow: inset 0 1px 3px rgba(0, 0, 0, 0.18);
+  --ringShadowSmall: var(--ringShadow);
+
+  --font-head: "Space Grotesk", system-ui, sans-serif;
+  --font-body: Inter, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* The phone layout's bottom bar, and what the pages leave free for it. */
+  --bottom-bar: calc(84px + env(safe-area-inset-bottom, 0px));
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #121212;
+  --surface: #1c1c1b;
+  --line: #34322e;
+  --text: #f2efe9;
+  --muted: #a9a49b;
+  --accent: #f59e0b;
+  --onaccent: #1a1205;
+  --chip: #262523;
+  --lowbg: #3a2608;
+  --lowtext: #fbbf5c;
+  --okbg: #173322;
+  --oktext: #86d9a3;
+  --okdot: #4ade80;
+  --track: #2c2b28;
+  --fill: #d9d4cb;
+  --fillLow: #fb923c;
+  --danger: #ff8a80;
+
+  /* A gap in the surface color, a thin light rim, then a soft glow, outside and inside the
+     ring, so white and black swatches both stay visible. */
+  --ringShadow:
+    0 0 0 1.5px var(--surface), 0 0 0 2.5px rgba(255, 255, 255, 0.3),
+    0 0 10px 2px rgba(255, 255, 255, 0.1);
+  --holeShadow:
+    inset 0 0 0 1.5px var(--surface), inset 0 0 0 2.5px rgba(255, 255, 255, 0.3),
+    inset 0 0 6px 1px rgba(255, 255, 255, 0.1);
+  --ringShadowSmall:
+    0 0 0 1px var(--surface), 0 0 0 1.75px rgba(255, 255, 255, 0.28),
+    0 0 6px 1px rgba(255, 255, 255, 0.08), inset 0 0 0 1px var(--surface),
+    inset 0 0 0 1.75px rgba(255, 255, 255, 0.28);
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-body);
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-head);
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(30px, 6vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Buttons: neutral by default, .primary for the main action. */
+button {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--onaccent);
+}
+
+button.small {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* A link that looks like a button, for navigation actions such as "Open spool". */
+a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+a.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--onaccent);
+}
+
+button.danger {
+  color: var(--danger);
+}
+
+/* Filter chips: round, accent when pressed. */
+button.chip {
+  padding: 10px 16px;
+  border-radius: 999px;
+}
+
+button.chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--onaccent);
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 12px;
+  min-height: 44px;
+}
+
+textarea {
+  padding: 10px 12px;
+  min-height: 88px;
+  resize: vertical;
+}
+
+input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Tables sit in a box that scrolls sideways on phones. */
+/* Positioned so screen-reader-only text inside a table scrolls with it instead of widening
+   the page (on a phone that pushed the bottom bar off the screen). */
+.tablebox {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  vertical-align: middle;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.label {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.error {
+  color: var(--danger);
+  margin: 0;
+}
+
+.notice {
+  color: var(--lowtext);
+  margin: 0;
+}
+
+.badge-low {
+  background: var(--lowbg);
+  color: var(--lowtext);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.badge-hand {
+  border: 1px dashed var(--muted);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Page heading: title, subtitle, and actions on the right. */
+.pagehead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pagehead p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+
+/* ---- Ring swatch (lib/components/ui/Ring.svelte), plus a split ring for multi-color ---- */
+:root, :root[data-theme="light"] { --ringOuterSm: var(--ringShadow); --holeSm: none; }
+:root[data-theme="dark"] {
+  --ringOuterSm: 0 0 0 1px var(--surface), 0 0 0 1.75px rgba(255,255,255,.28), 0 0 6px 1px rgba(255,255,255,.08);
+  --holeSm: inset 0 0 0 1px var(--surface), inset 0 0 0 1.75px rgba(255,255,255,.28);
+}
+.ring { display: inline-block; flex: none; border-radius: 50%; border-style: solid; background: var(--bg); box-shadow: var(--ringShadow), var(--holeShadow); }
+.ring.sm { width: 30px; height: 30px; border-width: 8px; box-shadow: var(--ringShadowSmall); }
+.ring.multi { border: 0; position: relative; box-shadow: var(--ringOuterSm); }
+.ring.multi::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--bg); box-shadow: var(--holeSm); }
+li.open .ring.multi::after, .open .ring.multi::after { background: var(--bg); }
+[hidden] { display: none !important; }
+
+
+body{background:#d9d5ce}
+:root[data-theme="dark"] body{background:#050505}
+.stage{display:flex;justify-content:center;padding:28px 16px 48px}
+.phone{position:relative;width:390px;height:844px;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--text);box-shadow:0 0 0 10px #1c1b19,0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column}
+@media (max-width:460px){.stage{padding:0}.phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none}}
+
+/* ---- Top bar (PhoneTopBar) ---- */
+.top{display:flex;align-items:center;gap:10px;padding:18px 20px 6px;flex:none}
+.top .title{margin:0;font-family:var(--font-head);font-size:28px;font-weight:700;letter-spacing:-.02em}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 108px;display:flex;flex-direction:column;gap:10px}
+/* ---- Bottom bar (PhoneNav) ---- */
+.bar{position:absolute;left:0;right:0;bottom:0;z-index:42;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;padding:8px 14px 14px;border-top:1px solid var(--line);background:var(--surface)}
+.end{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:48px;padding:0 6px;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:600}
+.start{justify-self:start}
+.finish{justify-self:end}
+.end[aria-expanded=true]{color:var(--text)}
+.dot{position:absolute;top:4px;right:18px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.scan{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:-30px;color:var(--text);font-size:12px;font-weight:700}
+.fab{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--onaccent);box-shadow:0 0 0 5px var(--surface),0 4px 14px rgba(0,0,0,.25)}
+.binitial{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--chip);color:var(--text);font-size:13px;font-weight:700}
+
+/* ---- A request's Print jobs and Next to print (this mockup, #353) ---- */
+.tagchip{display:inline-flex;align-items:center;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:4px 9px;border-radius:6px;background:var(--chip)}
+.tagchip.st-printing{background:var(--text);color:var(--bg)}
+.tagchip.st-done{background:var(--okbg);color:var(--oktext)}
+.printed{display:inline-flex;align-items:center;font-family:var(--font-mono);font-size:13px;font-weight:700;padding:3px 9px;border-radius:6px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+.printed .failed{color:var(--danger)}
+.reqid{font-family:var(--font-mono);font-size:13px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.sect h2{margin:0;font-size:20px}
+.attempt{margin:0;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.pjobs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.pjobs li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;align-items:center}
+.pjobs li + li{border-top:1px solid var(--line)}
+.pjname{font-family:var(--font-head);font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.pjmeta{grid-column:1 / -1;font-size:13px;color:var(--muted)}
+.result{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.result.finished{background:var(--okbg);color:var(--oktext)}
+.result.failed{background:var(--lowbg);color:var(--danger)}
+.result.end_not_seen{border:1px dashed var(--muted);color:var(--muted)}
+.result.running{background:var(--text);color:var(--bg)}
+.marks{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.marks li{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:8px;background:var(--chip);font-weight:600;font-size:14px}
+.countrow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
+.countrow label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.countrow input{width:90px}
+.hint{margin:0;font-size:13px;color:var(--muted)}
+/* The "Next to print on …" dialog */
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.dialog{width:min(460px,100%);max-height:100%;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.dialog h2{margin:0;font-size:20px}
+.dialog fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.dialog legend{padding:0;margin:0 0 6px;font-weight:600;font-size:14px}
+.pick{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;min-height:44px}
+.pick input{margin-top:3px}
+.pick span{display:flex;flex-direction:column;gap:2px}
+.pick small{font-size:13px;color:var(--muted)}
+.pick small.replaces{color:var(--lowtext)}
+.dacts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.head{display:flex;flex-direction:column;gap:6px;padding:0 2px}
+.head h1{margin:0;font-size:22px}
+.card{border-radius:14px;padding:16px;flex:none}
+.today{flex:none;border:1px dashed var(--line);border-radius:14px;padding:12px 14px;color:var(--muted);font-size:13px}
+.scrim{position:absolute}
+.mock{background:#37352f;color:#f2efe9;padding:8px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;font-size:12px}
+.mock strong{font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.7}
+.mock .mrow{display:flex;align-items:center;gap:8px}
+.mock .mrow > span{opacity:.8}
+.mock .mseg{display:inline-flex;gap:2px;padding:2px;border-radius:9px;background:rgba(255,255,255,.12)}
+.mock button{min-height:32px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:inherit;font-size:12px}
+.mock button[aria-pressed=true]{background:#f2efe9;color:#1c1b19}
+.mock .note{opacity:.7}
+</style>
+</head>
+<body>
+<aside class="mock" aria-label="Mockup controls">
+<strong>Mockup controls</strong>
+<div class="mrow"><span>Request</span><div class="mseg" role="group" aria-label="Request"><button type="button" data-state="fresh" aria-pressed="false">Queued, no jobs</button><button type="button" data-state="between" aria-pressed="true">Between jobs</button><button type="button" data-state="printing" aria-pressed="false">Printing on two</button><button type="button" data-state="reprinted" aria-pressed="false">Reprinted</button></div></div>
+<div class="mrow"><span>Viewing as</span><div class="mseg" role="group" aria-label="Viewing as"><button type="button" data-role="editor" aria-pressed="true">Editor or Admin</button><button type="button" data-role="requester" aria-pressed="false">Sam, its requester</button></div></div>
+<div class="mrow"><span>Theme</span><div class="mseg" role="group" aria-label="Theme"><button type="button" data-theme="light" aria-pressed="true">Light</button><button type="button" data-theme="dark" aria-pressed="false">Dark</button></div></div>
+<span class="note">#353: only what this adds to a request's page; the model, filament, notes and history stay as they are. The badge shows while this attempt has a print job. Next to print is offered on a Queued request, or a Waiting on Filament one with a job in this attempt. Sample data is fake.</span>
+</aside>
+
+<div class="stage">
+<div class="phone" id="phone">
+<header class="top">
+<a href="#" aria-label="RollCall, Inventory"><svg width="30" height="30" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="62" fill="#C8324B"></circle><circle cx="70" cy="70" r="50" fill="none" stroke="#FFF7F5" stroke-width="4" opacity="0.45"></circle><circle cx="70" cy="70" r="40" fill="none" stroke="#FFF7F5" stroke-width="4" opacity="0.45"></circle><circle cx="70" cy="70" r="30" fill="#FFF7F5"></circle><polyline points="56,71 66,81 85,60" fill="none" stroke="#C8324B" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"></polyline></svg></a>
+<p class="title" aria-hidden="true">Request</p>
+</header>
+
+<div class="scroll" id="scroll">
+<div class="head">
+<h1>Cable clips for the desk</h1>
+<div class="chips"><span class="reqid">#39</span><span id="status" class="tagchip">Queued</span><span id="badge"></span></div>
+</div>
+<div class="today">The model, Photos, Filament and Notes, as today.</div>
+<div id="printing"></div>
+<section class="card sect" aria-labelledby="h-jobs">
+<h2 id="h-jobs">Print jobs</h2>
+<div id="jobs"></div>
+</section>
+<div class="today">History and Request, as today.</div>
+</div>
+
+<nav aria-label="App" class="bar">
+<a class="end start" href="PhoneMenu.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>Menu</a>
+<span></span>
+<a class="end finish" href="PhoneAccount.dc.html"><span class="binitial" aria-hidden="true">F</span>frank</a>
+</nav>
+<div id="dialog"></div>
+</div>
+</div>
+<script>
+/* Sample data. A request's print jobs per attempt, this attempt first. result: running,
+   finished, failed, end_not_seen. marks: the printers it is Next to print on. */
+var PRINTERS = [{ name: "P1S", marked: null }, { name: "X1C", marked: "#41 Hinge plate" }];
+var STATES = {
+  fresh: { status: "queued", label: "Queued", count: 1, marks: [], attempts: [[]] },
+  between: { status: "queued", label: "Queued", count: 6, marks: ["P1S"], attempts: [[
+    { name: "Cable clip x4", printer: "P1S", when: "Today 11:10 – 11:42", result: "failed" },
+    { name: "Cable clip x4", printer: "P1S", when: "Today 09:20 – 10:58", result: "finished" },
+    { name: "Cable clip x4", printer: "P1S", when: "Yesterday 19:31 – 21:05", result: "finished" }
+  ]] },
+  printing: { status: "printing", label: "Printing", count: 6, marks: ["P1S", "X1C"], attempts: [[
+    { name: "Cable clip x4", printer: "X1C", when: "Today 14:20 –", result: "running" },
+    { name: "Cable clip x4", printer: "P1S", when: "Today 14:02 –", result: "running" },
+    { name: "Cable clip x4", printer: "P1S", when: "Today 11:10 – 11:42", result: "failed" },
+    { name: "Cable clip x4", printer: "P1S", when: "Today 09:20 – 10:58", result: "finished" },
+    { name: "Cable clip x4", printer: "P1S", when: "Yesterday 19:31 – 21:05", result: "finished" }
+  ]] },
+  reprinted: { status: "queued", label: "Queued", count: 1, marks: [], attempts: [[], [
+    { name: "Cable clip x4", printer: "P1S", when: "12 Nov 10:02 – 11:30", result: "end_not_seen" },
+    { name: "Cable clip x4", printer: "P1S", when: "11 Nov 18:44 – 20:10", result: "finished" }
+  ]] }
+};
+var RESULTS = { running: "Printing", finished: "Finished", failed: "Failed", end_not_seen: "End not seen" };
+var s = { state: "between", role: "editor", dialog: false };
+
+function current() { return STATES[s.state]; }
+function finished(jobs) { return jobs.filter(function (j) { return j.result === "finished"; }).length; }
+/* "k of N printed · j failed", while this attempt has a print job. */
+function badge(r) {
+  var jobs = r.attempts[0];
+  if (!jobs.length) return "";
+  var failed = jobs.filter(function (j) { return j.result === "failed"; }).length;
+  return '<span class="printed">' + finished(jobs) + " of " + r.count + " printed" +
+    (failed ? '<span class="failed">&nbsp;· ' + failed + " failed</span>" : "") + "</span>";
+}
+function jobsHtml(r) {
+  var many = r.attempts.length > 1;
+  return r.attempts.map(function (jobs, i) {
+    var title = many ? '<p class="attempt">Attempt ' + (r.attempts.length - i) + "</p>" : "";
+    var body = jobs.length ? '<ul class="pjobs">' + jobs.map(function (j) {
+      return '<li><span class="pjname">' + j.name + '</span><span class="result ' + j.result + '">' + RESULTS[j.result] + "</span>" +
+        '<span class="pjmeta">' + j.printer + ' · <span class="mono">' + j.when + "</span></span></li>";
+    }).join("") + "</ul>" : '<p class="hint">No print jobs yet.</p>';
+    return title + body;
+  }).join("");
+}
+function printingHtml(r) {
+  if (s.role !== "editor") return "";
+  var marks = r.marks.length ? '<ul class="marks">' + r.marks.map(function (m) { return "<li>" + m + "</li>"; }).join("") + "</ul>"
+    : '<p class="hint">Not marked on a printer.</p>';
+  var done = finished(r.attempts[0]);
+  var markable = r.status === "queued";
+  return '<section class="card sect" aria-labelledby="h-print"><h2 id="h-print">Printing</h2>' +
+    '<p class="label">Next to print on</p>' + marks +
+    (markable ? '<div><button type="button" class="primary" data-open="1">Next to print on …</button></div>' : "") +
+    '<form class="countrow" onsubmit="return false"><label>Job count<input type="number" min="' + (done + 1) + '" value="' + r.count + '"></label>' +
+    '<button type="submit" class="small">Change</button></form>' +
+    '<p class="hint">How many finished print jobs it needs before it is Done' + (done ? ": more than the " + done + " already printed" : "") + ".</p></section>";
+}
+function dialogHtml(r) {
+  if (!s.dialog) return "";
+  return '<div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d-h"><h2 id="d-h">Next to print on …</h2>' +
+    '<fieldset><legend>Printer</legend>' + PRINTERS.map(function (p, i) {
+      var mine = r.marks.indexOf(p.name) >= 0;
+      var note = mine ? "<small>Already next to print here</small>" : p.marked ? '<small class="replaces">Replaces ' + p.marked + "</small>" : "<small>Nothing marked</small>";
+      return '<label class="pick"><input type="radio" name="printer"' + (i === 0 ? " checked" : "") + "><span>" + p.name + note + "</span></label>";
+    }).join("") + "</fieldset>" +
+    '<div class="countrow"><label>Job count<input type="number" min="1" value="' + r.count + '"></label></div>' +
+    '<p class="hint">The next print job that starts on this printer is this request\'s, and so are its retries. A printer has one request next to print.</p>' +
+    '<div class="dacts"><button type="button" data-close="1">Cancel</button><button type="button" class="primary" data-close="1">Mark next to print</button></div></div></div>';
+}
+function render() {
+  var r = current();
+  var chip = document.getElementById("status");
+  chip.className = "tagchip st-" + r.status;
+  chip.textContent = r.label;
+  document.getElementById("badge").innerHTML = badge(r);
+  document.getElementById("jobs").innerHTML = jobsHtml(r);
+  document.getElementById("printing").innerHTML = printingHtml(r);
+  document.getElementById("dialog").innerHTML = dialogHtml(r);
+}
+document.addEventListener("click", function (e) {
+  var t = e.target.closest("button");
+  if (!t) return;
+  var d = t.dataset;
+  if (d.state) { pick(t); s.state = d.state; s.dialog = false; render(); }
+  else if (d.role) { pick(t); s.role = d.role; s.dialog = false; render(); }
+  else if (d.open) { s.dialog = true; render(); }
+  else if (d.close) { s.dialog = false; render(); }
+  else if (d.theme) { pick(t); document.documentElement.setAttribute("data-theme", d.theme); }
+});
+function pick(btn) { btn.parentNode.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); }); }
+render();
+</script>
+</body>
+</html>

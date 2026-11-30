@@ -21,6 +21,7 @@ Mockups for the web app on a phone-sized screen, as the phone app shows it: the 
 | [PhoneUsers.html](PhoneUsers.html) | Users on a phone, with the Requester checkbox and badge (#75). Plain HTML, not part of `index.html` |
 | [PhoneShoppingList.html](PhoneShoppingList.html) | The Shopping list (#78, #186) on a phone: filament lines that collapse, as on the phone Catalog page, each with its total to buy, then Not in the catalog; compact rows that expand one at a time, as on Spools, to the item's reasons and Find in store. Plain HTML, not part of `index.html` |
 | [PhonePrinter.html](PhonePrinter.html) | The Printer page (#80, #352) on a phone, for Editors and Admins: one printer as a single panel, or several as stacked cards, each with its current job (name, state, progress from layer 1, layer k of N, time left, the AMS slot in use) and greyed with "Last report *time*" while its link is down; then Recent jobs, newest first, with a printer filter when there are several. Plain HTML, not part of `index.html` |
+| [PhoneRequestPrintJobs.html](PhoneRequestPrintJobs.html) | The request's Print jobs section (#80, #353) on a phone: its print jobs per attempt, the "k of N printed · j failed" badge while the attempt has a job, and, for Editors and Admins, the printers it is Next to print on, the job count and the "Next to print on …" sheet. Plain HTML, not part of `index.html` |
 
 ## When this layout applies
 
