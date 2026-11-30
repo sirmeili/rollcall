@@ -301,6 +301,40 @@ def test_a_job_of_an_earlier_attempt_is_not_unlinked(
     assert response.status_code == 403, response.text
 
 
+def test_unlinking_names_the_status_it_saw(
+    sam: TestClient, frank: TestClient, pla: int, p1s: Feed
+) -> None:
+    request_id = queued(sam, frank, pla)
+    marked(frank, request_id, p1s.link.printer_id, job_count=2)
+    _finish(p1s, "2000000001")
+
+    response = unlink(frank, request_id, latest_job(frank), from_status="printing")
+
+    assert response.status_code == 409, response.text
+    assert read(frank, request_id)["progress"] is not None
+
+
+def test_unlinking_after_the_hold_was_changed_by_hand_holds_the_share_again(
+    sam: TestClient, frank: TestClient, pla: int, p1s: Feed
+) -> None:
+    request_id = queued(sam, frank, pla, grams=100)
+    marked(frank, request_id, p1s.link.printer_id, job_count=2)
+    _finish(p1s, "2000000001")
+    [hold] = read(frank, request_id)["choices"][0]["holds"]
+    body = {"from_status": "queued", "spool_id": hold["spool_id"], "grams": 70}
+    changed = frank.put(f"{REQUESTS}/{request_id}/holds/{hold['id']}", json=body, headers=CSRF)
+    assert changed.status_code == 200, changed.text
+
+    shown = unlink(frank, request_id, latest_job(frank)).json()
+
+    # The share went to a hold released since, so the 30 g still wanted are held anew.
+    assert (shown["status"], sum(_held(shown)), shown["choices"][0]["short_g"]) == (
+        "queued",
+        100,
+        0,
+    )
+
+
 # Correcting a result
 
 
@@ -356,6 +390,22 @@ def test_settling_a_job_whose_end_wasnt_seen(
     shown = read(frank, request_id)
     # The next job is running on the same mark: still Printing, one of two printed.
     assert (shown["status"], _progress(shown), _held(shown)) == ("printing", (1, 0, 2), [50])
+
+
+def test_settling_an_unseen_end_as_failed_leaves_the_holds(
+    sam: TestClient, frank: TestClient, pla: int, p1s: Feed
+) -> None:
+    request_id = queued(sam, frank, pla, grams=100)
+    marked(frank, request_id, p1s.link.printer_id, job_count=2)
+    unseen_start, _ = finished_print("2000000001")
+    _, next_end = finished_print("2000000002")
+    p1s.play([*unseen_start, *next_end])
+    unseen = print_jobs(frank)[1]
+
+    correct(frank, unseen["id"], "failed")
+
+    shown = read(frank, request_id)
+    assert (shown["status"], _progress(shown), _held(shown)) == ("queued", (1, 1, 2), [50])
 
 
 def test_an_unlinked_jobs_result_is_corrected_on_its_own(
