@@ -5,6 +5,7 @@ write-only: it is never part of a response or a log line.
 
 import logging
 from datetime import datetime, timedelta
+from enum import StrEnum
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
@@ -20,7 +21,7 @@ from rollcall.auth import Admin, DbSession, Principal
 from rollcall.config import PrinterConfig
 from rollcall.db.models import Printer, PrinterSlot, Spool
 from rollcall.db.types import utcnow
-from rollcall.printer.link import LinkStatus
+from rollcall.printer.link import LinkState, LinkStatus
 from rollcall.printer.probe import PrinterCheck, check_printer
 from rollcall.services.printers import (
     access_code,
@@ -36,6 +37,17 @@ router = APIRouter(tags=["printers"])
 # A printer reports at least every few minutes while connected (pushall every 30 min,
 # and changes as they happen); one silent for 5 minutes counts as offline.
 ONLINE_WINDOW = timedelta(minutes=5)
+
+
+class Connection(StrEnum):
+    """A printer's link as the API gives it: its link state, or not configured."""
+
+    STARTING = LinkState.STARTING.value
+    CONNECTED = LinkState.CONNECTED.value
+    DISCONNECTED = LinkState.DISCONNECTED.value
+    PIN_MISMATCH = LinkState.PIN_MISMATCH.value
+    # Without a usable access code, the printer has no link.
+    NOT_CONFIGURED = "not_configured"
 
 
 class SlotSpool(BaseModel):
@@ -65,7 +77,7 @@ class PrinterOut(BaseModel):
     access_code_unreadable: bool = Field(
         description="A saved access code this server's key cannot open; enter it again"
     )
-    connection: str = Field(
+    connection: Connection = Field(
         description="starting, connected, disconnected, pin_mismatch, or not_configured"
     )
     online: bool = Field(description="Reported in the last 5 minutes")
@@ -96,8 +108,8 @@ def slot_out(slot: PrinterSlot) -> SlotOut:
     )
 
 
-def connection(link: LinkStatus | None) -> str:
-    return link.state.value if link else "not_configured"
+def connection(link: LinkStatus | None) -> Connection:
+    return Connection(link.state.value) if link else Connection.NOT_CONFIGURED
 
 
 def is_online(printer: Printer, now: datetime) -> bool:
