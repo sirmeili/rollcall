@@ -25,8 +25,8 @@ RED_PETG = {
     "color_rgba": "FF0000FF",
 }
 # The tools a Viewer token is offered, and those an Editor and Admin token are, in order.
-VIEWER_TOOLS = ["stock_lookup", "catalog_search"]
-EDITOR_TOOLS = [*VIEWER_TOOLS, "request_list", "request_get"]
+VIEWER_TOOLS = ["stock_lookup", "catalog_search", "shopping_list"]
+EDITOR_TOOLS = ["stock_lookup", "catalog_search", "request_list", "request_get", "shopping_list"]
 
 
 def _stock(client: TestClient, scanner: str, db: Session) -> None:
