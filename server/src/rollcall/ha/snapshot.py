@@ -5,10 +5,10 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from rollcall.api.print_job_requests import JobRequest, JobRequestReader
 from rollcall.db.models import Printer
 from rollcall.db.print_job_models import PrintJob
 from rollcall.services import queries
+from rollcall.services.job_requests import JobRequest, JobRequestReader
 from rollcall.services.shopping_list import duplicates
 from rollcall.services.stock_snapshot import ProductState, product_states
 

@@ -1,7 +1,7 @@
 """Print Requests' answer to the Printer page's questions: each printer's Next to print
 request, and the request a print job belongs to.
 
-Wired in at start as the app's `JobRequestReader` (`api/print_job_requests.py`), so Inventory
+Wired in at start as the app's `JobRequestReader` (`services/job_requests.py`), so Inventory
 reads it without importing Print Requests (ADR-0014, ADR-0020). The Printer page is for
 Editors and Admins only, who see every request. Home Assistant's request sensors read the
 request a printer's running job belongs to through it too (#357).
@@ -12,9 +12,9 @@ from collections.abc import Collection
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from rollcall.api.print_job_requests import JobRequest
 from rollcall.db.request_models import NextToPrint, PrintRequest, RequestPrintJob
 from rollcall.print_requests import printing
+from rollcall.services.job_requests import JobRequest
 
 
 def _request(request: PrintRequest) -> JobRequest:

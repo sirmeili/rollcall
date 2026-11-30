@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from rollcall.api.print_job_requests import JobRequestOut, JobRequestReader, job_request_out
+from rollcall.api.print_job_requests import JobRequestOut, job_request_out
 from rollcall.api.print_job_usage import UsageOut, usage_out
 from rollcall.api.printers import ONLINE_WINDOW
 from rollcall.auth import DbSession, Editor
@@ -21,6 +21,7 @@ from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import JobState, PrintJobResult
 from rollcall.printer.job_report import JobReport
+from rollcall.services.job_requests import JobRequestReader
 from rollcall.services.print_jobs import RECENT_LIMIT, recent_jobs
 
 router = APIRouter(tags=["print jobs"])

@@ -2,7 +2,6 @@ import json
 
 import pytest
 
-from rollcall.api.print_job_requests import JobRequest
 from rollcall.domain.enums import Priority, RequestStatus
 from rollcall.ha.entities import (
     AVAILABILITY_TOPIC,
@@ -15,6 +14,7 @@ from rollcall.ha.entities import (
     owned_topics,
 )
 from rollcall.ha.snapshot import PrinterRequest, ProductState, Snapshot
+from rollcall.services.job_requests import JobRequest
 
 BLACK = ProductState(7, "Black PLA Basic", "PLA", "000000ff", 1, 2, True, 2)
 WHITE = ProductState(8, "White PETG", "PETG", "FFFFFFFF", 4, 0, False, 1)

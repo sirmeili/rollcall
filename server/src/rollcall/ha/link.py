@@ -12,7 +12,6 @@ from dataclasses import dataclass
 from pydantic import SecretStr
 from sqlalchemy.orm import Session, sessionmaker
 
-from rollcall.api.print_job_requests import JobRequestReader
 from rollcall.app_settings.registry import BY_KEY
 from rollcall.app_settings.store import SettingsStore
 from rollcall.ha.broker import BrokerConfig, broker_config
@@ -21,6 +20,7 @@ from rollcall.ha.publisher import HaPublisher
 from rollcall.ha.rest import HaRest
 from rollcall.ha.snapshot import Snapshot, take_snapshot
 from rollcall.poll import Changes
+from rollcall.services.job_requests import JobRequestReader
 
 logger = logging.getLogger(__name__)
 
