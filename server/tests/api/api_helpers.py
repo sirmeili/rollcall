@@ -155,4 +155,5 @@ REQUEST_ROUTES = [
     ("post", f"{_REQUESTS}/1/print-jobs", None),
     ("delete", f"{_REQUESTS}/1/print-jobs/1?from_status=queued", None),
     ("put", "/api/v1/print-jobs/1/result", None),
+    ("put", "/api/v1/print-jobs/1/usage/1", None),
 ]
