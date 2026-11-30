@@ -18,7 +18,7 @@ from rollcall.auth import Principal
 from rollcall.db.models import User
 from rollcall.db.request_models import PrintRequest
 from rollcall.domain.enums import RequestStatus
-from rollcall.print_requests import filament
+from rollcall.print_requests import holds_by_hand
 from rollcall.print_requests.access import EDITORS_NOT_NOW, may_change_holds
 from rollcall.print_requests.core import Core
 from rollcall.print_requests.gates import Gate
@@ -42,7 +42,7 @@ class ChangingHolds(Core):
             caller,
             request_id,
             seen,
-            lambda session, found, user, now: filament.set_grams(
+            lambda session, found, user, now: holds_by_hand.set_grams(
                 session,
                 found,
                 choice_id,
@@ -69,7 +69,7 @@ class ChangingHolds(Core):
             caller,
             request_id,
             seen,
-            lambda session, found, user, now: filament.add_hold(
+            lambda session, found, user, now: holds_by_hand.add_hold(
                 session,
                 found,
                 choice_id,
@@ -96,7 +96,7 @@ class ChangingHolds(Core):
             caller,
             request_id,
             seen,
-            lambda session, found, user, now: filament.change_hold(
+            lambda session, found, user, now: holds_by_hand.change_hold(
                 session,
                 found,
                 hold_id,
@@ -116,7 +116,7 @@ class ChangingHolds(Core):
             caller,
             request_id,
             seen,
-            lambda session, found, user, now: filament.remove_hold(
+            lambda session, found, user, now: holds_by_hand.remove_hold(
                 session,
                 found,
                 hold_id,

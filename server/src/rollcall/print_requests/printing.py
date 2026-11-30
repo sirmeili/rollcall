@@ -46,7 +46,7 @@ from rollcall.db.request_models import (
     RequestPrintJob,
 )
 from rollcall.domain.enums import HistoryKind, PrintJobResult, RequestStatus
-from rollcall.print_requests import filament, pipeline, shares, usage
+from rollcall.print_requests import filament, filament_retry, pipeline, shares, usage
 from rollcall.print_requests.pipeline import Moved, Mover
 from rollcall.print_requests.refused import Refused
 
@@ -269,7 +269,7 @@ def settle(
         first = not _printed_before(request)
         moved = _move(session, request, S.PRINTING, now, printer_name)
         return moved if first else None
-    landing = filament.between_jobs(session, request, now)
+    landing = filament_retry.between_jobs(session, request, now)
     if landing is not request.status:
         _move(session, request, landing, now, printer_name)
     return None

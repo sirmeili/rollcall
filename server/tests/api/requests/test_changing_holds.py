@@ -19,7 +19,7 @@ from sqlalchemy import select
 from rollcall.db.models import SpoolHold
 from rollcall.domain.enums import ReleaseReason, Role
 from rollcall.print_requests.access import EDITORS_NOT_NOW
-from rollcall.print_requests.filament import NOT_NOW
+from rollcall.print_requests.holds_by_hand import NOT_NOW
 from rollcall.print_requests.pipeline import STALE
 
 BLACK_PLA = "000000FF"
