@@ -46,7 +46,7 @@ from rollcall.print_requests.service import why_not_editable
 from rollcall.print_requests.suggestions import SuggestedDetails, suggested_details
 from rollcall.print_requests.usage_views import SpoolUsage, usage_of
 from rollcall.services import holds, shopping_list
-from rollcall.services.made_by import made_by
+from rollcall.services.made_by import token_name
 from rollcall.services.shopping_list import ItemStage, Stage
 
 
@@ -145,7 +145,7 @@ class HistoryEntry:
     kind: HistoryKind
     username: str | None
     # The machine token that made it, even once revoked; "a token" for one with neither a
-    # user nor a token that isn't automatic (made_by).
+    # user nor a token that isn't automatic (token_name).
     token_name: str | None
     at: datetime
     fields: list[str] | None
@@ -333,7 +333,7 @@ def _stage(
 def _token_name(entry: RequestHistory) -> str | None:
     if entry.user is not None or entry.automatic:
         return None
-    return made_by(None, entry.machine_token)
+    return token_name(entry.machine_token)
 
 
 def _history(request: PrintRequest) -> list[HistoryEntry]:
