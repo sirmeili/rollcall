@@ -16,10 +16,11 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 
-from rollcall.db.models import MachineToken, User
+from rollcall.db.models import User
 from rollcall.db.request_models import PrintRequest, RequestHistory
 from rollcall.domain.enums import HistoryKind, RequestStatus
 from rollcall.print_requests.refused import Refused
+from rollcall.services.made_by import MadeBy
 
 NOTE_MAX = 500
 NOTE = "note"
@@ -255,11 +256,10 @@ def record(
     request: PrintRequest,
     rule: Move,
     *,
-    user: User | None,
+    by: MadeBy,
     note: str,
     now: datetime,
     printer_name: str | None = None,
-    token: MachineToken | None = None,
 ) -> Moved:
     """Make a checked move: one history entry, naming the printer whose job made an
     automatic move, and the request's new status. Done, Failed and Cancelled clear its
@@ -267,8 +267,8 @@ def record(
     request.history.append(
         RequestHistory(
             kind=HistoryKind.STATUS_CHANGED,
-            user=user,
-            machine_token=token,
+            user=by.user,
+            machine_token=by.token,
             at=now,
             from_value=request.status.value,
             to_value=rule.to_status.value,
@@ -281,7 +281,7 @@ def record(
         request.marks.clear()
     request.status = rule.to_status
     request.updated_at = now
-    return Moved(request, rule, user, note)
+    return Moved(request, rule, by.user, note)
 
 
 def make_move(
@@ -290,16 +290,13 @@ def make_move(
     expected: RequestStatus,
     to_status: RequestStatus,
     movers: set[Mover],
-    user: User | None,
+    by: MadeBy,
     note: str,
     now: datetime,
     printer_name: str | None = None,
-    token: MachineToken | None = None,
 ) -> Moved:
     """Move the request on, or refuse as `check_move` does."""
     rule, cleaned = check_move(
         request, expected=expected, to_status=to_status, movers=movers, note=note
     )
-    return record(
-        request, rule, user=user, note=cleaned, now=now, printer_name=printer_name, token=token
-    )
+    return record(request, rule, by=by, note=cleaned, now=now, printer_name=printer_name)

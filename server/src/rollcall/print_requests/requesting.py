@@ -20,6 +20,7 @@ from rollcall.print_requests.refused import Refused
 from rollcall.print_requests.rules import RequestFields
 from rollcall.print_requests.suggestions import SuggestedDetails, suggested_details
 from rollcall.print_requests.views import RequestDetail
+from rollcall.services.made_by import MadeBy
 
 NO_FILE = "this request has no file"
 
@@ -100,11 +101,9 @@ class Requesting(Core):
         self, caller: Principal, request_id: int, priority: Priority
     ) -> RequestDetail:
         """An Editor's or Admin's triage of an open request."""
-        user = self.check(caller, Gate.PRIORITY)
+        self.check(caller, Gate.PRIORITY)
         found = self._find(caller, request_id)
-        service.change_priority(
-            found, user, priority, now=self._parts.clock.now(), token=caller.token
-        )
+        service.change_priority(found, MadeBy.of(caller), priority, now=self._parts.clock.now())
         return self._saved(caller, found)
 
     def model_file(self, caller: Principal, request_id: int) -> StoredModel:

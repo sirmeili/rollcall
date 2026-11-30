@@ -49,6 +49,7 @@ from rollcall.domain.enums import HistoryKind, PrintJobResult, RequestStatus
 from rollcall.print_requests import filament, filament_retry, pipeline, shares, usage
 from rollcall.print_requests.pipeline import Moved, Mover
 from rollcall.print_requests.refused import Refused
+from rollcall.services.made_by import MadeBy
 
 JOB_COUNT_MIN = 1
 JOB_COUNT_MAX = 1000
@@ -246,7 +247,7 @@ def _move(
         to_status=to_status,
         grams={},
         movers={Mover.AUTOMATIC},
-        user=None,
+        by=MadeBy(),
         note="",
         now=now,
         printer_name=printer_name,
