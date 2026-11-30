@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from printing_helpers import Feed, add_printer, finished_print, marked, queued
+from printing_helpers import Feed, add_printer, finished_print, latest_job, link, marked, queued
 from request_helpers import person, stock
 
 from rollcall.domain.enums import Role
@@ -106,3 +106,21 @@ def test_the_current_job_names_its_linked_request_with_its_badge(
     assert shown["P1S"]["next_to_print"]["progress"] == linked["progress"]
     # The X1C's job started with nothing marked.
     assert shown["X1C"]["current_job"]["request"] is None
+
+
+def test_the_current_job_gives_its_print_jobs_id_so_it_can_be_linked(
+    sam: TestClient, frank: TestClient, eve: TestClient, pla: int, feeds: tuple[Feed, Feed]
+) -> None:
+    """An unlinked running job is linked from the Printer page's current-job card (#80)."""
+    _, x1c = feeds
+    request_id = queued(sam, frank, pla)
+    x1c.play(finished_print("3000000001")[0])
+    running = latest_job(eve)
+
+    before = _by_name(eve)["X1C"]["current_job"]
+    response = link(eve, request_id, before["id"])
+
+    assert before["id"] == running
+    assert before["request"] is None
+    assert response.status_code == 200, response.text
+    assert _by_name(eve)["X1C"]["current_job"]["request"]["id"] == request_id

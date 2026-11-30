@@ -35,6 +35,9 @@ class SlotInUse(BaseModel):
 
 
 class CurrentJob(BaseModel):
+    id: int | None = Field(
+        description="The print job recorded for it, to link it to a request; null until recorded"
+    )
     name: str | None
     state: str = Field(description="preparing, printing, paused, finished or failed")
     percent: int | None = Field(description="0-100; null before the first layer")
@@ -119,11 +122,12 @@ def _job_of(session: DbSession, printer: Printer, live: JobReport | None) -> int
 
 
 def _current(
-    printer: Printer, live: JobReport | None, request: JobRequestOut | None
+    printer: Printer, live: JobReport | None, job_id: int | None, request: JobRequestOut | None
 ) -> CurrentJob | None:
     if live is None or live.state is None:
         return None
     return CurrentJob(
+        id=job_id,
         name=live.name,
         state=live.state,
         percent=live.percent,
@@ -157,7 +161,9 @@ def current_jobs(request: Request, _: Editor, session: DbSession) -> list[Printe
             name=p.name,
             online=p.last_report_at is not None and now - p.last_report_at <= ONLINE_WINDOW,
             last_report_at=p.last_report_at,
-            current_job=_current(p, live[p.id], job_request_out(linked.get(jobs[p.id] or 0))),
+            current_job=_current(
+                p, live[p.id], jobs[p.id], job_request_out(linked.get(jobs[p.id] or 0))
+            ),
             next_to_print=job_request_out(marked.get(p.id)),
         )
         for p in printers

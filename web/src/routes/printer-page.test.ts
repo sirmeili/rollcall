@@ -12,6 +12,7 @@ const PrinterPage = (await import("./printer/+page.svelte")).default;
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
 
 const PRINTING: CurrentJob = {
+  id: 7,
   name: "Cable clip",
   state: "printing",
   percent: 78,
@@ -180,6 +181,7 @@ describe("the Printer page with one printer", () => {
 
   it("shows what it knows of a job reported only in part", async () => {
     const sparse: CurrentJob = {
+      id: null,
       name: null,
       state: "printing",
       percent: null,

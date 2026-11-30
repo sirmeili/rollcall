@@ -26,6 +26,8 @@ export interface JobRequest {
 
 /** The job as the printer last reported it. */
 export interface CurrentJob {
+  /** The print job recorded for it, to link it to a request; null until recorded. */
+  id: number | null;
   name: string | null;
   state: JobState;
   /** 0 to 100; null before the first layer. */
