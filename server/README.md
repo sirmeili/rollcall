@@ -172,7 +172,11 @@ claude mcp add --transport http rollcall http://rollcall.lan:8000/mcp --header "
 | Tool | Role | Gives |
 | --- | --- | --- |
 | `stock_lookup(query)` | Viewer | The products whose name, material or color has every word of `query`, each as `GET /api/v1/inventory` gives it: its ID, spool counts by spool state and available grams |
+| `catalog_search(query)` | Viewer | `GET /api/v1/catalog` with only the catalog colors whose filament line, material, catalog name, Bambu code or hex codes have every word of `query`: each with its ID (`uuid`), catalog name, Bambu code and whether it is owned |
+| `request_list(tab, status, mine)` | Editor | `GET /api/v1/requests` with the same filters: the print requests, in the Active or Closed tab's order |
+| `request_get(request_id)` | Editor | `GET /api/v1/requests/{request_id}`: one print request with its filament choices and holds |
 | `check_request(request_id)` | Editor | Built from `GET /api/v1/requests/{request_id}`, for each filament choice: grams wanted, grams held, grams short, covered and, when short, its product's available grams. No 3MF estimates |
+| `shopping_list()` | Viewer | `GET /api/v1/shopping-list`: each shopping list item with its reasons and on order |
 | `printer_status()` | Editor | Each printer by name, as `GET /api/v1/printers/status` gives it: its link status, its current job and its AMS slots with the spool loaded in each |
 
 To add a tool, write a `Tool` in `src/rollcall/mcp_server/` beside its area's others: its `run` makes the REST route's call, `result` is the route's response model and `role` the role the route needs. Then add it to `TOOLS` in `tools.py`.

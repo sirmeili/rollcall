@@ -27,8 +27,14 @@ REQUEST_ROUTES = (
 
 # Everything outside Print Requests that calls it: the request routes; the admin command
 # line, whose reparse-model-files reads requests' files again; and the MCP server, which
-# turns a refusal from the request routes it calls into a tool error (ADR-0027).
-INTERFACE_CALLERS = (*REQUEST_ROUTES, "admin_cli.py", "mcp_server/server.py")
+# turns a refusal from the request routes it calls into a tool error, and whose request
+# tools bind Print Requests as those routes do (ADR-0027).
+INTERFACE_CALLERS = (
+    *REQUEST_ROUTES,
+    "admin_cli.py",
+    "mcp_server/server.py",
+    "mcp_server/requests.py",
+)
 
 # The one Print Requests module its callers may import: the interface, with its
 # dataclasses, Gate and Refused.

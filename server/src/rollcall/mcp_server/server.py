@@ -1,7 +1,8 @@
 """The MCP server: lists the tools a machine token's role allows, and runs them.
 
-A refusal REST answers with a problem (a validation error, 403, 404) comes back as a tool
-error carrying the same message, not as a protocol error (ADR-0027).
+A refusal REST answers with a problem (a validation error, 403, 404, or a Print Requests
+refusal) comes back as a tool error carrying the same message, not as a protocol error
+(ADR-0027).
 """
 
 import json
