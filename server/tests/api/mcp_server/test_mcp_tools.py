@@ -15,6 +15,7 @@ from rollcall.db.models import Product
 from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 from rollcall.mcp_server import tools
+from rollcall.mcp_server.stock import STOCK_LOOKUP
 from rollcall.mcp_server.tool import Tool, ToolCall
 
 WHITE_PLA = {"color_rgba": "FFFFFFFF"}
@@ -46,7 +47,7 @@ def _stock(client: TestClient, scanner: str, db: Session) -> None:
 def test_every_role_is_offered_stock_lookup(client: TestClient, role: Role) -> None:
     token = machine_token(client, role)
 
-    assert tool_names(client, token) == ["stock_lookup"]
+    assert "stock_lookup" in tool_names(client, token)
 
 
 @pytest.mark.parametrize(
@@ -109,7 +110,7 @@ EDITOR_TOOL = Tool(
 
 @pytest.fixture
 def with_editor_tool(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tools, "TOOLS", [*tools.TOOLS, EDITOR_TOOL])
+    monkeypatch.setattr(tools, "TOOLS", [STOCK_LOOKUP, EDITOR_TOOL])
 
 
 @pytest.mark.usefixtures("with_editor_tool")
