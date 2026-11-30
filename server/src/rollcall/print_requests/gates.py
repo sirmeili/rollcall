@@ -22,6 +22,7 @@ NO_ACCESS = "requires Requester or the editor role"
 HOLDS_EDITORS_ONLY = "Only a signed-in Editor or Admin changes holds."
 NO_SCANNERS = "scanners cannot use this endpoint"
 NOT_AN_EDITOR = f"requires the {Role.EDITOR.value} role"
+PRINTING_EDITORS_ONLY = "Only a signed-in Editor or Admin marks requests and sets job counts."
 
 
 class Gate(Enum):
@@ -41,10 +42,12 @@ class Gate(Enum):
     HOLDS = "holds"
     # Upload, add or remove photos: a signed-in Editor or Admin.
     PHOTOS = "photos"
+    # Mark a request Next to print, or set its job count: a signed-in Editor or Admin.
+    PRINTING = "printing"
 
 
 # The gates that let only signed-in people through, so a caller who passes one has a user.
-PersonGate = Literal[Gate.SUBMIT, Gate.EDIT, Gate.HOLDS, Gate.PHOTOS]
+PersonGate = Literal[Gate.SUBMIT, Gate.EDIT, Gate.HOLDS, Gate.PHOTOS, Gate.PRINTING]
 
 
 # A check, and the refusal's message when the caller fails it.
@@ -84,7 +87,8 @@ _OPEN: Check = (_opens, NO_ACCESS)
 _EDITOR: list[Check] = [(_not_a_scanner, NO_SCANNERS), (_editor, NOT_AN_EDITOR)]
 
 # In order: the first a caller fails is the refusal they get. A signed-in Editor or Admin
-# always may open the Requests pages, so HOLDS and PHOTOS refuse with their own message first.
+# always may open the Requests pages, so HOLDS, PHOTOS and PRINTING refuse with their own
+# message first.
 CHECKS: dict[Gate, list[Check]] = {
     Gate.OPEN: [_OPEN],
     Gate.SUBMIT: [(_requester, NOT_A_REQUESTER)],
@@ -94,6 +98,7 @@ CHECKS: dict[Gate, list[Check]] = {
     Gate.COUNT: _EDITOR,
     Gate.HOLDS: [(_runs_printing, HOLDS_EDITORS_ONLY), _OPEN],
     Gate.PHOTOS: [(_runs_printing, photos.EDITORS_ONLY), _OPEN],
+    Gate.PRINTING: [(_runs_printing, PRINTING_EDITORS_ONLY), _OPEN],
 }
 
 

@@ -102,6 +102,12 @@ class HistoryKind(StrEnum):
     PHOTO_REMOVED = "photo_removed"
     # An Admin changed its holds by hand.
     HOLDS_CHANGED = "holds_changed"
+    # Marked Next to print on a printer (`to_value`: the printer's name).
+    NEXT_TO_PRINT = "next_to_print"
+    # Its mark on a printer (`to_value`) was replaced by another request's.
+    UNMARKED = "unmarked"
+    # Its job count for the current attempt changed (`from_value` to `to_value`).
+    JOB_COUNT_CHANGED = "job_count_changed"
 
 
 class ModelFileKind(StrEnum):

@@ -4,14 +4,18 @@ response schemas."""
 from typing import Any
 
 from rollcall.api.request_schemas import (
+    AttemptJobsOut,
     ChoiceOut,
     HistoryOut,
     HoldOut,
+    MarkOut,
     ModelDetailsOut,
     ModelFileOut,
     MoveOut,
     PhotoOut,
+    ProgressOut,
     RequesterOut,
+    RequestJobOut,
     RequestOut,
     RequestRowOut,
     ShoppingStageOut,
@@ -21,11 +25,20 @@ from rollcall.api.request_schemas import (
 from rollcall.print_requests.interface import (
     ChoiceDetail,
     ModelFile,
+    Progress,
     RequestDetail,
     Requester,
     RequestRow,
     SimilarColor,
 )
+
+
+def _progress_out(progress: Progress | None) -> ProgressOut | None:
+    if progress is None:
+        return None
+    return ProgressOut(
+        finished=progress.finished, failed=progress.failed, job_count=progress.job_count
+    )
 
 
 def _requester_out(requester: Requester) -> RequesterOut:
@@ -44,6 +57,7 @@ def row_out(row: RequestRow) -> RequestRowOut:
         model=row.model,
         choices=[SwatchOut(name=s.name, hexes=s.hexes) for s in row.choices],
         created_at=row.created_at,
+        progress=_progress_out(row.progress),
     )
 
 
@@ -138,4 +152,19 @@ def request_out(detail: RequestDetail) -> RequestOut:
         ],
         attempt=detail.attempt,
         store_address=detail.store_address,
+        job_count=detail.job_count,
+        progress=_progress_out(detail.progress),
+        print_jobs=[
+            AttemptJobsOut(
+                attempt=a.attempt,
+                jobs=[RequestJobOut.model_validate(j, from_attributes=True) for j in a.jobs],
+            )
+            for a in detail.print_jobs
+        ],
+        next_to_print=[
+            MarkOut(printer_id=m.printer_id, printer_name=m.printer_name)
+            for m in detail.next_to_print
+        ],
+        can_mark_next_to_print=detail.may_mark_next_to_print,
+        can_change_job_count=detail.may_change_job_count,
     )

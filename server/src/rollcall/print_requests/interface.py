@@ -5,7 +5,7 @@ parts built once at start. Each action takes the caller and plain inputs, checks
 permission itself and returns plain dataclasses already filtered for the caller. Every
 refusal is a `Refused`. The inputs' dataclasses and their limits are here too, for the
 routes to check a body against. Each group of actions lives in its own module: reading, requesting,
-moving, changing photos and changing holds.
+moving, changing photos, changing holds, and marking requests Next to print.
 """
 
 from rollcall.db.request_models import (
@@ -19,9 +19,11 @@ from rollcall.print_requests.changing_holds import ChangingHolds
 from rollcall.print_requests.changing_photos import ChangingPhotos, PhotoUpload, StoredPhoto
 from rollcall.print_requests.choices import ChoiceInput
 from rollcall.print_requests.gates import Gate
+from rollcall.print_requests.marking import Marking
 from rollcall.print_requests.moving import Moving
 from rollcall.print_requests.parts import Clock, Parts
 from rollcall.print_requests.photos import MAX_PHOTOS
+from rollcall.print_requests.printing import JOB_COUNT_MAX, JOB_COUNT_MIN
 from rollcall.print_requests.read import Tab
 from rollcall.print_requests.reading import Reading
 from rollcall.print_requests.refused import Kind, Refused
@@ -29,13 +31,17 @@ from rollcall.print_requests.requesting import ModelUpload, Requesting, StoredMo
 from rollcall.print_requests.rules import RequestFields
 from rollcall.print_requests.views import (
     AllowedMove,
+    AttemptJobs,
     ChoiceDetail,
     HistoryEntry,
     Hold,
+    Mark,
     ModelFile,
     Photo,
+    Progress,
     RequestDetail,
     Requester,
+    RequestJob,
     RequestRow,
     ShoppingStage,
     Swatch,
@@ -43,18 +49,21 @@ from rollcall.print_requests.views import (
 from rollcall.services.catalog_read import SimilarColor
 
 
-class PrintRequests(Reading, Requesting, Moving, ChangingPhotos, ChangingHolds):
+class PrintRequests(Reading, Requesting, Moving, ChangingPhotos, ChangingHolds, Marking):
     """Everything a person can do to print requests, and reading them."""
 
 
 __all__ = [
     "CHOICE_NOTE_MAX",
     "FILE_NAME_MAX",
+    "JOB_COUNT_MAX",
+    "JOB_COUNT_MIN",
     "LINK_MAX",
     "MAX_PHOTOS",
     "NOTES_MAX",
     "TITLE_MAX",
     "AllowedMove",
+    "AttemptJobs",
     "ChoiceDetail",
     "ChoiceInput",
     "Clock",
@@ -62,15 +71,18 @@ __all__ = [
     "HistoryEntry",
     "Hold",
     "Kind",
+    "Mark",
     "ModelFile",
     "ModelUpload",
     "Parts",
     "Photo",
     "PhotoUpload",
     "PrintRequests",
+    "Progress",
     "Refused",
     "RequestFields",
     "RequestDetail",
+    "RequestJob",
     "RequestRow",
     "Requester",
     "ShoppingStage",

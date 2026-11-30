@@ -92,6 +92,12 @@ PIPELINE: tuple[Move, ...] = (
     # Retried when stock changes, once its holds cover every choice.
     Move(S.WAITING_ON_FILAMENT, S.QUEUED, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=False),
     *_printing(Move(S.QUEUED, S.PRINTING, Mover.ADMIN, Note.OPTIONAL, emails_requester=True)),
+    # The printer's moves (#353): a job of a request marked Next to print starts, and ends.
+    # Only the first move to Printing in an attempt notifies (`printing_jobs`).
+    Move(S.QUEUED, S.PRINTING, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=True),
+    Move(S.WAITING_ON_FILAMENT, S.PRINTING, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=True),
+    Move(S.PRINTING, S.QUEUED, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=False),
+    Move(S.PRINTING, S.DONE, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=True),
     *_printing(
         Move(S.PRINTING, S.DONE, Mover.ADMIN, Note.OPTIONAL, emails_requester=True, photos=True)
     ),
@@ -234,10 +240,22 @@ def landing(rule: Move, to_status: RequestStatus) -> Move:
     )
 
 
+# Where a request's Next to print marks are cleared: it will take no more print jobs.
+UNMARKS = (S.DONE, S.FAILED, S.CANCELLED)
+
+
 def record(
-    request: PrintRequest, rule: Move, *, user: User | None, note: str, now: datetime
+    request: PrintRequest,
+    rule: Move,
+    *,
+    user: User | None,
+    note: str,
+    now: datetime,
+    printer_name: str | None = None,
 ) -> Moved:
-    """Make a checked move: one history entry, and the request's new status."""
+    """Make a checked move: one history entry, naming the printer whose job made an
+    automatic move, and the request's new status. Done, Failed and Cancelled clear its
+    marks."""
     request.history.append(
         RequestHistory(
             kind=HistoryKind.STATUS_CHANGED,
@@ -247,8 +265,11 @@ def record(
             to_value=rule.to_status.value,
             note=note or None,
             automatic=rule.by is Mover.AUTOMATIC,
+            printer_name=printer_name,
         )
     )
+    if rule.to_status in UNMARKS:
+        request.marks.clear()
     request.status = rule.to_status
     request.updated_at = now
     return Moved(request, rule, user, note)
@@ -263,9 +284,10 @@ def make_move(
     user: User | None,
     note: str,
     now: datetime,
+    printer_name: str | None = None,
 ) -> Moved:
     """Move the request on, or refuse as `check_move` does."""
     rule, cleaned = check_move(
         request, expected=expected, to_status=to_status, movers=movers, note=note
     )
-    return record(request, rule, user=user, note=cleaned, now=now)
+    return record(request, rule, user=user, note=cleaned, now=now, printer_name=printer_name)

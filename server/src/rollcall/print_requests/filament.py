@@ -204,6 +204,8 @@ def _reprint(
     )
     if not _hold(session, request, grams, now):
         rule = pipeline.landing(rule, RequestStatus.WAITING_ON_FILAMENT)
+    # The new attempt starts with no print jobs, a job count of 1 and no mark.
+    request.job_count = 1
     return pipeline.record(request, rule, user=user, note=cleaned, now=now)
 
 
@@ -218,10 +220,11 @@ def make_move(
     user: User | None,
     note: str,
     now: datetime,
+    printer_name: str | None = None,
 ) -> Moved:
     """Move the request on as `pipeline.make_move` does, holding or releasing its filament
     as the move needs: Approve and Reprint hold `grams`, and Done, Failed and Cancelled
-    release."""
+    release. `printer_name`: the printer whose print job makes an automatic move."""
     if to_status is RequestStatus.APPROVED:
         return _approve(
             session,
@@ -243,6 +246,7 @@ def make_move(
         user=user,
         note=note,
         now=now,
+        printer_name=printer_name,
     )
     if grams:
         raise Refused.invalid({_GRAMS: _ONLY_ON_APPROVE})
