@@ -49,6 +49,7 @@ from rollcall.mail.sender import MailSender
 from rollcall.mail.settings import smtp_server
 from rollcall.mail.smtp import SmtpSender
 from rollcall.mail.transport import MailTransport
+from rollcall.mcp_server.endpoint import MCP_PATH, McpEndpoint
 from rollcall.notifications.backup import backup_failed_sender
 from rollcall.notifications.low_stock import LowStockNotifications
 from rollcall.notifications.nearly_out import NearlyOutNotifications
@@ -183,7 +184,8 @@ def create_app(
         backups = _backups(settings, store, backup_failed)
         app.state.backups = backups
         try:
-            yield
+            async with app.state.mcp.running():
+                yield
         finally:
             if backups is not None:
                 backups.stop()
@@ -253,5 +255,10 @@ def create_app(
         requests,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
+    # For agents with a machine token, always on (ADR-0027).
+    app.state.mcp = McpEndpoint()
+    app.add_route(
+        MCP_PATH, app.state.mcp, methods=["GET", "POST", "DELETE"], include_in_schema=False
+    )
     mount_web_app(app, settings.web_dir or default_web_dir())
     return app

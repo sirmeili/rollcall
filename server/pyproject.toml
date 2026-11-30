@@ -12,6 +12,7 @@ dependencies = [
     "fastapi>=0.162,<1",
     "http-ece>=1.2.1,<2",
     "httpx>=0.28,<1",
+    "mcp>=2.3,<3",
     "paho-mqtt>=2.1,<2.2",
     "pillow>=13.0,<14",
     "py-vapid>=1.9.6,<2",
