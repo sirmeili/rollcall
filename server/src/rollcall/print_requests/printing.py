@@ -23,7 +23,7 @@ printer, unless they follow a person's fix (`fixing`, #355), whose own entry nam
 
 **Holds** (#354): marking and setting the job count set each hold's share over the jobs
 still to print (`shares`). Each finished job takes its share off each hold, and a request
-going back between jobs lands on Queued when its remaining grams are covered (holding more
+going back between jobs lands on Queued when its grams still to print are covered (holding more
 for any short), otherwise on Waiting on Filament. A failed job, or one whose end wasn't seen,
 leaves the holds as they are.
 

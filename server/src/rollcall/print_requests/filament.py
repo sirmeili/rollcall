@@ -391,7 +391,7 @@ def _between_jobs(request: PrintRequest) -> bool:
 
 def between_jobs(session: Session, request: PrintRequest, now: datetime) -> RequestStatus:
     """Where a Printing request goes once none of its print jobs runs: Queued when its
-    remaining grams are covered, holding more for any short choice, else Waiting on
+    grams still to print are covered, holding more for any short choice, else Waiting on
     Filament (#354)."""
     wanted = [c for c in request.choices if c.grams is not None]
     if _hold_more(session, wanted, now, also=request):
@@ -429,7 +429,7 @@ def _retry_one(session: Session, request: PrintRequest, now: datetime) -> None:
 
 
 def _recheck(session: Session, request: PrintRequest, now: datetime) -> None:
-    """Hold more for a Queued request between print jobs whose remaining grams are short,
+    """Hold more for a Queued request between print jobs whose grams still to print are short,
     and send it to Waiting on Filament when they still are (#354)."""
     wanted = [c for c in request.choices if c.grams is not None]
     if not _hold_more(session, wanted, now):
