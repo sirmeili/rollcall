@@ -2,9 +2,11 @@
   /** The Printer page's Recent jobs, newest first: a table, or rows on a phone. With
    * several printers, each job names its printer (as it was, for a removed one). Each names
    * the request it belongs to, with its badge, and a corrected result says so. With `fixes`,
-   * each job offers link or unlink, and result correction once it has ended (#355). */
-  import type { JobSlot, PrintJobOut } from "#lib/api/print-jobs.ts";
+   * each job offers link or unlink, and result correction once it has ended (#355). Once a
+   * job has ended, each spool it used shows its grams, which can be corrected (#356). */
+  import type { PrintJobOut } from "#lib/api/print-jobs.ts";
   import JobFixes from "#lib/components/printer/JobFixes.svelte";
+  import JobUsage from "#lib/components/printer/JobUsage.svelte";
   import ProgressBadge from "#lib/components/requests/ProgressBadge.svelte";
   import Ring from "#lib/components/ui/Ring.svelte";
   import { dateTime } from "#lib/format.ts";
@@ -24,9 +26,11 @@
     showPrinter: boolean;
     phone: boolean;
     fixes?: Fixes;
+    /** After a job's grams were corrected. */
+    oncorrected?: () => void;
   }
 
-  let { jobs, showPrinter, phone, fixes }: Props = $props();
+  let { jobs, showPrinter, phone, fixes, oncorrected = () => {} }: Props = $props();
 </script>
 
 {#snippet result(job: PrintJobOut)}
@@ -58,7 +62,8 @@
   {/if}
 {/snippet}
 
-{#snippet slots(used: JobSlot[])}
+{#snippet slots(job: PrintJobOut)}
+  {@const used = job.slots}
   {#if used.length === 0}
     <span class="muted">None</span>
   {:else}
@@ -69,6 +74,15 @@
           {#if slot.product_name}{slot.product_name}
             <span class="muted">({slotName(slot.ams_index, slot.tray_index)})</span
             >{:else}{slotName(slot.ams_index, slot.tray_index)}{/if}
+          {#if job.ended_at && slot.usage}
+            <JobUsage
+              jobId={job.id}
+              usage={slot.usage}
+              spoolName={slot.product_name ?? slotName(slot.ams_index, slot.tray_index)}
+              canCorrect={true}
+              {oncorrected}
+            />
+          {/if}
         </span>
       {/each}
     </span>
@@ -89,7 +103,7 @@
           >{#if showPrinter}{job.printer_name} ·
           {/if}<span class="mono">{dateTime(job.started_at)}</span></span
         >
-        {@render slots(job.slots)}
+        {@render slots(job)}
         {#if job.request}{@render linked(job)}{/if}
         {@render jobFixes(job)}
       </li>
@@ -117,7 +131,7 @@
             <td>{job.name ?? "Unnamed job"}</td>
             <td>{@render result(job)}</td>
             <td>{@render linked(job)}</td>
-            <td>{@render slots(job.slots)}</td>
+            <td>{@render slots(job)}</td>
             {#if fixes}<td>{@render jobFixes(job)}</td>{/if}
           </tr>
         {/each}
@@ -188,6 +202,7 @@
 
   .slot {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     font-size: 13px;

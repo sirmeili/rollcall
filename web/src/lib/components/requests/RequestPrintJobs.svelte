@@ -58,6 +58,11 @@
     });
   }
 
+  /** A job's grams were corrected (#356): read the request again. */
+  function corrected(): void {
+    void run(() => getRequest(request.id));
+  }
+
   async function startLinking(): Promise<void> {
     failure = null;
     linkFailure = null;
@@ -93,7 +98,11 @@
 <section class="card sect" aria-labelledby="h-jobs">
   <h2 id="h-jobs">Print jobs</h2>
   {#if request.can_fix_print_jobs}
-    <PrintJobsList attempts={request.print_jobs}>
+    <PrintJobsList
+      attempts={request.print_jobs}
+      canCorrect={request.can_correct_usage}
+      oncorrected={corrected}
+    >
       {#snippet actions(job: RequestJob, attempt: number)}
         {#if attempt === request.attempt}
           <JobFixes
@@ -106,7 +115,11 @@
       {/snippet}
     </PrintJobsList>
   {:else}
-    <PrintJobsList attempts={request.print_jobs} />
+    <PrintJobsList
+      attempts={request.print_jobs}
+      canCorrect={request.can_correct_usage}
+      oncorrected={corrected}
+    />
   {/if}
   {#if request.can_link_print_job}
     <div>

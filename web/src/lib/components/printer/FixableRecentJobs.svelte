@@ -98,7 +98,7 @@
 </script>
 
 {#if failure}<p class="error" role="alert">{failure}</p>{/if}
-<RecentJobs {jobs} {showPrinter} {phone} {fixes} />
+<RecentJobs {jobs} {showPrinter} {phone} {fixes} oncorrected={onchanged} />
 
 {#if linking}
   {@const job = linking}

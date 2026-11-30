@@ -9,6 +9,9 @@
 - **Correcting a result**: a job that has ended is marked finished or failed, settling one
   whose end wasn't seen. A job of a request's current attempt recounts the request: a finish
   takes its share, and a finish taken away puts it back.
+- **Usage** (#356): each of these works the job's estimate out again from its link and
+  result (`usage`): a job linked afterwards gets one, an unlinked job loses it, and a job
+  corrected to failed has it scaled by its progress.
 
 Once the request is Done, Picked Up, Failed or Cancelled (or the job is of an earlier
 attempt), unlinking and correcting are refused: RollCall never reopens a closed request.
@@ -26,7 +29,7 @@ from rollcall.db.models import User
 from rollcall.db.print_job_models import PrintJob
 from rollcall.db.request_models import PrintRequest, RequestHistory, RequestPrintJob
 from rollcall.domain.enums import HistoryKind, PrintJobResult, RequestStatus
-from rollcall.print_requests import pipeline, printing, shares
+from rollcall.print_requests import pipeline, printing, shares, usage
 from rollcall.print_requests.pipeline import Moved
 from rollcall.print_requests.refused import Refused
 from rollcall.services import print_jobs
@@ -105,6 +108,7 @@ def link(
     request.print_jobs.append(linked)
     _history(request, HistoryKind.JOB_LINKED, job, user, now, to_value=str(job.id))
     session.flush()
+    usage.estimate(session, job)
     if job.result is PrintJobResult.FINISHED:
         printing.take_share(session, linked)
     return printing.settle(session, request, now)
@@ -133,6 +137,7 @@ def unlink(
     session.delete(found)
     _history(request, HistoryKind.JOB_UNLINKED, job, user, now, to_value=str(job.id))
     session.flush()
+    usage.estimate(session, job)
     printing.settle(session, request, now)
 
 
@@ -153,8 +158,8 @@ def correct(
     if before is result:
         return None
     print_jobs.correct_result(job, result)
+    session.flush()
     if found is None:
-        session.flush()
         return None
     request = found.request
     _history(
@@ -167,6 +172,8 @@ def correct(
         to_value=result.value,
     )
     session.flush()
+    # Before the holds shrink or grow back: the estimate is their share.
+    usage.estimate(session, job)
     if before is PrintJobResult.FINISHED:
         shares.put_back(session, found)
     elif result is PrintJobResult.FINISHED:

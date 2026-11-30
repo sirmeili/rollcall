@@ -23,7 +23,8 @@ HOLDS_EDITORS_ONLY = "Only a signed-in Editor or Admin changes holds."
 NO_SCANNERS = "scanners cannot use this endpoint"
 NOT_AN_EDITOR = f"requires the {Role.EDITOR.value} role"
 PRINTING_EDITORS_ONLY = (
-    "Only a signed-in Editor or Admin marks requests, sets job counts and fixes print jobs."
+    "Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and"
+    " corrects print jobs."
 )
 
 
@@ -44,8 +45,8 @@ class Gate(Enum):
     HOLDS = "holds"
     # Upload, add or remove photos: a signed-in Editor or Admin.
     PHOTOS = "photos"
-    # Mark a request Next to print, set its job count, or fix its print jobs (link, unlink,
-    # correct a result): a signed-in Editor or Admin.
+    # Mark a request Next to print, set its job count, fix its print jobs (link, unlink,
+    # correct a result), or correct what a print job used: a signed-in Editor or Admin.
     PRINTING = "printing"
 
 

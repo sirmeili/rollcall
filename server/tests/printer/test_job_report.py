@@ -96,3 +96,19 @@ def test_long_names_and_task_ids_are_cut_to_fit() -> None:
     report = view.report()
     assert report is not None
     assert (len(report.task_id or ""), len(report.name or "")) == (64, 255)
+
+
+def test_a_job_keeps_the_last_progress_it_reported_while_running() -> None:
+    """Bambu sends percent 0 just after a stop: the job's progress stays where it got to,
+    and a new task starts with none."""
+    view = JobView()
+    view.apply({"print": {"gcode_state": "RUNNING", "task_id": "1", "layer_num": 20}})
+    view.apply({"print": {"mc_percent": 80}})
+    view.apply({"print": {"gcode_state": "FAILED"}})
+    view.apply({"print": {"mc_percent": 0}})
+    stopped = view.report()
+    view.apply({"print": {"gcode_state": "PREPARE", "task_id": "2"}})
+    next_job = view.report()
+
+    assert stopped is not None and (stopped.percent, stopped.progress) == (0, 80)
+    assert next_job is not None and next_job.progress is None

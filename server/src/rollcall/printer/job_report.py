@@ -57,6 +57,9 @@ class JobReport:
     remaining_minutes: int | None
     # The AMS slot in use, as (ams_index, tray_index).
     slot: tuple[int, int] | None
+    # The last progress reported while this job ran, kept for its end: the printer resets
+    # its percent to 0 just after a stop. None when the link didn't see it run.
+    progress: int | None = None
 
     @property
     def running(self) -> bool:
@@ -85,6 +88,8 @@ class JobView:
 
     def __init__(self) -> None:
         self._fields: dict[str, Any] = {}
+        # The task last seen running with a progress, and that progress.
+        self._progress: tuple[str | None, int] | None = None
 
     def apply(self, message: object) -> bool:
         """Merge one report message. Returns whether it changed anything about the job."""
@@ -105,6 +110,9 @@ class JobView:
             if self._fields.get("slot", ()) != slot:
                 self._fields["slot"] = slot
                 changed = True
+        running = self.report()
+        if running is not None and running.running and running.percent is not None:
+            self._progress = (running.task_id, running.percent)
         return changed
 
     def report(self) -> JobReport | None:
@@ -118,8 +126,10 @@ class JobView:
         percent = fields.get("mc_percent")
         if state == "preparing" or (state in RUNNING_STATES and not layer):
             percent = None
+        task_id = task_id[:TASK_ID_MAX] if task_id else None
+        progress = self._progress
         return JobReport(
-            task_id=task_id[:TASK_ID_MAX] if task_id else None,
+            task_id=task_id,
             state=state,
             name=fields["subtask_name"][:NAME_MAX] if fields.get("subtask_name") else None,
             percent=percent if percent is None or 0 <= percent <= 100 else None,
@@ -127,6 +137,7 @@ class JobView:
             total_layers=fields.get("total_layer_num"),
             remaining_minutes=fields.get("mc_remaining_time"),
             slot=fields.get("slot"),
+            progress=progress[1] if progress is not None and progress[0] == task_id else None,
         )
 
 

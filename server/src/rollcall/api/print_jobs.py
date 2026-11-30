@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from rollcall.api.print_job_requests import JobRequestOut, JobRequestReader, job_request_out
+from rollcall.api.print_job_usage import UsageOut, usage_out
 from rollcall.api.printers import ONLINE_WINDOW
 from rollcall.auth import DbSession, Editor
 from rollcall.db.models import Printer, PrinterSlot, Spool
@@ -65,6 +66,7 @@ class JobSlotOut(BaseModel):
     spool_id: int | None = Field(description="The spool loaded there while the job ran")
     product_name: str | None
     color_rgba: str | None
+    usage: UsageOut | None = Field(description="What the job used on that spool (#356)")
 
 
 class PrintJobOut(BaseModel):
@@ -170,6 +172,7 @@ def _job_slot(slot: PrintJobSlot) -> JobSlotOut:
         spool_id=slot.spool_id,
         product_name=spool.product.display_name if spool else None,
         color_rgba=spool.product.color_rgba if spool else None,
+        usage=usage_out(slot),
     )
 
 

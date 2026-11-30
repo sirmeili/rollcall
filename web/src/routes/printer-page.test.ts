@@ -52,6 +52,7 @@ function job(id: number, name: string, overrides: Partial<PrintJobOut> = {}): Pr
         spool_id: 4,
         product_name: "Gray PLA Basic",
         color_rgba: "8E9089FF",
+        usage: null,
       },
     ],
     ...overrides,
@@ -191,7 +192,14 @@ describe("the Printer page with one printer", () => {
     const untracked = job(1, "", {
       name: null,
       slots: [
-        { ams_index: 0, tray_index: 2, spool_id: null, product_name: null, color_rgba: null },
+        {
+          ams_index: 0,
+          tray_index: 2,
+          spool_id: null,
+          product_name: null,
+          color_rgba: null,
+          usage: null,
+        },
       ],
     });
     serve([printer(1, "P1S", { current_job: sparse, online: false, last_report_at: null })], {

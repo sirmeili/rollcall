@@ -10,6 +10,7 @@ import {
   parseAnswer,
 } from "#lib/api/client.ts";
 import type { SimilarColor } from "#lib/api/catalog.ts";
+import type { SpoolUsage } from "#lib/api/job-usage.ts";
 
 export type Priority = "urgent" | "normal" | "no_rush";
 export type RequestStatus =
@@ -178,6 +179,8 @@ export interface RequestJob {
   result: PrintJobResult | null;
   /** Whether a person corrected its result. */
   result_corrected: boolean;
+  /** What it used on each spool, by slot; empty while it runs. */
+  usage: SpoolUsage[];
 }
 
 export interface AttemptJobs {
@@ -317,6 +320,8 @@ export interface PrintRequest {
   /** Unlink or correct its current attempt's print jobs: a signed-in Editor or Admin, while
    * it is Queued, Waiting on Filament or Printing. */
   can_fix_print_jobs: boolean;
+  /** A signed-in Editor or Admin: correct the grams its print jobs used. */
+  can_correct_usage: boolean;
 }
 
 /** A filament choice as sent: a product or a catalog color (its UUID), and the model filament
