@@ -178,6 +178,51 @@ describe("The current job's request", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("says why a link from the card was refused, keeping the dialog open", async () => {
+    serve({
+      ...current(RUNNING),
+      "GET /requests?tab=active&status=queued&status=waiting_on_filament": [
+        row({ id: 42, title: "Hinge", status: "queued" }),
+      ],
+      "POST /requests/42/print-jobs": new Response(
+        JSON.stringify({
+          detail: "This print job already belongs to a request. Reload to see it.",
+        }),
+        { status: 409 },
+      ),
+    });
+    render(PrinterPage);
+    const user = userEvent.setup();
+
+    const card = await screen.findByRole("region", { name: "P1S" });
+    await user.click(within(card).getByRole("button", { name: "Link to a request" }));
+    const dialog = await screen.findByRole("dialog", { name: "Link Hinge plate" });
+    await user.click(within(dialog).getByRole("button", { name: "Link" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "This print job already belongs to a request.",
+    );
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("says so when the requests to link to can't be read", async () => {
+    serve({
+      ...current(RUNNING),
+      "GET /requests?tab=active&status=queued&status=waiting_on_filament": new Response(
+        JSON.stringify({ detail: "Server error" }),
+        { status: 500 },
+      ),
+    });
+    render(PrinterPage);
+    const user = userEvent.setup();
+
+    const card = await screen.findByRole("region", { name: "P1S" });
+    await user.click(within(card).getByRole("button", { name: "Link to a request" }));
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("offers no link for a job that has a request, or isn't recorded yet", async () => {
     serve(current({ ...RUNNING, request: CLIPS }));
     const { unmount } = render(PrinterPage);
