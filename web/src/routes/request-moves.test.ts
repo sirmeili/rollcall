@@ -787,7 +787,7 @@ describe("Holds on the filament choices", () => {
     expect(await screen.findByText("Short 550 g")).toBeVisible();
   });
 
-  it("shows the requester a short Queued request as Held, with no shortfall", async () => {
+  it("shows the requester a short Queued request as Held, not how short", async () => {
     signIn(SAM);
     // A Queued request reads as held to the requester, however short it is.
     api.getRequest.mockResolvedValue(
@@ -800,7 +800,7 @@ describe("Holds on the filament choices", () => {
     expect(screen.queryByText(/short/i)).toBeNull();
   });
 
-  it("warns of no shortfall when every choice is held", async () => {
+  it("warns of nothing short when every choice is held", async () => {
     signIn(FRANK);
     api.getRequest.mockResolvedValue(
       request({

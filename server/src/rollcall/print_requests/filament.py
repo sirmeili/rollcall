@@ -22,7 +22,7 @@ retried in Active-tab order: each short choice takes more holds, and a request w
 choice covered moves to Queued automatically, with no user and no email. A Queued request is
 never moved back, unless it is between print jobs (#354): then a short choice takes more
 holds, and one still short sends it to Waiting on Filament, automatically, with no email.
-Any other Queued request that becomes short shows its shortfall. An over-held spool's grams
+Any other Queued request that becomes short shows how short it is. An over-held spool's grams
 left go to the requests in the same order (`short`).
 
 **Between print jobs** (#354), a choice wants its grams less what the current attempt's
