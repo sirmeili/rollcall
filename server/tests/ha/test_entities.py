@@ -2,6 +2,8 @@ import json
 
 import pytest
 
+from rollcall.api.print_job_requests import JobRequest
+from rollcall.domain.enums import Priority
 from rollcall.ha.entities import (
     AVAILABILITY_TOPIC,
     LOW_STOCK_TOPIC,
@@ -12,7 +14,7 @@ from rollcall.ha.entities import (
     messages,
     owned_topics,
 )
-from rollcall.ha.snapshot import ProductState, Snapshot
+from rollcall.ha.snapshot import PrinterRequest, ProductState, Snapshot
 
 BLACK = ProductState(7, "Black PLA Basic", "PLA", "000000ff", 1, 2, True, 2)
 WHITE = ProductState(8, "White PETG", "PETG", "FFFFFFFF", 4, 0, False, 1)
@@ -140,3 +142,73 @@ def test_owned_topics_with_a_longer_prefix() -> None:
 
 def test_home_assistant_announces_itself_on_the_prefix_status_topic() -> None:
     assert birth_topic("homeassistant") == "homeassistant/status"
+
+
+# One sensor per printer naming the request being printed (#357).
+LAMP = JobRequest(
+    id=12,
+    title="Lithophane lamp shade",
+    finished=1,
+    failed=0,
+    job_count=3,
+    requester="Sam Smith",
+    priority=Priority.URGENT,
+)
+PRINTING = Snapshot(
+    (),
+    0,
+    0,
+    0,
+    printers=(
+        PrinterRequest(3, "P1S", LAMP, "https://rollcall.example/requests/12"),
+        PrinterRequest(4, "X1C"),
+    ),
+)
+P1S_CONFIG = "homeassistant/sensor/rollcall/printer_3_request/config"
+X1C_CONFIG = "homeassistant/sensor/rollcall/printer_4_request/config"
+
+
+def test_each_printer_has_a_request_sensor() -> None:
+    out = messages(PRINTING, "homeassistant")
+
+    p1s = config(out, P1S_CONFIG)
+    totals = config(out, "homeassistant/sensor/rollcall/total_spools/config")
+    assert p1s["name"] == "P1S request"
+    assert p1s["unique_id"] == "rollcall_printer_3_request"
+    assert p1s["device"] == totals["device"]
+    assert p1s["availability_topic"] == AVAILABILITY_TOPIC
+    assert p1s["state_topic"] == p1s["json_attributes_topic"] == "rollcall/printer/3/request"
+    assert p1s["value_template"] == "{{ value_json.state }}"
+    assert p1s["json_attributes_template"] == "{{ value_json.attributes | tojson }}"
+    assert config(out, X1C_CONFIG)["name"] == "X1C request"
+
+
+def test_the_request_sensor_names_the_request_being_printed() -> None:
+    out = messages(PRINTING, "homeassistant")
+
+    assert json.loads(out["rollcall/printer/3/request"]) == {
+        "state": "Lithophane lamp shade",
+        "attributes": {
+            "requester": "Sam Smith",
+            "progress": "1 of 3 printed",
+            "priority": "urgent",
+            "url": "https://rollcall.example/requests/12",
+        },
+    }
+
+
+def test_the_request_sensor_is_none_while_nothing_for_a_request_prints() -> None:
+    out = messages(PRINTING, "homeassistant")
+
+    assert json.loads(out["rollcall/printer/4/request"]) == {
+        "state": "None",
+        "attributes": {"requester": None, "progress": None, "priority": None, "url": None},
+    }
+
+
+def test_a_removed_printer_loses_its_request_sensor() -> None:
+    before = messages(PRINTING, "homeassistant")
+    after = messages(Snapshot((), 0, 0, 0, printers=PRINTING.printers[:1]), "homeassistant")
+
+    removed = [topic for topic, payload in changes(before, after) if payload == ""]
+    assert removed == ["rollcall/printer/4/request", X1C_CONFIG]
