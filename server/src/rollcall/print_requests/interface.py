@@ -6,6 +6,9 @@ permission itself and returns plain dataclasses already filtered for the caller.
 refusal is a `Refused`. The inputs' dataclasses and their limits are here too, for the
 routes to check a body against. Each group of actions lives in its own module: reading, requesting,
 moving, changing photos and changing holds.
+
+The command line has no HTTP request or caller: access to the server's shell is its
+permission. It reads every stored 3MF again through `reparse_model_files`, which commits.
 """
 
 from rollcall.db.request_models import (
@@ -18,6 +21,7 @@ from rollcall.db.request_models import (
 from rollcall.print_requests.changing_holds import ChangingHolds
 from rollcall.print_requests.changing_photos import ChangingPhotos, PhotoUpload, StoredPhoto
 from rollcall.print_requests.choices import ChoiceInput
+from rollcall.print_requests.files import ModelFiles, files_dir
 from rollcall.print_requests.gates import Gate
 from rollcall.print_requests.moving import Moving
 from rollcall.print_requests.parts import Clock, Parts
@@ -25,8 +29,10 @@ from rollcall.print_requests.photos import MAX_PHOTOS
 from rollcall.print_requests.read import Tab
 from rollcall.print_requests.reading import Reading
 from rollcall.print_requests.refused import Kind, Refused
+from rollcall.print_requests.reparse import Reparsed, reparse_model_files
 from rollcall.print_requests.requesting import ModelUpload, Requesting, StoredModel
 from rollcall.print_requests.rules import RequestFields
+from rollcall.print_requests.suggestions import SuggestedDetails
 from rollcall.print_requests.views import (
     AllowedMove,
     ChoiceDetail,
@@ -63,6 +69,7 @@ __all__ = [
     "Hold",
     "Kind",
     "ModelFile",
+    "ModelFiles",
     "ModelUpload",
     "Parts",
     "Photo",
@@ -72,11 +79,15 @@ __all__ = [
     "RequestFields",
     "RequestDetail",
     "RequestRow",
+    "Reparsed",
     "Requester",
     "ShoppingStage",
     "SimilarColor",
     "StoredModel",
     "StoredPhoto",
+    "SuggestedDetails",
     "Swatch",
     "Tab",
+    "files_dir",
+    "reparse_model_files",
 ]

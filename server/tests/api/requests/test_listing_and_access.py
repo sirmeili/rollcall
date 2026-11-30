@@ -1,17 +1,15 @@
 """The Requests list and who may see which request."""
 
-from datetime import date, timedelta
-
 from api_helpers import admin, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from request_helpers import REQUESTS, person, submitted
+from request_helpers import REQUESTS, app_today, person, submitted
 
 from rollcall.domain.enums import Role
 
 
-def _soon(days: int) -> str:
-    return (date.today() + timedelta(days=days)).isoformat()
+def _soon(app: FastAPI, days: int) -> str:
+    return app_today(app, days).isoformat()
 
 
 def test_a_requester_lists_only_their_own_requests(app: FastAPI, client: TestClient) -> None:
@@ -26,7 +24,7 @@ def test_a_requester_lists_only_their_own_requests(app: FastAPI, client: TestCli
 
 def test_each_row_has_what_the_list_shows(app: FastAPI, client: TestClient) -> None:
     sam = person(app, "sam")
-    created = submitted(sam, quantity=2, needed_by=_soon(3), priority="urgent")
+    created = submitted(sam, quantity=2, needed_by=_soon(app, 3), priority="urgent")
 
     [row] = sam.get(REQUESTS).json()
 
@@ -34,7 +32,7 @@ def test_each_row_has_what_the_list_shows(app: FastAPI, client: TestClient) -> N
         "id": created["id"],
         "title": "Lithophane lamp shade",
         "quantity": 2,
-        "needed_by": _soon(3),
+        "needed_by": _soon(app, 3),
         "priority": "urgent",
         "status": "submitted",
         "requester": {"id": 1, "username": "sam"},
@@ -56,13 +54,13 @@ def test_editors_and_admins_see_every_request_most_pressing_first(
 ) -> None:
     sam, maya = person(app, "sam"), person(app, "maya")
     ids = {
-        "normal-late": submitted(sam, needed_by=_soon(20))["id"],
-        "no-rush": submitted(maya, priority="no_rush", needed_by=_soon(1))["id"],
+        "normal-late": submitted(sam, needed_by=_soon(app, 20))["id"],
+        "no-rush": submitted(maya, priority="no_rush", needed_by=_soon(app, 1))["id"],
         "normal-undated-old": submitted(maya)["id"],
         "urgent-undated": submitted(sam, priority="urgent")["id"],
-        "normal-soon": submitted(maya, needed_by=_soon(2))["id"],
+        "normal-soon": submitted(maya, needed_by=_soon(app, 2))["id"],
         "normal-undated-new": submitted(sam)["id"],
-        "urgent-dated": submitted(maya, priority="urgent", needed_by=_soon(30))["id"],
+        "urgent-dated": submitted(maya, priority="urgent", needed_by=_soon(app, 30))["id"],
     }
     order = [
         "urgent-dated",

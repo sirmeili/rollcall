@@ -101,10 +101,10 @@ export interface Choice {
   in_catalog: boolean;
   multi_color: boolean;
   similar: SimilarColor[];
-  /** The model filament it is matched to, by its number in the model file; null: unmatched. */
+  /** The model filament it is assigned to, by its number in the model file; null: unassigned. */
   model_filament: number | null;
-  /** For Admins only, and left out for anyone else: what Approve pre-fills, the matched
-   * model filament's grams times the quantity; null when unmatched or the file has no grams
+  /** For Admins only, and left out for anyone else: what Approve pre-fills, the assigned
+   * model filament's grams times the quantity; null when unassigned or the file has no grams
    * for it (a project file). */
   suggested_grams?: number | null;
   /** Held in full, while the request is Approved, Waiting on Filament or Queued; else null.
@@ -255,8 +255,8 @@ export interface PrintRequest {
   store_address: string;
 }
 
-/** A filament choice as sent: a product or a catalog color (its UUID). */
-/** A product or a catalog color, and the model filament it is matched to (null: none). */
+/** A filament choice as sent: a product or a catalog color (its UUID), and the model filament
+ * it is assigned to (null: none). */
 export type ChoiceIn = ({ product_id: number } | { catalog_color: string }) & {
   note: string;
   model_filament: number | null;

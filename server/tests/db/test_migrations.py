@@ -736,8 +736,8 @@ def test_requests_and_uploads_saved_before_model_details_have_none(tmp_path: Pat
     assert "model_details" not in columns
 
 
-def test_choices_saved_before_matches_are_unmatched(tmp_path: Path) -> None:
-    url = f"sqlite:///{tmp_path / 'matches.db'}"
+def test_choices_saved_before_assignments_are_unassigned(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'assignments.db'}"
     upgrade(url, "b2de9ef034fb")
     engine = create_db_engine(url)
     when = "2026-11-28 12:00:00.000000"

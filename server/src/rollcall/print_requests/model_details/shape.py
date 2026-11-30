@@ -82,8 +82,31 @@ class ModelDetails:
     def as_json(self) -> dict[str, Any]:
         return asdict(self)
 
+    @classmethod
+    def from_json(cls, stored: dict[str, Any] | None) -> "ModelDetails | None":
+        """Stored details (`as_json()`) read back; None when there are none: no file, an
+        STL, or a request saved before details were read."""
+        if stored is None:
+            return None
+        slicer = stored["slicer"]
+        return cls(
+            slicer=None if slicer is None else Slicer(**slicer),
+            sliced=stored["sliced"],
+            plates=[Plate(**plate) for plate in stored["plates"]],
+            model_filaments=[ModelFilament(**found) for found in stored["model_filaments"]],
+            parts=[Part(**part) for part in stored["parts"]],
+            warnings=stored["warnings"],
+            parser_version=stored["parser_version"],
+        )
 
-def stored_model_filaments(stored: dict[str, Any] | None) -> list[ModelFilament]:
-    """The model filaments in stored details (`ModelDetails.as_json()`); none when there are
-    no details: no file, an STL, or a request saved before details were read."""
-    return [ModelFilament(**found) for found in (stored or {}).get("model_filaments", [])]
+    def filament_numbers(self) -> set[int]:
+        """The numbers of the file's model filaments."""
+        return {found.number for found in self.model_filaments}
+
+    def grams_of(self, number: int | None) -> int | None:
+        """Model filament `number`'s grams, or None: no number, not in the file, or no grams
+        (a project file)."""
+        for found in self.model_filaments:
+            if found.number == number:
+                return found.grams
+        return None

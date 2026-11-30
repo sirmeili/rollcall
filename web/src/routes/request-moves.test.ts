@@ -170,12 +170,12 @@ describe("Moving a request", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Approve" }));
     const dialog = screen.getByRole("dialog", { name: "Approve this request?" });
     const suggested = within(dialog).getByLabelText("Blue PLA");
-    const unmatched = within(dialog).getByLabelText("Hot Pink PLA Basic");
+    const unassigned = within(dialog).getByLabelText("Hot Pink PLA Basic");
     expect(suggested).toHaveValue(9);
-    expect(unmatched).toHaveValue(null);
+    expect(unassigned).toHaveValue(null);
     await userEvent.clear(suggested);
     await userEvent.type(suggested, "12");
-    await userEvent.type(unmatched, "35");
+    await userEvent.type(unassigned, "35");
     await userEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
 
     expect(api.moveRequest).toHaveBeenCalledWith(41, "submitted", "approved", "", [], {

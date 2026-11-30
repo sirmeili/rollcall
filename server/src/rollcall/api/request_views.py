@@ -1,8 +1,6 @@
 """Print requests as the API returns them: Print Requests' dataclasses mapped onto the
 response schemas."""
 
-from typing import Any
-
 from rollcall.api.request_schemas import (
     ChoiceOut,
     HistoryOut,
@@ -24,7 +22,7 @@ from rollcall.print_requests.interface import (
     RequestDetail,
     Requester,
     RequestRow,
-    SimilarColor,
+    SuggestedDetails,
 )
 
 
@@ -53,17 +51,15 @@ def _file_out(file: ModelFile | None) -> ModelFileOut | None:
     return ModelFileOut(name=file.name, size=file.size, kind=file.kind, missing=file.missing)
 
 
-def details_out(
-    details: dict[str, Any] | None, suggestions: dict[int, list[SimilarColor]]
-) -> ModelDetailsOut | None:
+def details_out(found: SuggestedDetails | None) -> ModelDetailsOut | None:
     """The stored details, each model filament with its suggested products."""
-    if details is None:
+    if found is None:
         return None
-    out = ModelDetailsOut.model_validate(details)
+    out = ModelDetailsOut.model_validate(found.details.as_json())
     for filament in out.model_filaments:
         filament.similar = [
             SimilarOut.model_validate(s, from_attributes=True)
-            for s in suggestions.get(filament.number, [])
+            for s in found.suggestions.get(filament.number, [])
         ]
     return out
 
@@ -122,7 +118,7 @@ def request_out(detail: RequestDetail) -> RequestOut:
         status=detail.status,
         requester=_requester_out(detail.requester),
         file=_file_out(detail.file),
-        model_details=details_out(detail.model_details, detail.model_suggestions),
+        model_details=details_out(detail.model_details),
         photos=[PhotoOut(id=p.id, name=p.name, uploaded_at=p.uploaded_at) for p in detail.photos],
         choices=[_choice_out(c, detail.sees_suggested_grams) for c in detail.choices],
         history=[HistoryOut.model_validate(h, from_attributes=True) for h in detail.history],

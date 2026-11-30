@@ -2,6 +2,7 @@
   /** A model filament's color as a small round swatch, named for screen readers; nothing
    * when the file doesn't give its color. */
   import type { ModelFilament } from "#lib/api/requests.ts";
+  import { filamentName } from "#lib/requests/model-details.ts";
 
   interface Props {
     filament: ModelFilament;
@@ -14,7 +15,7 @@
   <span
     class="swatch"
     role="img"
-    aria-label="Filament {filament.number} color #{filament.color}"
+    aria-label="{filamentName(filament.number)} color #{filament.color}"
     style:background="#{filament.color}"
   ></span>
 {/if}

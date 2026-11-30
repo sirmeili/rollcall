@@ -10,22 +10,20 @@ colors, as the Catalog page finds them (none for a multi-color one).
 """
 
 from dataclasses import dataclass, field
-from typing import Any
 
 from sqlalchemy.orm import Session
 
 from rollcall.db.models import Product
 from rollcall.db.request_models import FilamentChoice
 from rollcall.domain.enums import ChoiceKind, SpoolState
-from rollcall.print_requests.model_details import stored_model_filaments
 from rollcall.services.catalog_links import CatalogIndex, load_index
 from rollcall.services.catalog_read import CatalogColor, FilamentLine, SimilarColor
 from rollcall.services.catalog_read import read_catalog as read_whole_catalog
 from rollcall.services.queries import inventory
 
-UNMATCHED = "Choose a filament for each of the model's filaments."
-NOT_IN_FILE = "A filament is matched to one the model file doesn't have."
-MATCHED_TWICE = "Match each of the model's filaments only once."
+UNASSIGNED = "Choose a filament for each of the model's filaments."
+NOT_IN_FILE = "A choice is for a filament the model file doesn't have."
+ASSIGNED_TWICE = "Choose only one filament for each of the model's filaments."
 
 
 @dataclass(frozen=True)
@@ -33,7 +31,7 @@ class ChoiceInput:
     product_id: int | None
     catalog_color: str | None
     note: str
-    # The model filament it is matched to, by its number in the model file; None: unmatched.
+    # The model filament it is assigned to, by its number in the model file; None: unassigned.
     model_filament: int | None = None
 
     @property
@@ -108,30 +106,15 @@ def make_choices(
     return made, None
 
 
-def model_filaments(details: dict[str, Any] | None) -> set[int]:
-    """The numbers of a model file's model filaments (model_details as JSON); none for no
-    file, an STL, or a file whose details couldn't be read."""
-    return {found.number for found in stored_model_filaments(details)}
-
-
-def model_filament_grams(details: dict[str, Any] | None, number: int | None) -> int | None:
-    """Model filament `number`'s grams in a model file's details, or None: unmatched, not in
-    the file, or no grams (a project file)."""
-    for found in stored_model_filaments(details):
-        if found.number == number:
-            return found.grams
-    return None
-
-
-def match_problem(inputs: list[ChoiceInput], numbers: set[int]) -> str | None:
-    """What is wrong with the choices' matches to the model filaments `numbers`, or None."""
-    matched = [item.model_filament for item in inputs if item.model_filament is not None]
-    if not set(matched) <= numbers:
+def assignment_problem(inputs: list[ChoiceInput], numbers: set[int]) -> str | None:
+    """What is wrong with the choices' assignments to the model filaments `numbers`, or None."""
+    assigned = [item.model_filament for item in inputs if item.model_filament is not None]
+    if not set(assigned) <= numbers:
         return NOT_IN_FILE
-    if len(set(matched)) < len(matched):
-        return MATCHED_TWICE
-    if set(matched) != numbers:
-        return UNMATCHED
+    if len(set(assigned)) < len(assigned):
+        return ASSIGNED_TWICE
+    if set(assigned) != numbers:
+        return UNASSIGNED
     return None
 
 
