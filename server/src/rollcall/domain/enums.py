@@ -108,6 +108,12 @@ class HistoryKind(StrEnum):
     UNMARKED = "unmarked"
     # Its job count for the current attempt changed (`from_value` to `to_value`).
     JOB_COUNT_CHANGED = "job_count_changed"
+    # A print job was linked to it afterwards, or unlinked (`to_value`: the job's name;
+    # `printer_name`: its printer's, as it was).
+    JOB_LINKED = "job_linked"
+    JOB_UNLINKED = "job_unlinked"
+    # One of its print jobs' results was corrected by hand (`from_value` to `to_value`).
+    RESULT_CORRECTED = "result_corrected"
 
 
 class ModelFileKind(StrEnum):

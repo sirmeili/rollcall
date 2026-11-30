@@ -4,7 +4,7 @@ never stored."""
 
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, String, UniqueConstraint
+from sqlalchemy import ForeignKey, String, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from rollcall.db.models import Base, Spool
@@ -34,6 +34,8 @@ class PrintJob(Base):
     result: Mapped[PrintJobResult | None] = mapped_column(
         str_enum(PrintJobResult, "print_job_result")
     )
+    # Whether a person corrected its result, or settled one whose end wasn't seen (#355).
+    result_corrected: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     slots: Mapped[list["PrintJobSlot"]] = relationship(
         back_populates="job",
