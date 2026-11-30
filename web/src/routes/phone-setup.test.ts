@@ -156,7 +156,7 @@ describe("setting the phone up after signing in", () => {
     expect(await native.secureGet("records")).toBe("false");
     const call = server.calls.find((c) => c.url.endsWith("/devices/mine"))!;
     expect(call.url).toBe(PAIRING.url + "/api/v1/devices/mine");
-    expect(new Headers(call.init.headers).get("X-Requested-With")).toBe("filament-tracker");
+    expect(new Headers(call.init.headers).get("X-Requested-With")).toBe("rollcall");
     expect(JSON.parse(String(call.init.body))).toEqual({ name: expect.any(String) });
 
     const choices = screen.getByRole("group", { name: "This phone opens on" });

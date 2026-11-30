@@ -3,7 +3,7 @@ import socket
 import pytest
 from printer_helpers import TlsServer
 
-from filament_tracker.printer.tls import (
+from rollcall.printer.tls import (
     CertificateMismatchError,
     fetch_fingerprint,
     fingerprint,

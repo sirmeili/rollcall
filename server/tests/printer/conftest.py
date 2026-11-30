@@ -8,7 +8,7 @@ from collections.abc import Iterator
 import pytest
 from printer_helpers import TlsServer, make_certificate
 
-from filament_tracker.printer.tls import fingerprint
+from rollcall.printer.tls import fingerprint
 
 
 @pytest.fixture(scope="session")

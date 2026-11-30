@@ -136,7 +136,7 @@ Every release must be signed with the same key: Android refuses an update signed
 The phone has to reach the server, so it must listen on the LAN, not only on `localhost`. From `server/`:
 
 ```sh
-uv run uvicorn filament_tracker.main:create_app --factory --host 0.0.0.0 --port 8000
+uv run uvicorn rollcall.main:create_app --factory --host 0.0.0.0 --port 8000
 ```
 
 - Allow port 8000 through the PC's firewall for private networks.

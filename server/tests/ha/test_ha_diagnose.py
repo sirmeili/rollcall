@@ -4,8 +4,8 @@ from typing import Any
 
 from pydantic import SecretStr
 
-from filament_tracker.ha.broker import BrokerConfig
-from filament_tracker.ha.diagnose import (
+from rollcall.ha.broker import BrokerConfig
+from rollcall.ha.diagnose import (
     ENTITIES,
     broker_report,
     config_topic,
@@ -15,7 +15,7 @@ from filament_tracker.ha.diagnose import (
     read_retained,
     topics,
 )
-from filament_tracker.ha.entities import AVAILABILITY_TOPIC, LOW_STOCK_TOPIC, TOTALS_TOPIC
+from rollcall.ha.entities import AVAILABILITY_TOPIC, LOW_STOCK_TOPIC, TOTALS_TOPIC
 
 PREFIX = "homeassistant"
 BROKER = BrokerConfig("broker.local", 1883, False, "user", SecretStr("broker-pass"))
@@ -42,7 +42,7 @@ def ha_states(**overrides: str) -> list[dict[str, Any]]:
         "Total spools": "12",
         "Total open": "7.0",
         "Total sealed": "5",
-        "Spools in review": "0",
+        "Items in review": "0",
         "Low filament": "on",
     } | overrides
     return [
@@ -113,14 +113,12 @@ def test_reads_only_retained_messages_until_quiet() -> None:
         "user",
         "broker-pass",
     )
-    assert made["identifier"].startswith("filament-tracker-check-")
+    assert made["identifier"].startswith("rollcall-check-")
 
 
 def test_subscribes_to_the_discovery_messages_under_the_prefix() -> None:
-    assert topics("ha2")[0] == "ha2/+/filament_tracker/+/config"
-    assert config_topic("ha2", ENTITIES[-1]) == (
-        "ha2/binary_sensor/filament_tracker/low_filament/config"
-    )
+    assert topics("ha2")[0] == "ha2/+/rollcall/+/config"
+    assert config_topic("ha2", ENTITIES[-1]) == "ha2/binary_sensor/rollcall/low_filament/config"
 
 
 # --- the broker report ---------------------------------------------------------------
@@ -139,12 +137,19 @@ def test_everything_published() -> None:
 
 def test_missing_and_old_entities_are_problems() -> None:
     topic = config_topic(PREFIX, ENTITIES[0])
-    old = f"{PREFIX}/sensor/filament_tracker/black_pla_sealed/config"
+    old = f"{PREFIX}/sensor/rollcall/black_pla_sealed/config"
     report = broker_report(retained(**{topic: None, old: "{}"}), PREFIX)
     assert not report.ok
     assert "  Discovery: 4 of 5 entities  <-- problem" in report.lines
     assert "    missing: Total spools  <-- problem" in report.lines
     assert "  Old discovery messages still retained: 1  <-- problem" in report.lines
+
+
+def test_printer_request_sensors_are_counted_not_old() -> None:
+    sensors = {f"{PREFIX}/sensor/rollcall/printer_{i}_request/config": "{}" for i in (3, 4)}
+    report = broker_report(retained(**sensors), PREFIX)
+    assert report.ok
+    assert "  Printer request sensors: 2" in report.lines
 
 
 def test_server_offline_or_nothing_published() -> None:
@@ -178,7 +183,7 @@ def test_expected_states() -> None:
 
 
 def test_finds_entities_by_name_or_id() -> None:
-    by_id = [{"entity_id": "sensor.filament_tracker_spools_in_review", "state": "0"}]
+    by_id = [{"entity_id": "sensor.rollcall_items_in_review", "state": "0"}]
     assert find_entity(by_id, ENTITIES[3]) == by_id[0]
     assert find_entity([{"entity_id": "x", "attributes": "odd"}], ENTITIES[0]) is None
 
@@ -195,7 +200,7 @@ def test_differences_and_missing_entities_are_problems() -> None:
     report = entities_report(states, retained())
     assert not report.ok
     assert "  Total sealed: 4, the broker has 5  <-- problem" in report.lines
-    assert "  Spools in review: not found in Home Assistant  <-- problem" in report.lines
+    assert "  Items in review: not found in Home Assistant  <-- problem" in report.lines
     assert entities_report(ha_states(**{"Total spools": "abc"}), retained()).ok is False
 
 

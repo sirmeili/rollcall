@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from filament_tracker.decoder import decode
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.simulator.dumps import DumpError, from_image, load_dump
+from rollcall.decoder import decode
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.simulator.dumps import DumpError, from_image, load_dump
 
 
 def _export_zip(path: Path, tag: SyntheticTag, extra: dict[str, bytes] | None = None) -> Path:

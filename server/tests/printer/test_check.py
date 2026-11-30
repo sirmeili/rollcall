@@ -7,10 +7,10 @@ import aiomqtt
 import pytest
 from pydantic import SecretStr
 
-from filament_tracker.config import PrinterConfig, Settings
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.printer import check
-from filament_tracker.printer.check import Capture, TagIds, describe, keep, redact
+from rollcall.config import PrinterConfig, Settings
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.printer import check
+from rollcall.printer.check import Capture, TagIds, describe, keep, redact
 
 REPORTS = Path(__file__).parent / "reports"
 SERIAL = "01P00A000000001"
@@ -140,6 +140,64 @@ def test_keep_takes_only_the_ams_parts() -> None:
     assert keep([1]) is None
 
 
+JOB = {
+    "gcode_state": "RUNNING",
+    "mc_percent": 42,
+    "mc_remaining_time": 37,
+    "layer_num": 12,
+    "total_layer_num": 200,
+    "subtask_name": "Benchy for Sam",
+    "gcode_file": "/data/Metadata/benchy_for_sam.gcode",
+    "print_error": 0,
+    "task_id": "123456789",
+    "subtask_id": "987654321",
+    "job_id": "555",
+    "project_id": "777",
+    "profile_id": "888",
+    "gcode_start_time": "1764400000",
+}
+
+
+def test_keep_takes_the_job_fields_too() -> None:
+    message = {"print": {"command": "push_status", **JOB, "wifi_signal": "-40dBm", "net": {}}}
+
+    assert keep(message) == {"print": {"command": "push_status", **JOB}}
+    assert keep({"print": {"command": "push_status", "mc_percent": 43}}) == {
+        "print": {"command": "push_status", "mc_percent": 43}
+    }
+
+
+def test_redact_hides_job_and_file_names_but_keeps_them_comparable() -> None:
+    first = redact({"print": JOB}, SERIAL, b"key")["print"]
+    again = redact({"print": {"subtask_name": "Benchy for Sam"}}, SERIAL, b"key")["print"]
+
+    for name in ("subtask_name", "gcode_file"):
+        assert first[name].startswith("redacted-")
+    assert again["subtask_name"] == first["subtask_name"]
+    assert {k: v for k, v in first.items() if k not in ("subtask_name", "gcode_file")} == {
+        k: v for k, v in JOB.items() if k not in ("subtask_name", "gcode_file")
+    }
+
+
+def test_save_keeps_the_job_section_of_a_print(tmp_path: Path) -> None:
+    capture = capture_of(
+        json.dumps(
+            {"print": {"command": "push_status", **JOB, "ams": {"tray_now": "2"}, "net": {}}}
+        )
+    )
+    path = tmp_path / "capture.jsonl"
+
+    check.save(capture, path, SERIAL)
+
+    text = path.read_text(encoding="utf-8")
+    saved = json.loads(text)["print"]
+    assert saved["gcode_state"] == "RUNNING"
+    assert saved["ams"] == {"tray_now": "2"}
+    assert "net" not in saved
+    assert "Benchy" not in text
+    assert "benchy" not in text
+
+
 def test_save_writes_redacted_lines(tmp_path: Path) -> None:
     full = (REPORTS / "p1s-pushall.json").read_text(encoding="utf-8")
     capture = capture_of(
@@ -243,6 +301,26 @@ def test_collect_stops_at_the_timeout() -> None:
     assert capture.messages == []
 
 
+def test_collect_stopped_early_keeps_what_it_heard() -> None:
+    """Ctrl+C cancels the run; the reports heard so far are still returned, to be saved."""
+
+    def factory(**kwargs: Any) -> FakeClient:
+        return FakeClient([report([{"id": "0", "tray_type": "PLA"}])], **kwargs)
+
+    async def stop_early() -> tuple[str, Capture]:
+        task = asyncio.create_task(
+            check.collect(config(), 3600, client_factory=factory, fetch=lambda h, p: "ab" * 32)
+        )
+        await asyncio.sleep(0.05)
+        task.cancel()
+        return await task
+
+    pin, capture = asyncio.run(stop_early())
+
+    assert pin == "ab" * 32
+    assert len(capture.messages) == 1
+
+
 def settings(*printers: PrinterConfig) -> Settings:
     return Settings(database_url="sqlite://", printers=list(printers), _env_file=None)  # type: ignore[call-arg]
 
@@ -313,9 +391,9 @@ def test_main_finds_printers_saved_in_the_app(
 ) -> None:
     import base64
 
-    from filament_tracker.app_settings.crypto import SecretBox
-    from filament_tracker.db.engine import create_db_engine, create_session_factory
-    from filament_tracker.services.printers import seed_printers
+    from rollcall.app_settings.crypto import SecretBox
+    from rollcall.db.engine import create_db_engine, create_session_factory
+    from rollcall.services.printers import seed_printers
 
     key = bytes(range(32))
     key_file = Path(db_url.removeprefix("sqlite:///")).parent / "settings.key"

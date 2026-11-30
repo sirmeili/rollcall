@@ -1,4 +1,4 @@
-from filament_tracker.services.throttle import LoginThrottle
+from rollcall.services.throttle import LoginThrottle
 
 
 class Clock:

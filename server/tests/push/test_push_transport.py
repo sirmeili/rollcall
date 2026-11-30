@@ -7,8 +7,8 @@ from urllib.parse import parse_qs
 import httpx
 import pytest
 
-from filament_tracker.push.transport import HttpPushTransport, PushError
-from filament_tracker.push.webpush import PushMessage
+from rollcall.push.transport import HttpPushTransport, PushError
+from rollcall.push.webpush import PushMessage
 
 MESSAGE = PushMessage("https://push.example.com/up/abc", {"TTL": "60"}, b"sealed")
 

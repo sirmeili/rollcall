@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from filament_tracker.printer.report import AmsView, TrayReport, slot_name
+from rollcall.printer.report import AmsView, TrayReport, slot_name
 
 REPORTS = Path(__file__).parent / "reports"
 

@@ -69,7 +69,7 @@ jobs:
         working-directory: server
         run: uv run pytest tests/deploy --no-cov -v
         env:
-          FT_COMPOSE_STACK: "1"
+          RC_COMPOSE_STACK: "1"
           ROLLCALL_IMAGE: rollcall:test
           PREVIOUS_IMAGE: rollcall:test
       - name: Show the stack's log if it failed

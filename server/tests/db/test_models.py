@@ -6,8 +6,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, StatementError
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.models import Device, Event, Printer, Product, Spool, Tag
-from filament_tracker.domain.enums import EventSource, EventType, SpoolState
+from rollcall.db.models import Device, Event, Printer, Product, Spool, Tag
+from rollcall.domain.enums import EventSource, EventType, SpoolState
 
 NOW = datetime(2026, 11, 5, 12, 0, tzinfo=UTC)
 

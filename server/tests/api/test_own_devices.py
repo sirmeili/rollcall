@@ -26,12 +26,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from test_devices import salted_app
 
-from filament_tracker.api.devices import MAX_OWN_DEVICES
-from filament_tracker.auth import REFUSED_HEADER, TOKEN_PREFIX, hash_token
-from filament_tracker.db.models import Device, Event, User
-from filament_tracker.db.types import utcnow
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import Role
+from rollcall.api.devices import MAX_OWN_DEVICES
+from rollcall.auth import DEVICE_TOKEN_PREFIX, REFUSED_HEADER, hash_token
+from rollcall.db.models import Device, Event, User
+from rollcall.db.types import utcnow
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import Role
 
 MINE = "/api/v1/devices/mine"
 
@@ -52,7 +52,7 @@ def test_a_signed_in_user_sets_up_their_phone_and_gets_a_token_once(
     assert body["id"].startswith("phone-")
     assert body["name"] == "Pixel 9"
     assert body["owner"] == "bob"
-    assert body["token"].startswith(TOKEN_PREFIX)
+    assert body["token"].startswith(DEVICE_TOKEN_PREFIX)
     device = db.get(Device, body["id"])
     assert device is not None and device.user is not None
     assert device.user.username == "bob"
@@ -232,7 +232,7 @@ def test_provisioning_tells_a_phone_whether_it_is_a_users_phone(db_url: str) -> 
 
 
 def _expire_in(app: FastAPI, days: float) -> None:
-    from filament_tracker.db.models import UserSession
+    from rollcall.db.models import UserSession
 
     with app.state.session_factory() as session:
         for found in session.scalars(select(UserSession)):
@@ -241,7 +241,7 @@ def _expire_in(app: FastAPI, days: float) -> None:
 
 
 def _expiry(app: FastAPI) -> timedelta:
-    from filament_tracker.db.models import UserSession
+    from rollcall.db.models import UserSession
 
     with app.state.session_factory() as session:
         found = session.scalars(select(UserSession)).one()
@@ -265,7 +265,7 @@ def test_a_session_in_use_is_renewed_when_half_its_time_is_gone(
 
     assert renewed.status_code == 200
     cookie = renewed.headers["set-cookie"]
-    assert cookie.startswith("ft_session=")
+    assert cookie.startswith("rc_session=")
     assert f"Max-Age={days * 24 * 3600}" in cookie
     assert "HttpOnly" in cookie and "SameSite=strict" in cookie and "Secure" in cookie
     assert _expiry(app) > timedelta(days=days - 1)
@@ -285,7 +285,7 @@ def test_a_renewed_cookie_drops_the_secure_flag_when_cookie_secure_is_false(
 
     assert renewed.status_code == 200
     cookie = renewed.headers["set-cookie"]
-    assert cookie.startswith("ft_session=")
+    assert cookie.startswith("rc_session=")
     assert "HttpOnly" in cookie and "SameSite=strict" in cookie
     assert "secure" not in cookie.lower()
 
@@ -299,7 +299,7 @@ def test_signing_out_is_not_undone_by_a_renewal(app: FastAPI, client: TestClient
     out = web.post("/api/v1/auth/logout", headers=CSRF)
 
     assert out.status_code == 204
-    assert 'ft_session=""' in out.headers["set-cookie"] or "Max-Age=0" in out.headers["set-cookie"]
+    assert 'rc_session=""' in out.headers["set-cookie"] or "Max-Age=0" in out.headers["set-cookie"]
     assert web.get("/api/v1/auth/me").status_code == 401
 
 

@@ -6,13 +6,13 @@ from datetime import UTC, datetime
 
 import pytest
 
-from filament_tracker.services.catalog_schedule import (
+from rollcall.services.catalog_schedule import (
     CHECK_SECONDS,
     FIRST_SYNC_SECONDS,
     CatalogScheduler,
     next_sync,
 )
-from filament_tracker.services.catalog_sync import SyncBusy
+from rollcall.services.catalog_sync import SyncBusy
 
 
 def at(text: str) -> datetime:

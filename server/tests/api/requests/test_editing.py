@@ -1,17 +1,15 @@
 """Editing a request while it is Submitted, and changing its priority."""
 
-from datetime import date, timedelta
-
 import pytest
 from api_helpers import CSRF, admin, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import FakeSource, changed_export, gz, ok, refresh
-from request_helpers import BLACK, JADE_WHITE, REQUESTS, edit, person, submitted
+from request_helpers import BLACK, JADE_WHITE, REQUESTS, app_today, edit, person, submitted
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.request_models import PrintRequest
-from filament_tracker.domain.enums import Role
+from rollcall.db.request_models import PrintRequest
+from rollcall.domain.enums import Role
 
 
 @pytest.fixture
@@ -24,10 +22,10 @@ def _history(user: TestClient, request_id: int) -> list[dict]:
 
 
 def test_the_requester_edits_any_field_and_the_history_lists_what_changed(
-    sam: TestClient,
+    app: FastAPI, sam: TestClient
 ) -> None:
     created = submitted(sam)
-    needed = (date.today() + timedelta(days=5)).isoformat()
+    needed = app_today(app, 5).isoformat()
 
     response = edit(
         sam,
@@ -79,9 +77,9 @@ def test_edits_follow_the_rules_of_a_new_request(sam: TestClient) -> None:
     assert set(response.json()["detail"]["problems"]) == {"title", "notes"}
 
 
-def test_a_past_needed_by_date_is_refused_when_it_is_changed(sam: TestClient) -> None:
+def test_a_past_needed_by_date_is_refused_when_it_is_changed(app: FastAPI, sam: TestClient) -> None:
     created = submitted(sam)
-    past = (date.today() - timedelta(days=2)).isoformat()
+    past = app_today(app, -2).isoformat()
 
     problems = edit(sam, created["id"], needed_by=past).json()["detail"]["problems"]
 
@@ -89,10 +87,10 @@ def test_a_past_needed_by_date_is_refused_when_it_is_changed(sam: TestClient) ->
 
 
 def test_a_needed_by_date_that_has_passed_must_be_changed_to_save_an_edit(
-    sam: TestClient, db: Session
+    app: FastAPI, sam: TestClient, db: Session
 ) -> None:
-    created = submitted(sam, needed_by=(date.today() + timedelta(days=1)).isoformat())
-    past = date.today() - timedelta(days=3)
+    created = submitted(sam, needed_by=app_today(app, 1).isoformat())
+    past = app_today(app, -3)
     db.get(PrintRequest, created["id"]).needed_by = past  # time has moved on
     db.commit()
 

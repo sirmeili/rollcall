@@ -1,10 +1,13 @@
 """The rules a request's fields and filament choices follow."""
 
-from datetime import date, timedelta
+from collections.abc import Callable
+from dataclasses import replace
+from datetime import UTC, date, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
-from api_helpers import CSRF, admin, scan
+from api_helpers import CSRF, admin, scan, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import (
@@ -12,6 +15,7 @@ from request_helpers import (
     GRADIENT,
     JADE_WHITE,
     REQUESTS,
+    app_today,
     person,
     request_body,
     stock,
@@ -19,7 +23,27 @@ from request_helpers import (
     submitted,
 )
 
-from filament_tracker.decoder.synthetic import SyntheticTag
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import Role
+from rollcall.print_requests.interface import Clock
+
+# 23:30 on 4 March in New York, which is already 5 March in UTC.
+LATE_EVENING = datetime(2026, 3, 5, 4, 30, tzinfo=UTC)
+
+
+class _StoppedClock(Clock):
+    """The server's clock stopped at `at`, judging today in the app's time zone."""
+
+    def __init__(self, at: datetime, time_zone: Callable[[], str]) -> None:
+        super().__init__(time_zone)
+        self._at = at
+        self._zone = time_zone
+
+    def now(self) -> datetime:
+        return self._at
+
+    def today(self) -> date:
+        return self._at.astimezone(ZoneInfo(self._zone())).date()
 
 
 @pytest.fixture
@@ -32,8 +56,8 @@ def problems(response: Any) -> dict[str, str]:
     return response.json()["detail"]["problems"]
 
 
-def test_every_mistake_is_reported_together(sam: TestClient) -> None:
-    yesterday = (date.today() - timedelta(days=1)).isoformat()
+def test_every_mistake_is_reported_together(app: FastAPI, sam: TestClient) -> None:
+    yesterday = app_today(app, -1).isoformat()
 
     found = problems(
         submit(
@@ -59,8 +83,21 @@ def test_quantity_limits_are_allowed(sam: TestClient, quantity: int) -> None:
     assert submit(sam, quantity=quantity).status_code == 201
 
 
-def test_today_is_a_valid_needed_by_date(sam: TestClient) -> None:
-    assert submit(sam, needed_by=date.today().isoformat()).status_code == 201
+def test_today_is_a_valid_needed_by_date(app: FastAPI, sam: TestClient) -> None:
+    assert submit(sam, needed_by=app_today(app).isoformat()).status_code == 201
+
+
+def test_late_in_the_evening_today_is_the_date_in_the_apps_time_zone(
+    app: FastAPI, sam: TestClient
+) -> None:
+    boss = signed_in(app, Role.ADMIN)
+    new_york = {"values": {"tz": "America/New_York"}}
+    assert boss.put("/api/v1/settings/general", json=new_york, headers=CSRF).status_code == 200
+    clock = _StoppedClock(LATE_EVENING, app.state.settings_store.time_zone)
+    app.state.print_requests = replace(app.state.print_requests, clock=clock)
+
+    assert submit(sam, needed_by="2026-03-04").status_code == 201
+    assert "needed_by" in problems(submit(sam, needed_by="2026-03-03"))
 
 
 @pytest.mark.parametrize(

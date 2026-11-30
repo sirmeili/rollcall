@@ -3,12 +3,12 @@ from collections.abc import Callable, Iterator
 import pytest
 from sqlalchemy import select
 
-from filament_tracker.admin_cli import main
-from filament_tracker.config import Settings
-from filament_tracker.db.engine import create_db_engine, create_session_factory
-from filament_tracker.db.models import User
-from filament_tracker.domain.enums import Role
-from filament_tracker.services.accounts import authenticate
+from rollcall.admin_cli import main
+from rollcall.config import Settings
+from rollcall.db.engine import create_db_engine, create_session_factory
+from rollcall.db.models import User
+from rollcall.domain.enums import Role
+from rollcall.services.accounts import authenticate
 
 PASSWORD = "correct horse battery"  # noqa: S105 - test value
 

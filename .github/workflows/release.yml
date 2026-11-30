@@ -307,7 +307,7 @@ jobs:
         working-directory: server
         run: uv run pytest tests/deploy --no-cov -v
         env:
-          FT_COMPOSE_STACK: "1"
+          RC_COMPOSE_STACK: "1"
           ROLLCALL_IMAGE: rollcall:release
           ROLLCALL_EXPECTED_VERSION: ${{ needs.check.outputs.version }}
       - name: Show the stack's log if it failed

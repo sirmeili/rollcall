@@ -11,16 +11,24 @@ name: rollcall-candidate
 services:
   # Runs once, with the candidate's image, before the server starts. With RESTORE=1 it
   # replaces the test server's database with the newest live backup and scrubs it
-  # (ft-admin restore --for-test, docs/deploy.md); otherwise it changes nothing.
+  # (rc-admin restore --for-test, docs/deploy.md); otherwise it changes nothing.
   prepare:
     image: ${CANDIDATE_IMAGE:-ghcr.io/sirmeili/rollcall:${CANDIDATE_TAG:?set CANDIDATE_TAG}}
     environment:
       RESTORE: ${RESTORE:-0}
+      # For the first release after the rename to RollCall only; remove it, and the rm of
+      # rollcall.db below, in the next release. The restore goes into filament.db, the name
+      # the previous release's server reads, so upgrading to the candidate runs the real
+      # move from filament.db to rollcall.db. A rollcall.db left by an earlier candidate is
+      # removed, or the candidate would keep it and leave the restored filament.db unused.
+      DATABASE_URL: sqlite:////data/filament.db
     command:
       - sh
       - -c
       - >-
-        if [ "$$RESTORE" = 1 ]; then exec ft-admin restore --for-test /live-backups;
+        if [ "$$RESTORE" = 1 ]; then
+        rm -f /data/rollcall.db /data/rollcall.db-wal /data/rollcall.db-shm;
+        exec rc-admin restore --for-test /live-backups;
         else echo "RESTORE is not 1: the test server's data is left as it is"; fi
     volumes:
       - data:/data
@@ -46,17 +54,17 @@ services:
         restart: true
     # BACKUP_DIR unset, so the test server makes no backups. The image sets it, so the
     # server is started without it.
+    # For the first release after the rename to RollCall only; in the next release, start
+    # rollcall.main:create_app alone again. The server is the previous release's image
+    # (filament_tracker) for the restore, and the candidate's (rollcall) after it.
     command:
-      - env
-      - -u
-      - BACKUP_DIR
-      - uvicorn
-      - filament_tracker.main:create_app
-      - --factory
-      - --host
-      - 0.0.0.0
-      - --port
-      - "8000"
+      - sh
+      - -c
+      - >-
+        unset BACKUP_DIR;
+        if python -c "import importlib.util, sys; sys.exit(not importlib.util.find_spec('rollcall'))";
+        then app=rollcall.main:create_app; else app=filament_tracker.main:create_app; fi;
+        exec uvicorn "$$app" --factory --host 0.0.0.0 --port 8000
     environment:
       # The live server's key, so the restored Firebase settings and salt can be read.
       - SETTINGS_KEY=${SETTINGS_KEY:?set SETTINGS_KEY to the live server's settings key}

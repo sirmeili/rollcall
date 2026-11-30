@@ -21,9 +21,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from phone_helpers import endpoint_path, register_phone, set_up_phone
 
-from filament_tracker.db.push_models import PushEndpoint
-from filament_tracker.db.types import utcnow
-from filament_tracker.domain.enums import Role
+from rollcall.db.push_models import PushEndpoint
+from rollcall.db.types import utcnow
+from rollcall.domain.enums import Role
 
 ACCOUNT = "/api/v1/auth/me"
 

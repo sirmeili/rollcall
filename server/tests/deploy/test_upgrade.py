@@ -2,7 +2,7 @@
 previous image's data, backed up, restored and scrubbed by `prepare` in the test server's
 stack (deploy/candidate/compose.yaml), then served by the new image.
 
-Runs only when FT_COMPOSE_STACK is set (CI's image job sets it). ROLLCALL_IMAGE is the new
+Runs only when RC_COMPOSE_STACK is set (CI's image job sets it). ROLLCALL_IMAGE is the new
 image (default `rollcall:test`) and PREVIOUS_IMAGE the one upgraded from (default the new
 image). ROLLCALL_EXPECTED_VERSION is the version the new image was built to report (default
 `dev`). Docker must be running.
@@ -19,10 +19,10 @@ import httpx
 import pytest
 from compose_stacks import CSRF, DEPLOY, Stack, signed_in
 
-from filament_tracker.simulator.cli import main as ft_sim
+from rollcall.simulator.cli import main as rc_sim
 
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("FT_COMPOSE_STACK"), reason="set FT_COMPOSE_STACK to run the image"
+    not os.environ.get("RC_COMPOSE_STACK"), reason="set RC_COMPOSE_STACK to run the image"
 )
 
 NEW_IMAGE = os.environ.get("ROLLCALL_IMAGE", "rollcall:test")
@@ -31,10 +31,11 @@ EXPECTED_VERSION = os.environ.get("ROLLCALL_EXPECTED_VERSION", "dev")
 ADMIN_TOKEN = "compose-test-admin-token-0123456789"  # noqa: S105 - deploy/test/compose.yaml's
 ADMIN = {"Authorization": f"Bearer {ADMIN_TOKEN}"}
 PASSWORD = "correct horse battery"  # noqa: S105 - test value
+BACKUP_WRITTEN = re.compile(r"backup written: /backups/(rollcall|filament)-")
 CODE = re.compile(r"setup code: ([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})")
 # Counts the test server's push registrations, in its database.
 PUSH_REGISTRATIONS = (
-    "import sqlite3; db = sqlite3.connect('file:/data/filament.db?mode=ro', uri=True);"
+    "import sqlite3; db = sqlite3.connect('file:/data/rollcall.db?mode=ro', uri=True);"
     " print(db.execute('SELECT count(*) FROM push_endpoint').fetchone()[0])"
 )
 
@@ -108,13 +109,13 @@ def use_the_previous_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> d
 
     # A scanner, and a spool it receives and opens.
     scanner = _created(http.post("/devices", json={"id": "upgrade-sim", "name": "Upgrade test"}))
-    monkeypatch.setenv("FT_TOKEN", scanner["token"])
-    monkeypatch.setenv("FT_DEVICE_ID", "upgrade-sim")
+    monkeypatch.setenv("RC_TOKEN", scanner["token"])
+    monkeypatch.setenv("RC_DEVICE_ID", "upgrade-sim")
     dump = tmp_path / "spool.bin"
-    assert ft_sim(["generate", str(dump)]) == 0
+    assert rc_sim(["generate", str(dump)]) == 0
     server = PREVIOUS.api.removesuffix("/api/v1")
     for action in ("received", "opened"):
-        assert ft_sim(["scan", str(dump), "--action", action, "--server", server]) == 0
+        assert rc_sim(["scan", str(dump), "--action", action, "--server", server]) == 0
     [product] = http.get("/products").json()
 
     # Rita's print request, and her phone, registered for phone notifications.
@@ -151,7 +152,10 @@ def use_the_previous_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> d
     _saved(http.put("/settings/phone-notifications", json={"values": firebase}))
 
     # The backup the test server restores, then the previous image stops.
-    assert "backup written: /backups/filament-" in PREVIOUS.run_in("rollcall", "ft-admin", "backup")
+    # Images before the RollCall names have ft-admin, later ones rc-admin.
+    backup = "command -v rc-admin >/dev/null && exec rc-admin backup || exec ft-admin backup"
+    # Images before the RollCall names write filament- backups, later ones rollcall-.
+    assert BACKUP_WRITTEN.search(PREVIOUS.run_in("rollcall", "sh", "-c", backup))
     PREVIOUS.compose("stop")
     return {"scanner": scanner["token"], "machine": token["token"], "phone": phone["token"]}
 
@@ -163,8 +167,12 @@ def test_the_new_image_upgrades_the_previous_images_data(
 
     # prepare restores the backup with the new image, then the new image serves it.
     CANDIDATE.up("candidate")
-    assert "restored filament-" in CANDIDATE.logs("prepare")
+    assert re.search(r"restored (rollcall|filament)-", CANDIDATE.logs("prepare"))
     assert httpx.get(f"{CANDIDATE.api}/health").json()["version"] == EXPECTED_VERSION
+    # For the first release after the rename only (remove in the next release): prepare
+    # restores into filament.db, which the new image moves to rollcall.db as it starts.
+    old_name = "import os; print(os.path.exists('/data/filament.db'))"
+    assert CANDIDATE.run_in("candidate", "python", "-c", old_name).strip() == "False"
 
     # The data added on the previous image is all there, and setup stays closed.
     assert httpx.get(f"{CANDIDATE.api}/setup").json()["open"] is False

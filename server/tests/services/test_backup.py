@@ -10,12 +10,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from filament_tracker.admin_cli import main as admin_main
-from filament_tracker.app_settings.crypto import key_file_for, read_or_create_key_file
-from filament_tracker.app_settings.offline import database_file
-from filament_tracker.config import Settings
-from filament_tracker.main import _backups, create_app
-from filament_tracker.services.backup import (
+from rollcall.admin_cli import main as admin_main
+from rollcall.app_settings.crypto import key_file_for, read_or_create_key_file
+from rollcall.app_settings.offline import database_file
+from rollcall.config import Settings
+from rollcall.main import _backups, create_app
+from rollcall.services.backup import (
     CHECK_SECONDS,
     KEEP,
     NAME,
@@ -54,17 +54,17 @@ def at(text: str) -> datetime:
 
 
 def test_a_backup_is_a_complete_copy_named_in_utc(tmp_path: Path) -> None:
-    source = _database(tmp_path / "filament.db")
+    source = _database(tmp_path / "rollcall.db")
 
     path = backup_database(source, tmp_path / "backups", at("2026-11-10T03:00:00-06:00"))
 
-    assert path.name == "filament-20261110T090000Z.db"
+    assert path.name == "rollcall-20261110T090000Z.db"
     assert _count(path) == 3
     assert not list((tmp_path / "backups").glob("*.partial"))
 
 
 def test_a_backup_includes_writes_still_in_the_wal(tmp_path: Path) -> None:
-    source = _database(tmp_path / "filament.db")
+    source = _database(tmp_path / "rollcall.db")
     writer = sqlite3.connect(source)
     writer.execute("PRAGMA wal_autocheckpoint=0")
     writer.execute("INSERT INTO spool (name) VALUES ('new')")
@@ -78,7 +78,7 @@ def test_a_backup_includes_writes_still_in_the_wal(tmp_path: Path) -> None:
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissions")
 def test_a_backup_is_readable_only_by_the_server(tmp_path: Path) -> None:
-    source = _database(tmp_path / "filament.db")
+    source = _database(tmp_path / "rollcall.db")
 
     path = backup_database(source, tmp_path / "backups", at("2026-11-10T09:00:00Z"))
 
@@ -86,7 +86,7 @@ def test_a_backup_is_readable_only_by_the_server(tmp_path: Path) -> None:
 
 
 def test_a_left_over_partial_file_is_replaced(tmp_path: Path) -> None:
-    source = _database(tmp_path / "filament.db")
+    source = _database(tmp_path / "rollcall.db")
     folder = tmp_path / "backups"
     folder.mkdir()
     now = at("2026-11-10T09:00:00Z")
@@ -115,6 +115,27 @@ def test_prune_keeps_the_newest_and_leaves_other_files(tmp_path: Path) -> None:
     assert [p.name for p in backups(tmp_path)] == names[3:]
     assert (tmp_path / "notes.txt").exists()
     assert (tmp_path / "filament-old.db").exists()
+
+
+def test_old_filament_backups_are_listed_and_pruned_with_new_ones_by_time(
+    tmp_path: Path,
+) -> None:
+    # An older release's image (a test server, say) can still write a filament- backup.
+    names = [
+        "filament-20261101T090000Z.db",
+        "rollcall-20261102T090000Z.db",
+        "filament-20261103T090000Z.db",
+        "rollcall-20261104T090000Z.db",
+    ]
+    for name in reversed(names):
+        (tmp_path / name).write_text("x")
+
+    assert [p.name for p in backups(tmp_path)] == names
+
+    removed = prune(tmp_path, keep=2)
+
+    assert [p.name for p in removed] == names[:2]
+    assert [p.name for p in backups(tmp_path)] == names[2:]
 
 
 def test_prune_handles_a_missing_folder_and_keep_zero(tmp_path: Path) -> None:
@@ -176,7 +197,7 @@ def _scheduler(
     fake = FakeTime(start, runs, nights)
     zones = zone or ["America/Chicago"]
     scheduler = BackupScheduler(
-        _database(tmp_path / "filament.db"),
+        _database(tmp_path / "rollcall.db"),
         tmp_path / "backups",
         lambda: zones[0],
         keep=2,
@@ -202,8 +223,8 @@ def test_backups_run_each_night_at_three_and_keep_the_newest(tmp_path: Path) -> 
     # It wakes at least hourly, to notice a new time zone.
     assert max(fake.waits) == CHECK_SECONDS
     assert [p.name for p in backups(tmp_path / "backups")] == [
-        "filament-20261111T090000Z.db",
-        "filament-20261112T090000Z.db",
+        "rollcall-20261111T090000Z.db",
+        "rollcall-20261112T090000Z.db",
     ]
 
 
@@ -228,7 +249,7 @@ def test_a_failed_backup_is_logged_and_tried_the_next_night(
 ) -> None:
     folder = tmp_path / "backups"
     folder.write_text("a file where the folder should be")
-    scheduler = BackupScheduler(_database(tmp_path / "filament.db"), folder, lambda: "UTC")
+    scheduler = BackupScheduler(_database(tmp_path / "rollcall.db"), folder, lambda: "UTC")
 
     assert scheduler.run_once(at("2026-11-10T03:00:00Z")) is None
     assert "nightly backup failed" in caplog.text
@@ -236,7 +257,7 @@ def test_a_failed_backup_is_logged_and_tried_the_next_night(
 
 def test_a_failed_backup_tells_the_reason_in_one_line(tmp_path: Path) -> None:
     told: list[str] = []
-    database = tmp_path / "filament.db"
+    database = tmp_path / "rollcall.db"
     database.write_text("not a database\nat all")
     scheduler = BackupScheduler(database, tmp_path / "b", lambda: "UTC", on_failure=told.append)
 
@@ -254,7 +275,7 @@ def test_telling_never_affects_the_backups(
     folder = tmp_path / "backups"
     folder.write_text("a file where the folder should be")
     scheduler = BackupScheduler(
-        _database(tmp_path / "filament.db"), folder, lambda: "UTC", on_failure=broken
+        _database(tmp_path / "rollcall.db"), folder, lambda: "UTC", on_failure=broken
     )
 
     assert scheduler.run_once(at("2026-11-10T03:00:00Z")) is None
@@ -275,7 +296,7 @@ def test_the_reason_is_the_first_line_without_a_full_stop(error: Exception, reas
 
 
 def test_start_and_stop_run_a_real_thread(tmp_path: Path) -> None:
-    scheduler = BackupScheduler(_database(tmp_path / "filament.db"), tmp_path, lambda: "UTC")
+    scheduler = BackupScheduler(_database(tmp_path / "rollcall.db"), tmp_path, lambda: "UTC")
 
     scheduler.start()
     scheduler.stop()
@@ -284,13 +305,13 @@ def test_start_and_stop_run_a_real_thread(tmp_path: Path) -> None:
     assert not scheduler._thread.is_alive()  # noqa: SLF001
 
 
-# --- The server and ft-admin ----------------------------------------------------------------
+# --- The server and rc-admin ----------------------------------------------------------------
 
 
 def test_the_server_runs_backups_only_with_a_backup_dir(
     tmp_path: Path, db_url: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    caplog.set_level(logging.INFO, logger="filament_tracker.services.backup")
+    caplog.set_level(logging.INFO, logger="rollcall.services.backup")
     with TestClient(create_app(Settings(database_url=db_url, _env_file=None))):
         pass
     assert "nightly backups" not in caplog.text
@@ -309,7 +330,7 @@ def test_the_server_backs_up_in_the_time_zone_saved_in_the_app(
     app = create_app(Settings(database_url=db_url, _env_file=None))
     with TestClient(app):
         app.state.settings_store.save({"tz": "America/Chicago"})  # the Settings page
-    caplog.set_level(logging.INFO, logger="filament_tracker.services.backup")
+    caplog.set_level(logging.INFO, logger="rollcall.services.backup")
 
     settings = Settings(database_url=db_url, backup_dir=tmp_path / "b", _env_file=None)
     with TestClient(create_app(settings)):
@@ -333,7 +354,7 @@ def test_a_nightly_backup_never_copies_the_settings_key(tmp_path: Path, db_url: 
 
     assert scheduler.run_once(at("2026-11-10T03:00:00Z")) is not None
 
-    assert [p.name for p in (tmp_path / "b").iterdir()] == ["filament-20261110T030000Z.db"]
+    assert [p.name for p in (tmp_path / "b").iterdir()] == ["rollcall-20261110T030000Z.db"]
 
 
 def test_ft_admin_backup_never_copies_the_settings_key(tmp_path: Path, db_url: str) -> None:
@@ -364,15 +385,37 @@ def test_ft_admin_backup_writes_one_now(
     assert len(backups(tmp_path / "b")) == 1
 
 
-@pytest.mark.parametrize("problem", ["no backup dir", "no database file"])
+@pytest.mark.parametrize("problem", ["no backup dir", "no database file", "in memory"])
 def test_ft_admin_backup_needs_a_folder_and_a_database(
     tmp_path: Path, db_url: str, problem: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     if problem == "no backup dir":
         settings = Settings(database_url=db_url, _env_file=None)
+    elif problem == "in memory":
+        settings = Settings(database_url="sqlite://", backup_dir=tmp_path, _env_file=None)
     else:
         url = f"sqlite:///{(tmp_path / 'missing.db').as_posix()}"
         settings = Settings(database_url=url, backup_dir=tmp_path, _env_file=None)
 
     assert admin_main(["backup"], settings=settings) == 1
     assert "set BACKUP_DIR" in capsys.readouterr().err
+
+
+def test_ft_admin_backup_first_after_the_upgrade_moves_filament_db(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _database(tmp_path / "filament.db", rows=4)
+    url = f"sqlite:///{(tmp_path / 'rollcall.db').as_posix()}"
+    settings = Settings(database_url=url, backup_dir=tmp_path / "b", _env_file=None)
+
+    assert admin_main(["backup"], settings=settings) == 0
+
+    assert "backup written" in capsys.readouterr().out
+    assert not (tmp_path / "filament.db").exists()
+    with sqlite3.connect(tmp_path / "rollcall.db") as db:
+        assert db.execute("SELECT count(*) FROM spool").fetchone() == (4,)
+    db.close()
+    [backup] = backups(tmp_path / "b")
+    with sqlite3.connect(backup) as db:
+        assert db.execute("SELECT count(*) FROM spool").fetchone() == (4,)
+    db.close()

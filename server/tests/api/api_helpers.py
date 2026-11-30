@@ -10,11 +10,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
 
-from filament_tracker.config import Settings
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import Role
-from filament_tracker.main import create_app
-from filament_tracker.services.accounts import create_user
+from rollcall.config import Settings
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import Role
+from rollcall.main import create_app
+from rollcall.services.accounts import create_user
 
 ADMIN_TOKEN = "test-admin-token-0123456789abcdef"  # noqa: S105 - test value
 BASE_URL = "https://testserver"
@@ -76,7 +76,7 @@ def scan(
 # --- Web app users ------------------------------------------------------------------------
 
 PASSWORD = "correct horse battery"  # noqa: S105 - test value
-CSRF = {"X-Requested-With": "filament-tracker"}
+CSRF = {"X-Requested-With": "rollcall"}
 
 
 def make_user(
@@ -150,4 +150,10 @@ REQUEST_ROUTES = [
     ("post", f"{_REQUESTS}/1/choices/1/holds", None),
     ("put", f"{_REQUESTS}/1/holds/1", None),
     ("delete", f"{_REQUESTS}/1/holds/1?from_status=queued", None),
+    ("post", f"{_REQUESTS}/1/next-to-print", None),
+    ("put", f"{_REQUESTS}/1/job-count", None),
+    ("post", f"{_REQUESTS}/1/print-jobs", None),
+    ("delete", f"{_REQUESTS}/1/print-jobs/1?from_status=queued", None),
+    ("put", "/api/v1/print-jobs/1/result", None),
+    ("put", "/api/v1/print-jobs/1/usage/1", None),
 ]

@@ -1,6 +1,6 @@
 /** The real phone bridge: the Android app's Kotlin plugin, reached through Capacitor.
  *
- * The plugin (android/app/src/main/java/.../FilamentTrackerPlugin.kt) reads tags, scans QR
+ * The plugin (android/app/src/main/java/.../RollCallPlugin.kt) reads tags, scans QR
  * codes and keeps values encrypted with the Android Keystore. The salt goes in; derived keys
  * never come back out. It also registers for phone notifications through the phone's route
  * and reports tapped ones. Capacitor's official App plugin reports Back presses and sends the
@@ -20,7 +20,7 @@ import {
   type TagRead,
 } from "#lib/phone/bridge.ts";
 
-export interface FilamentTrackerPlugin {
+export interface RollCallPlugin {
   appInfo(): Promise<{ version: string }>;
   nfcStatus(): Promise<{ status: NfcStatus }>;
   readTag(options: { salt: string }): Promise<TagRead>;
@@ -68,11 +68,7 @@ function aborted(): Error {
   return new DOMException("The read was cancelled", "AbortError");
 }
 
-export function nativeBridge(
-  plugin: FilamentTrackerPlugin,
-  version: string,
-  app: AppPlugin,
-): PhoneBridge {
+export function nativeBridge(plugin: RollCallPlugin, version: string, app: AppPlugin): PhoneBridge {
   return {
     app: true,
     appVersion: `app-${version}`,
@@ -129,8 +125,7 @@ export interface Platform {
 /** Inside the Android app, install the native bridge; in a browser, do nothing. */
 export async function installNativeBridge(
   platform: Platform = Capacitor,
-  plugin: () => FilamentTrackerPlugin = () =>
-    registerPlugin<FilamentTrackerPlugin>("FilamentTracker"),
+  plugin: () => RollCallPlugin = () => registerPlugin<RollCallPlugin>("RollCall"),
   app: () => AppPlugin = () => App,
 ): Promise<boolean> {
   if (!platform.isNativePlatform()) return false;

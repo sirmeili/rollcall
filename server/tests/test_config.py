@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 from pydantic_settings import SettingsError
 
-from filament_tracker.config import Settings
+from rollcall.config import Settings
 
 
 def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -13,7 +13,7 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
 
     settings = Settings(_env_file=None)
 
-    assert settings.database_url == "sqlite:///./data/filament.db"
+    assert settings.database_url == "sqlite:///./data/rollcall.db"
     assert settings.admin_token is None
 
 

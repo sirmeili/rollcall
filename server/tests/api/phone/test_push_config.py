@@ -17,9 +17,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from phone_helpers import CONFIG
 
-from filament_tracker.config import Settings
-from filament_tracker.domain.enums import Role
-from filament_tracker.main import create_app
+from rollcall.config import Settings
+from rollcall.domain.enums import Role
+from rollcall.main import create_app
 
 SETTINGS = "/api/v1/settings/phone-notifications"
 

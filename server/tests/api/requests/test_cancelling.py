@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 from request_helpers import REQUESTS, edit, move, person, submitted
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.request_models import PrintRequest
-from filament_tracker.domain.enums import RequestStatus, Role
+from rollcall.db.request_models import PrintRequest
+from rollcall.domain.enums import RequestStatus, Role
 
 WAITING = ["submitted", "approved", "waiting_on_filament", "queued"]
 
@@ -166,7 +166,7 @@ def test_the_detail_offers_cancel_to_the_requester_and_admins_before_it_prints(
 
     assert _read(sam, request_id)["moves"] == [CANCEL_FREELY]
     assert CANCEL_WITH_REASON in _read(frank, request_id)["moves"]
-    assert _read(dana, request_id)["moves"] == []
+    assert "cancelled" not in [m["to_status"] for m in _read(dana, request_id)["moves"]]
 
 
 def test_the_detail_offers_an_admin_cancel_of_their_own_request_without_a_reason(

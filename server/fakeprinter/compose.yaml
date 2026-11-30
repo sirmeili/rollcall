@@ -6,7 +6,7 @@ services:
     image: eclipse-mosquitto:2.0.22
     ports:
       - "127.0.0.1:${FAKE_PRINTER_PORT:-8883}:8883"
-      # Plain MQTT for the Home Assistant broker tests (FT_HA_BROKER).
+      # Plain MQTT for the Home Assistant broker tests (RC_HA_BROKER).
       - "127.0.0.1:${FAKE_HA_BROKER_PORT:-11883}:1883"
     environment:
       ACCESS_CODE: ${FAKE_PRINTER_ACCESS_CODE:-fake-access-code}

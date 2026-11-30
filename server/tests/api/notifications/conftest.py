@@ -14,8 +14,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "requests"))
 
 from api_helpers import ADMIN_TOKEN, BASE_URL, LAN_CLIENT  # noqa: E402
 
-from filament_tracker.config import Settings  # noqa: E402
-from filament_tracker.main import create_app  # noqa: E402
+from rollcall.config import Settings  # noqa: E402
+from rollcall.main import create_app  # noqa: E402
 
 
 @pytest.fixture

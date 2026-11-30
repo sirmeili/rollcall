@@ -1,4 +1,4 @@
-"""`ft-admin restore --for-test`: a test server's copy of the newest live backup, scrubbed so
+"""`rc-admin restore --for-test`: a test server's copy of the newest live backup, scrubbed so
 it can't reach the household."""
 
 import shutil
@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from filament_tracker.admin_cli import main
-from filament_tracker.config import Settings
-from filament_tracker.db.migrate import upgrade
+from rollcall.admin_cli import main
+from rollcall.config import Settings
+from rollcall.db.migrate import upgrade
 
 NOW = "2026-11-20 08:00:00.000000"
 
@@ -58,7 +58,7 @@ def backups(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def target(tmp_path: Path) -> Path:
-    return tmp_path / "data" / "filament.db"
+    return tmp_path / "data" / "rollcall.db"
 
 
 @pytest.fixture

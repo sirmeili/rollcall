@@ -1,0 +1,96 @@
+"""Who may do what with print requests (ADR-0017).
+
+Requester is checked apart from the role and never passes a role check. Editors and Admins
+see every request and change priorities, and run the printing stage: Editors make every move
+from Queued on, change holds once a request is Waiting on Filament or Queued, and add
+photos, while Approve, Reject and the moves before Queued stay an Admin's. Anyone else sees
+only their own requests, which stay readable whatever their Requester setting. Another
+user's request reads as not found, so its existence isn't revealed.
+"""
+
+from sqlalchemy import exists, select
+from sqlalchemy.orm import Session
+
+from rollcall.auth import Principal
+from rollcall.db.models import User
+from rollcall.db.request_models import PrintRequest
+from rollcall.domain.enums import RequestStatus, Role
+from rollcall.print_requests.photos import PHOTO_STATUSES
+from rollcall.print_requests.pipeline import HOLDING, Mover
+
+# Where an Editor changes a request's holds: once it is in the printing stage. While it is
+# Approved, holds are part of the Admin's decision to print it.
+EDITOR_HOLDING = (RequestStatus.WAITING_ON_FILAMENT, RequestStatus.QUEUED)
+EDITORS_NOT_NOW = "Editors change holds only while a request is Waiting on Filament or Queued."
+
+
+def has_requests(session: Session, user: User) -> bool:
+    return bool(session.scalar(select(exists().where(PrintRequest.requester_id == user.id))))
+
+
+def is_admin(principal: Principal) -> bool:
+    """Whether the caller acts as an Admin: a signed-in Admin, an Admin machine token or the
+    admin token. Scanners have no role. Where only a person will do, check `user` too."""
+    role = principal.role
+    return role is not None and role.allows(Role.ADMIN)
+
+
+def sees_every_request(principal: Principal) -> bool:
+    role = principal.role
+    return principal.device is None and role is not None and role.allows(Role.EDITOR)
+
+
+def may_open_requests(session: Session, principal: Principal) -> bool:
+    """The Requests page is theirs: an Editor or Admin, a Requester, or anyone who has made
+    a request."""
+    if sees_every_request(principal):
+        return True
+    user = principal.user
+    return user is not None and (user.requester or has_requests(session, user))
+
+
+def may_see(principal: Principal, request: PrintRequest) -> bool:
+    if sees_every_request(principal):
+        return True
+    return principal.user is not None and request.requester_id == principal.user.id
+
+
+def runs_printing(principal: Principal) -> bool:
+    """Whether the caller runs the printing stage: a signed-in Editor or Admin. Tokens act
+    for no one, and each change records who made it."""
+    user = principal.user
+    return user is not None and user.role.allows(Role.EDITOR)
+
+
+def movers(principal: Principal, request: PrintRequest) -> set[Mover]:
+    """Who the caller moves a request as: an Admin, an Editor running printing, its
+    requester, or none of these. Owning the request is what counts, not holding Requester
+    (ADR-0017)."""
+    found = set()
+    if is_admin(principal):
+        found.add(Mover.ADMIN)
+    if runs_printing(principal):
+        found.add(Mover.EDITOR)
+    if principal.user is not None and request.requester_id == principal.user.id:
+        found.add(Mover.REQUESTER)
+    return found
+
+
+def holding(principal: Principal) -> tuple[RequestStatus, ...]:
+    """The statuses in which the caller changes a request's holds: Approved, Waiting on
+    Filament or Queued for an Admin, the last two for an Editor."""
+    if principal.user is not None and is_admin(principal):
+        return HOLDING
+    return EDITOR_HOLDING
+
+
+def may_change_holds(principal: Principal, request: PrintRequest) -> bool:
+    """A signed-in Editor or Admin changes a request's holds by hand while it is in one of
+    their `holding` statuses."""
+    return runs_printing(principal) and request.status in holding(principal)
+
+
+def may_change_photos(principal: Principal, request: PrintRequest) -> bool:
+    """A signed-in Editor or Admin adds and removes photos while the request is Done or
+    Picked Up. Tokens act for no one, and a photo records who uploaded it."""
+    return runs_printing(principal) and request.status in PHOTO_STATUSES

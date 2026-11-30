@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Printer · RollCall (desktop mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Global styles from the approved mockups (docs/mockups/web/, direction A "Workshop").
+ * Tokens come from docs/mockups/web/tokens.css. The theme is set on <html data-theme>
+ * by the script in app.html and by lib/theme.svelte.ts. Components add scoped styles. */
+
+:root,
+:root[data-theme="light"] {
+  --bg: #f4f2ee; /* page background */
+  --surface: #ffffff; /* cards, header, tables */
+  --line: #ddd8cf; /* borders and dividers */
+  --text: #1c1b19;
+  --muted: #5e5a53; /* secondary text; 6.5:1 on --surface */
+  --accent: #b45309; /* primary buttons, active filter, Review badge */
+  --onaccent: #ffffff;
+  --chip: #ece8e1; /* neutral fills: hover, open-state chip, avatars */
+  --lowbg: #fdecd3; /* low stock, flagged, warnings */
+  --lowtext: #7c3500;
+  --okbg: #dcefe2;
+  --oktext: #1f5c33;
+  --okdot: #2f8a4e;
+  --track: #e9e5de; /* % left bar: track */
+  --fill: #3f3b35; /* % left bar: fill */
+  --fillLow: #c2410c; /* % left bar: nearly out */
+  --danger: #b3261e;
+
+  /* Spool ring swatch: same treatment for every color */
+  --ringShadow: 0 1px 3px rgba(0, 0, 0, 0.22), 0 4px 12px rgba(0, 0, 0, 0.16);
+  --holeShadow: inset 0 1px 3px rgba(0, 0, 0, 0.18);
+  --ringShadowSmall: var(--ringShadow);
+
+  --font-head: "Space Grotesk", system-ui, sans-serif;
+  --font-body: Inter, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* The phone layout's bottom bar, and what the pages leave free for it. */
+  --bottom-bar: calc(84px + env(safe-area-inset-bottom, 0px));
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #121212;
+  --surface: #1c1c1b;
+  --line: #34322e;
+  --text: #f2efe9;
+  --muted: #a9a49b;
+  --accent: #f59e0b;
+  --onaccent: #1a1205;
+  --chip: #262523;
+  --lowbg: #3a2608;
+  --lowtext: #fbbf5c;
+  --okbg: #173322;
+  --oktext: #86d9a3;
+  --okdot: #4ade80;
+  --track: #2c2b28;
+  --fill: #d9d4cb;
+  --fillLow: #fb923c;
+  --danger: #ff8a80;
+
+  /* A gap in the surface color, a thin light rim, then a soft glow, outside and inside the
+     ring, so white and black swatches both stay visible. */
+  --ringShadow:
+    0 0 0 1.5px var(--surface), 0 0 0 2.5px rgba(255, 255, 255, 0.3),
+    0 0 10px 2px rgba(255, 255, 255, 0.1);
+  --holeShadow:
+    inset 0 0 0 1.5px var(--surface), inset 0 0 0 2.5px rgba(255, 255, 255, 0.3),
+    inset 0 0 6px 1px rgba(255, 255, 255, 0.1);
+  --ringShadowSmall:
+    0 0 0 1px var(--surface), 0 0 0 1.75px rgba(255, 255, 255, 0.28),
+    0 0 6px 1px rgba(255, 255, 255, 0.08), inset 0 0 0 1px var(--surface),
+    inset 0 0 0 1.75px rgba(255, 255, 255, 0.28);
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-body);
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-head);
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(30px, 6vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Buttons: neutral by default, .primary for the main action. */
+button {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--onaccent);
+}
+
+button.small {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* A link that looks like a button, for navigation actions such as "Open spool". */
+a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+a.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--onaccent);
+}
+
+button.danger {
+  color: var(--danger);
+}
+
+/* Filter chips: round, accent when pressed. */
+button.chip {
+  padding: 10px 16px;
+  border-radius: 999px;
+}
+
+button.chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--onaccent);
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 12px;
+  min-height: 44px;
+}
+
+textarea {
+  padding: 10px 12px;
+  min-height: 88px;
+  resize: vertical;
+}
+
+input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Tables sit in a box that scrolls sideways on phones. */
+/* Positioned so screen-reader-only text inside a table scrolls with it instead of widening
+   the page (on a phone that pushed the bottom bar off the screen). */
+.tablebox {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  vertical-align: middle;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.label {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.error {
+  color: var(--danger);
+  margin: 0;
+}
+
+.notice {
+  color: var(--lowtext);
+  margin: 0;
+}
+
+.badge-low {
+  background: var(--lowbg);
+  color: var(--lowtext);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.badge-hand {
+  border: 1px dashed var(--muted);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Page heading: title, subtitle, and actions on the right. */
+.pagehead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pagehead p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+
+/* ---- Ring swatch (lib/components/ui/Ring.svelte), plus a split ring for multi-color ---- */
+:root, :root[data-theme="light"] { --ringOuterSm: var(--ringShadow); --holeSm: none; }
+:root[data-theme="dark"] {
+  --ringOuterSm: 0 0 0 1px var(--surface), 0 0 0 1.75px rgba(255,255,255,.28), 0 0 6px 1px rgba(255,255,255,.08);
+  --holeSm: inset 0 0 0 1px var(--surface), inset 0 0 0 1.75px rgba(255,255,255,.28);
+}
+.ring { display: inline-block; flex: none; border-radius: 50%; border-style: solid; background: var(--bg); box-shadow: var(--ringShadow), var(--holeShadow); }
+.ring.sm { width: 30px; height: 30px; border-width: 8px; box-shadow: var(--ringShadowSmall); }
+.ring.multi { border: 0; position: relative; box-shadow: var(--ringOuterSm); }
+.ring.multi::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--bg); box-shadow: var(--holeSm); }
+li.open .ring.multi::after, .open .ring.multi::after { background: var(--bg); }
+[hidden] { display: none !important; }
+
+
+/* ---- Header (lib/components/Header.svelte, Nav.svelte) ---- */
+.hdr{border-bottom:1px solid var(--line);background:var(--surface)}
+.hdr .inner{max-width:1240px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-head);font-weight:700;font-size:20px;letter-spacing:-.01em}
+.mainnav{flex:1 1 auto}
+.mainnav ul{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;list-style:none}
+.mainnav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:8px;color:var(--muted);font-weight:500;font-size:15px}
+.mainnav a:hover{background:var(--chip);color:var(--text)}
+.mainnav a[aria-current=page]{background:var(--text);color:var(--bg)}
+.navbadge{background:var(--accent);color:var(--onaccent);border-radius:999px;font-size:12px;font-weight:700;padding:1px 7px}
+.hend{display:flex;align-items:center;gap:10px}
+.account{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 8px;border-radius:10px;border:1px solid var(--line);font-size:14px;font-weight:500}
+.initial{width:26px;height:26px;border-radius:50%;background:var(--chip);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+main{max-width:1240px;margin:0 auto;padding:32px 24px 56px}
+.page{gap:20px}
+
+
+/* ---- Printer page (this mockup) ---- */
+.printers{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.printers.one{grid-template-columns:1fr}
+.pcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.pcard.down{opacity:.55;filter:grayscale(1)}
+.phead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px}
+.phead h2{margin:0;font-size:22px}
+.link{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.link .dot{width:8px;height:8px;border-radius:50%;background:var(--okdot)}
+.down .link .dot{background:var(--muted)}
+.jname{margin:0;font-family:var(--font-head);font-size:19px;font-weight:600;overflow-wrap:anywhere}
+.one .jname{font-size:24px}
+.jstate{align-self:flex-start;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:4px 9px;border-radius:6px;background:var(--chip)}
+.jstate.printing{background:var(--text);color:var(--bg)}
+.jstate.paused{background:var(--lowbg);color:var(--lowtext)}
+.jstate.finished{background:var(--okbg);color:var(--oktext)}
+.jstate.failed{background:var(--lowbg);color:var(--danger)}
+.progress{display:flex;align-items:center;gap:10px}
+.bar8{flex:1;height:8px;border-radius:999px;background:var(--track);overflow:hidden}
+.bar8 span{display:block;height:100%;background:var(--fill)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+.facts div{display:flex;flex-direction:column;gap:2px}
+.facts dt{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.facts dd{margin:0;font-family:var(--font-mono);font-size:15px}
+.inuse{display:flex;align-items:center;gap:10px;font-size:14px}
+.nojob{margin:0;color:var(--muted)}
+.recent{display:flex;flex-direction:column;gap:12px}
+.recent h2{margin:0;font-size:22px}
+.rhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.result{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.result.finished{background:var(--okbg);color:var(--oktext)}
+.result.failed{background:var(--lowbg);color:var(--danger)}
+.result.end_not_seen{border:1px dashed var(--muted);color:var(--muted)}
+.result.running{background:var(--text);color:var(--bg)}
+.slots{display:flex;flex-wrap:wrap;gap:6px 12px}
+.slotref{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.ring.xs{width:18px;height:18px;border-width:5px;box-shadow:var(--ringShadowSmall)}
+.when{font-family:var(--font-mono);font-size:13px;white-space:nowrap}
+/* What an ended print job used on a spool (#356): the grams that count, their source, the other figures beside them. */
+.usage{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:13px}
+.usage .used{font-family:var(--font-mono)}
+.usage .source{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.usage .source.unknown{font-style:italic}
+.usage .beside{font-family:var(--font-mono);color:var(--muted)}
+button.linkbtn{background:none;border:0;padding:0;min-height:0;color:var(--accent);text-decoration:underline;font-size:13px;font-weight:500}
+.correct{display:flex;flex-wrap:wrap;align-items:end;gap:6px 8px;margin-top:6px;font-size:13px}
+.correct label{display:flex;flex-direction:column;gap:4px}
+.correct input{width:7em;min-height:36px}
+.slotref{flex-wrap:wrap}
+.forreq{margin:0;font-size:14px}
+.forreq a{text-decoration:underline}
+
+/* ---- Mockup controls (not part of the design) ---- */
+.mock{background:#1c1b19;color:#f2efe9;padding:8px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;font-size:12px}
+.mock strong{font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.7}
+.mock .mrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mock .mrow > span{opacity:.8}
+.mock .mseg{display:inline-flex;gap:2px;padding:2px;border-radius:9px;background:rgba(255,255,255,.12)}
+.mock button{min-height:32px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:inherit;font-size:12px}
+.mock button[aria-pressed=true]{background:#f2efe9;color:#1c1b19}
+.mock .note{opacity:.7}
+</style>
+</head>
+<body>
+<aside class="mock" aria-label="Mockup controls">
+<strong>Mockup controls</strong>
+<div class="mrow"><span>Printers</span><div class="mseg" role="group" aria-label="Printers"><button type="button" data-count="one" aria-pressed="true">One</button><button type="button" data-count="several" aria-pressed="false">Several</button></div></div>
+<div class="mrow"><span>First printer's link</span><div class="mseg" role="group" aria-label="Link"><button type="button" data-link="up" aria-pressed="true">Up</button><button type="button" data-link="down" aria-pressed="false">Down</button></div></div>
+<div class="mrow"><span>Theme</span><div class="mseg" role="group" aria-label="Theme"><button type="button" data-theme="light" aria-pressed="true">Light</button><button type="button" data-theme="dark" aria-pressed="false">Dark</button></div></div>
+<span class="note">Editors and Admins only. Print jobs and the live state (#352). Next to print (#353). The current print job names its request, or offers Link to a request (#80). Each recent print job names its request, with Link to a request or Unlink, and Mark finished or Mark failed once it has ended (#355); a corrected result says so. Once it has ended, each spool it used shows the grams that count and their source (AMS, Estimate, Set by hand, Unknown), the AMS figure and the estimate beside them, and Correct (#356). Sample data is fake.</span>
+</aside>
+<header class="hdr">
+<div class="inner">
+<a class="brand" href="#"><svg width="30" height="30" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="62" fill="#C8324B"></circle><circle cx="70" cy="70" r="50" fill="none" stroke="#FFF7F5" stroke-width="4" opacity="0.45"></circle><circle cx="70" cy="70" r="40" fill="none" stroke="#FFF7F5" stroke-width="4" opacity="0.45"></circle><circle cx="70" cy="70" r="30" fill="#FFF7F5"></circle><polyline points="56,71 66,81 85,60" fill="none" stroke="#C8324B" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"></polyline></svg>RollCall</a>
+<nav class="mainnav" aria-label="Main"><ul>
+<li><a href="#">Inventory</a></li>
+<li><a href="#">Spools</a></li>
+<li><a href="#">Products</a></li>
+<li><a href="#">Catalog</a></li>
+<li><a href="#">Requests</a></li>
+<li><a href="#" aria-current="page">Printer</a></li>
+<li><a href="#" aria-label="Review, 3 waiting">Review<span class="navbadge" aria-hidden="true">3</span></a></li>
+<li><a href="#">Shopping list</a></li>
+<li><a href="#">Activity</a></li>
+<li><a href="#">Devices</a></li>
+<li><a href="#">Users</a></li>
+<li><a href="#">Settings</a></li>
+</ul></nav>
+<div class="hend"><a class="account" href="#" title="Account"><span class="initial" aria-hidden="true">F</span><span>frank</span></a></div>
+</div>
+</header>
+
+<main>
+<div class="page">
+<div class="pagehead"><div>
+<h1>Printer</h1>
+<p>What each printer is doing, and what it ran.</p>
+</div></div>
+<div id="printers" class="printers"></div>
+<section class="recent" aria-labelledby="recent-h">
+<div class="rhead"><h2 id="recent-h">Recent print jobs</h2><div id="filter" class="toolbar"></div></div>
+<div class="tablebox" id="jobs"></div>
+</section>
+</div>
+</main>
+
+<script>
+/* Sample data. state: preparing, printing, paused, finished, failed. Progress is shown from
+   layer 1 (the printer's own percent climbs before the first layer). */
+var PRINTERS = [
+  { id: 1, name: "P1S", job: { name: "Cable clip x4", state: "printing", pct: 78, layer: 18, layers: 40, left: 6,
+    slot: { name: "AMS 1, slot 1", rgba: "#8e9089", product: "Gray PLA Basic" }, req: "#39 Cable clips" }, lastReport: "12 min ago",
+    next: { req: "#39 Cable clips", badge: "2 of 6 printed · 1 failed" } },
+  { id: 2, name: "X1C", job: { name: "Hinge plate", state: "paused", pct: 41, layer: 52, layers: 130, left: 48,
+    slot: { name: "AMS 1, slot 3", rgba: "#fec600", product: "Sunflower Yellow PLA Basic" } } },
+  { id: 3, name: "A1 mini", job: { name: "Calibration cube", state: "finished", pct: 100, layer: 50, layers: 50, left: 0, slot: null } }
+];
+var JOBS = [
+  { printer: "P1S", name: "Cable clip x4", when: "Today 14:02", result: "running", req: "#39 Cable clips", slots: [["#8e9089", "AMS 1, slot 1", "Gray PLA Basic"]] },
+  { printer: "X1C", name: "Hinge plate", when: "Today 13:20", result: "running", slots: [["#fec600", "AMS 1, slot 3", "Sunflower Yellow PLA Basic"]] },
+  { printer: "A1 mini", name: "Calibration cube", when: "Today 11:47", result: "finished", slots: [["#1b1b1b", "AMS 1, slot 2", "Black PLA Basic", { used: "12 g", source: "AMS" }]] },
+  { printer: "P1S", name: "Cable clip x4", when: "Today 11:10", result: "failed", req: "#39 Cable clips", corrected: true, slots: [["#8e9089", "AMS 1, slot 1", "Gray PLA Basic", { used: "9 g", source: "Estimate", beside: ["AMS 10 g"], editing: true }]] },
+  { printer: "P1S", name: "Lid, two colors", when: "Yesterday 19:31", result: "finished", slots: [["#8e9089", "AMS 1, slot 1", "Gray PLA Basic", { used: "40 g", source: "Set by frank", beside: ["AMS 30 g", "Estimate 50 g"] }], ["#1b1b1b", "AMS 1, slot 3", "Black PLA Basic", { used: "—", source: "Unknown", unknown: true }]] },
+  { printer: "X1C", name: "Bracket", when: "Yesterday 08:15", result: "end_not_seen", slots: [] },
+  { printer: "Old Ender", name: "Test tower", when: "12 Nov 10:02", result: "finished", slots: [] }
+];
+var STATES = { preparing: "Preparing", printing: "Printing", paused: "Paused", finished: "Finished", failed: "Failed" };
+var RESULTS = { running: "Printing", finished: "Finished", failed: "Failed", end_not_seen: "End not seen" };
+var s = { count: "one", link: "up", filter: "all" };
+
+function shown() { return s.count === "one" ? PRINTERS.slice(0, 1) : PRINTERS; }
+function factsHtml(j) {
+  var progress = j.state === "preparing" || j.layer === 0 ? "" :
+    '<div class="progress"><div class="bar8"><span style="width:' + j.pct + '%"></span></div><span class="mono">' + j.pct + "%</span></div>";
+  return progress + '<dl class="facts"><div><dt>Layer</dt><dd>' + j.layer + " of " + j.layers + "</dd></div>" +
+    "<div><dt>Time left</dt><dd>" + j.left + " min</dd></div></dl>" +
+    (j.slot ? '<div class="inuse"><span class="ring xs" style="border-color:' + j.slot.rgba + '"></span>' + j.slot.name + " · " + j.slot.product + "</div>"
+      : '<div class="inuse muted">No AMS slot in use</div>');
+}
+function cardHtml(p, i) {
+  var down = s.link === "down" && i === 0;
+  var j = p.job;
+  return '<article class="pcard' + (down ? " down" : "") + '" aria-label="' + p.name + '"><div class="phead"><h2>' + p.name + "</h2>" +
+    '<span class="link"><span class="dot" aria-hidden="true"></span>' + (down ? "Last report " + (p.lastReport || "3 h ago") : "Online") + "</span></div>" +
+    (j ? '<p class="label">Current print job</p><p class="jname">' + j.name + '</p><span class="jstate ' + j.state + '">' + STATES[j.state] + "</span>" + factsHtml(j) + forHtml(j)
+       : '<p class="nojob">No print job reported yet.</p>') + nextHtml(p) + "</article>";
+}
+/* #353: the request marked Next to print on this printer, with its badge, or Nothing marked. */
+function nextHtml(p) {
+  return '<div class="next"><p class="label">Next to print</p>' +
+    (p.next ? '<p class="forreq"><a href="#">' + p.next.req + '</a> <span class="muted small">' + p.next.badge + "</span></p>"
+      : '<p class="muted">Nothing marked</p>') +
+    '<div><button type="button" class="small">Mark a request</button></div></div>';
+}
+/* #80: the current print job's request, or Link to a request when it belongs to none. */
+function forHtml(j) {
+  return j.req ? '<p class="forreq">For <a href="#">' + j.req + "</a></p>"
+    : '<div><button type="button" class="small">Link to a request</button></div>';
+}
+/* #356: the grams that count, their source, the other figures beside them, and Correct. */
+function usageHtml(u, spool) {
+  if (!u) return "";
+  var html = '<span class="usage"><strong class="used">' + u.used + '</strong><span class="source' + (u.unknown ? " unknown" : "") + '">' + u.source + "</span>" +
+    (u.beside || []).map(function (b) { return '<span class="beside">' + b + "</span>"; }).join("") +
+    (u.editing ? "" : '<button type="button" class="linkbtn" aria-label="Correct grams on ' + spool + '">Correct</button>') + "</span>";
+  if (u.editing) html += '<form class="correct"><label>Grams used on ' + spool + '<input type="number" value="' + parseInt(u.used, 10) + '"></label>' +
+    '<button type="button" class="small">Save</button><button type="button" class="small">Cancel</button></form>';
+  return html;
+}
+function slotsHtml(slots) {
+  if (!slots.length) return '<span class="muted">None</span>';
+  return '<span class="slots">' + slots.map(function (x) {
+    return '<span class="slotref"><span class="ring xs" style="border-color:' + x[0] + '"></span>' + x[2] + ' <span class="muted">(' + x[1] + ")</span>" + usageHtml(x[3], x[2]) + "</span>";
+  }).join("") + "</span>";
+}
+/* #355: link or unlink, and correct a result once the job has ended. */
+function fixesHtml(j) {
+  var b = j.req ? ['Unlink'] : ['Link to a request'];
+  if (j.result !== "running" && j.result !== "finished") b.push("Mark finished");
+  if (j.result !== "running" && j.result !== "failed") b.push("Mark failed");
+  return '<span style="display:inline-flex;flex-wrap:wrap;gap:6px">' + b.map(function (t) { return '<button type="button" class="small">' + t + "</button>"; }).join("") + "</span>";
+}
+function jobsHtml() {
+  var several = s.count === "several";
+  var names = shown().map(function (p) { return p.name; });
+  var rows = JOBS.filter(function (j) { return several ? (s.filter === "all" || j.printer === s.filter) : j.printer === names[0]; });
+  var head = "<thead><tr><th>When</th>" + (several ? "<th>Printer</th>" : "") + "<th>Name</th><th>Result</th><th>Request</th><th>Slots used</th><th><span class=\"sr-only\">Fixes</span></th></tr></thead>";
+  var body = rows.map(function (j) {
+    return '<tr><td class="when">' + j.when + "</td>" + (several ? "<td>" + j.printer + "</td>" : "") + "<td>" + j.name + "</td>" +
+      '<td><span class="result ' + j.result + '">' + RESULTS[j.result] + "</span>" + (j.corrected ? '<span class="muted small" style="display:block;margin-top:4px">Corrected</span>' : "") + "</td>" +
+      "<td>" + (j.req ? '<a href="#">' + j.req + "</a>" : '<span class="muted">None</span>') + "</td><td>" + slotsHtml(j.slots) + "</td><td>" + fixesHtml(j) + "</td></tr>";
+  }).join("");
+  return "<table>" + head + "<tbody>" + body + "</tbody></table>";
+}
+function filterHtml() {
+  if (s.count !== "several") return "";
+  var names = ["all"].concat(PRINTERS.map(function (p) { return p.name; }));
+  return names.map(function (n) {
+    return '<button type="button" class="chip small" data-filter="' + n + '" aria-pressed="' + (s.filter === n) + '">' + (n === "all" ? "All printers" : n) + "</button>";
+  }).join("");
+}
+function render() {
+  var box = document.getElementById("printers");
+  box.className = "printers" + (s.count === "one" ? " one" : "");
+  box.innerHTML = shown().map(cardHtml).join("");
+  document.getElementById("filter").innerHTML = filterHtml();
+  document.getElementById("jobs").innerHTML = jobsHtml();
+}
+
+document.addEventListener("click", function (e) {
+  var t = e.target.closest("button");
+  if (!t) return;
+  var d = t.dataset;
+  if (d.count) { pick(t); s.count = d.count; s.filter = "all"; render(); }
+  else if (d.link) { pick(t); s.link = d.link; render(); }
+  else if (d.filter) { s.filter = d.filter; render(); }
+  else if (d.theme) { pick(t); document.documentElement.setAttribute("data-theme", d.theme); }
+});
+function pick(btn) { btn.parentNode.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); }); }
+
+render();
+</script>
+</body>
+</html>

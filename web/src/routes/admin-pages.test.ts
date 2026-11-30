@@ -511,7 +511,7 @@ describe("Devices page", () => {
     admin.listDevices.mockResolvedValue([]);
     admin.registerDevice.mockResolvedValue({
       ...scanner({ id: "office-scanner", name: "Office scanner" }),
-      token: "ft_dev_secret",
+      token: "rcd_secret",
     });
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
@@ -528,9 +528,9 @@ describe("Devices page", () => {
 
     expect(admin.registerDevice).toHaveBeenCalledWith("office-scanner", "Office scanner");
     const panel = await screen.findByRole("alert", { name: "New token for Office scanner" });
-    expect(panel).toHaveTextContent("ft_dev_secret");
+    expect(panel).toHaveTextContent("rcd_secret");
     await userEvent.click(within(panel).getByRole("button", { name: "Copy" }));
-    expect(writeText).toHaveBeenCalledWith("ft_dev_secret");
+    expect(writeText).toHaveBeenCalledWith("rcd_secret");
     expect(await within(panel).findByText("Copied.")).toBeInTheDocument();
 
     const address = within(panel).getByLabelText("Server address for the phone");
@@ -554,7 +554,7 @@ describe("Devices page", () => {
     expect(within(panel).queryByLabelText("Server address for the phone")).toBeNull();
 
     await userEvent.click(within(panel).getByRole("button", { name: "Done" }));
-    expect(screen.queryByText("ft_dev_secret")).toBeNull();
+    expect(screen.queryByText("rcd_secret")).toBeNull();
   });
 
   it("checks the ID and reports a taken one", async () => {
@@ -585,7 +585,7 @@ describe("Devices page", () => {
 
   it("rotates a token and revokes a scanner after confirming", async () => {
     admin.listDevices.mockResolvedValue([scanner()]);
-    admin.rotateToken.mockResolvedValue({ ...scanner(), token: "ft_dev_new" });
+    admin.rotateToken.mockResolvedValue({ ...scanner(), token: "rcd_new" });
     admin.revokeDevice.mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
@@ -715,7 +715,7 @@ describe("Devices page", () => {
       ]);
     admin.rotateToken.mockResolvedValue({
       ...scanner({ id: "old", name: "Old" }),
-      token: "ft_dev_new",
+      token: "rcd_new",
     });
     render(DevicesPage);
     await userEvent.click(await screen.findByRole("switch", { name: "Show revoked (1)" }));
@@ -744,7 +744,7 @@ describe("Devices page", () => {
       ]);
     admin.rotateToken.mockResolvedValue({
       ...scanner({ id: "old", name: "Old" }),
-      token: "ft_dev_new",
+      token: "rcd_new",
     });
     admin.revokeDevice.mockResolvedValue(undefined);
     render(DevicesPage);
@@ -1687,7 +1687,7 @@ describe("Devices page, adding and changing printers", () => {
     const card = await screen.findByRole("article", { name: "P1S" });
     await userEvent.click(within(card).getByRole("button", { name: "Remove" }));
     expect(within(card).getByRole("group", { name: "Confirm removal" })).toHaveTextContent(
-      "Its events stay.",
+      "Its events and print jobs stay.",
     );
     await userEvent.click(within(card).getByRole("button", { name: "Cancel" }));
     expect(admin.removePrinter).not.toHaveBeenCalled();

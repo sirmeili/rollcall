@@ -10,8 +10,8 @@ from httpx import Response
 from request_helpers import REQUESTS, edit, move, person, submitted
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.request_models import PrintRequest
-from filament_tracker.domain.enums import RequestStatus, Role
+from rollcall.db.request_models import PrintRequest
+from rollcall.domain.enums import RequestStatus, Role
 
 
 @pytest.fixture

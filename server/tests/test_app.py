@@ -2,11 +2,14 @@ import socket
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-from sqlalchemy import inspect
+from sqlalchemy import inspect, select
 
-from filament_tracker.config import PrinterConfig, Settings
-from filament_tracker.db.models import Printer
-from filament_tracker.main import create_app
+from rollcall.config import PrinterConfig, Settings
+from rollcall.db.engine import create_db_engine, create_session_factory
+from rollcall.db.models import Printer, Product, Spool
+from rollcall.db.types import utcnow
+from rollcall.domain.enums import SpoolState
+from rollcall.main import create_app
 
 
 def test_startup_migrates_the_database_and_opens_sessions(tmp_path: Path) -> None:
@@ -17,6 +20,33 @@ def test_startup_migrates_the_database_and_opens_sessions(tmp_path: Path) -> Non
         assert client.get("/api/v1/health").status_code == 200
         with app.state.session_factory() as session:
             assert "spool" in inspect(session.get_bind()).get_table_names()
+
+
+def test_an_install_from_before_the_rename_starts_with_its_spools(
+    tmp_path: Path, db_url: str
+) -> None:
+    engine = create_db_engine(db_url)
+    with create_session_factory(engine)() as session:
+        product = Product(
+            material_id="GFA00",
+            variant_id="A00-K00",
+            filament_type="PLA",
+            color_rgba="000000FF",
+            display_name="Black PLA Basic",
+        )
+        session.add(Spool(product=product, state=SpoolState.SEALED, received_at=utcnow()))
+        session.commit()
+    engine.dispose()
+    (tmp_path / "test.db").rename(tmp_path / "filament.db")
+
+    app = create_app(Settings(database_url=f"sqlite:///{tmp_path / 'rollcall.db'}", _env_file=None))
+
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 200
+        with app.state.session_factory() as session:
+            spools = session.scalars(select(Spool)).all()
+            assert [s.product.display_name for s in spools] == ["Black PLA Basic"]
+    assert not (tmp_path / "filament.db").exists()
 
 
 def test_configured_printers_are_watched_while_the_app_runs(db_url: str) -> None:

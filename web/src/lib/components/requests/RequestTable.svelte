@@ -3,6 +3,7 @@
   import type { RequestRow } from "#lib/api/requests.ts";
   import ModelSourceText from "#lib/components/requests/ModelSourceText.svelte";
   import PriorityChip from "#lib/components/requests/PriorityChip.svelte";
+  import ProgressBadge from "#lib/components/requests/ProgressBadge.svelte";
   import StatusChip from "#lib/components/requests/StatusChip.svelte";
   import Swatches from "#lib/components/requests/Swatches.svelte";
   import { calendarDay, shortDate } from "#lib/format.ts";
@@ -53,7 +54,13 @@
             {/if}
           </td>
           <td><Swatches choices={request.choices} /></td>
-          <td><StatusChip status={request.status} /></td>
+          <td>
+            <span class="status"
+              ><StatusChip status={request.status} /><ProgressBadge
+                progress={request.progress}
+              /></span
+            >
+          </td>
           <td>
             <span class="mono">{shortDate(request.created_at)}</span>
             <span class="rel">{relativeTime(request.created_at)}</span>
@@ -65,6 +72,13 @@
 </div>
 
 <style>
+  .status {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
   .rtitle {
     display: block;
     font-family: var(--font-head);

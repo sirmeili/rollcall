@@ -23,11 +23,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from filament_tracker.config import Settings
-from filament_tracker.db.models import Event
-from filament_tracker.decoder.synthetic import SyntheticTag
-from filament_tracker.domain.enums import EventSource, Role
-from filament_tracker.main import create_app
+from rollcall.config import Settings
+from rollcall.db.models import Event
+from rollcall.decoder.synthetic import SyntheticTag
+from rollcall.domain.enums import EventSource, Role
+from rollcall.main import create_app
 
 # Every route that needs a role, and the lowest role allowed.
 ROUTES = [
@@ -67,6 +67,8 @@ ROUTES = [
     ("post", "/api/v1/review/duplicates/99/same-product", Role.EDITOR),
     ("post", "/api/v1/review/duplicates/99/keep-separate", Role.EDITOR),
     ("post", "/api/v1/review/duplicates/99/restore", Role.EDITOR),
+    ("get", "/api/v1/printers/current-jobs", Role.EDITOR),
+    ("get", "/api/v1/print-jobs", Role.EDITOR),
     ("get", "/api/v1/printers", Role.ADMIN),
     ("post", "/api/v1/printers/99/unpin", Role.ADMIN),
     ("post", "/api/v1/printers", Role.ADMIN),
@@ -251,6 +253,21 @@ def test_the_csrf_header_must_have_the_right_value(app: FastAPI, client: TestCli
     response = user.post("/api/v1/users", json={}, headers={"X-Requested-With": "XMLHttpRequest"})
 
     assert response.status_code == 403
+
+
+@pytest.mark.parametrize("value", ["rollcall", "filament-tracker"])
+def test_cookie_writes_succeed_with_the_new_or_the_old_header_value(
+    app: FastAPI, client: TestClient, value: str
+) -> None:
+    user = signed_in(app, Role.ADMIN)
+
+    response = user.post(
+        "/api/v1/users",
+        json={"username": f"user-{value}", "password": "correct horse battery", "role": "viewer"},
+        headers={"X-Requested-With": value},
+    )
+
+    assert response.status_code == 201
 
 
 def test_bearer_requests_do_not_need_the_csrf_header(client: TestClient) -> None:

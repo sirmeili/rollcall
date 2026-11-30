@@ -6,8 +6,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from filament_tracker.config import Settings
-from filament_tracker.main import create_app
+from rollcall.config import Settings
+from rollcall.main import create_app
 
 
 @pytest.fixture

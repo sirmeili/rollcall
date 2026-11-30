@@ -6,8 +6,8 @@ from typing import Any
 import aiomqtt
 import pytest
 
-from filament_tracker.simulator import fakeprinter
-from filament_tracker.simulator.fakeprinter import FakePrinter, is_pushall
+from rollcall.simulator import fakeprinter
+from rollcall.simulator.fakeprinter import FakePrinter, is_pushall
 
 REPORTS = Path(__file__).parent / "reports"
 PUSHALL = json.dumps({"pushing": {"sequence_id": "0", "command": "pushall"}})
@@ -84,7 +84,7 @@ def test_main_needs_the_access_code(
     code = fakeprinter.main(["--serial", "FAKE01", "--report", str(REPORTS / "pushall.json")])
 
     assert code == 2
-    assert "FT_ACCESS_CODE" in capsys.readouterr().err
+    assert "RC_ACCESS_CODE" in capsys.readouterr().err
 
 
 def test_main_refuses_unreadable_reports(
@@ -141,3 +141,32 @@ def test_main_runs_the_printer(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert code == 0
     assert seen == {"serial": "S", "then": [Path(delta)], "code": "code"}
+
+
+def test_a_captured_job_plays_back_one_report_per_line() -> None:
+    """A .jsonl capture, such as a print from start to finish, is played one line at a time,
+    in order, beside plain .json changes."""
+    capture = REPORTS / "p1s-print-paused.jsonl"
+    lines = capture.read_text(encoding="utf-8").splitlines()
+
+    changes = fakeprinter.read_changes([REPORTS / "remain-delta.json", capture])
+
+    assert len(changes) == 1 + len(lines)
+    assert changes[1:] == lines
+    assert json.loads(changes[0]) == json.loads(
+        (REPORTS / "remain-delta.json").read_text(encoding="utf-8")
+    )
+
+
+def test_main_refuses_a_capture_with_a_broken_line(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv(fakeprinter.ACCESS_CODE_ENV, "code")
+    broken = tmp_path / "job.jsonl"
+    broken.write_text('{"print": {}}\n{\n', encoding="utf-8")
+    full = str(REPORTS / "pushall.json")
+
+    code = fakeprinter.main(["--serial", "FAKE01", "--report", full, "--then", str(broken)])
+
+    assert code == 2
+    assert "Cannot read a report file" in capsys.readouterr().err

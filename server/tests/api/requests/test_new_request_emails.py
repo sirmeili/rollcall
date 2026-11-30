@@ -2,16 +2,14 @@
 (on by default for Admins, off for Editors) is emailed about each new request, except the one
 who submitted it."""
 
-from datetime import date, timedelta
-
 from api_helpers import CSRF, admin
 from email_helpers import email_on, notify, sent
 from fake_outbox import FakeOutbox, html_of, text_of
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from request_helpers import person, submitted
+from request_helpers import app_today, person, submitted
 
-from filament_tracker.domain.enums import Role
+from rollcall.domain.enums import Role
 
 TITLE = "Lithophane lamp shade"
 ACCOUNT = "/api/v1/auth/me"
@@ -31,7 +29,7 @@ def test_each_admin_is_emailed_about_a_new_request(
     _person(app, "frank", Role.ADMIN)
     _person(app, "mia", Role.ADMIN)
     sam = _person(app, "sam", Role.VIEWER, requester=True)
-    needed_by = date.today() + timedelta(days=30)
+    needed_by = app_today(app, 30)
 
     request = submitted(sam, title=TITLE, priority="urgent", needed_by=needed_by.isoformat())
 

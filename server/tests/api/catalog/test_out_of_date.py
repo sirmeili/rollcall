@@ -12,8 +12,8 @@ from ofdb_fake import FakeSource, refresh, status
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from filament_tracker.db.catalog_models import CatalogSync, SyncResult
-from filament_tracker.db.types import utcnow
+from rollcall.db.catalog_models import CatalogSync, SyncResult
+from rollcall.db.types import utcnow
 
 CATALOG = "/api/v1/catalog"
 

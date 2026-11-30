@@ -6,7 +6,7 @@ RollCall tracks Bambu Lab filament spools from delivery to empty, by reading the
 
 **RollCall**:
 The app's name.
-_Avoid_: Filament Tracker, Spoolhouse (the code keeps `filament_tracker`, `ft-` and `ftd_` until the code rename)
+_Avoid_: Filament Tracker, Spoolhouse
 
 **Inventory**:
 The count of each product's spools in each state. Also the module that Print Requests depends on.
@@ -244,6 +244,18 @@ _Avoid_: Tray (except in Bambu's field names and "tray UID")
 **Remaining %**:
 The AMS's estimate of how much filament is left on a loaded spool. It is known only for a spool in an AMS.
 
+**Print job**:
+One print the printer runs, from its start until it finishes or fails, linked to a print request or not. A failed print job never fails its request.
+_Avoid_: Job on its own, print (as a noun)
+
+**Next to print**:
+A print request marked to take the next print job that starts on a printer. A printer has at most one; a request may be marked on several printers.
+_Avoid_: Queued (that is a request status)
+
+**Job count**:
+How many finished print jobs a print request needs before it is Done, such as 6 for three copies of a two-plate model. Failed jobs don't count.
+_Avoid_: Plates, copies (a job count can stand for either)
+
 ### Spool history
 
 **Spool state**:
@@ -304,6 +316,16 @@ _Avoid_: Job (that is the printer's), order
 **Filament choice**:
 One filament a print request asks for: an in-stock product or a catalog color, with an optional note such as "accents". A request has one or more.
 
+**Model filament**:
+One filament a 3MF model file is set up with in the slicer, with its type and color, and its grams when the file is sliced. A filament choice can be assigned to one; the choice need not be that type or color.
+_Avoid_: Slot (that is the AMS's), project filament, matched (for a choice assigned to one: match is for similar in-stock colors)
+
+**Plate**:
+One build plate's worth of a 3MF model file: the objects printed together in one go. A file has one or more, and every plate in it is part of the print.
+
+**Sliced file**:
+A 3MF model file exported from the slicer after slicing, so it carries the slicer's estimates of grams and time. A **project file** is one saved without slicing: it has the plates, parts and model filaments, but no estimates.
+
 **Priority**:
 How soon a print request is wanted: Urgent, Normal or No rush.
 
@@ -334,11 +356,11 @@ Send a Failed print request on for another attempt, holding its filament again: 
 _Avoid_: Retry, resubmit
 
 **Photo**:
-A picture of a finished print, added by an Admin when moving a print request to Done or later while it is Done or Picked Up. A request has up to 4.
+A picture of a finished print, added by an Editor or Admin when moving a print request to Done or later while it is Done or Picked Up. A request has up to 4.
 _Avoid_: Image, attachment
 
 **Attempt**:
-One try at printing a print request. A reprint starts the next one.
+One try at printing a print request, made of one or more print jobs. A reprint starts the next one; a failed print job retried in the same attempt does not.
 
 ### Home Assistant
 

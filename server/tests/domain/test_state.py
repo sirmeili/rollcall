@@ -3,8 +3,8 @@ from uuid import uuid4
 
 import pytest
 
-from filament_tracker.domain.enums import EventSource, EventType, SpoolState
-from filament_tracker.domain.state import (
+from rollcall.domain.enums import EventSource, EventType, SpoolState
+from rollcall.domain.state import (
     EventRecord,
     Outcome,
     Projection,

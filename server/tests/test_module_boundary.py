@@ -1,39 +1,53 @@
 """ADR-0014: Print Requests depends on Inventory, never the reverse. Reads each Inventory
 module's imports and fails on any import of Print Requests.
 
-ADR-0023: the request routes reach Print Requests only through its interface."""
+ADR-0023: the request routes and the admin command line reach Print Requests only through
+its interface."""
 
 import ast
 from collections.abc import Iterable
 from pathlib import Path
 
-import filament_tracker
+import rollcall
 
-PACKAGE = Path(filament_tracker.__file__).parent
-PRINT_REQUESTS = ("filament_tracker.print_requests", "filament_tracker.db.request_models")
+PACKAGE = Path(rollcall.__file__).parent
+PRINT_REQUESTS = ("rollcall.print_requests", "rollcall.db.request_models")
 
 # The request routes, which call Print Requests.
 REQUEST_ROUTES = (
     "api/requests.py",
     "api/request_files.py",
     "api/request_holds.py",
+    "api/request_job_usage.py",
     "api/request_photos.py",
+    "api/request_print_jobs.py",
     "api/request_schemas.py",
     "api/request_views.py",
 )
 
-# The one Print Requests module the request routes may import: the interface, with its
-# dataclasses, Gate and Refused.
-INTERFACE = ("filament_tracker.print_requests.interface",)
+# Everything outside Print Requests that calls it: the request routes, and the admin command
+# line, whose reparse-model-files reads requests' files again.
+INTERFACE_CALLERS = (*REQUEST_ROUTES, "admin_cli.py")
 
-# Print Requests' own code, its routes, and the app wiring, which sees both modules.
-NOT_INVENTORY = ("print_requests/*", "db/request_models.py", *REQUEST_ROUTES, "main.py")
+# The one Print Requests module its callers may import: the interface, with its
+# dataclasses, Gate and Refused.
+INTERFACE = ("rollcall.print_requests.interface",)
+
+# Print Requests' own code, its callers, and the app wiring, which sees both modules.
+NOT_INVENTORY = (
+    "print_requests/*",
+    # Its packages, such as the 3MF parser (print_requests/model_details).
+    "print_requests/*/*",
+    "db/request_models.py",
+    *INTERFACE_CALLERS,
+    "main.py",
+)
 
 # Imports that were there before this test. models.py puts every table on Base, and auth
 # answers /auth/me's has_requests. Each is allowed in that file only.
 KNOWN = {
-    "db/models.py": {"filament_tracker.db.request_models"},
-    "api/auth.py": {"filament_tracker.print_requests.access"},
+    "db/models.py": {"rollcall.db.request_models"},
+    "api/auth.py": {"rollcall.print_requests.access"},
 }
 
 
@@ -76,9 +90,9 @@ def test_inventory_never_imports_print_requests() -> None:
     assert found == {}
 
 
-def test_the_request_routes_import_only_the_print_requests_interface() -> None:
+def test_callers_import_only_the_print_requests_interface() -> None:
     found = {}
-    for name in REQUEST_ROUTES:
+    for name in INTERFACE_CALLERS:
         imported = {
             i for i in _print_requests(_imports(PACKAGE / name)) if not _within(i, INTERFACE)
         }
@@ -103,13 +117,12 @@ def test_the_shopping_list_is_checked() -> None:
 def test_an_import_of_print_requests_is_found(tmp_path: Path) -> None:
     module = tmp_path / "leaky.py"
     module.write_text(
-        "from filament_tracker.print_requests import pipeline\n"
-        "import filament_tracker.db.request_models\n",
+        "from rollcall.print_requests import pipeline\nimport rollcall.db.request_models\n",
         encoding="utf-8",
     )
 
     assert _print_requests(_imports(module)) == {
-        "filament_tracker.print_requests",
-        "filament_tracker.print_requests.pipeline",
-        "filament_tracker.db.request_models",
+        "rollcall.print_requests",
+        "rollcall.print_requests.pipeline",
+        "rollcall.db.request_models",
     }

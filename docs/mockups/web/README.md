@@ -2,7 +2,7 @@
 
 Mockups for the M2 web app pages (Server: web UI in the archived spec, [docs/archive/SPEC-v1.md](../../archive/SPEC-v1.md), as background), in the chosen style, direction A ("Workshop"). Build the M2 part 6 and 7 pages from these.
 
-The live, clickable version is the Claude design canvas "Filament Tracker — Inventory page style samples", which is private to the owner. It also holds the two rejected directions, B (Ledger) and C (Shelf). They are not copied here.
+The live, clickable version is the Claude design canvas "RollCall — Inventory page style samples", which is private to the owner. It also holds the two rejected directions, B (Ledger) and C (Shelf). They are not copied here.
 
 ## What is authoritative
 
@@ -30,10 +30,12 @@ The live, clickable version is the Claude design canvas "Filament Tracker — In
 | [RequestForm.html](RequestForm.html) | `/requests/new`, `/requests/{id}/edit` | New request, Edit request (#75) | Requester (edit: own request, while Submitted) |
 | [RequestDetail.html](RequestDetail.html) | `/requests/{id}` | Request detail (#75) | Requester (own request); Editor (every request, change priority) |
 | [ShoppingList.html](ShoppingList.html) | `/shopping-list` | Shopping list (#78, #186) | Viewer (actions: Editor; suggest: Viewer) |
+| [Printer.html](Printer.html) | `/printer` | Printer (#80, #352): each printer's current print job with its request or "Link to a request", then Recent print jobs, each with its request and link, unlink and result correction (#355), and once ended the grams it used per spool with their source, the AMS figure and estimate beside them, and Correct (#356) | Editor |
+| [RequestPrintJobs.html](RequestPrintJobs.html) | `/requests/{id}` | Request detail's Print jobs section, its "k of N printed" badge and the "Next to print on …" action with the job count (#80, #353); unlinking, correcting and linking its jobs, and the confirm before a lowered job count finishes it (#355); each ended job's grams per spool, with Correct (#356) | Requester (own request's jobs and badge, no grams); Editor (mark, job count, fix jobs, grams) |
 
 The routes are the ones already in `web/src/lib/nav.ts`, except `/catalog`, which #73 adds.
 
-The two Catalog mockups, the Products mockup, the Requests and Users mockups (#75) and the Shopping list mockup (#186) are plain HTML, unlike the `.dc.html` files: open them straight in a browser. Each has a Mockup controls panel to switch the theme, the role or the state (before the first sync, or a failed sync). The phone version of the Catalog page is in [../mobile-web/PhoneCatalog.html](../mobile-web/PhoneCatalog.html). Where they differ from #73, the issue wins: the sample sync times show 03:12, but scheduled syncs run at 04:00. The mockups are drawn for an Admin, so every control is visible. Hide the controls a role does not allow, as the spec says.
+The two Catalog mockups, the Products mockup, the Requests and Users mockups (#75) the Shopping list mockup (#186) the Printer mockup (#352) and the Request print jobs mockup (#353) are plain HTML, unlike the `.dc.html` files: open them straight in a browser. Each has a Mockup controls panel to switch the theme, the role or the state (before the first sync, or a failed sync). The phone version of the Catalog page is in [../mobile-web/PhoneCatalog.html](../mobile-web/PhoneCatalog.html). Where they differ from #73, the issue wins: the sample sync times show 03:12, but scheduled syncs run at 04:00. The mockups are drawn for an Admin, so every control is visible. Hide the controls a role does not allow, as the spec says.
 
 One layout difference from the current nav: the mockups take Account out of the nav links and reach it from the account button (initial and username) at the right of the header.
 

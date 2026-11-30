@@ -4,15 +4,15 @@ from datetime import datetime
 
 import pytest
 
-from filament_tracker.decoder import (
+from rollcall.decoder import (
     DECODER_VERSION,
     DecodeError,
     ProductKey,
     decode,
     decode_bytes,
 )
-from filament_tracker.decoder.blocks import data_index
-from filament_tracker.decoder.synthetic import SyntheticTag
+from rollcall.decoder.blocks import data_index
+from rollcall.decoder.synthetic import SyntheticTag
 
 
 def _with_block(blocks: list[str], absolute: int, raw: bytes) -> list[str]:

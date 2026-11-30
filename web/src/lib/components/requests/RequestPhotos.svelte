@@ -1,7 +1,7 @@
 <script lang="ts">
   /** Photos of the finished print, as the model file section shows its file: thumbnails
-   * that open full size. A signed-in Admin adds and removes them while the request is Done
-   * or Picked Up. */
+   * that open full size. A signed-in Editor or Admin adds and removes them while the request is
+   * Done or Picked Up. */
   import { describeError } from "#lib/api/errors.ts";
   import { addPhotos, type PrintRequest, photoUrl, removePhoto } from "#lib/api/requests.ts";
   import PhotoInput from "#lib/components/requests/PhotoInput.svelte";

@@ -8,7 +8,7 @@ from api_helpers import CSRF, admin, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from filament_tracker.domain.enums import Role
+from rollcall.domain.enums import Role
 
 CATALOG = "/api/v1/catalog"
 SETTINGS = "/api/v1/settings/catalog"

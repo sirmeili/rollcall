@@ -14,9 +14,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from test_shopping_list_by_hand import _black
 
-from filament_tracker.config import Settings
-from filament_tracker.domain.enums import Role
-from filament_tracker.main import create_app
+from rollcall.config import Settings
+from rollcall.domain.enums import Role
+from rollcall.main import create_app
 
 # The request email tests' helpers: email set up, choosing a kind, and what was sent.
 sys.path.insert(0, str(Path(__file__).parent / "requests"))

@@ -9,9 +9,9 @@ from sqlalchemy.orm import Session
 from test_shopping_list import JADE, LIST, _jade_white_in_the_catalog
 from test_shopping_list_by_hand import _black, _items
 
-from filament_tracker.db.catalog_models import CatalogSize, CatalogVariant
-from filament_tracker.db.models import Product
-from filament_tracker.domain.enums import Role
+from rollcall.db.catalog_models import CatalogSize, CatalogVariant
+from rollcall.db.models import Product
+from rollcall.domain.enums import Role
 
 SUGGESTIONS = f"{LIST}/suggestions"
 

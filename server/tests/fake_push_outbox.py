@@ -22,8 +22,8 @@ from cryptography.hazmat.primitives.serialization import (
 )
 from py_vapid.jwt import decode
 
-from filament_tracker.push.transport import AccessToken, PushError
-from filament_tracker.push.webpush import PushMessage
+from rollcall.push.transport import AccessToken, PushError
+from rollcall.push.webpush import PushMessage
 
 
 def b64url(data: bytes) -> str:

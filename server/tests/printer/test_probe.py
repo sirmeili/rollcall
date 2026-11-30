@@ -6,8 +6,8 @@ from typing import Any
 import aiomqtt
 import pytest
 
-from filament_tracker.config import PrinterConfig
-from filament_tracker.printer.probe import PrinterCheck, check_printer
+from rollcall.config import PrinterConfig
+from rollcall.printer.probe import PrinterCheck, check_printer
 
 CODE = "code1234"  # test value
 CONFIG = PrinterConfig(name="P1S", host="printer.lan", serial="01P00A1", access_code=CODE)
@@ -42,7 +42,7 @@ def test_ok_connects_once_with_the_access_code() -> None:
     assert (made["hostname"], made["port"], made["username"]) == ("printer.lan", 8883, "bblp")
     assert made["password"] == CODE
     assert made["tls_context"].pinned_sha256 == PIN
-    assert made["identifier"].startswith("filament-tracker-test-")
+    assert made["identifier"].startswith("rollcall-test-")
 
 
 def test_without_a_pin_the_found_certificate_is_used_for_this_test() -> None:

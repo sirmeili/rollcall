@@ -3,8 +3,8 @@ from ipaddress import ip_address
 import pytest
 from starlette.requests import HTTPConnection
 
-from filament_tracker.config import Settings
-from filament_tracker.net import client_ip, is_trusted, parse_ip
+from rollcall.config import Settings
+from rollcall.net import client_ip, is_trusted, parse_ip
 
 PROXY = "192.168.1.5"
 

@@ -1,12 +1,10 @@
 """Submitting a print request, and reading it back."""
 
-from datetime import date, timedelta
-
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from request_helpers import JADE_WHITE, REQUESTS, person, stock, submit, submitted
+from request_helpers import JADE_WHITE, REQUESTS, app_today, person, stock, submit, submitted
 
-from filament_tracker.domain.enums import Role
+from rollcall.domain.enums import Role
 
 
 def test_a_requester_submits_a_request_and_reads_it_back(
@@ -14,7 +12,7 @@ def test_a_requester_submits_a_request_and_reads_it_back(
 ) -> None:
     product = stock(client, token, "0A2CA5FF", "PLA", "received")
     sam = person(app, "sam")
-    needed = (date.today() + timedelta(days=7)).isoformat()
+    needed = app_today(app, 7).isoformat()
 
     created = submitted(
         sam,
@@ -52,7 +50,7 @@ def test_the_defaults_are_one_copy_at_normal_priority(app: FastAPI, client: Test
         "choices": [{"catalog_color": JADE_WHITE}],
     }
 
-    created = sam.post(REQUESTS, json=body, headers={"X-Requested-With": "filament-tracker"})
+    created = sam.post(REQUESTS, json=body, headers={"X-Requested-With": "rollcall"})
 
     assert created.status_code == 201, created.text
     assert (created.json()["quantity"], created.json()["priority"]) == (1, "normal")

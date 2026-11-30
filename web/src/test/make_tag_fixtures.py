@@ -7,8 +7,8 @@ Run from web/: uv run --project ../server python src/test/make_tag_fixtures.py
 import json
 from pathlib import Path
 
-from filament_tracker.decoder.decode import DecodeError, decode
-from filament_tracker.decoder.synthetic import SyntheticTag
+from rollcall.decoder.decode import DecodeError, decode
+from rollcall.decoder.synthetic import SyntheticTag
 
 CASES = [
     {"name": "black PLA Basic"},
