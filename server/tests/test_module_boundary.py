@@ -1,8 +1,8 @@
 """ADR-0014: Print Requests depends on Inventory, never the reverse. Reads each Inventory
 module's imports and fails on any import of Print Requests.
 
-ADR-0023: the request routes and the admin command line reach Print Requests only through
-its interface."""
+ADR-0023: the request routes, the MCP tools and the admin command line reach Print Requests
+only through its interface."""
 
 import ast
 from collections.abc import Iterable
@@ -25,9 +25,13 @@ REQUEST_ROUTES = (
     "api/request_views.py",
 )
 
-# Everything outside Print Requests that calls it: the request routes, and the admin command
-# line, whose reparse-model-files reads requests' files again.
-INTERFACE_CALLERS = (*REQUEST_ROUTES, "admin_cli.py")
+# The MCP server, whose request tools wrap the request routes and which answers their
+# refusals as tool errors (ADR-0027).
+MCP_TOOLS = ("mcp_server/requests.py", "mcp_server/server.py")
+
+# Everything outside Print Requests that calls it: the request routes, the MCP tools, and the
+# admin command line, whose reparse-model-files reads requests' files again.
+INTERFACE_CALLERS = (*REQUEST_ROUTES, *MCP_TOOLS, "admin_cli.py")
 
 # The one Print Requests module its callers may import: the interface, with its
 # dataclasses, Gate and Refused.

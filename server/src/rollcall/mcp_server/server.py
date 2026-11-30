@@ -1,7 +1,8 @@
 """The MCP server: lists the tools a machine token's role allows, and runs them.
 
-A refusal REST answers with a problem (a validation error, 403, 404) comes back as a tool
-error carrying the same message, not as a protocol error (ADR-0027).
+A refusal REST answers with a problem (a validation error, 403, 404, or a Print Requests
+refusal) comes back as a tool error carrying the same message, not as a protocol error
+(ADR-0027).
 """
 
 import json
@@ -16,9 +17,11 @@ from pydantic import ValidationError
 from starlette.requests import Request
 
 from rollcall.api.errors import problem
+from rollcall.api.requests import refusal_detail
 from rollcall.auth import Principal
 from rollcall.mcp_server import tools
 from rollcall.mcp_server.tool import Tool, ToolCall
+from rollcall.print_requests.interface import Refused
 from rollcall.version import server_version
 
 # Where the endpoint leaves the machine token's caller, on the request's state.
@@ -56,6 +59,8 @@ def _run(tool: Tool, request: Request, arguments: dict[str, Any]) -> types.CallT
             structured = tool.structured(tool.run(call, parsed))
         except HTTPException as refused:
             return _error(refused.detail)
+        except Refused as refused:
+            return _error(refusal_detail(refused))
     text = json.dumps(structured["result"])
     return types.CallToolResult(
         content=[types.TextContent(text=text)], structured_content=structured

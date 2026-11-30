@@ -1,7 +1,8 @@
 """Every MCP tool, in the order `tools/list` gives them."""
 
 from rollcall.mcp_server.catalog import CATALOG_SEARCH
+from rollcall.mcp_server.requests import REQUEST_GET, REQUEST_LIST
 from rollcall.mcp_server.stock import STOCK_LOOKUP
 from rollcall.mcp_server.tool import Tool
 
-TOOLS: list[Tool] = [STOCK_LOOKUP, CATALOG_SEARCH]
+TOOLS: list[Tool] = [STOCK_LOOKUP, CATALOG_SEARCH, REQUEST_LIST, REQUEST_GET]

@@ -24,8 +24,9 @@ RED_PETG = {
     "detailed_filament_type": "PETG Basic",
     "color_rgba": "FF0000FF",
 }
-# The tools every role is offered, in order.
+# The tools a Viewer token is offered, and those an Editor and Admin token are, in order.
 VIEWER_TOOLS = ["stock_lookup", "catalog_search"]
+EDITOR_TOOLS = [*VIEWER_TOOLS, "request_list", "request_get"]
 
 
 def _stock(client: TestClient, scanner: str, db: Session) -> None:
@@ -44,11 +45,14 @@ def _stock(client: TestClient, scanner: str, db: Session) -> None:
     db.commit()
 
 
-@pytest.mark.parametrize("role", [Role.VIEWER, Role.EDITOR, Role.ADMIN])
-def test_every_role_is_offered_the_viewer_tools(client: TestClient, role: Role) -> None:
-    token = machine_token(client, role)
-
-    assert tool_names(client, token)[: len(VIEWER_TOOLS)] == VIEWER_TOOLS
+@pytest.mark.parametrize(
+    ("role", "names"),
+    [(Role.VIEWER, VIEWER_TOOLS), (Role.EDITOR, EDITOR_TOOLS), (Role.ADMIN, EDITOR_TOOLS)],
+)
+def test_each_role_is_offered_the_tools_its_routes_allow(
+    client: TestClient, role: Role, names: list[str]
+) -> None:
+    assert tool_names(client, machine_token(client, role)) == names
 
 
 @pytest.mark.parametrize(
@@ -119,8 +123,8 @@ def with_editor_tool(monkeypatch: pytest.MonkeyPatch) -> None:
     ("role", "names"),
     [
         (Role.VIEWER, VIEWER_TOOLS),
-        (Role.EDITOR, [*VIEWER_TOOLS, "editor_tool"]),
-        (Role.ADMIN, [*VIEWER_TOOLS, "editor_tool"]),
+        (Role.EDITOR, [*EDITOR_TOOLS, "editor_tool"]),
+        (Role.ADMIN, [*EDITOR_TOOLS, "editor_tool"]),
     ],
 )
 def test_a_token_is_offered_only_the_tools_its_role_allows(
