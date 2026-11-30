@@ -68,6 +68,7 @@ ROUTES = [
     ("post", "/api/v1/review/duplicates/99/keep-separate", Role.EDITOR),
     ("post", "/api/v1/review/duplicates/99/restore", Role.EDITOR),
     ("get", "/api/v1/printers/current-jobs", Role.EDITOR),
+    ("get", "/api/v1/printers/status", Role.EDITOR),
     ("get", "/api/v1/print-jobs", Role.EDITOR),
     ("get", "/api/v1/printers", Role.ADMIN),
     ("post", "/api/v1/printers/99/unpin", Role.ADMIN),
