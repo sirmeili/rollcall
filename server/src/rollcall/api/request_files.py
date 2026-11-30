@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse
 from starlette.requests import ClientDisconnect
 
-from rollcall.api.request_schemas import UploadOut
+from rollcall.api.request_model_schemas import UploadOut
 from rollcall.api.request_views import details_out
 from rollcall.api.requests import Requests, RequestsCaller, SubmittingCaller
 from rollcall.print_requests.interface import FILE_NAME_MAX

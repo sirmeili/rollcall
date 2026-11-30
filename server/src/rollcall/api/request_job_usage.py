@@ -8,7 +8,7 @@ and 422 for grams out of range.
 
 from fastapi import APIRouter
 
-from rollcall.api.request_schemas import SpoolUsageOut
+from rollcall.api.request_job_schemas import SpoolUsageOut
 from rollcall.api.requests import PrintingCaller, Requests
 from rollcall.api.schemas import Strict
 
