@@ -25,6 +25,7 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security.utils import get_authorization_scheme_param
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -258,6 +259,18 @@ def require_device(request: Request, credentials: Credentials, session: DbSessio
     if principal.device is None:
         raise forbidden("only scanners can use this endpoint")
     return principal.device
+
+
+def require_machine_token(request: Request, session: Session) -> Principal:
+    """The caller at /mcp, which only a machine token may use (ADR-0027). No token, or an
+    unknown or revoked one, gets 401; the admin token and a scanner's, 403."""
+    scheme, token = get_authorization_scheme_param(request.headers.get("authorization"))
+    if scheme.lower() != "bearer" or not token:
+        raise unauthorized()
+    principal = _from_bearer(request, session, token)
+    if principal.token is None:
+        raise forbidden("only machine tokens can use this endpoint")
+    return principal
 
 
 Viewer = Annotated[Principal, Depends(require_role(Role.VIEWER))]
