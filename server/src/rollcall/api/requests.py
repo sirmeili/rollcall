@@ -50,7 +50,7 @@ STATUS = {
 
 
 def refusal_detail(exc: Refused) -> str | dict[str, dict[str, str]]:
-    """A refusal's problem detail: its message, or for INVALID each field's problem."""
+    """A refusal's `detail`: its message, or for INVALID each field's problem."""
     return {"problems": exc.problems} if exc.kind is Kind.INVALID else exc.message
 
 

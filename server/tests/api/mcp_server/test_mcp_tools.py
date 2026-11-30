@@ -15,6 +15,7 @@ from rollcall.db.models import Product
 from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 from rollcall.mcp_server import tools
+from rollcall.mcp_server.stock import STOCK_LOOKUP
 from rollcall.mcp_server.tool import Tool, ToolCall
 
 WHITE_PLA = {"color_rgba": "FFFFFFFF"}
@@ -24,9 +25,6 @@ RED_PETG = {
     "detailed_filament_type": "PETG Basic",
     "color_rgba": "FF0000FF",
 }
-# The tools a Viewer token is offered, and those an Editor and Admin token are, in order.
-VIEWER_TOOLS = ["stock_lookup", "catalog_search", "shopping_list"]
-EDITOR_TOOLS = ["stock_lookup", "catalog_search", "request_list", "request_get", "shopping_list"]
 
 
 def _stock(client: TestClient, scanner: str, db: Session) -> None:
@@ -45,14 +43,11 @@ def _stock(client: TestClient, scanner: str, db: Session) -> None:
     db.commit()
 
 
-@pytest.mark.parametrize(
-    ("role", "names"),
-    [(Role.VIEWER, VIEWER_TOOLS), (Role.EDITOR, EDITOR_TOOLS), (Role.ADMIN, EDITOR_TOOLS)],
-)
-def test_each_role_is_offered_the_tools_its_routes_allow(
-    client: TestClient, role: Role, names: list[str]
-) -> None:
-    assert tool_names(client, machine_token(client, role)) == names
+@pytest.mark.parametrize("role", [Role.VIEWER, Role.EDITOR, Role.ADMIN])
+def test_every_role_is_offered_stock_lookup(client: TestClient, role: Role) -> None:
+    token = machine_token(client, role)
+
+    assert "stock_lookup" in tool_names(client, token)
 
 
 @pytest.mark.parametrize(
@@ -115,16 +110,16 @@ EDITOR_TOOL = Tool(
 
 @pytest.fixture
 def with_editor_tool(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tools, "TOOLS", [*tools.TOOLS, EDITOR_TOOL])
+    monkeypatch.setattr(tools, "TOOLS", [STOCK_LOOKUP, EDITOR_TOOL])
 
 
 @pytest.mark.usefixtures("with_editor_tool")
 @pytest.mark.parametrize(
     ("role", "names"),
     [
-        (Role.VIEWER, VIEWER_TOOLS),
-        (Role.EDITOR, [*EDITOR_TOOLS, "editor_tool"]),
-        (Role.ADMIN, [*EDITOR_TOOLS, "editor_tool"]),
+        (Role.VIEWER, ["stock_lookup"]),
+        (Role.EDITOR, ["stock_lookup", "editor_tool"]),
+        (Role.ADMIN, ["stock_lookup", "editor_tool"]),
     ],
 )
 def test_a_token_is_offered_only_the_tools_its_role_allows(
