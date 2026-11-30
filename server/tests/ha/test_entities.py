@@ -3,7 +3,7 @@ import json
 import pytest
 
 from rollcall.api.print_job_requests import JobRequest
-from rollcall.domain.enums import Priority
+from rollcall.domain.enums import Priority, RequestStatus
 from rollcall.ha.entities import (
     AVAILABILITY_TOPIC,
     LOW_STOCK_TOPIC,
@@ -153,6 +153,7 @@ LAMP = JobRequest(
     job_count=3,
     requester="Sam Smith",
     priority=Priority.URGENT,
+    status=RequestStatus.PRINTING,
 )
 PRINTING = Snapshot(
     (),

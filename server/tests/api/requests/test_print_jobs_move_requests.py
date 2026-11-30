@@ -326,20 +326,18 @@ def test_a_waiting_request_with_no_job_in_this_attempt_is_not_marked(
     assert response.status_code == 403, response.text
 
 
-def test_the_job_count_is_not_lowered_to_or_below_the_jobs_finished(
+def test_the_job_count_is_lowered_to_above_the_jobs_finished(
     sam: TestClient, frank: TestClient, pla: int, p1s: Feed
 ) -> None:
     request_id = queued(sam, frank, pla)
     marked(frank, request_id, _printer(p1s), job_count=3)
     p1s.play([*sum(finished_print("2000000001"), [])])
 
-    at_finished = set_job_count(frank, request_id, 1)
+    # To or below the jobs finished moves it to Done (#355, test_fixing_print_jobs).
     above = set_job_count(frank, request_id, 2)
 
-    assert at_finished.status_code == 422, at_finished.text
-    assert "job_count" in at_finished.json()["detail"]["problems"]
     assert above.status_code == 200, above.text
-    assert _progress(above.json()) == (1, 0, 2)
+    assert (above.json()["status"], _progress(above.json())) == ("queued", (1, 0, 2))
 
 
 def test_a_new_attempt_takes_its_own_jobs(

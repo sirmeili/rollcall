@@ -5,7 +5,7 @@ parts built once at start. Each action takes the caller and plain inputs, checks
 permission itself and returns plain dataclasses already filtered for the caller. Every
 refusal is a `Refused`. The inputs' dataclasses and their limits are here too, for the
 routes to check a body against. Each group of actions lives in its own module: reading, requesting,
-moving, changing photos, changing holds, and marking requests Next to print.
+moving, changing photos, changing holds, marking requests Next to print, and fixing print jobs.
 
 The command line has no HTTP request or caller: access to the server's shell is its
 permission. It reads every stored 3MF again through `reparse_model_files`, which commits.
@@ -22,6 +22,7 @@ from rollcall.print_requests.changing_holds import ChangingHolds
 from rollcall.print_requests.changing_photos import ChangingPhotos, PhotoUpload, StoredPhoto
 from rollcall.print_requests.choices import ChoiceInput
 from rollcall.print_requests.files import ModelFiles, files_dir
+from rollcall.print_requests.fixing_jobs import FixingJobs
 from rollcall.print_requests.gates import Gate
 from rollcall.print_requests.marking import Marking
 from rollcall.print_requests.moving import Moving
@@ -55,7 +56,9 @@ from rollcall.print_requests.views import (
 from rollcall.services.catalog_read import SimilarColor
 
 
-class PrintRequests(Reading, Requesting, Moving, ChangingPhotos, ChangingHolds, Marking):
+class PrintRequests(
+    Reading, Requesting, Moving, ChangingPhotos, ChangingHolds, Marking, FixingJobs
+):
     """Everything a person can do to print requests, and reading them."""
 
 

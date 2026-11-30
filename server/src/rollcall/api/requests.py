@@ -192,9 +192,10 @@ def mark_next_to_print(
 def set_job_count(
     request_id: int, body: JobCountIn, caller: PrintingCaller, requests: Requests
 ) -> RequestOut:
-    """Change how many finished print jobs the current attempt needs: 1 to 1,000, and more
-    than it has finished. For signed-in Editors and Admins, while the request is Waiting on
-    Filament, Queued or Printing."""
+    """Change how many finished print jobs the current attempt needs: 1 to 1,000. To the
+    jobs it has finished, or below, it becomes the jobs finished and the request moves to
+    Done, releasing what's left of its holds. For signed-in Editors and Admins, while the
+    request is Waiting on Filament, Queued or Printing."""
     return request_out(
         requests.set_job_count(caller, request_id, seen=body.from_status, job_count=body.job_count)
     )

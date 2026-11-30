@@ -1,7 +1,8 @@
 """The Printer page's data (#352), for Editors and Admins: each printer's current job, live
 from its link, with the request it belongs to, each printer's Next to print request (#353),
-and the recent print jobs. A Viewer reads neither (ADR-0017). The requests are read through
-the `JobRequestReader` wired in at start (ADR-0020)."""
+and the recent print jobs, each with the request it belongs to (#355). A Viewer reads
+neither (ADR-0017). The requests are read through the `JobRequestReader` wired in at start
+(ADR-0020)."""
 
 from datetime import datetime
 from typing import Annotated
@@ -74,7 +75,11 @@ class PrintJobOut(BaseModel):
     started_at: datetime
     ended_at: datetime | None
     result: str | None = Field(description="finished, failed or end_not_seen; null while running")
+    result_corrected: bool = Field(description="Whether a person corrected its result")
     slots: list[JobSlotOut] = Field(description="The AMS slots it used")
+    request: JobRequestOut | None = Field(
+        description="The print request the job belongs to, if any"
+    )
 
 
 def _live(request: Request, printer_id: int) -> JobReport | None:
@@ -168,7 +173,7 @@ def _job_slot(slot: PrintJobSlot) -> JobSlotOut:
     )
 
 
-def _job(job: PrintJob) -> PrintJobOut:
+def _job(job: PrintJob, request: JobRequestOut | None) -> PrintJobOut:
     return PrintJobOut(
         id=job.id,
         printer_id=job.printer_id,
@@ -177,16 +182,22 @@ def _job(job: PrintJob) -> PrintJobOut:
         started_at=job.started_at,
         ended_at=job.ended_at,
         result=job.result.value if job.result else None,
+        result_corrected=job.result_corrected,
         slots=[_job_slot(s) for s in job.slots],
+        request=request,
     )
 
 
 @router.get("/print-jobs", response_model=list[PrintJobOut])
 def list_print_jobs(
+    request: Request,
     _: Editor,
     session: DbSession,
     printer_id: int | None = None,
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = RECENT_LIMIT,
 ) -> list[PrintJobOut]:
-    """Print jobs, newest first: every printer's, or one printer's."""
-    return [_job(j) for j in recent_jobs(session, printer_id=printer_id, limit=limit)]
+    """Print jobs, newest first: every printer's, or one printer's, each with the request
+    it belongs to."""
+    jobs = recent_jobs(session, printer_id=printer_id, limit=limit)
+    linked = _job_requests(request).linked(session, [j.id for j in jobs])
+    return [_job(j, job_request_out(linked.get(j.id))) for j in jobs]

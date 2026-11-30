@@ -21,6 +21,7 @@ from rollcall.api import (
     request_files,
     request_holds,
     request_photos,
+    request_print_jobs,
     requests,
     review,
     scans,
@@ -246,6 +247,7 @@ def create_app(
         request_files,
         request_holds,
         request_photos,
+        request_print_jobs,
         requests,
     ):
         app.include_router(module.router, prefix=API_PREFIX)

@@ -101,6 +101,10 @@ PIPELINE: tuple[Move, ...] = (
     Move(S.PRINTING, S.WAITING_ON_FILAMENT, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=False),
     Move(S.QUEUED, S.WAITING_ON_FILAMENT, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=False),
     Move(S.PRINTING, S.DONE, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=True),
+    # Done between jobs, after a person links a finished job, corrects one to finished or
+    # lowers the job count (#355).
+    Move(S.QUEUED, S.DONE, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=True),
+    Move(S.WAITING_ON_FILAMENT, S.DONE, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=True),
     *_printing(
         Move(S.PRINTING, S.DONE, Mover.ADMIN, Note.OPTIONAL, emails_requester=True, photos=True)
     ),

@@ -77,6 +77,7 @@ def test_each_printer_shows_its_next_to_print_request_or_nothing(
     assert shown["P1S"]["next_to_print"] == {
         "id": request_id,
         "title": "Lithophane lamp shade",
+        "status": "queued",
         "progress": None,
     }
     assert shown["X1C"]["next_to_print"] is None
@@ -99,6 +100,7 @@ def test_the_current_job_names_its_linked_request_with_its_badge(
     assert linked == {
         "id": request_id,
         "title": "Lithophane lamp shade",
+        "status": "printing",
         "progress": {"finished": 1, "failed": 0, "job_count": 2},
     }
     assert shown["P1S"]["next_to_print"]["progress"] == linked["progress"]

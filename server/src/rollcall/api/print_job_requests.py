@@ -13,7 +13,7 @@ from typing import Protocol
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from rollcall.domain.enums import Priority
+from rollcall.domain.enums import Priority, RequestStatus
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,8 @@ class JobRequest:
     # go by, and the request's priority.
     requester: str
     priority: Priority
+    # For unlinking from the Printer page, which names the status it saw (#355).
+    status: RequestStatus
 
 
 class JobRequestReader(Protocol):
@@ -52,6 +54,7 @@ class ProgressOut(BaseModel):
 class JobRequestOut(BaseModel):
     id: int
     title: str
+    status: RequestStatus
     progress: ProgressOut | None = Field(
         description="The current attempt's print jobs, while it has one"
     )
@@ -65,4 +68,4 @@ def job_request_out(found: JobRequest | None) -> JobRequestOut | None:
         progress = ProgressOut(
             finished=found.finished, failed=found.failed, job_count=found.job_count
         )
-    return JobRequestOut(id=found.id, title=found.title, progress=progress)
+    return JobRequestOut(id=found.id, title=found.title, status=found.status, progress=progress)

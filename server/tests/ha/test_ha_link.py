@@ -15,7 +15,7 @@ from rollcall.config import Settings
 from rollcall.db.engine import create_session_factory
 from rollcall.db.models import Printer
 from rollcall.db.print_job_models import PrintJob
-from rollcall.domain.enums import Priority
+from rollcall.domain.enums import Priority, RequestStatus
 from rollcall.ha.link import HomeAssistantLink, ha_config
 
 TOKEN = "ha-token-value-1234"  # noqa: S105 - test value
@@ -151,7 +151,9 @@ class EveryJobIsTheLamp:
         return {}
 
     def linked(self, session: Session, job_ids: Collection[int]) -> dict[int, JobRequest]:
-        lamp = JobRequest(12, "Lithophane lamp shade", 0, 0, 2, "sam", Priority.NORMAL)
+        lamp = JobRequest(
+            12, "Lithophane lamp shade", 0, 0, 2, "sam", Priority.NORMAL, RequestStatus.PRINTING
+        )
         return dict.fromkeys(job_ids, lamp)
 
 

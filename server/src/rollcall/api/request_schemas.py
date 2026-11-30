@@ -122,6 +122,20 @@ class JobCountIn(Strict):
     job_count: Annotated[int, Field(le=JOB_COUNT_MAX * 10)]
 
 
+class PrintJobLinkIn(Strict):
+    """Link a print job that belongs to no request, naming the status the caller saw the
+    request in."""
+
+    from_status: RequestStatus
+    print_job_id: int
+
+
+class PrintJobResultIn(Strict):
+    """A print job's result, given by a person: finished or failed."""
+
+    result: PrintJobResult
+
+
 class MoveOut(BaseModel):
     """A move the caller may make now."""
 
@@ -355,6 +369,8 @@ class RequestJobOut(BaseModel):
     ended_at: datetime | None
     # finished, failed or end_not_seen; null while it runs.
     result: PrintJobResult | None
+    # Whether a person corrected its result.
+    result_corrected: bool
 
 
 class AttemptJobsOut(BaseModel):
@@ -430,6 +446,12 @@ class RequestOut(BaseModel):
     can_mark_next_to_print: bool
     # Change its job count: a signed-in Editor or Admin, while it is being printed.
     can_change_job_count: bool
+    # Link a print job to it afterwards: a signed-in Editor or Admin, while it is Queued or
+    # Waiting on Filament.
+    can_link_print_job: bool
+    # Unlink or correct its current attempt's print jobs: a signed-in Editor or Admin, while
+    # it is Queued, Waiting on Filament or Printing.
+    can_fix_print_jobs: bool
 
 
 class SubmittedCountOut(BaseModel):

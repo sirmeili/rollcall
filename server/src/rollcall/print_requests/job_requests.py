@@ -27,6 +27,7 @@ def _request(request: PrintRequest) -> JobRequest:
         job_count=progress.job_count if progress else None,
         requester=request.requester.username,
         priority=request.priority,
+        status=request.status,
     )
 
 
