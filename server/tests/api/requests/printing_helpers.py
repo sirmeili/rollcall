@@ -130,6 +130,17 @@ def finished_print(task: str) -> tuple[list[str], list[str]]:
     )
 
 
+def without_ams(lines: list[str]) -> list[str]:
+    """The reports with their AMS left out, so they change no stock."""
+    found = []
+    for line in lines:
+        message = json.loads(line)
+        message["print"].pop("ams", None)
+        message["print"].pop("vt_tray", None)
+        found.append(json.dumps(message))
+    return found
+
+
 class Feed:
     """A printer link's report handler, with the app's sessions (and so Print Requests'
     reaction to print jobs), a second of the link's clock per report."""

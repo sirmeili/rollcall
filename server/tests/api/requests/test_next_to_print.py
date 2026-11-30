@@ -146,9 +146,7 @@ def test_a_mark_names_the_status_it_saw(
     assert response.status_code == 409, response.text
 
 
-def test_a_mark_needs_a_printer_that_exists(
-    sam: TestClient, frank: TestClient, pla: int
-) -> None:
+def test_a_mark_needs_a_printer_that_exists(sam: TestClient, frank: TestClient, pla: int) -> None:
     request_id = queued(sam, frank, pla)
 
     response = mark(frank, request_id, 999)

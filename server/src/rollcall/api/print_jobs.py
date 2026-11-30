@@ -1,5 +1,7 @@
 """The Printer page's data (#352), for Editors and Admins: each printer's current job, live
-from its link, and the recent print jobs. A Viewer reads neither (ADR-0017)."""
+from its link, with the request it belongs to, each printer's Next to print request (#353),
+and the recent print jobs. A Viewer reads neither (ADR-0017). The requests are read through
+the `JobRequestReader` wired in at start (ADR-0020)."""
 
 from datetime import datetime
 from typing import Annotated
@@ -9,6 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from rollcall.api.print_job_requests import JobRequestOut, JobRequestReader, job_request_out
 from rollcall.api.printers import ONLINE_WINDOW
 from rollcall.auth import DbSession, Editor
 from rollcall.db.models import Printer, PrinterSlot, Spool
@@ -37,6 +40,9 @@ class CurrentJob(BaseModel):
     total_layers: int | None
     remaining_minutes: int | None
     slot: SlotInUse | None = Field(description="The AMS slot in use")
+    request: JobRequestOut | None = Field(
+        description="The print request the job belongs to, if any"
+    )
 
 
 class PrinterNow(BaseModel):
@@ -46,6 +52,9 @@ class PrinterNow(BaseModel):
     last_report_at: datetime | None
     current_job: CurrentJob | None = Field(
         description="The job as the printer last reported it, while the server has heard one"
+    )
+    next_to_print: JobRequestOut | None = Field(
+        description="The request its next print job will belong to, if one is marked"
     )
 
 
@@ -86,7 +95,25 @@ def _slot_in_use(printer: Printer, slot: tuple[int, int] | None) -> SlotInUse | 
     )
 
 
-def _current(printer: Printer, live: JobReport | None) -> CurrentJob | None:
+def _job_requests(request: Request) -> JobRequestReader:
+    return request.app.state.job_request_reader
+
+
+def _job_of(session: DbSession, printer: Printer, live: JobReport | None) -> int | None:
+    """The recorded print job the live report is of: the printer's latest with its task."""
+    if live is None or live.task_id is None:
+        return None
+    return session.scalar(
+        select(PrintJob.id)
+        .where(PrintJob.printer_id == printer.id, PrintJob.task_id == live.task_id)
+        .order_by(PrintJob.started_at.desc(), PrintJob.id.desc())
+        .limit(1)
+    )
+
+
+def _current(
+    printer: Printer, live: JobReport | None, request: JobRequestOut | None
+) -> CurrentJob | None:
     if live is None or live.state is None:
         return None
     return CurrentJob(
@@ -97,6 +124,7 @@ def _current(printer: Printer, live: JobReport | None) -> CurrentJob | None:
         total_layers=live.total_layers,
         remaining_minutes=live.remaining_minutes,
         slot=_slot_in_use(printer, live.slot),
+        request=request,
     )
 
 
@@ -110,15 +138,22 @@ def current_jobs(request: Request, _: Editor, session: DbSession) -> list[Printe
         .order_by(Printer.name, Printer.id)
     )
     now = utcnow()
+    printers = list(session.scalars(query))
+    live = {p.id: _live(request, p.id) for p in printers}
+    jobs = {p.id: _job_of(session, p, live[p.id]) for p in printers}
+    reader = _job_requests(request)
+    marked = reader.next_to_print(session, [p.id for p in printers])
+    linked = reader.linked(session, [j for j in jobs.values() if j is not None])
     return [
         PrinterNow(
             id=p.id,
             name=p.name,
             online=p.last_report_at is not None and now - p.last_report_at <= ONLINE_WINDOW,
             last_report_at=p.last_report_at,
-            current_job=_current(p, _live(request, p.id)),
+            current_job=_current(p, live[p.id], job_request_out(linked.get(jobs[p.id] or 0))),
+            next_to_print=job_request_out(marked.get(p.id)),
         )
-        for p in session.scalars(query)
+        for p in printers
     ]
 
 
