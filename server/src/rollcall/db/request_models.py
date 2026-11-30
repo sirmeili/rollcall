@@ -1,6 +1,7 @@
 """The Print Requests module's tables: print requests, their filament choices, their request
-history, photos of finished prints, and model files uploaded but not yet saved with a
-request.
+history, photos of finished prints, model files uploaded but not yet saved with a request,
+Next to print marks, the print jobs that belong to a request, and the shares its finished
+jobs take off its holds.
 
 Print Requests depends on Inventory and the catalog, never the reverse (ADR-0014): these
 tables refer to users and products, and nothing in Inventory refers to them. A catalog
@@ -24,7 +25,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from rollcall.db.models import Base, Printer, Product, User
+from rollcall.db.models import Base, Printer, Product, SpoolHold, User
 from rollcall.db.print_job_models import PrintJob
 from rollcall.db.types import str_enum, utcnow
 from rollcall.domain.enums import HistoryKind, ModelFileKind, Priority, RequestStatus
@@ -226,3 +227,37 @@ class RequestPrintJob(Base):
 
     request: Mapped[PrintRequest] = relationship(back_populates="print_jobs")
     job: Mapped[PrintJob] = relationship()
+    # What its finish took off the request's holds.
+    taken: Mapped[list["TakenShare"]] = relationship(
+        back_populates="link", cascade="all, delete-orphan", order_by="TakenShare.id"
+    )
+
+
+class HoldShare(Base):
+    """The grams each finished print job takes off one of a request's holds: the hold's
+    grams when the job count was set, over the jobs still to print, rounded up (#354).
+    Holds are Inventory's and name no request (ADR-0014): their shares are Print Requests'."""
+
+    __tablename__ = "hold_share"
+
+    hold_id: Mapped[int] = mapped_column(ForeignKey("spool_hold.id"), primary_key=True)
+    grams: Mapped[int]
+
+    hold: Mapped[SpoolHold] = relationship()
+
+
+class TakenShare(Base):
+    """The grams a finished print job took off one of its request's holds: its share, or
+    what was left of the hold (#354)."""
+
+    __tablename__ = "taken_share"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    request_print_job_id: Mapped[int] = mapped_column(
+        ForeignKey("request_print_job.id", ondelete="CASCADE"), index=True
+    )
+    hold_id: Mapped[int] = mapped_column(ForeignKey("spool_hold.id"), index=True)
+    grams: Mapped[int]
+
+    link: Mapped[RequestPrintJob] = relationship(back_populates="taken")
+    hold: Mapped[SpoolHold] = relationship()

@@ -97,6 +97,9 @@ PIPELINE: tuple[Move, ...] = (
     Move(S.QUEUED, S.PRINTING, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=True),
     Move(S.WAITING_ON_FILAMENT, S.PRINTING, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=True),
     Move(S.PRINTING, S.QUEUED, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=False),
+    # Between jobs, when the holds left can't cover the jobs still to print (#354).
+    Move(S.PRINTING, S.WAITING_ON_FILAMENT, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=False),
+    Move(S.QUEUED, S.WAITING_ON_FILAMENT, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=False),
     Move(S.PRINTING, S.DONE, Mover.AUTOMATIC, Note.OPTIONAL, emails_requester=True),
     *_printing(
         Move(S.PRINTING, S.DONE, Mover.ADMIN, Note.OPTIONAL, emails_requester=True, photos=True)

@@ -18,7 +18,13 @@ the job count; otherwise it stays Printing while another of its jobs runs, or go
 Queued, still marked, so the retry links on its own. A failed job never fails the request.
 
 Every mark, count change and automatic move writes request history; automatic ones name the
-printer. Holds are left as they are.
+printer.
+
+**Holds** (#354): marking and setting the job count set each hold's share over the jobs
+still to print (`shares`). Each finished job takes its share off each hold, and a request
+going back between jobs lands on Queued when its remaining grams are covered (holding more
+for any short), otherwise on Waiting on Filament. A failed job, or one whose end wasn't seen,
+leaves the holds as they are.
 """
 
 from dataclasses import dataclass
@@ -36,7 +42,7 @@ from rollcall.db.request_models import (
     RequestPrintJob,
 )
 from rollcall.domain.enums import HistoryKind, PrintJobResult, RequestStatus
-from rollcall.print_requests import filament, pipeline
+from rollcall.print_requests import filament, pipeline, shares
 from rollcall.print_requests.pipeline import Moved, Mover
 from rollcall.print_requests.refused import Refused
 
@@ -102,12 +108,15 @@ def countable(request: PrintRequest) -> bool:
     return request.status in COUNTABLE
 
 
-def _checked_count(request: PrintRequest, job_count: int) -> None:
+def _checked_count(request: PrintRequest, job_count: int) -> int:
+    """The jobs still to print at this job count; refused when out of range or not above
+    the jobs already finished."""
     if not JOB_COUNT_MIN <= job_count <= JOB_COUNT_MAX:
         raise Refused.invalid({JOB_COUNT: COUNT_RANGE})
     finished = _finished(current_jobs(request))
     if job_count <= finished:
         raise Refused.invalid({JOB_COUNT: f"Give more than the {finished} already printed."})
+    return job_count - finished
 
 
 def _history(
@@ -155,7 +164,7 @@ def mark(
     if printer is None:
         raise Refused.invalid({PRINTER: NO_SUCH_PRINTER})
     count = 1 if job_count is None else job_count
-    _checked_count(request, count)
+    jobs_left = _checked_count(request, count)
     existing = session.scalar(select(NextToPrint).where(NextToPrint.printer_id == printer_id))
     if existing is None or existing.request_id != request.id:
         if existing is not None:
@@ -167,18 +176,26 @@ def mark(
         request.marks.append(NextToPrint(printer=printer, printer_name=printer.name, marked_at=now))
         _history(request, HistoryKind.NEXT_TO_PRINT, user, now, to_value=printer.name)
     _count(request, count, user, now)
-    session.flush()
+    shares.set_shares(session, request, jobs_left)
 
 
 def set_job_count(
-    request: PrintRequest, *, expected: RequestStatus, job_count: int, user: User, now: datetime
+    session: Session,
+    request: PrintRequest,
+    *,
+    expected: RequestStatus,
+    job_count: int,
+    user: User,
+    now: datetime,
 ) -> None:
-    """Change the current attempt's job count, to more than the jobs already finished."""
+    """Change the current attempt's job count, to more than the jobs already finished, and
+    set the holds' shares again over the jobs still to print."""
     _stale(request, expected)
     if not countable(request):
         raise Refused.forbidden(NOT_COUNTABLE)
-    _checked_count(request, job_count)
+    jobs_left = _checked_count(request, job_count)
     _count(request, job_count, user, now)
+    shares.set_shares(session, request, jobs_left)
 
 
 # The printer's moves
@@ -238,11 +255,14 @@ def _ended(session: Session, link: RequestPrintJob, now: datetime) -> Moved | No
     if request.status is not S.PRINTING or link.attempt != pipeline.attempt(request):
         return None
     jobs = current_jobs(request)
-    if _finished(jobs) >= request.job_count:
+    finished = _finished(jobs)
+    if link.job.result is PrintJobResult.FINISHED:
+        shares.take(session, link, jobs_left=request.job_count - finished + 1)
+    if finished >= request.job_count:
         return _move(session, request, S.DONE, link.job, now)
     if any(job.ended_at is None for job in jobs):
         return None
-    _move(session, request, S.QUEUED, link.job, now)
+    _move(session, request, filament.between_jobs(session, request, now), link.job, now)
     return None
 
 

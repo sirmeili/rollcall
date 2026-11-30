@@ -20,8 +20,13 @@ The moves to Done, Failed and Cancelled release the request's holds, with that r
 **The retry when stock changes** (ADR-0020): Approved and Waiting on Filament requests are
 retried in Active-tab order: each short choice takes more holds, and a request with every
 choice covered moves to Queued automatically, with no user and no email. A Queued request is
-never moved back; one that becomes short shows its shortfall. An over-held spool's grams left
-go to the requests in the same order (`short`).
+never moved back, unless it is between print jobs (#354): then a short choice takes more
+holds, and one still short sends it to Waiting on Filament, automatically, with no email.
+Any other Queued request that becomes short shows its shortfall. An over-held spool's grams
+left go to the requests in the same order (`short`).
+
+**Between print jobs** (#354), a choice wants its grams less what the current attempt's
+finished print jobs took off its holds (`shares`).
 
 **Holds by hand**: a signed-in Admin changes a request's holds while it is Approved, Waiting
 on Filament or Queued: a choice's grams (holding them again), a hold's spool or grams, a hold
@@ -34,13 +39,20 @@ whose holds were changed by hand in this transaction is only checked by the retr
 sets off; later retries treat it as any other.
 """
 
+from collections import defaultdict
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from rollcall.db.models import Spool, SpoolHold, User
-from rollcall.db.request_models import FilamentChoice, PrintRequest, RequestHistory
+from rollcall.db.request_models import (
+    FilamentChoice,
+    PrintRequest,
+    RequestHistory,
+    RequestPrintJob,
+    TakenShare,
+)
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import HistoryKind, ReleaseReason, RequestStatus
 from rollcall.print_requests import pipeline
@@ -260,16 +272,39 @@ def make_move(
 # Short and available grams
 
 
-def short(session: Session) -> dict[int, int]:
-    """How short each choice with grams of a request that holds filament is, by choice ID.
-    An over-held spool's grams left go to the requests in Active-tab order, and a request's
-    choices in the order they were added; a Printing request's holds take none of them."""
-    query = select(PrintRequest).where(PrintRequest.status.in_(pipeline.HOLDING))
+def _taken(session: Session, requests: list[PrintRequest]) -> dict[int, int]:
+    """The grams the current attempts' finished print jobs took off each choice's holds, by
+    choice ID: no longer wanted (#354)."""
+    attempts = {request.id: pipeline.attempt(request) for request in requests}
+    query = (
+        select(SpoolHold.holder_id, RequestPrintJob.request_id, RequestPrintJob.attempt)
+        .add_columns(TakenShare.grams)
+        .join(TakenShare.hold)
+        .join(TakenShare.link)
+        .where(SpoolHold.holder_type == HOLDER_TYPE, RequestPrintJob.request_id.in_(attempts))
+    )
+    taken: dict[int, int] = defaultdict(int)
+    for choice_id, request_id, attempt, grams in session.execute(query):
+        if attempt == attempts[request_id]:
+            taken[choice_id] += grams
+    return taken
+
+
+def short(session: Session, also: PrintRequest | None = None) -> dict[int, int]:
+    """How short each choice with grams of a request that holds filament (and of `also`,
+    in its place) is, by choice ID: its grams, less what the current attempt's finished
+    print jobs took, less what it holds. An over-held spool's grams left go to the requests
+    in Active-tab order, and a request's choices in the order they were added; a Printing
+    request's holds take none of them."""
+    holding = PrintRequest.status.in_(pipeline.HOLDING)
+    where = holding if also is None else or_(holding, PrintRequest.id == also.id)
+    requests = sorted(session.scalars(select(PrintRequest).where(where)), key=sort_key)
+    taken = _taken(session, requests)
     targets: dict[holds.Holder, int] = {}
-    for request in sorted(session.scalars(query), key=sort_key):
+    for request in requests:
         for choice in sorted(request.choices, key=lambda c: c.id):
             if choice.grams is not None:
-                targets[holder(choice)] = choice.grams
+                targets[holder(choice)] = max(choice.grams - taken[choice.id], 0)
     return {held.id: grams for held, grams in holds.short(session, targets).items()}
 
 
@@ -312,9 +347,14 @@ def _covered(session: Session, wanted: list[FilamentChoice]) -> bool:
     return all(short_by_choice[c.id] == 0 for c in wanted)
 
 
-def _hold_more(session: Session, wanted: list[FilamentChoice], now: datetime) -> bool:
+def _hold_more(
+    session: Session,
+    wanted: list[FilamentChoice],
+    now: datetime,
+    also: PrintRequest | None = None,
+) -> bool:
     """Hold more for each short choice, toward its grams; whether every choice is covered."""
-    short_by_choice = short(session)
+    short_by_choice = short(session, also)
     covered = True
     for choice in wanted:
         missing = short_by_choice[choice.id]
@@ -326,10 +366,14 @@ def _hold_more(session: Session, wanted: list[FilamentChoice], now: datetime) ->
 
 
 def _queue(request: PrintRequest, now: datetime) -> None:
+    _wait_or_queue(request, RequestStatus.QUEUED, now)
+
+
+def _wait_or_queue(request: PrintRequest, to_status: RequestStatus, now: datetime) -> None:
     pipeline.make_move(
         request,
         expected=request.status,
-        to_status=RequestStatus.QUEUED,
+        to_status=to_status,
         movers={Mover.AUTOMATIC},
         user=None,
         note="",
@@ -337,16 +381,39 @@ def _queue(request: PrintRequest, now: datetime) -> None:
     )
 
 
+def _between_jobs(request: PrintRequest) -> bool:
+    """Whether a Queued request has a print job in its current attempt: it is between jobs."""
+    attempt = pipeline.attempt(request)
+    return request.status is RequestStatus.QUEUED and any(
+        link.attempt == attempt for link in request.print_jobs
+    )
+
+
+def between_jobs(session: Session, request: PrintRequest, now: datetime) -> RequestStatus:
+    """Where a Printing request goes once none of its print jobs runs: Queued when its
+    remaining grams are covered, holding more for any short choice, else Waiting on
+    Filament (#354)."""
+    wanted = [c for c in request.choices if c.grams is not None]
+    if _hold_more(session, wanted, now, also=request):
+        return RequestStatus.QUEUED
+    return RequestStatus.WAITING_ON_FILAMENT
+
+
 def retry(session: Session) -> None:
-    """Retry the requests waiting for filament, in Active-tab order, after stock changed. A
-    request whose choices have no grams yet (approved before grams were asked) is left. A
-    request whose holds were changed by hand in this transaction is only checked, so the
-    retry its change set off doesn't undo it; later retries treat it as any other."""
+    """Retry the requests waiting for filament, and the Queued ones between print jobs, in
+    Active-tab order, after stock changed. A request whose choices have no grams yet
+    (approved before grams were asked) is left. A request whose holds were changed by hand
+    in this transaction is only checked, so the retry its change set off doesn't undo it;
+    later retries treat it as any other."""
     now = utcnow()
     by_hand: set[int] = session.info.pop(_CHANGED_BY_HAND, set())
-    waiting = session.scalars(select(PrintRequest).where(PrintRequest.status.in_(_WAITING)))
-    for request in sorted(waiting, key=sort_key):
-        if request.id in by_hand:
+    statuses = (*_WAITING, RequestStatus.QUEUED)
+    found = session.scalars(select(PrintRequest).where(PrintRequest.status.in_(statuses)))
+    for request in sorted(found, key=sort_key):
+        if request.status is RequestStatus.QUEUED:
+            if request.id not in by_hand and _between_jobs(request):
+                _recheck(session, request, now)
+        elif request.id in by_hand:
             _check(session, request, now)
         else:
             _retry_one(session, request, now)
@@ -359,6 +426,14 @@ def _retry_one(session: Session, request: PrintRequest, now: datetime) -> None:
     wanted = _wanted(request)
     if wanted is not None and _hold_more(session, wanted, now):
         _queue(request, now)
+
+
+def _recheck(session: Session, request: PrintRequest, now: datetime) -> None:
+    """Hold more for a Queued request between print jobs whose remaining grams are short,
+    and send it to Waiting on Filament when they still are (#354)."""
+    wanted = [c for c in request.choices if c.grams is not None]
+    if not _hold_more(session, wanted, now):
+        _wait_or_queue(request, RequestStatus.WAITING_ON_FILAMENT, now)
 
 
 def _check(session: Session, request: PrintRequest, now: datetime) -> None:
