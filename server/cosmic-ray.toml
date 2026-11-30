@@ -1,0 +1,9 @@
+# Mutation testing, local runs only: see docs/agents/mutation-testing.md.
+[cosmic-ray]
+module-path = "src/rollcall"
+timeout = 120.0
+excluded-modules = ["src/rollcall/migrations/**"]
+test-command = "uv run pytest -x -q --no-cov -p no:cacheprovider"
+
+[cosmic-ray.distributor]
+name = "local"

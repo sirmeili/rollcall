@@ -1,7 +1,7 @@
 """Uploading photos of a finished print, adding them to a request and removing them, and
 serving one.
 
-Uploading, adding and removing are for signed-in Admins. Each change is one transaction
+Uploading, adding and removing are for signed-in Editors and Admins. Each change is one transaction
 (ADR-0023): adding tells the requester about the new photos, and removing deletes the photo's
 files, once the change has committed.
 """
@@ -40,8 +40,8 @@ class PhotoUpload:
 
 class ChangingPhotos(Core):
     def upload_photo(self, caller: Principal, name: str, body: bytes) -> PhotoUpload:
-        """Check and re-encode an Admin's JPEG or PNG, keep it and commit; INVALID when it
-        isn't a photo. File and image work: call it off the event loop."""
+        """Check and re-encode an Editor's or Admin's JPEG or PNG, keep it and commit;
+        INVALID when it isn't a photo. File and image work: call it off the event loop."""
         user = self.check(caller, Gate.PHOTOS)
         photo = photos.reencode(body)
         kept = self._parts.photos.store(self._session, user, name, photo, self._parts.clock.now())

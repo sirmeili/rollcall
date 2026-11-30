@@ -32,7 +32,7 @@ from rollcall.ha.entities import (
     messages,
     owned_topics,
 )
-from rollcall.ha.snapshot import take_snapshot
+from rollcall.ha.snapshot import Snapshot, take_snapshot
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +71,7 @@ class HaPublisher:
         broker: BrokerConfig | None,
         prefix: str,
         session_factory: sessionmaker[Session],
+        snapshot: Callable[[Session], Snapshot] = take_snapshot,
         *,
         client_factory: ClientFactory = aiomqtt.Client,
         poll_seconds: float = POLL_SECONDS,
@@ -79,6 +80,7 @@ class HaPublisher:
         self.broker = broker
         self.prefix = prefix
         self._sessions = session_factory
+        self._snapshot = snapshot
         self._client_factory = client_factory
         self._poll_seconds = poll_seconds
         self._sleep = sleep
@@ -231,7 +233,7 @@ class HaPublisher:
 
     def _read(self) -> dict[str, str]:
         with self._sessions() as session:
-            return messages(take_snapshot(session), self.prefix)
+            return messages(self._snapshot(session), self.prefix)
 
 
 async def _wait(stopping: asyncio.Event, delay: Awaitable[None]) -> None:

@@ -5,6 +5,7 @@ import type {
   HistoryEntry,
   ModelSource,
   Priority,
+  Progress,
   RequestStatus,
 } from "#lib/api/requests.ts";
 import type { SpoolRow } from "#lib/api/types.ts";
@@ -24,6 +25,12 @@ export const NOTE_MAX = 500;
 
 /** The most grams a filament choice or a hold takes, as the server allows. */
 export const GRAMS_MAX = 100_000;
+
+/** Where a request takes print jobs, and its Print jobs section shows even with none. */
+export const PRINTING_STAGE: RequestStatus[] = ["waiting_on_filament", "queued", "printing"];
+
+/** The most finished print jobs a request's job count takes, as the server allows. */
+export const JOB_COUNT_MAX = 1000;
 
 export const STATUS_LABELS: Record<RequestStatus, string> = {
   submitted: "Submitted",
@@ -171,6 +178,19 @@ const HISTORY_VERBS: Record<Exclude<HistoryEntry["kind"], "status_changed">, str
   photo_added: "Photo added",
   photo_removed: "Photo removed",
   holds_changed: "Holds changed",
+  next_to_print: "Next to print",
+  unmarked: "No longer next to print",
+  job_count_changed: "Job count changed",
+  job_linked: "Print job linked",
+  job_unlinked: "Print job unlinked",
+  result_corrected: "Print job result corrected",
+};
+
+/** A print job's result, in a history entry. */
+const RESULT_WORDS: Record<string, string> = {
+  finished: "Finished",
+  failed: "Failed",
+  end_not_seen: "End not seen",
 };
 
 /** A hold change, as a requester (anyone but Editors and Admins) reads it. */
@@ -190,6 +210,8 @@ export function historyTitle(entry: HistoryEntry, staff = true): string {
       : entry.kind === "holds_changed" && !staff
         ? FILAMENT_UPDATED
         : HISTORY_VERBS[entry.kind];
+  if (entry.automatic && entry.printer_name)
+    return `${verb}, by the printer: ${entry.printer_name}`;
   if (entry.automatic) return `${verb} automatically`;
   return entry.username ? `${verb} by ${entry.username}` : verb;
 }
@@ -206,7 +228,33 @@ export function historyDetail(entry: HistoryEntry): string | null {
   if (entry.kind === "status_changed") {
     return `${statusLabel(entry.from_value)} → ${statusLabel(entry.to_value)}`;
   }
+  if ((entry.kind === "next_to_print" || entry.kind === "unmarked") && entry.to_value) {
+    return `On ${entry.to_value}`;
+  }
+  if (entry.kind === "job_count_changed" && entry.from_value && entry.to_value) {
+    return `${entry.from_value} → ${entry.to_value}`;
+  }
+  if ((entry.kind === "job_linked" || entry.kind === "job_unlinked") && entry.printer_name) {
+    return `On ${entry.printer_name}`;
+  }
+  if (entry.kind === "result_corrected" && entry.from_value && entry.to_value) {
+    const words = (value: string) => RESULT_WORDS[value] ?? value;
+    const on = entry.printer_name ? `On ${entry.printer_name}: ` : "";
+    return `${on}${words(entry.from_value)} → ${words(entry.to_value)}`;
+  }
   return null;
+}
+
+/** The badge, "2 of 6 printed" and its "· 1 failed" part (null when none failed); null
+ * while the current attempt has no print job. */
+export function progressText(
+  progress: Progress | null,
+): { printed: string; failed: string | null } | null {
+  if (!progress) return null;
+  return {
+    printed: `${progress.finished} of ${progress.job_count} printed`,
+    failed: progress.failed ? `· ${progress.failed} failed` : null,
+  };
 }
 
 /** "18.6 MB", "740 KB" */
@@ -231,7 +279,7 @@ export function spoolText(spool: SpoolRow): string {
 }
 
 /** The warning beside a request's status, "Short 550 g": the grams its choices still need
- * held, in all. Null when nothing is short, or for anyone not shown shortfalls; the server
+ * held, in all. Null when nothing is short, or for anyone not shown how short; the server
  * gives none while a request is Printing. */
 export function shortWarning(choices: Choice[]): string | null {
   const short = choices.reduce((sum, choice) => sum + (choice.short_g ?? 0), 0);

@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from rollcall.auth import Principal
-from rollcall.db.request_models import FilamentChoice, PrintRequest
+from rollcall.db.request_models import FilamentChoice, PrintRequest, RequestPrintJob
 from rollcall.domain.enums import HistoryKind, ModelSource, RequestStatus
 from rollcall.print_requests.access import sees_every_request
 
@@ -65,6 +65,9 @@ def visible_requests(
     query = select(PrintRequest).options(
         selectinload(PrintRequest.requester),
         selectinload(PrintRequest.choices).selectinload(FilamentChoice.product),
+        # For each row's progress: its attempt and its print jobs.
+        selectinload(PrintRequest.history),
+        selectinload(PrintRequest.print_jobs).selectinload(RequestPrintJob.job),
     )
     staff = sees_every_request(principal)
     if not staff or wanted.mine:
@@ -72,7 +75,6 @@ def visible_requests(
         query = query.where(PrintRequest.requester_id == user_id)
     if wanted.tab is Tab.CLOSED:
         query = query.where(PrintRequest.status.in_(CLOSED_STATUSES))
-        query = query.options(selectinload(PrintRequest.history))
         return sorted(session.scalars(query), key=closed_sort_key, reverse=True)
     query = query.where(PrintRequest.status.not_in(CLOSED_STATUSES))
     if staff and wanted.statuses:

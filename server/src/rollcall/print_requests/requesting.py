@@ -15,8 +15,10 @@ from rollcall.domain.enums import ModelFileKind, Priority
 from rollcall.print_requests import notifications, service
 from rollcall.print_requests.core import Core
 from rollcall.print_requests.gates import Gate
+from rollcall.print_requests.model_details import ModelDetails
 from rollcall.print_requests.refused import Refused
 from rollcall.print_requests.rules import RequestFields
+from rollcall.print_requests.suggestions import SuggestedDetails, suggested_details
 from rollcall.print_requests.views import RequestDetail
 
 NO_FILE = "this request has no file"
@@ -38,6 +40,9 @@ class ModelUpload:
     name: str
     size: int
     kind: ModelFileKind
+    # A 3MF's details, with each model filament's suggested in-stock products; None for an
+    # STL. A 3MF whose model can't be read has just a warning.
+    details: SuggestedDetails | None
 
 
 class Requesting(Core):
@@ -52,7 +57,17 @@ class Requesting(Core):
             self._session, user, name, body, self._parts.clock.now()
         )
         self._session.commit()
-        return ModelUpload(id=kept.id, name=kept.file_name, size=kept.size, kind=kept.kind)
+        return ModelUpload(
+            id=kept.id,
+            name=kept.file_name,
+            size=kept.size,
+            kind=kept.kind,
+            details=suggested_details(
+                self._session,
+                ModelDetails.from_json(kept.model_details),
+                self._parts.settings.similarity_cutoff(),
+            ),
+        )
 
     def submit(self, caller: Principal, fields: RequestFields) -> RequestDetail:
         """A Requester's new request, Submitted. Editors and Admins are told of it."""

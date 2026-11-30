@@ -4,19 +4,29 @@ from datetime import date, datetime
 from typing import Annotated, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    SerializerFunctionWrapHandler,
+    StringConstraints,
+    model_serializer,
+    model_validator,
+)
 
+from rollcall.api.request_job_schemas import AttemptJobsOut, MarkOut, ProgressOut
+from rollcall.api.request_model_schemas import ModelDetailsOut, ModelFileOut, SimilarOut
 from rollcall.api.schemas import Strict
 from rollcall.domain.enums import (
     ChoiceKind,
     HistoryKind,
-    ModelFileKind,
     ModelSource,
+    PrintJobResult,
     Priority,
     RequestStatus,
 )
 from rollcall.print_requests.interface import (
     CHOICE_NOTE_MAX,
+    JOB_COUNT_MAX,
     LINK_MAX,
     MAX_PHOTOS,
     NOTES_MAX,
@@ -34,6 +44,8 @@ class ChoiceIn(Strict):
     product_id: int | None = None
     catalog_color: Annotated[str, StringConstraints(max_length=36)] | None = None
     note: Annotated[str, StringConstraints(max_length=CHOICE_NOTE_MAX)] = ""
+    # The model filament it is assigned to, by its number in the request's model file.
+    model_filament: int | None = None
 
     @model_validator(mode="after")
     def one_of(self) -> Self:
@@ -94,6 +106,37 @@ class HoldIn(Strict):
     grams: int
 
 
+class NextToPrintIn(Strict):
+    """Mark the request Next to print on a printer, naming the status the caller saw it in.
+    The job count is checked by the action: 1 to 1,000, above the jobs already finished."""
+
+    from_status: RequestStatus
+    printer_id: int
+    # 1 unless given.
+    job_count: Annotated[int, Field(le=JOB_COUNT_MAX * 10)] | None = None
+
+
+class JobCountIn(Strict):
+    """The current attempt's new job count, naming the status the caller saw it in."""
+
+    from_status: RequestStatus
+    job_count: Annotated[int, Field(le=JOB_COUNT_MAX * 10)]
+
+
+class PrintJobLinkIn(Strict):
+    """Link a print job that belongs to no request, naming the status the caller saw the
+    request in."""
+
+    from_status: RequestStatus
+    print_job_id: int
+
+
+class PrintJobResultIn(Strict):
+    """A print job's result, given by a person: finished or failed."""
+
+    result: PrintJobResult
+
+
 class MoveOut(BaseModel):
     """A move the caller may make now."""
 
@@ -126,32 +169,6 @@ class PhotoUploadOut(BaseModel):
 class RequesterOut(BaseModel):
     id: int
     username: str
-
-
-class ModelFileOut(BaseModel):
-    name: str
-    size: int
-    kind: ModelFileKind
-    # Not on disk (say, after restoring onto a fresh volume): it can't be downloaded.
-    missing: bool
-
-
-class UploadOut(BaseModel):
-    id: UUID
-    name: str
-    size: int
-    kind: ModelFileKind
-
-
-class SimilarOut(BaseModel):
-    product_id: int
-    name: str
-    hex: str
-    material: str
-    delta_e: float
-    sealed: int
-    open: int
-    different_material: bool
 
 
 class HoldOut(BaseModel):
@@ -200,6 +217,12 @@ class ChoiceOut(BaseModel):
     multi_color: bool
     # Similar in-stock colors; empty for a multi-color one.
     similar: list[SimilarOut]
+    # The model filament it is assigned to, by its number in model_details; null: unassigned.
+    model_filament: int | None
+    # For Admins only, and left out for anyone else: what Approve pre-fills, the assigned
+    # model filament's grams times the quantity; null when unassigned or the file has no
+    # grams for it (a project file).
+    suggested_grams: int | None = None
     # Held in full, while the request is Approved, Waiting on Filament or Queued; else None.
     # The only word on holds a requester gets, and for them a Queued request is always held:
     # one left short stays Queued, and only Editors and Admins see what it is short.
@@ -216,6 +239,15 @@ class ChoiceOut(BaseModel):
     # While it is short, its product's shopping list item stage, for anyone who may see the
     # request; None once the item is gone or dismissed.
     shopping: ShoppingStageOut | None
+
+    # No return annotation: one would replace the schema's properties in the OpenAPI.
+    @model_serializer(mode="wrap")
+    def _leave_out_unset_suggestion(self, handler: SerializerFunctionWrapHandler):
+        """suggested_grams is left out unless it was given (to an Admin)."""
+        data = handler(self)
+        if "suggested_grams" not in self.model_fields_set:
+            data.pop("suggested_grams", None)
+        return data
 
 
 class SwatchOut(BaseModel):
@@ -236,6 +268,8 @@ class HistoryOut(BaseModel):
     note: str | None
     # Made by RollCall itself, with no user, such as the move on after Approve.
     automatic: bool
+    # The printer whose print job made an automatic move; a mark's printer is `to_value`.
+    printer_name: str | None
 
 
 class RequestRowOut(BaseModel):
@@ -250,6 +284,8 @@ class RequestRowOut(BaseModel):
     model: ModelSource
     choices: list[SwatchOut]
     created_at: datetime
+    # While the current attempt has a print job; null otherwise.
+    progress: ProgressOut | None
 
 
 class RequestOut(BaseModel):
@@ -263,6 +299,8 @@ class RequestOut(BaseModel):
     status: RequestStatus
     requester: RequesterOut
     file: ModelFileOut | None
+    # The model file's details, as the upload gave them; null with no file or an STL.
+    model_details: ModelDetailsOut | None
     # Oldest first.
     photos: list[PhotoOut]
     choices: list[ChoiceOut]
@@ -283,6 +321,27 @@ class RequestOut(BaseModel):
     attempt: int
     # The store Find in store searches, without a trailing slash.
     store_address: str
+    # How many finished print jobs the current attempt needs before it is Done.
+    job_count: int
+    # While the current attempt has a print job; null otherwise.
+    progress: ProgressOut | None
+    # Every attempt's print jobs, the current attempt first.
+    print_jobs: list[AttemptJobsOut]
+    # The printers it is Next to print on: for Editors and Admins, empty for anyone else.
+    next_to_print: list[MarkOut]
+    # Mark it Next to print: a signed-in Editor or Admin, while it is Queued, or Waiting on
+    # Filament with a print job in this attempt.
+    can_mark_next_to_print: bool
+    # Change its job count: a signed-in Editor or Admin, while it is being printed.
+    can_change_job_count: bool
+    # Link a print job to it afterwards: a signed-in Editor or Admin, while it is Queued or
+    # Waiting on Filament.
+    can_link_print_job: bool
+    # Unlink or correct its current attempt's print jobs: a signed-in Editor or Admin, while
+    # it is Queued, Waiting on Filament or Printing.
+    can_fix_print_jobs: bool
+    # Correct the grams its print jobs used: a signed-in Editor or Admin.
+    can_correct_usage: bool
 
 
 class SubmittedCountOut(BaseModel):

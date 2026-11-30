@@ -4,7 +4,7 @@ Done or Failed, Reprint, and Picked Up."""
 from typing import Any
 
 import pytest
-from api_helpers import admin
+from api_helpers import admin, bearer
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import REQUESTS, move, person, put_in, submitted
@@ -99,15 +99,13 @@ def test_a_move_along_needs_no_note(
 
 
 @pytest.mark.parametrize(("from_status", "to_status"), ADMIN_MOVES)
-def test_only_an_admin_moves_a_request_along(
+def test_requesters_and_viewers_do_not_move_a_request_along(
     app: FastAPI, sam: TestClient, frank: TestClient, from_status: str, to_status: str
 ) -> None:
     request_id = _in(sam, frank, from_status)
-    dana = person(app, "dana", Role.EDITOR, requester=True)
     maya = person(app, "maya")
     viewer = person(app, "vic", requester=False)
 
-    assert move(dana, request_id, from_status, to_status).status_code == 403
     assert move(sam, request_id, from_status, to_status).status_code == 403
     assert move(maya, request_id, from_status, to_status).status_code == 404
     assert move(viewer, request_id, from_status, to_status).status_code == 403
@@ -154,14 +152,111 @@ def test_no_one_else_marks_a_request_picked_up(
     app: FastAPI, sam: TestClient, frank: TestClient
 ) -> None:
     request_id = _in(sam, frank, "done")
-    dana = person(app, "dana", Role.EDITOR, requester=True)
     maya = person(app, "maya")
     viewer = person(app, "vic", requester=False)
 
-    assert move(dana, request_id, "done", "picked_up").status_code == 403
     assert move(maya, request_id, "done", "picked_up").status_code == 404
     assert move(viewer, request_id, "done", "picked_up").status_code == 403
     assert _read(sam, request_id)["status"] == "done"
+
+
+# --- Editors run printing --------------------------------------------------------------------
+
+# Every move from Queued onwards, Reprint among them.
+PRINTING_MOVES = [
+    ("queued", "printing"),
+    ("printing", "done"),
+    ("printing", "failed"),
+    ("failed", "queued"),
+    ("done", "picked_up"),
+]
+
+
+@pytest.mark.parametrize(("from_status", "to_status"), PRINTING_MOVES)
+def test_an_editor_runs_the_printing_stage_and_is_recorded_making_each_move(
+    app: FastAPI, sam: TestClient, frank: TestClient, from_status: str, to_status: str
+) -> None:
+    request_id = _in(sam, frank, from_status)
+    eddie = person(app, "eddie", Role.EDITOR, requester=False)
+
+    response = move(eddie, request_id, from_status, to_status, "On the P1S.")
+
+    assert response.status_code == 200, response.text
+    entry = _read(sam, request_id)["history"][0]
+    # Reprint with nothing in stock lands on Waiting on Filament.
+    landed = "waiting_on_filament" if from_status == "failed" else to_status
+    assert (entry["username"], entry["from_value"], entry["to_value"], entry["note"]) == (
+        "eddie",
+        from_status,
+        landed,
+        "On the P1S.",
+    )
+
+
+def test_an_editor_cancels_a_failed_request_with_a_reason(
+    app: FastAPI, sam: TestClient, frank: TestClient
+) -> None:
+    request_id = _in(sam, frank, "failed")
+    eddie = person(app, "eddie", Role.EDITOR, requester=False)
+
+    refused = move(eddie, request_id, "failed", "cancelled", "  ")
+    response = move(eddie, request_id, "failed", "cancelled", "Not worth another try.")
+
+    assert refused.status_code == 422
+    assert response.status_code == 200, response.text
+    entry = _read(sam, request_id)["history"][0]
+    assert (entry["username"], entry["to_value"], entry["note"]) == (
+        "eddie",
+        "cancelled",
+        "Not worth another try.",
+    )
+
+
+# Approve, Reject and the rest before Queued, and Cancel before printing, stay an Admin's.
+ADMINS_ONLY = [
+    ("approved", "queued"),
+    ("approved", "waiting_on_filament"),
+    ("waiting_on_filament", "queued"),
+    *((status, "cancelled") for status in ("approved", "waiting_on_filament", "queued")),
+]
+
+
+@pytest.mark.parametrize(("from_status", "to_status"), ADMINS_ONLY)
+def test_an_editor_makes_no_move_before_printing(
+    app: FastAPI, sam: TestClient, frank: TestClient, from_status: str, to_status: str
+) -> None:
+    request_id = _in(sam, frank, from_status)
+    eddie = person(app, "eddie", Role.EDITOR, requester=True)
+
+    assert move(eddie, request_id, from_status, to_status, "x").status_code == 403
+    assert _read(sam, request_id)["status"] == from_status
+
+
+@pytest.mark.parametrize(("from_status", "to_status"), PRINTING_MOVES)
+def test_viewers_requesters_and_tokens_do_not_run_printing(
+    app: FastAPI,
+    client: TestClient,
+    sam: TestClient,
+    frank: TestClient,
+    from_status: str,
+    to_status: str,
+) -> None:
+    request_id = _in(sam, frank, from_status)
+    maya = person(app, "maya")
+    viewer = person(app, "vic", requester=False)
+    made = client.post("/api/v1/tokens", json={"name": "Script", "role": "editor"}, headers=admin())
+    body = {"from_status": from_status, "to_status": to_status, "grams": {}}
+
+    by_token = client.post(
+        f"{REQUESTS}/{request_id}/moves", json=body, headers=bearer(made.json()["token"])
+    )
+
+    assert by_token.status_code == 403
+    assert move(maya, request_id, from_status, to_status).status_code == 404
+    assert move(viewer, request_id, from_status, to_status).status_code == 403
+    if (from_status, to_status) != ("done", "picked_up"):
+        assert move(sam, request_id, from_status, to_status).status_code == 403
+    assert _read(sam, request_id)["status"] == from_status
 
 
 # --- Reprints and attempts -------------------------------------------------------------------
@@ -249,16 +344,15 @@ def test_the_detail_offers_the_requester_only_cancel_before_done(
     assert _read(sam, request_id)["moves"] == ([] if status == "printing" else cancel)
 
 
-def test_the_detail_offers_the_requester_picked_up_once_done(
+def test_the_detail_offers_the_requester_and_an_editor_picked_up_once_done(
     app: FastAPI, sam: TestClient, frank: TestClient
 ) -> None:
     request_id = _in(sam, frank, "done")
     dana = person(app, "dana", Role.EDITOR)
 
-    assert _read(sam, request_id)["moves"] == [
-        {"to_status": "picked_up", "reason_required": False, "photos": False}
-    ]
-    assert _read(dana, request_id)["moves"] == []
+    picked_up = [{"to_status": "picked_up", "reason_required": False, "photos": False}]
+    assert _read(sam, request_id)["moves"] == picked_up
+    assert _read(dana, request_id)["moves"] == picked_up
 
 
 def test_a_picked_up_request_has_no_moves_left(sam: TestClient, frank: TestClient) -> None:

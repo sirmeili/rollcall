@@ -1,5 +1,6 @@
-"""Photos of a finished print: up to 4 per request, added by Admins in the Done move or later
-while the request is Done or Picked Up, and seen by anyone who can see the request.
+"""Photos of a finished print: up to 4 per request, added by Editors and Admins in the Done
+move or later while the request is Done or Picked Up, and seen by anyone who can see the
+request.
 
 A photo is a JPEG or PNG judged by its contents, at most 20 MB and 40 megapixels (a guard
 against decompression bombs, checked before the pixels are decoded). Every photo is decoded
@@ -49,7 +50,7 @@ TOO_MANY_PIXELS = "That photo is too large. Use one under 40 megapixels."
 TOO_MANY_PHOTOS = f"A request can have up to {MAX_PHOTOS} photos."
 PHOTO_GONE = "That photo's upload wasn't found. Upload it again."
 NOT_NOW = "Photos can be added or removed only while the request is Done or Picked Up."
-ADMINS_ONLY = "Only Admins add or remove photos."
+EDITORS_ONLY = "Only Editors and Admins add or remove photos."
 
 
 @dataclass(frozen=True)

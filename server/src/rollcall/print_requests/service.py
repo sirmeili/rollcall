@@ -21,7 +21,12 @@ from rollcall.db.request_models import (
     RequestUpload,
 )
 from rollcall.domain.enums import HistoryKind, Priority, RequestStatus
-from rollcall.print_requests.choices import choice_key, make_choices
+from rollcall.print_requests.choices import (
+    assignment_problem,
+    choice_key,
+    make_choices,
+)
+from rollcall.print_requests.model_details import ModelDetails
 from rollcall.print_requests.refused import Refused
 from rollcall.print_requests.rules import (
     CHOICES,
@@ -68,6 +73,7 @@ def _take_file(request: PrintRequest, upload: RequestUpload, session: Session) -
     request.file_size = upload.size
     request.file_sha256 = upload.sha256
     request.file_kind = upload.kind
+    request.model_details = upload.model_details
     session.delete(upload)
 
 
@@ -77,6 +83,22 @@ def _drop_file(request: PrintRequest) -> None:
     request.file_size = None
     request.file_sha256 = None
     request.file_kind = None
+    request.model_details = None
+
+
+def _model_filament_numbers(
+    request: PrintRequest | None, fields: RequestFields, upload: RequestUpload | None
+) -> set[int]:
+    """The numbers of the model filaments of the file the request will have once saved: its
+    choices are assigned to them; none for no file or an STL."""
+    if upload is not None:
+        stored = upload.model_details
+    elif request is None or fields.remove_file:
+        stored = None
+    else:
+        stored = request.model_details
+    details = ModelDetails.from_json(stored)
+    return set() if details is None else details.filament_numbers()
 
 
 def _validate(
@@ -99,6 +121,9 @@ def _validate(
     problems = check(fields, today=today, has_file=upload is not None or keeps_file)
     choices, choice_problem = make_choices(
         session, fields.choices, request.choices if request is not None else []
+    )
+    choice_problem = choice_problem or assignment_problem(
+        fields.choices, _model_filament_numbers(request, fields, upload)
     )
     if choice_problem:
         problems[CHOICES] = choice_problem
@@ -152,8 +177,8 @@ def _changed(
     ]
     if fields.upload_id is not None or (fields.remove_file and request.file_stored_name):
         changed.append(FILE)
-    before = [(choice_key(c), c.note) for c in request.choices]
-    after = [(choice_key(c), c.note) for c in choices]
+    before = [(choice_key(c), c.note, c.model_filament) for c in request.choices]
+    after = [(choice_key(c), c.note, c.model_filament) for c in choices]
     if before != after:
         changed.append(FILAMENT)
     return changed

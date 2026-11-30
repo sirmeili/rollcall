@@ -28,6 +28,9 @@ htmlcov/
 .ruff_cache/
 dist/
 requirements-audit.txt
+# Mutation testing sessions and one-off configs (cosmic-ray)
+server/cr-*.sqlite
+server/cr-*.toml
 
 # Redacted printer captures (rc-printer check --save)
 server/captures/

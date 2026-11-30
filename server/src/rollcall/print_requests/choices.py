@@ -21,12 +21,18 @@ from rollcall.services.catalog_read import CatalogColor, FilamentLine, SimilarCo
 from rollcall.services.catalog_read import read_catalog as read_whole_catalog
 from rollcall.services.queries import inventory
 
+UNASSIGNED = "Choose a filament for each of the model's filaments."
+NOT_IN_FILE = "A choice is for a filament the model file doesn't have."
+ASSIGNED_TWICE = "Choose only one filament for each of the model's filaments."
+
 
 @dataclass(frozen=True)
 class ChoiceInput:
     product_id: int | None
     catalog_color: str | None
     note: str
+    # The model filament it is assigned to, by its number in the model file; None: unassigned.
+    model_filament: int | None = None
 
     @property
     def key(self) -> tuple[ChoiceKind, int | str | None]:
@@ -66,7 +72,7 @@ def make_choices(
     for position, item in enumerate(inputs):
         old = kept_by_key.get(item.key)
         if old is not None:
-            made.append(_copy(old, position, item.note))
+            made.append(_copy(old, position, item))
             continue
         if item.product_id is not None:
             stock = stock if stock is not None else _stock(session)
@@ -74,7 +80,12 @@ def make_choices(
             if sealed + open_ == 0:
                 return [], "Pick products with a Sealed or Open spool, or a catalog color."
             made.append(
-                FilamentChoice(position=position, product_id=item.product_id, note=item.note)
+                FilamentChoice(
+                    position=position,
+                    product_id=item.product_id,
+                    note=item.note,
+                    model_filament=item.model_filament,
+                )
             )
         else:
             index = index if index is not None else load_index(session)
@@ -89,12 +100,25 @@ def make_choices(
                     catalog_name=color.name,
                     catalog_hexes=color.hexes,
                     note=item.note,
+                    model_filament=item.model_filament,
                 )
             )
     return made, None
 
 
-def _copy(old: FilamentChoice, position: int, note: str) -> FilamentChoice:
+def assignment_problem(inputs: list[ChoiceInput], numbers: set[int]) -> str | None:
+    """What is wrong with the choices' assignments to the model filaments `numbers`, or None."""
+    assigned = [item.model_filament for item in inputs if item.model_filament is not None]
+    if not set(assigned) <= numbers:
+        return NOT_IN_FILE
+    if len(set(assigned)) < len(assigned):
+        return ASSIGNED_TWICE
+    if set(assigned) != numbers:
+        return UNASSIGNED
+    return None
+
+
+def _copy(old: FilamentChoice, position: int, item: ChoiceInput) -> FilamentChoice:
     return FilamentChoice(
         position=position,
         product_id=old.product_id,
@@ -102,7 +126,8 @@ def _copy(old: FilamentChoice, position: int, note: str) -> FilamentChoice:
         catalog_line=old.catalog_line,
         catalog_name=old.catalog_name,
         catalog_hexes=old.catalog_hexes,
-        note=note,
+        note=item.note,
+        model_filament=item.model_filament,
     )
 
 

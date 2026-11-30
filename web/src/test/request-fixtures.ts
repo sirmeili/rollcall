@@ -1,6 +1,52 @@
 /** Made-up print requests for the unit tests. */
 
-import type { Choice, PrintRequest, RequestRow } from "#lib/api/requests.ts";
+import type { Choice, ModelDetails, PrintRequest, RequestRow } from "#lib/api/requests.ts";
+
+/** A sliced file's details, like the server reads from the owner's sliced fixtures. */
+export function slicedDetails(fields: Partial<ModelDetails> = {}): ModelDetails {
+  return {
+    parser_version: 1,
+    slicer: { name: "OrcaSlicer", version: "2.5.2" },
+    sliced: true,
+    plates: [
+      { number: 1, seconds: 774, grams: 4, objects: ["tile.stl"] },
+      { number: 2, seconds: 3_900, grams: 1, objects: ["peg.stl"] },
+    ],
+    model_filaments: [
+      { number: 1, type: "PLA", color: "8E9089", grams: 3, similar: [] },
+      { number: 2, type: "PLA", color: "000000", grams: 1, similar: [] },
+      { number: 3, type: "PETG", color: "C12E1F", grams: 1, similar: [] },
+    ],
+    parts: [],
+    warnings: [],
+    ...fields,
+  };
+}
+
+/** A project file's details: parts and model filaments, but no estimates. */
+export function projectDetails(fields: Partial<ModelDetails> = {}): ModelDetails {
+  return {
+    parser_version: 1,
+    slicer: { name: "BambuStudio", version: "02.09.01.70" },
+    sliced: false,
+    plates: [
+      { number: 1, seconds: null, grams: null, objects: ["tile.stl"] },
+      { number: 2, seconds: null, grams: null, objects: ["peg.stl"] },
+    ],
+    model_filaments: [
+      { number: 1, type: "PLA", color: "8E9089", grams: null, similar: [] },
+      { number: 2, type: "PLA", color: "000000", grams: null, similar: [] },
+      { number: 3, type: "PLA", color: "C12E1F", grams: null, similar: [] },
+    ],
+    parts: [
+      { name: "tile.stl", plate: 1, model_filament: 1 },
+      { name: "badge.stl", plate: 1, model_filament: 2 },
+      { name: "peg.stl", plate: 2, model_filament: 3 },
+    ],
+    warnings: ["Not sliced: no grams or time in this file."],
+    ...fields,
+  };
+}
 
 export function row(fields: Partial<RequestRow> = {}): RequestRow {
   return {
@@ -17,6 +63,7 @@ export function row(fields: Partial<RequestRow> = {}): RequestRow {
       { name: "Hot Pink PLA Basic", hexes: ["FF69B4"] },
     ],
     created_at: "2026-11-16T15:00:00Z",
+    progress: null,
     ...fields,
   };
 }
@@ -39,6 +86,7 @@ export function choice(fields: Partial<Choice> = {}): Choice {
     in_catalog: true,
     multi_color: false,
     similar: [],
+    model_filament: null,
     held: null,
     grams: null,
     short_g: null,
@@ -61,6 +109,7 @@ export function request(fields: Partial<PrintRequest> = {}): PrintRequest {
     status: "submitted",
     requester: { id: 2, username: "sam" },
     file: { name: "wingspan.3mf", size: 19_503_513, kind: "3mf", missing: false },
+    model_details: null,
     photos: [],
     choices: [
       choice({
@@ -103,6 +152,7 @@ export function request(fields: Partial<PrintRequest> = {}): PrintRequest {
         to_value: "normal",
         note: null,
         automatic: false,
+        printer_name: null,
       },
       {
         kind: "edited",
@@ -113,6 +163,7 @@ export function request(fields: Partial<PrintRequest> = {}): PrintRequest {
         to_value: null,
         note: null,
         automatic: false,
+        printer_name: null,
       },
       {
         kind: "submitted",
@@ -123,6 +174,7 @@ export function request(fields: Partial<PrintRequest> = {}): PrintRequest {
         to_value: null,
         note: "From the shared folder",
         automatic: false,
+        printer_name: null,
       },
     ],
     created_at: "2026-11-16T15:00:00Z",
@@ -134,6 +186,15 @@ export function request(fields: Partial<PrintRequest> = {}): PrintRequest {
     moves: [],
     attempt: 1,
     store_address: "https://store.example",
+    job_count: 1,
+    progress: null,
+    print_jobs: [{ attempt: 1, jobs: [] }],
+    next_to_print: [],
+    can_mark_next_to_print: false,
+    can_change_job_count: false,
+    can_link_print_job: false,
+    can_fix_print_jobs: false,
+    can_correct_usage: false,
     ...fields,
   };
 }

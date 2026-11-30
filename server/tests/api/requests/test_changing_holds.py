@@ -1,12 +1,13 @@
 """An Admin changes a request's holds by hand while it is Approved, Waiting on Filament or
-Queued: a choice's grams, a hold's spool or grams, a hold on another product, or no hold.
-Each change releases what it replaces as `changed`, writes a `holds_changed` entry, sends no
-email, and checks the request again."""
+Queued, and an Editor while it is Waiting on Filament or Queued: a choice's grams, a hold's
+spool or grams, a hold on another product, or no hold. Each change releases what it replaces
+as `changed`, writes a `holds_changed` entry, sends no email, and checks the request
+again."""
 
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin
+from api_helpers import CSRF, admin, bearer
 from email_helpers import email_on, sent
 from fake_outbox import FakeOutbox
 from fastapi import FastAPI
@@ -17,7 +18,8 @@ from sqlalchemy import select
 
 from rollcall.db.models import SpoolHold
 from rollcall.domain.enums import ReleaseReason, Role
-from rollcall.print_requests.filament import NOT_NOW
+from rollcall.print_requests.access import EDITORS_NOT_NOW
+from rollcall.print_requests.holds_by_hand import NOT_NOW
 from rollcall.print_requests.pipeline import STALE
 
 BLACK_PLA = "000000FF"
@@ -326,26 +328,64 @@ def test_hold_changes_send_no_email(
 # --- Who may change holds ---------------------------------------------------------------------
 
 
-def test_only_an_admin_is_offered_hold_changes(
+@pytest.mark.parametrize("grams", [300, 1500], ids=["queued", "waiting_on_filament"])
+def test_an_editor_changes_the_holds_of_a_queued_or_waiting_request(
+    app: FastAPI, client: TestClient, token: str, sam: TestClient, frank: TestClient, grams: int
+) -> None:
+    pla = stock(client, token, BLACK_PLA, "PLA", "received")
+    read = _approved(sam, frank, pla, grams)
+    eddie = person(app, "eddie", Role.EDITOR)
+    assert _read(eddie, read["id"])["can_change_holds"] is True
+
+    read = set_grams(eddie, read, 200).json()
+    read = change_hold(eddie, read, _hold_id(read), _spool(client, pla), 150).json()
+    read = add_hold(eddie, read, _spool(client, pla), 10).json()
+    response = remove_hold(eddie, read, _choice(read)["holds"][0]["id"])
+
+    assert response.status_code == 200, response.text
+    history = _read(sam, read["id"])["history"]
+    changes = [e["username"] for e in history if e["kind"] == "holds_changed"]
+    assert changes == ["eddie"] * 4
+
+
+def test_an_editor_does_not_change_an_approved_requests_holds(
     app: FastAPI, client: TestClient, token: str, sam: TestClient, frank: TestClient
 ) -> None:
     pla = stock(client, token, BLACK_PLA, "PLA", "received")
     queued = _approved(sam, frank, pla, 300)
+    hold_id, spool_id = _hold_id(queued), _spool(client, pla)
+    put_in(frank, queued["id"], "approved")
     eddie = person(app, "eddie", Role.EDITOR)
+    read = _read(eddie, queued["id"])
 
-    assert frank.get(f"{REQUESTS}/{queued['id']}").json()["can_change_holds"] is True
-    for user in (eddie, sam):
-        assert user.get(f"{REQUESTS}/{queued['id']}").json()["can_change_holds"] is False
+    for response in (
+        set_grams(eddie, read, 200),
+        add_hold(eddie, read, spool_id, 10),
+        change_hold(eddie, read, hold_id, spool_id, 10),
+        remove_hold(eddie, read, hold_id),
+    ):
+        assert (response.status_code, response.json()["detail"]) == (403, EDITORS_NOT_NOW)
+    assert read["can_change_holds"] is False
+    assert _read(frank, queued["id"])["can_change_holds"] is True
+    assert _holds(_read(frank, queued["id"])) == [(spool_id, 300)]
 
 
-def test_editors_and_requesters_are_refused_and_requesters_see_the_change(
+def test_requesters_viewers_and_tokens_are_refused_and_requesters_see_the_change(
     app: FastAPI, client: TestClient, token: str, sam: TestClient, frank: TestClient
 ) -> None:
     pla = stock(client, token, BLACK_PLA, "PLA", "received")
     queued = _approved(sam, frank, pla, 300)
-    eddie = person(app, "eddie", Role.EDITOR)
+    vic = person(app, "vic", requester=False)
+    made = client.post("/api/v1/tokens", json={"name": "Script", "role": "editor"}, headers=admin())
+    by_token = client.put(
+        f"{REQUESTS}/{queued['id']}/choices/{_choice(queued)['id']}/grams",
+        json={"from_status": "queued", "grams": 200},
+        headers=bearer(made.json()["token"]),
+    )
 
-    for user in (eddie, sam):
+    assert by_token.status_code == 403
+    assert _read(sam, queued["id"])["can_change_holds"] is False
+    for user in (sam, vic):
         assert set_grams(user, queued, 200).status_code == 403
         assert remove_hold(user, queued, _hold_id(queued)).status_code == 403
     assert set_grams(frank, queued, 200).status_code == 200

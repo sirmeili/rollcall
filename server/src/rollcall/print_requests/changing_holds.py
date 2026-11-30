@@ -1,12 +1,12 @@
 """Changing a request's holds by hand: a choice's grams, and adding, changing and removing
 holds.
 
-For signed-in Admins only; tokens are refused, since a change records who made it. Each
-change names the status the caller saw the request in, and is refused STALE when it has moved
-on, FORBIDDEN when the request isn't Approved, Waiting on Filament or Queued, and then
-NOT_FOUND for a choice or hold that isn't the request's. Nothing is saved when it is refused,
-and no email is sent. The retry the change sets off as it commits only checks the request
-again; it holds no more for it.
+For signed-in Editors and Admins only; tokens are refused, since a change records who made
+it. Each change names the status the caller saw the request in, and is refused STALE when it
+has moved on, FORBIDDEN when the request isn't Approved, Waiting on Filament or Queued, or
+is Approved and the caller is an Editor, and then NOT_FOUND for a choice or hold that isn't
+the request's. Nothing is saved when it is refused, and no email is sent. The retry the
+change sets off as it commits only checks the request again; it holds no more for it.
 """
 
 from collections.abc import Callable
@@ -18,9 +18,12 @@ from rollcall.auth import Principal
 from rollcall.db.models import User
 from rollcall.db.request_models import PrintRequest
 from rollcall.domain.enums import RequestStatus
-from rollcall.print_requests import filament
+from rollcall.print_requests import holds_by_hand
+from rollcall.print_requests.access import EDITORS_NOT_NOW, may_change_holds
 from rollcall.print_requests.core import Core
 from rollcall.print_requests.gates import Gate
+from rollcall.print_requests.pipeline import HOLDING
+from rollcall.print_requests.refused import Refused
 from rollcall.print_requests.views import RequestDetail
 
 
@@ -38,7 +41,8 @@ class ChangingHolds(Core):
         return self._change_holds(
             caller,
             request_id,
-            lambda session, found, user, now: filament.set_grams(
+            seen,
+            lambda session, found, user, now: holds_by_hand.set_grams(
                 session,
                 found,
                 choice_id,
@@ -64,7 +68,8 @@ class ChangingHolds(Core):
         return self._change_holds(
             caller,
             request_id,
-            lambda session, found, user, now: filament.add_hold(
+            seen,
+            lambda session, found, user, now: holds_by_hand.add_hold(
                 session,
                 found,
                 choice_id,
@@ -90,7 +95,8 @@ class ChangingHolds(Core):
         return self._change_holds(
             caller,
             request_id,
-            lambda session, found, user, now: filament.change_hold(
+            seen,
+            lambda session, found, user, now: holds_by_hand.change_hold(
                 session,
                 found,
                 hold_id,
@@ -109,7 +115,8 @@ class ChangingHolds(Core):
         return self._change_holds(
             caller,
             request_id,
-            lambda session, found, user, now: filament.remove_hold(
+            seen,
+            lambda session, found, user, now: holds_by_hand.remove_hold(
                 session,
                 found,
                 hold_id,
@@ -123,11 +130,17 @@ class ChangingHolds(Core):
         self,
         caller: Principal,
         request_id: int,
+        seen: RequestStatus,
         change: Callable[[Session, PrintRequest, User, datetime], None],
     ) -> RequestDetail:
         """Check the caller may change the request's holds, make the change with the session,
-        the request, the Admin and now, and save it."""
+        the request, the Editor or Admin and now, and save it. A request still as the caller
+        saw it, whose holds can change but not by them (an Editor's Approved request), is
+        refused before the change's own checks."""
         user = self.check(caller, Gate.HOLDS)
         found = self._find(caller, request_id)
+        changeable = found.status == seen and found.status in HOLDING
+        if changeable and not may_change_holds(caller, found):
+            raise Refused.forbidden(EDITORS_NOT_NOW)
         change(self._session, found, user, self._parts.clock.now())
         return self._saved(caller, found)

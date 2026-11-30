@@ -1,9 +1,14 @@
 <script lang="ts">
-  /** The request's filament: the choices in order, each with a note, and a search to add
-   * in-stock products or catalog colors no one has in stock. */
+  /** The request's filament: a row for each of the model file's model filaments, the other
+   * choices in order, each with a note, and a search to add in-stock products or catalog
+   * colors no one has in stock, to a row or as another choice. */
+  import type { ModelFilament } from "#lib/api/requests.ts";
   import FindInStore from "#lib/components/catalog/FindInStore.svelte";
   import HexRing from "#lib/components/catalog/HexRing.svelte";
+  import ModelFilamentRows from "#lib/components/requests/ModelFilamentRows.svelte";
   import { CHOICES_MAX, NOTE_MAX } from "#lib/requests/form.ts";
+  import { chooseFor, unassigned } from "#lib/requests/assignments.ts";
+  import { filamentName } from "#lib/requests/model-details.ts";
   import {
     chosenSub,
     searchOptions,
@@ -20,25 +25,41 @@
     problem: string | null;
     /** Why the picker has nothing to offer (it failed to load). */
     failure?: string | null;
+    /** The model file's model filaments, each to have one choice assigned to it. */
+    filaments?: ModelFilament[];
   }
 
-  let { choices = $bindable(), options, problem, failure = null }: Props = $props();
+  let { choices = $bindable(), options, problem, failure = null, filaments = [] }: Props = $props();
 
   let query = $state("");
   let said = $state("");
+  // The model filament the search is choosing for; null: it adds another choice.
+  let target = $state<number | null>(null);
+  let search = $state<HTMLInputElement>();
   const found = $derived(searchOptions(options, query));
-  const chosenKeys = $derived(new Set(choices.map((choice) => choice.key)));
+  // The choices assigned to no model filament, with their places in the list.
+  const others = $derived(unassigned(choices));
+  const chosenKeys = $derived(new Set(others.map(({ choice }) => choice.key)));
   const full = $derived(choices.length >= CHOICES_MAX);
+  const shownTarget = $derived(
+    target !== null && filaments.some((f) => f.number === target) ? target : null,
+  );
 
   function add(option: FilamentOption): void {
-    choices = [...choices, { ...option, note: "" }];
-    said = `Added ${option.name}.`;
+    ({ choices, said } = chooseFor(choices, option, shownTarget));
+    target = null;
   }
 
+  function searchFor(number: number): void {
+    target = number;
+    search?.focus();
+  }
+
+  /** Move one of the other choices from place `from` to place `to` among them. */
   function move(from: number, to: number): void {
     const next = [...choices];
-    const [moved] = next.splice(from, 1);
-    next.splice(to, 0, moved);
+    const [moved] = next.splice(others[from].at, 1);
+    next.splice(others[to].at, 0, moved);
     choices = next;
     said = `${moved.name} is now choice ${to + 1}.`;
   }
@@ -62,13 +83,15 @@
 {/snippet}
 
 {#snippet result(option: FilamentOption)}
-  {@const added = chosenKeys.has(option.key)}
+  {@const added = shownTarget === null && chosenKeys.has(option.key)}
   <li>
     <button
       type="button"
       class="res"
       disabled={added || full}
-      aria-label="{added ? 'Added' : 'Add'} {option.name}"
+      aria-label={shownTarget === null
+        ? `${added ? "Added" : "Add"} ${option.name}`
+        : `Use ${option.name} for ${filamentName(shownTarget)}`}
       onclick={() => add(option)}
     >
       <HexRing hexes={option.hexes} />
@@ -83,8 +106,23 @@
   </li>
 {/snippet}
 
-<ol class="choices" aria-label="Filament choices, in order">
-  {#each choices as choice, i (choice.key)}
+{#if filaments.length}
+  <ModelFilamentRows
+    {filaments}
+    bind:choices
+    {options}
+    {full}
+    target={shownTarget}
+    onsearch={searchFor}
+    onsay={(words) => (said = words)}
+  />
+  <h3 class="others">Other filament <span class="opt">(optional)</span></h3>
+{/if}
+<ol
+  class="choices"
+  aria-label={filaments.length ? "Other filament choices, in order" : "Filament choices, in order"}
+>
+  {#each others as { choice, at }, i (`${choice.key}:${at}`)}
     <li class="choice editable">
       <span class="ord" aria-hidden="true">{i + 1}</span>
       <HexRing hexes={choice.hexes} />
@@ -105,7 +143,7 @@
         maxlength={NOTE_MAX}
         placeholder="Note, like main body"
         aria-label="Note for {choice.name}"
-        bind:value={choices[i].note}
+        bind:value={choices[at].note}
       />
       <span class="cacts">
         <button
@@ -117,24 +155,37 @@
         <button
           type="button"
           aria-label="Move {choice.name} down"
-          disabled={i === choices.length - 1}
+          disabled={i === others.length - 1}
           onclick={() => move(i, i + 1)}>{@render icon("M12 5v14M5 12l7 7 7-7")}</button
         >
-        <button type="button" aria-label="Remove {choice.name}" onclick={() => remove(i)}
+        <button type="button" aria-label="Remove {choice.name}" onclick={() => remove(at)}
           >{@render icon("M6 6l12 12M18 6 6 18")}</button
         >
       </span>
     </li>
   {:else}
-    <li class="nochoice" class:bad={!!problem}>No filament yet. Search below to add one.</li>
+    {#if filaments.length}
+      <li class="nochoice">None. Search below to add filament the model file doesn't name.</li>
+    {:else}
+      <li class="nochoice" class:bad={!!problem}>No filament yet. Search below to add one.</li>
+    {/if}
   {/each}
 </ol>
 {#if problem}<p class="ferr">{problem}</p>{/if}
 
 <div class="picker">
   <label class="flabel" for="req-filament">Add filament</label>
+  {#if shownTarget !== null}
+    <p class="target">
+      Choosing for {filamentName(shownTarget)}.
+      <button type="button" class="link" onclick={() => (target = null)}
+        >Add another choice instead</button
+      >
+    </p>
+  {/if}
   <input
     id="req-filament"
+    bind:this={search}
     type="search"
     placeholder="Search your products and catalog colors"
     autocomplete="off"
@@ -175,6 +226,31 @@
   .choice input {
     min-height: 40px;
     font-size: 14px;
+  }
+
+  .others {
+    margin: 8px 0 0;
+    font-size: 15px;
+  }
+
+  .opt {
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .target {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .link {
+    border: 0;
+    background: none;
+    padding: 0;
+    min-height: 0;
+    color: var(--accent);
+    text-decoration: underline;
+    font-weight: 600;
   }
 
   .cacts {
