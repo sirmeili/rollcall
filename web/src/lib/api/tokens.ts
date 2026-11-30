@@ -9,7 +9,8 @@ export interface MachineTokenOut {
   name: string;
   role: Role;
   created_at: string;
-  /** The username of the admin who made it; null if made with a token. */
+  /** Who made it: an Admin's username or an Admin machine token's name, or "a token" when
+   * the server can't name the token. */
   created_by: string | null;
   last_used_at: string | null;
   revoked: boolean;

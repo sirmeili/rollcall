@@ -311,6 +311,7 @@ describe("Photo history", () => {
           {
             kind: "photo_removed",
             username: "frank",
+            token_name: null,
             at: "2026-11-18T14:30:00Z",
             fields: null,
             from_value: null,
@@ -322,6 +323,7 @@ describe("Photo history", () => {
           {
             kind: "photo_added",
             username: "frank",
+            token_name: null,
             at: "2026-11-18T14:00:00Z",
             fields: null,
             from_value: null,
