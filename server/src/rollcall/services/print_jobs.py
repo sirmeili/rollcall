@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session, selectinload
 from rollcall.db.models import Printer, Spool
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.domain.enums import PrintJobResult
-from rollcall.printer.job_report import JobReport
+from rollcall.printer.job_report import AmsSlot, JobReport
 from rollcall.services import job_usage, stock_changes
 
 RECENT_LIMIT = 50
@@ -113,7 +113,7 @@ def _end(
     stock_changes.print_job_changed(session, job.id)
 
 
-def _use_slot(job: PrintJob, printer: Printer, slot: tuple[int, int]) -> None:
+def _use_slot(job: PrintJob, printer: Printer, slot: AmsSlot) -> None:
     if any((s.ams_index, s.tray_index) == slot for s in job.slots):
         return
     loaded = next(
@@ -121,7 +121,9 @@ def _use_slot(job: PrintJob, printer: Printer, slot: tuple[int, int]) -> None:
         None,
     )
     used = PrintJobSlot(
-        ams_index=slot[0], tray_index=slot[1], spool_id=loaded.spool_id if loaded else None
+        ams_index=slot.ams_index,
+        tray_index=slot.tray_index,
+        spool_id=loaded.spool_id if loaded else None,
     )
     job_usage.start(printer, used)
     job.slots.append(used)

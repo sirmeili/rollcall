@@ -15,7 +15,7 @@ The fields, as captured from a P1S (#351):
 """
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 
 from rollcall.printer.report import AMS_UNITS, HT_FIRST, HT_UNITS, TRAYS_PER_UNIT
 
@@ -42,6 +42,14 @@ TASK_ID_MAX = 64
 NAME_MAX = 255
 
 
+class AmsSlot(NamedTuple):
+    """An AMS slot: `ams_index` 0-3 for AMS 1 to 4, 128 and up for an AMS HT;
+    `tray_index` 0-based."""
+
+    ams_index: int
+    tray_index: int
+
+
 @dataclass(frozen=True)
 class JobReport:
     """The printer's job as last reported. Everything may be unknown."""
@@ -55,8 +63,8 @@ class JobReport:
     layer: int | None
     total_layers: int | None
     remaining_minutes: int | None
-    # The AMS slot in use, as (ams_index, tray_index).
-    slot: tuple[int, int] | None
+    # The AMS slot in use.
+    slot: AmsSlot | None
     # The last progress reported while this job ran, kept for its end: the printer resets
     # its percent to 0 just after a stop. None when the link didn't see it run.
     progress: int | None = None
@@ -70,16 +78,16 @@ class JobReport:
         return self.state in ENDED_STATES
 
 
-def tray_now_slot(value: object) -> tuple[int, int] | None:
+def tray_now_slot(value: object) -> AmsSlot | None:
     """The AMS slot `tray_now` points at: 0 to 15 for AMS 1 to 4 slots 1 to 4, 128 and up
     for an AMS HT. 254 is the external spool and 255 none, which are not AMS slots."""
     number = _int(value)
     if number is None:
         return None
     if 0 <= number < AMS_UNITS * TRAYS_PER_UNIT:
-        return divmod(number, TRAYS_PER_UNIT)
+        return AmsSlot(*divmod(number, TRAYS_PER_UNIT))
     if HT_FIRST <= number < HT_FIRST + HT_UNITS:
-        return (number, 0)
+        return AmsSlot(number, 0)
     return None
 
 

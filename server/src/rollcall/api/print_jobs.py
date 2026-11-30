@@ -20,7 +20,7 @@ from rollcall.db.models import Printer, PrinterSlot, Spool
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import JobState, PrintJobResult
-from rollcall.printer.job_report import JobReport
+from rollcall.printer.job_report import AmsSlot, JobReport
 from rollcall.services.job_requests import JobRequestReader
 from rollcall.services.print_jobs import RECENT_LIMIT, recent_jobs
 
@@ -29,9 +29,12 @@ router = APIRouter(tags=["print jobs"])
 MAX_LIMIT = 200
 
 
-class SlotInUse(BaseModel):
+class AmsSlotOut(BaseModel):
     ams_index: int = Field(description="0-3: AMS 1 to 4; 128 and up: AMS HT 1, 2...")
     tray_index: int = Field(description="0-based; shown as slot 1 to 4")
+
+
+class SlotInUse(AmsSlotOut):
     color_rgba: str | None = Field(description="What the AMS reports loaded there")
     product_name: str | None = Field(description="The spool's product, when the AMS knows it")
 
@@ -65,9 +68,7 @@ class PrinterNow(BaseModel):
     )
 
 
-class JobSlotOut(BaseModel):
-    ams_index: int
-    tray_index: int
+class JobSlotOut(AmsSlotOut):
     spool_id: int | None = Field(description="The spool loaded there while the job ran")
     product_name: str | None
     color_rgba: str | None
@@ -94,14 +95,15 @@ def _live(request: Request, printer_id: int) -> JobReport | None:
     return manager.job(printer_id) if manager else None
 
 
-def _slot_in_use(printer: Printer, slot: tuple[int, int] | None) -> SlotInUse | None:
+def _slot_in_use(printer: Printer, slot: AmsSlot | None) -> SlotInUse | None:
     if slot is None:
         return None
     loaded = next((s for s in printer.slots if (s.ams_index, s.tray_index) == slot), None)
     spool = loaded.spool if loaded else None
+    ams_index, tray_index = slot
     return SlotInUse(
-        ams_index=slot[0],
-        tray_index=slot[1],
+        ams_index=ams_index,
+        tray_index=tray_index,
         color_rgba=loaded.color_rgba if loaded else None,
         product_name=spool.product.display_name if spool else None,
     )
