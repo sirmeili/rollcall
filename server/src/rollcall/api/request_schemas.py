@@ -393,8 +393,8 @@ class RequestJobOut(BaseModel):
     result: PrintJobResult | None
     # Whether a person corrected its result.
     result_corrected: bool
-    # What it used on each spool (#356), by slot.
-    usage: list[SpoolUsageOut]
+    # What it used on each spool (#356), by slot; null for a caller who doesn't run printing.
+    usage: list[SpoolUsageOut] | None
 
 
 class AttemptJobsOut(BaseModel):

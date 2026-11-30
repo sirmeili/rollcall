@@ -179,8 +179,9 @@ export interface RequestJob {
   result: PrintJobResult | null;
   /** Whether a person corrected its result. */
   result_corrected: boolean;
-  /** What it used on each spool, by slot; empty while it runs. */
-  usage: SpoolUsage[];
+  /** What it used on each spool, by slot; empty while it runs. Null for a caller who
+   * doesn't run printing, such as a Requester. */
+  usage: SpoolUsage[] | null;
 }
 
 export interface AttemptJobs {
