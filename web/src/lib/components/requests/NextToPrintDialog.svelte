@@ -2,7 +2,7 @@
   /** "Next to print on …": choose one of `options` (the printers, from a request; the
    * requests, from the Printer page) and the job count, then mark. Each option says what it
    * would change, such as the request it replaces. Cancel, Escape or the dimmed page close
-   * it without marking. */
+   * it without marking. With no job count, it only chooses: linking a print job (#355). */
   import { untrack } from "svelte";
   import { keepTabInside } from "#lib/focus-trap.ts";
   import { backCloses } from "#lib/phone/back-layer.svelte.ts";
@@ -23,9 +23,13 @@
     options: Option[];
     /** Chosen at first. */
     chosen?: number | null;
-    jobCount: number;
+    /** Null: no job count is asked for. */
+    jobCount: number | null;
     /** The fewest the job count may be: one more than already printed. */
     minCount?: number;
+    /** The confirm button's words, and what the choice does. */
+    confirmLabel?: string;
+    hint?: string;
     busy: boolean;
     failure: string | null;
     onconfirm: (id: number, jobCount: number) => void;
@@ -39,6 +43,8 @@
     chosen = null,
     jobCount,
     minCount = 1,
+    confirmLabel = "Mark next to print",
+    hint = "The next print job that starts on this printer is this request's, and so are its retries. A printer has one request next to print.",
     busy,
     failure,
     onconfirm,
@@ -49,13 +55,12 @@
 
   // Started from what was chosen when it opened.
   let picked = $state<number | null>(untrack(() => chosen ?? options[0]?.id ?? null));
+  const counted = untrack(() => jobCount !== null);
   let count = $state<number | null>(untrack(() => jobCount));
   const valid = $derived(
     picked !== null &&
-      count !== null &&
-      Number.isInteger(count) &&
-      count >= minCount &&
-      count <= JOB_COUNT_MAX,
+      (!counted ||
+        (count !== null && Number.isInteger(count) && count >= minCount && count <= JOB_COUNT_MAX)),
   );
 
   let box: HTMLDivElement;
@@ -75,7 +80,7 @@
 
   function submit(event: SubmitEvent): void {
     event.preventDefault();
-    if (picked !== null && count !== null) onconfirm(picked, count);
+    if (picked !== null && valid) onconfirm(picked, count ?? 1);
   }
 </script>
 
@@ -106,26 +111,25 @@
       {:else}
         <p class="hint">Nothing to choose from.</p>
       {/if}
-      <label class="count"
-        >Job count
-        <input
-          type="number"
-          min={minCount}
-          max={JOB_COUNT_MAX}
-          step="1"
-          required
-          bind:value={count}
-        /></label
-      >
-      <p class="hint">
-        The next print job that starts on this printer is this request's, and so are its retries. A
-        printer has one request next to print.
-      </p>
+      {#if counted}
+        <label class="count"
+          >Job count
+          <input
+            type="number"
+            min={minCount}
+            max={JOB_COUNT_MAX}
+            step="1"
+            required
+            bind:value={count}
+          /></label
+        >
+      {/if}
+      <p class="hint">{hint}</p>
       {#if failure}<p role="alert" class="error">{failure}</p>{/if}
     </div>
     <div class="foot">
       <button type="button" onclick={onclose}>Cancel</button>
-      <button type="submit" class="primary" disabled={busy || !valid}>Mark next to print</button>
+      <button type="submit" class="primary" disabled={busy || !valid}>{confirmLabel}</button>
     </div>
   </form>
 </div>

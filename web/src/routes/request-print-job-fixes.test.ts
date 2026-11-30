@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "#lib/api/client.ts";
 import type { PrintJobOut } from "#lib/api/print-jobs.ts";
 import type { PrintRequest, RequestJob } from "#lib/api/requests.ts";
 import type { Me } from "#lib/api/types.ts";
@@ -163,5 +164,137 @@ describe("Lowering the job count", () => {
 
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(api.setJobCount).toHaveBeenCalledWith(41, "queued", 3);
+  });
+});
+
+describe("Fixing the request's print jobs", () => {
+  it("unlinks a job, showing the request as it is now", async () => {
+    signIn(DANA);
+    api.getRequest.mockResolvedValue(between());
+    api.unlinkPrintJob.mockResolvedValue(
+      between({ progress: { finished: 1, failed: 1, job_count: 6 } }),
+    );
+    render(DetailPage);
+    const user = userEvent.setup();
+
+    await screen.findByText("Plate 2");
+    await user.click(within(jobRow("Plate 2")).getByRole("button", { name: "Unlink" }));
+
+    expect(api.unlinkPrintJob).toHaveBeenCalledWith(41, "queued", 2);
+    expect((await screen.findByText("1 of 6 printed")).textContent).toContain("1 failed");
+  });
+
+  it("corrects a finished job to failed, a failed one to finished, and settles an unseen end", async () => {
+    signIn(DANA);
+    api.getRequest.mockResolvedValue(between());
+    api.correctPrintJob.mockResolvedValue(undefined);
+    render(DetailPage);
+    const user = userEvent.setup();
+
+    await screen.findByText("Plate 2");
+    expect(within(jobRow("Plate 2")).queryByRole("button", { name: "Mark finished" })).toBeNull();
+    expect(within(jobRow("Plate 3")).queryByRole("button", { name: "Mark failed" })).toBeNull();
+    await user.click(within(jobRow("Plate 2")).getByRole("button", { name: "Mark failed" }));
+    await user.click(within(jobRow("Plate 3")).getByRole("button", { name: "Mark finished" }));
+    const unseen = within(jobRow("Plate 4"));
+    expect(unseen.getByRole("button", { name: "Mark failed" })).toBeTruthy();
+    await user.click(unseen.getByRole("button", { name: "Mark finished" }));
+
+    expect(api.correctPrintJob.mock.calls).toEqual([
+      [2, "failed"],
+      [3, "finished"],
+      [4, "finished"],
+    ]);
+    // Each correction reads the request again, recounted.
+    expect(api.getRequest).toHaveBeenCalledTimes(4);
+  });
+
+  it("marks a corrected result", async () => {
+    signIn(SAM);
+    api.getRequest.mockResolvedValue(
+      between({
+        can_fix_print_jobs: false,
+        print_jobs: [{ attempt: 1, jobs: [{ ...job(1, "failed"), result_corrected: true }] }],
+      }),
+    );
+    render(DetailPage);
+
+    await screen.findByText("Plate 1");
+    expect(within(jobRow("Plate 1")).getByText("Corrected")).toBeTruthy();
+  });
+
+  it("offers nothing on a request that can't be fixed, or on an earlier attempt's jobs", async () => {
+    signIn(DANA);
+    api.getRequest.mockResolvedValue(
+      between({
+        attempt: 2,
+        print_jobs: [
+          { attempt: 2, jobs: [job(5, "finished")] },
+          { attempt: 1, jobs: [job(1, "finished")] },
+        ],
+      }),
+    );
+    render(DetailPage);
+
+    await screen.findByText("Plate 1");
+    expect(within(jobRow("Plate 5")).getByRole("button", { name: "Unlink" })).toBeTruthy();
+    expect(within(jobRow("Plate 1")).queryByRole("button")).toBeNull();
+  });
+
+  it("is not offered to the requester", async () => {
+    signIn(SAM);
+    api.getRequest.mockResolvedValue(
+      between({ can_fix_print_jobs: false, can_link_print_job: false }),
+    );
+    render(DetailPage);
+
+    await screen.findByText("Plate 2");
+    expect(within(jobRow("Plate 2")).queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Link a print job" })).toBeNull();
+  });
+
+  it("says why a fix was refused", async () => {
+    signIn(DANA);
+    api.getRequest.mockResolvedValue(between());
+    api.unlinkPrintJob.mockRejectedValue(
+      new ApiError(409, "This request has changed. Reload to see it."),
+    );
+    render(DetailPage);
+    const user = userEvent.setup();
+
+    await screen.findByText("Plate 2");
+    await user.click(within(jobRow("Plate 2")).getByRole("button", { name: "Unlink" }));
+
+    const section = screen.getByRole("heading", { name: "Print jobs" }).closest("section")!;
+    expect(await within(section).findByRole("alert")).toHaveTextContent(
+      "This request has changed. Reload to see it.",
+    );
+  });
+
+  it("links a print job that belongs to no request", async () => {
+    signIn(DANA);
+    api.getRequest.mockResolvedValue(between());
+    api.listPrintJobs.mockResolvedValue([
+      stray(9),
+      stray(8, { request: { id: 39, title: "Hinge plate", status: "queued", progress: null } }),
+      stray(7, { result: "failed" }),
+    ]);
+    api.linkPrintJob.mockResolvedValue(
+      between({ progress: { finished: 3, failed: 1, job_count: 6 } }),
+    );
+    render(DetailPage);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Link a print job" }));
+    const dialog = await screen.findByRole("dialog", { name: "Link a print job" });
+    // Only the jobs that belong to no request.
+    expect(within(dialog).getAllByRole("radio")).toHaveLength(2);
+    expect(within(dialog).queryByText(/Stray 8/)).toBeNull();
+    await user.click(within(dialog).getByLabelText(/Stray 7/));
+    await user.click(within(dialog).getByRole("button", { name: "Link" }));
+
+    expect(api.linkPrintJob).toHaveBeenCalledWith(41, "queued", 7);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await screen.findByText("3 of 6 printed")).toBeTruthy();
   });
 });

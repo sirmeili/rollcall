@@ -21,7 +21,7 @@
   import MoveDialog from "#lib/components/requests/MoveDialog.svelte";
   import RequestPhotos from "#lib/components/requests/RequestPhotos.svelte";
   import PrintingCard from "#lib/components/requests/PrintingCard.svelte";
-  import PrintJobsList from "#lib/components/requests/PrintJobsList.svelte";
+  import RequestPrintJobs from "#lib/components/requests/RequestPrintJobs.svelte";
   import PriorityChip from "#lib/components/requests/PriorityChip.svelte";
   import ProgressBadge from "#lib/components/requests/ProgressBadge.svelte";
   import PriorityControl from "#lib/components/requests/PriorityControl.svelte";
@@ -368,10 +368,7 @@
         </section>
 
         {#if showJobs}
-          <section class="card sect" aria-labelledby="h-jobs">
-            <h2 id="h-jobs">Print jobs</h2>
-            <PrintJobsList attempts={request.print_jobs} />
-          </section>
+          <RequestPrintJobs {request} onchange={(changed) => (request = changed)} />
         {/if}
 
         <section class="card sect" aria-labelledby="h-hist">
