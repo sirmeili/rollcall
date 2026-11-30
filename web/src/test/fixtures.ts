@@ -89,6 +89,7 @@ export function event(overrides: Partial<EventOut> = {}): EventOut {
     device_id: "scanner-1",
     device_name: "Workbench scanner",
     username: null,
+    token_name: null,
     reverts: null,
     reverted_by: null,
     can_undo: true,

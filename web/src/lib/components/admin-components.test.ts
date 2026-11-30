@@ -56,6 +56,26 @@ describe("EventRow", () => {
     await rerender({ event: event(), canUndo: false });
     expect(screen.queryByRole("button")).toBeNull();
   });
+
+  it("names the machine token that recorded an event, or a token when none was recorded", async () => {
+    const onundo = vi.fn();
+    const byHand = { device_id: null, device_name: null };
+    const { rerender } = render(EventRow, {
+      props: {
+        event: event({ ...byHand, source: "machine_token", token_name: "Kitchen HA" }),
+        canUndo: true,
+        busy: false,
+        onundo,
+      },
+    });
+    expect(screen.getByText("Kitchen HA (machine token)")).toBeInTheDocument();
+
+    await rerender({ event: event({ ...byHand, source: "ui", token_name: "a token" }) });
+    expect(screen.getByText("a token")).toBeInTheDocument();
+
+    await rerender({ event: event({ ...byHand, source: "ui", username: "frank" }) });
+    expect(screen.getByText("frank (web)")).toBeInTheDocument();
+  });
 });
 
 describe("DeviceCard", () => {
