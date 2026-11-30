@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** The Printer page's Recent jobs, newest first: a table, or rows on a phone. With
+  /** The Printer page's Recent print jobs, newest first: a table, or rows on a phone. With
    * several printers, each job names its printer (as it was, for a removed one). Each names
    * the request it belongs to, with its badge, and a corrected result says so. With `fixes`,
    * each job offers link or unlink, and result correction once it has ended (#355). Once a
@@ -92,11 +92,11 @@
 {#if jobs.length === 0}
   <p class="muted none">No print jobs yet.</p>
 {:else if phone}
-  <ul class="rows" aria-label="Recent jobs">
+  <ul class="rows" aria-label="Recent print jobs">
     {#each jobs as job (job.id)}
       <li>
         <div class="top">
-          <span class="title">{job.name ?? "Unnamed job"}</span>
+          <span class="title">{job.name ?? "Unnamed print job"}</span>
           <span>{@render result(job)}</span>
         </div>
         <span class="meta"
@@ -111,7 +111,7 @@
   </ul>
 {:else}
   <div class="tablebox">
-    <table aria-label="Recent jobs">
+    <table aria-label="Recent print jobs">
       <thead>
         <tr>
           <th>When</th>
@@ -128,7 +128,7 @@
           <tr>
             <td class="mono when">{dateTime(job.started_at)}</td>
             {#if showPrinter}<td>{job.printer_name}</td>{/if}
-            <td>{job.name ?? "Unnamed job"}</td>
+            <td>{job.name ?? "Unnamed print job"}</td>
             <td>{@render result(job)}</td>
             <td>{@render linked(job)}</td>
             <td>{@render slots(job)}</td>

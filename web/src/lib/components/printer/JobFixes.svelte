@@ -1,6 +1,6 @@
 <script lang="ts">
-  /** The fixes a print job offers an Editor or Admin (#355), on the Printer page's Recent jobs
-   * and a request's Print jobs: link it to a request or unlink it, and, once it has ended,
+  /** The fixes a print job offers an Editor or Admin (#355), on the Printer page's Recent
+   * print jobs and a request's Print jobs: link it to a request or unlink it, and, once it has ended,
    * correct its result (finished ↔ failed) or settle an end not seen. Each is offered only
    * when its handler is given. */
   import type { PrintJobResult } from "#lib/api/print-jobs.ts";

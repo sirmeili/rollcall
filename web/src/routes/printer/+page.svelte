@@ -1,10 +1,10 @@
 <script lang="ts">
   /** The Printer page (Editors and Admins): what each printer is doing now and what it ran
    * recently. One printer is a single panel with its recent jobs below; several are a card
-   * each (side by side on a desktop, stacked on a phone), then one Recent jobs list with a
+   * each (side by side on a desktop, stacked on a phone), then one Recent print jobs list with a
    * printer column and filter. Each printer shows its Next to print request, and "Mark a
    * request" chooses one of the Queued requests for it. A current job that belongs to no
-   * request can be linked to one, and Recent jobs can be linked, unlinked and corrected
+   * request can be linked to one, and Recent print jobs can be linked, unlinked and corrected
    * (#355). The page refreshes while open. */
   import { describeError } from "#lib/api/errors.ts";
   import {
@@ -185,7 +185,7 @@
   {#if jobs}
     <section class="recent" aria-labelledby="recent-jobs">
       <div class="rhead">
-        <h2 id="recent-jobs">Recent jobs</h2>
+        <h2 id="recent-jobs">Recent print jobs</h2>
         {#if several && printers}
           <div class="filter" role="group" aria-label="Printer">
             <button

@@ -76,7 +76,7 @@
   function options(jobs: PrintJobOut[]): Option[] {
     return jobs.map((job) => ({
       id: job.id,
-      name: job.name ?? "Unnamed job",
+      name: job.name ?? "Unnamed print job",
       note: `${job.printer_name} · ${dateTime(job.started_at)} · ${resultLabel(job)}`,
     }));
   }
@@ -138,7 +138,7 @@
     options={options(linkable)}
     jobCount={null}
     confirmLabel="Link"
-    hint="It counts as if it had been linked while it printed: a finished job takes its share of the holds."
+    hint="It counts as if it had been linked while it printed: a finished print job takes its share of the holds."
     {busy}
     failure={linkFailure}
     onconfirm={(jobId) => link(jobId)}

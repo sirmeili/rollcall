@@ -1,8 +1,8 @@
 <script lang="ts">
-  /** Recent jobs with their fixes, for the Printer page (#355): link a job to one of the
-   * Queued requests, or those waiting on filament; unlink it from its request; correct its
-   * result once it has ended. Each fix asks the page to read its data again; a refused one
-   * says why. */
+  /** Recent print jobs with their fixes, for the Printer page (#355): link a job to one
+   * of the Queued requests, or those waiting on filament; unlink it from its request;
+   * correct its result once it has ended. Each fix asks the page to read its data again; a
+   * refused one says why. */
   import { describeError } from "#lib/api/errors.ts";
   import { correctPrintJob, type PrintJobOut } from "#lib/api/print-jobs.ts";
   import { type RequestRow, unlinkPrintJob } from "#lib/api/requests.ts";

@@ -74,7 +74,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Recent jobs' linked requests", () => {
+describe("Recent print jobs' linked requests", () => {
   it("names each job's request with its badge, or offers to link it", async () => {
     serve();
     render(PrinterPage);
@@ -195,7 +195,7 @@ describe("The current job's request", () => {
   });
 });
 
-describe("Recent jobs' results", () => {
+describe("Recent print jobs' results", () => {
   it("corrects a result, settles an unseen end, and offers nothing while a job runs", async () => {
     const fetch = serve({
       "PUT /print-jobs/1/result": undefined,

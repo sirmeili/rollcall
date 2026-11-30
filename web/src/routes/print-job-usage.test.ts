@@ -124,7 +124,7 @@ describe("a print job's grams", () => {
   });
 });
 
-describe("Recent jobs on the Printer page", () => {
+describe("Recent print jobs on the Printer page", () => {
   beforeEach(() => {
     session.user = DANA;
   });
@@ -143,7 +143,7 @@ describe("Recent jobs on the Printer page", () => {
     );
     render(PrinterPage);
 
-    const table = await screen.findByRole("table", { name: "Recent jobs" });
+    const table = await screen.findByRole("table", { name: "Recent print jobs" });
     const [, runningRow, endedRow] = within(table).getAllByRole("row");
     expect(within(runningRow).queryByText("Unknown")).toBeNull();
     expect(within(endedRow).getByText("50 g")).toBeTruthy();

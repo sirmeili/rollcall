@@ -46,8 +46,8 @@
     <span class="link"><span class="dot" aria-hidden="true"></span>{linkText}</span>
   </div>
   {#if job}
-    <p class="label">Current job</p>
-    <p class="name">{job.name ?? "Unnamed job"}</p>
+    <p class="label">Current print job</p>
+    <p class="name">{job.name ?? "Unnamed print job"}</p>
     <span class="state {job.state}">{JOB_STATE_LABELS[job.state]}</span>
     {#if job.percent !== null}
       <PctBar pct={job.percent} />
@@ -83,7 +83,7 @@
       </div>
     {/if}
   {:else}
-    <p class="muted none">No job reported yet.</p>
+    <p class="muted none">No print job reported yet.</p>
   {/if}
   <div class="next">
     <p class="label">Next to print</p>

@@ -28,7 +28,7 @@
     <ul class="pjobs" aria-label="Attempt {attempt.attempt} print jobs">
       {#each attempt.jobs as job (job.id)}
         <li>
-          <span class="pjname">{job.name ?? "Unnamed job"}</span>
+          <span class="pjname">{job.name ?? "Unnamed print job"}</span>
           <span class="result {resultClass(job)}">{resultLabel(job)}</span>
           {#if job.result_corrected}<span class="corrected">Corrected</span>{/if}
           <span class="pjmeta"

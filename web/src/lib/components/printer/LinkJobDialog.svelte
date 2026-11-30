@@ -20,7 +20,7 @@
 
 <script lang="ts">
   /** "Link …": choose one of `requests` to link a print job to (#355), from the Printer
-   * page's Recent jobs or its current-job card. A refused link says why. */
+   * page's Recent print jobs or its current-job card. A refused link says why. */
   import { describeError } from "#lib/api/errors.ts";
   import { linkPrintJob } from "#lib/api/requests.ts";
   import NextToPrintDialog, {
@@ -67,12 +67,12 @@
 </script>
 
 <NextToPrintDialog
-  title="Link {job.name ?? 'this job'}"
+  title="Link {job.name ?? 'this print job'}"
   legend="Request"
   options={options(requests)}
   jobCount={null}
   confirmLabel="Link"
-  hint="It counts as if it had been linked while it printed: a finished job takes its share of the holds, and may finish the request."
+  hint="It counts as if it had been linked while it printed: a finished print job takes its share of the holds, and may finish the request."
   {busy}
   {failure}
   onconfirm={(requestId) => link(requestId)}
