@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from rollcall.domain.enums import NotificationKind
 from rollcall.notifications.notification import Notification
 from rollcall.notifications.notifier import Notifier
-from rollcall.poll import Changes, NearlyOutSpool
+from rollcall.poll import AmsSpool, Changes
 
 NEARLY_OUT_SUBJECT = "Nearly out: {product} in {slot}"
 NEARLY_OUT_SENTENCE = "{product} in {slot} has about {n}% left."
@@ -18,18 +18,18 @@ ALMOST_GONE_SENTENCE = "{product} in {slot} has about {n}% left and will soon ru
 OPEN_SPOOL = "Open the spool"
 
 
-def nearly_out(spools: Sequence[NearlyOutSpool]) -> list[Notification]:
+def nearly_out(spools: Sequence[AmsSpool]) -> list[Notification]:
     """One notification per spool."""
     return _about(spools, NotificationKind.NEARLY_OUT, NEARLY_OUT_SUBJECT, NEARLY_OUT_SENTENCE)
 
 
-def almost_gone(spools: Sequence[NearlyOutSpool]) -> list[Notification]:
+def almost_gone(spools: Sequence[AmsSpool]) -> list[Notification]:
     """One notification per spool."""
     return _about(spools, NotificationKind.ALMOST_GONE, ALMOST_GONE_SUBJECT, ALMOST_GONE_SENTENCE)
 
 
 def _about(
-    spools: Sequence[NearlyOutSpool], kind: NotificationKind, subject: str, sentence: str
+    spools: Sequence[AmsSpool], kind: NotificationKind, subject: str, sentence: str
 ) -> list[Notification]:
     return [
         Notification(
@@ -49,8 +49,8 @@ class SpoolLevelNotifications:
     def __init__(
         self,
         notifier: Notifier,
-        crossed: Callable[[Changes], Sequence[NearlyOutSpool]],
-        notifications: Callable[[Sequence[NearlyOutSpool]], list[Notification]],
+        crossed: Callable[[Changes], Sequence[AmsSpool]],
+        notifications: Callable[[Sequence[AmsSpool]], list[Notification]],
     ) -> None:
         self._notifier = notifier
         self._crossed = crossed

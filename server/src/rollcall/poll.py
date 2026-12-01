@@ -29,8 +29,9 @@ QUIET_FOR = timedelta(hours=24)
 
 
 @dataclass(frozen=True)
-class NearlyOutSpool:
-    """A spool in an AMS that is nearly out (or almost gone), and where it is loaded."""
+class AmsSpool:
+    """A spool in an AMS, where it is loaded and its remaining %: one that became nearly out
+    or almost gone."""
 
     id: int
     product: str
@@ -39,7 +40,7 @@ class NearlyOutSpool:
     remaining_pct: int
 
     @classmethod
-    def of(cls, spool: Spool) -> "NearlyOutSpool":
+    def of(cls, spool: Spool) -> "AmsSpool":
         # Normally in one slot; if a stale one lingers, the latest report wins.
         slot = max(spool.slots, key=lambda s: s.updated_at)
         where = f"{slot_name(slot.ams_index, slot.tray_index)} on {slot.printer.name}"
@@ -55,10 +56,10 @@ class Changes:
     # Products that went from not low to low stock.
     became_low: tuple[ProductState, ...] = ()
     # Spools in an AMS that went from not nearly out to nearly out.
-    became_nearly_out: tuple[NearlyOutSpool, ...] = ()
+    became_nearly_out: tuple[AmsSpool, ...] = ()
     # Spools in an AMS that went from not almost gone to almost gone. None is also in
     # became_nearly_out: the deeper level wins.
-    became_almost_gone: tuple[NearlyOutSpool, ...] = ()
+    became_almost_gone: tuple[AmsSpool, ...] = ()
 
     def __bool__(self) -> bool:
         return bool(self.became_low or self.became_nearly_out or self.became_almost_gone)
@@ -100,8 +101,8 @@ class StockWatch:
             told = [s for s in crossed if _quiet(s.nearly_out_notified_at, now)]
             changes = Changes(
                 became_low=tuple(p for p in low_now if p.id not in low_before),
-                became_nearly_out=tuple(NearlyOutSpool.of(s) for s in told),
-                became_almost_gone=tuple(NearlyOutSpool.of(s) for s in told_deeper),
+                became_nearly_out=tuple(AmsSpool.of(s) for s in told),
+                became_almost_gone=tuple(AmsSpool.of(s) for s in told_deeper),
             )
             for spool in told_deeper:
                 spool.almost_gone_notified_at = now
