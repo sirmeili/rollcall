@@ -173,6 +173,23 @@ describe("applyFilter", () => {
     expect(applyFilter(all, filter({ nearlyOnly: true }))).toEqual([black, petg]);
   });
 
+  it("narrows to products on order, with the other filters and search", () => {
+    const ordered = { ...black, on_order: 3 };
+    const items = [white, gone, petg, ordered, pink, red];
+    expect(applyFilter(items, filter({ onOrderOnly: true }))).toEqual([ordered, pink, red]);
+    expect(applyFilter(items, filter({ onOrderOnly: true, types: ["PLA"] }))).toEqual([
+      ordered,
+      red,
+    ]);
+    expect(applyFilter(items, filter({ onOrderOnly: true, lowOnly: true }))).toEqual([
+      ordered,
+      red,
+    ]);
+    expect(applyFilter(items, filter({ onOrderOnly: true, nearlyOnly: true }))).toEqual([ordered]);
+    expect(applyFilter(items, filter({ onOrderOnly: true, query: "pink" }))).toEqual([pink]);
+    expect(applyFilter(items, filter({ onOrderOnly: true, query: "gray" }))).toEqual([]);
+  });
+
   it("searches the name and the hex color", () => {
     expect(applyFilter(all, filter({ query: "  gray " }))).toEqual([petg]);
     expect(applyFilter(all, filter({ query: "ffffff" }))).toEqual([white]);
@@ -211,6 +228,8 @@ describe("applyFilter", () => {
     expect(activeFilters(filter({ types: ["PLA"], lowOnly: true, nearlyOnly: true }), types)).toBe(
       3,
     );
+    expect(activeFilters(filter({ onOrderOnly: true }), types)).toBe(1);
+    expect(activeFilters(filter({ lowOnly: true, onOrderOnly: true }), types)).toBe(2);
     // Search and sort are not filters.
     expect(activeFilters(filter({ query: "x", sort: "low" }), types)).toBe(0);
   });

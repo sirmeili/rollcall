@@ -140,6 +140,37 @@ describe("Inventory page", () => {
     }
   });
 
+  it("filters to products on order only, with search, and clears it", async () => {
+    const pink = summary({
+      product: product({ id: 4, display_name: "Hot Pink PLA" }),
+      counts: { sealed: 0, open: 0, empty: 0, unknown: 0 },
+      low_stock: false,
+      open_spools: [],
+      available_g: 0,
+      on_order: 2,
+    });
+    stock.getInventory.mockResolvedValue([BLACK, { ...PETG, on_order: 1 }, pink]);
+    render(InventoryPage);
+    await screen.findByRole("heading", { name: "Hot Pink PLA" });
+    const names = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    const sheet = screen.getByRole("dialog", { name: "Filter" });
+    await userEvent.click(within(sheet).getByRole("checkbox", { name: "On order only" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Show 2 products" }));
+    expect(names()).toEqual(["Gray PETG", "Hot Pink PLA"]);
+    expect(screen.getByText("2 of 3")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter, 1 on" })).toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole("searchbox"), "pink");
+    expect(names()).toEqual(["Hot Pink PLA"]);
+    await userEvent.clear(screen.getByRole("searchbox"));
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(names()).toEqual(["Black PLA Basic", "Gray PETG", "Hot Pink PLA"]);
+    expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
+  });
+
   it("keeps Low first sorting as it was, with spools on order", async () => {
     const ordered = { ...BLACK, on_order: 4 };
     stock.getInventory.mockResolvedValue([PETG, ordered]);

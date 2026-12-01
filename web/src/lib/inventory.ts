@@ -23,6 +23,8 @@ export interface InventoryFilter {
   types: string[];
   lowOnly: boolean;
   nearlyOnly: boolean;
+  /** Only products with spools on order. */
+  onOrderOnly: boolean;
   sort: InventorySort;
 }
 
@@ -35,7 +37,14 @@ export const SORTS: readonly { value: InventorySort; label: string }[] = [
 ];
 
 export function noFilter(): InventoryFilter {
-  return { query: "", types: [], lowOnly: false, nearlyOnly: false, sort: "name" };
+  return {
+    query: "",
+    types: [],
+    lowOnly: false,
+    nearlyOnly: false,
+    onOrderOnly: false,
+    sort: "name",
+  };
 }
 
 function inStock(item: ProductSummary): boolean {
@@ -105,7 +114,8 @@ export function activeFilters(filter: InventoryFilter, available: string[]): num
   return (
     (chosenTypes(filter.types, available).length > 0 ? 1 : 0) +
     (filter.lowOnly ? 1 : 0) +
-    (filter.nearlyOnly ? 1 : 0)
+    (filter.nearlyOnly ? 1 : 0) +
+    (filter.onOrderOnly ? 1 : 0)
   );
 }
 
@@ -134,6 +144,7 @@ export function applyFilter(items: ProductSummary[], filter: InventoryFilter): P
     .filter((item) => types.length === 0 || types.includes(item.product.filament_type))
     .filter((item) => !filter.lowOnly || item.low_stock)
     .filter((item) => !filter.nearlyOnly || isNearlyOut(item))
+    .filter((item) => !filter.onOrderOnly || item.on_order > 0)
     .filter((item) => {
       if (!query) return true;
       const text = `${item.product.display_name} ${hexText(item.product.color_rgba)}`;
