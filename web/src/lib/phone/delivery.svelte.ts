@@ -63,6 +63,12 @@ export class Delivery {
     });
   }
 
+  /** A queued scan was sent and answered: its row gets the answer's on order. */
+  answered(eventId: string, stillOnOrder: number | null): void {
+    const row = this.rows.find((r) => r.eventId === eventId);
+    if (row) row.card = { ...row.card, stillOnOrder };
+  }
+
   /** Clear the queued marks of events that have since been sent. */
   sent(stillQueued: (eventId: string) => boolean): void {
     for (const row of this.rows) {

@@ -55,6 +55,8 @@ export interface ScanResult {
   actions: (ScreenAction | null)[];
   suggested: ScreenAction | null;
   placeholder: boolean;
+  /** Set only when this action took the spool off its product's on order. */
+  on_order?: { still_on_order: number } | null;
 }
 
 export function scanEvent(
