@@ -278,6 +278,27 @@ def test_loading_it_again_within_24_hours_sends_nothing(
     assert sent(app, outbox) == []
 
 
+def test_nothing_on_the_first_poll_after_a_restart(
+    app: FastAPI,
+    client: TestClient,
+    outbox: FakeOutbox,
+    session: Session,
+    clock: FakeClock,
+    db_url: str,
+) -> None:
+    email_on(client)
+    notify(_person(app, "sam"), "nearly_out", True)
+    _ams(session, client, _tray(0, BLACK, 60))
+    _started(app, outbox)
+    _ams(session, client, _tray(0, BLACK, 10))  # nearly out while the server is down
+
+    with _restarted(db_url, outbox, clock) as restarted:
+        _poll(restarted)
+        _poll(restarted)
+
+        assert sent(restarted, outbox) == []
+
+
 def test_nothing_after_a_restart_within_24_hours_about_a_spool_already_told(
     app: FastAPI,
     client: TestClient,
@@ -494,6 +515,27 @@ def test_loading_an_almost_gone_spool_again_within_24_hours_sends_nothing(
         _poll(app)
 
     assert sent(app, outbox) == []
+
+
+def test_no_almost_gone_on_the_first_poll_after_a_restart(
+    app: FastAPI,
+    client: TestClient,
+    outbox: FakeOutbox,
+    session: Session,
+    clock: FakeClock,
+    db_url: str,
+) -> None:
+    email_on(client)
+    _sam_hears_both(app)
+    _ams(session, client, _tray(0, BLACK, 8))  # already nearly out
+    _started(app, outbox)
+    _ams(session, client, _tray(0, BLACK, 4))  # almost gone while the server is down
+
+    with _restarted(db_url, outbox, clock) as restarted:
+        _poll(restarted)
+        _poll(restarted)
+
+        assert sent(restarted, outbox) == []
 
 
 def test_nothing_after_a_restart_within_24_hours_about_a_spool_already_almost_gone(
