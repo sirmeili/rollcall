@@ -32,6 +32,7 @@ export type NotificationKind =
   | "low_stock"
   | "suggestion"
   | "nearly_out"
+  | "almost_gone"
   | "backup_failed";
 
 /** How a notification reaches a person. */

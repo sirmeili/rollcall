@@ -27,6 +27,17 @@ def is_nearly_out(spool: Spool) -> bool:
     )
 
 
+def is_almost_gone(spool: Spool) -> bool:
+    """Open, reported by the AMS, and at or below the product's almost-gone %, unless that
+    is 0 (off). The almost-gone % is lower than the nearly-out %, so it is nearly out too."""
+    return (
+        spool.state is SpoolState.OPEN
+        and spool.remaining_pct is not None
+        and spool.product.almost_gone_pct > 0
+        and spool.remaining_pct <= spool.product.almost_gone_pct
+    )
+
+
 def nearly_out_in_ams(session: Session) -> list[Spool]:
     """The spools loaded in an AMS that are nearly out, with their product and slots."""
     loaded = select(PrinterSlot.spool_id).where(PrinterSlot.spool_id.is_not(None))

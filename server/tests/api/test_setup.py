@@ -170,6 +170,8 @@ def test_setup_creates_the_admin_signs_them_in_and_closes(start: Any) -> None:
             {"kind": "suggestion", "channel": "phone", "on": True, "default": True},
             {"kind": "nearly_out", "channel": "email", "on": False, "default": True},
             {"kind": "nearly_out", "channel": "phone", "on": True, "default": True},
+            {"kind": "almost_gone", "channel": "email", "on": False, "default": True},
+            {"kind": "almost_gone", "channel": "phone", "on": True, "default": True},
             {"kind": "backup_failed", "channel": "email", "on": False, "default": True},
             {"kind": "backup_failed", "channel": "phone", "on": True, "default": True},
         ],

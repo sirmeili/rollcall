@@ -1,7 +1,9 @@
 """Nearly out emails: everyone with an address who chose Nearly out by email (off by default)
 is emailed when a spool goes from not nearly out to nearly out: Open, in an AMS, at or below
 its product's cutoff. After that, nothing more about the spool for 24 hours, however its
-reading moves. The tests feed AMS reports and run the poll between them, on the poll's clock."""
+reading moves. Almost gone (also off by default) follows the same rules at the product's
+almost-gone %, and a spool that drops past both levels at once is told only Almost gone.
+The tests feed AMS reports and run the poll between them, on the poll's clock."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -27,6 +29,8 @@ API = "/api/v1"
 ACCOUNT = f"{API}/auth/me"
 FOOTER = "You can change these on your Account page."
 NEARLY_OUT_OFF = {"kind": "nearly_out", "channel": "email", "on": False, "default": True}
+ALMOST_GONE_OFF = {"kind": "almost_gone", "channel": "email", "on": False, "default": True}
+ALMOST_GONE_PHONE = {"kind": "almost_gone", "channel": "phone", "on": True, "default": True}
 BLACK = "A1B2C3D4E5F60718293A4B5C6D7E8F90"
 WHITE = "0F1E2D3C4B5A69788796A5B4C3D2E1F0"
 COLORS = {BLACK: ("000000FF", "Black PLA Basic"), WHITE: ("FFFFFFFF", "White PLA Basic")}
@@ -129,6 +133,18 @@ def test_everyone_can_choose_nearly_out_and_it_is_off_by_default(
         assert NEARLY_OUT_OFF in me["notifications"], role
 
 
+def test_everyone_can_choose_almost_gone_by_phone_and_email_is_off_by_default(
+    app: FastAPI, client: TestClient
+) -> None:
+    for role in Role:
+        me = signed_in(app, role).get(ACCOUNT).json()
+
+        kinds = [s["kind"] for s in me["notifications"] if s["channel"] == "email"]
+        assert kinds[kinds.index("nearly_out") + 1] == "almost_gone", role
+        assert ALMOST_GONE_OFF in me["notifications"], role
+        assert ALMOST_GONE_PHONE in me["notifications"], role
+
+
 def test_one_email_when_a_spool_in_the_ams_becomes_nearly_out(
     app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session
 ) -> None:
@@ -147,6 +163,29 @@ def test_one_email_when_a_spool_in_the_ams_becomes_nearly_out(
     link = f"https://rollcall.example.com/spools/{spool_id}"
     assert text_of(message) == (
         "Black PLA Basic in AMS 1, slot 2 on P1S has about 15% left.\n\n"
+        f"Open the spool: {link}\n\n{FOOTER}\n"
+    )
+    assert f'<a href="{link}">Open the spool</a>' in html_of(message)
+
+
+def test_one_almost_gone_email_when_a_nearly_out_spool_becomes_almost_gone(
+    app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session
+) -> None:
+    email_on(client)
+    notify(_person(app, "sam"), "almost_gone", True)
+    _ams(session, client, _tray(1, BLACK, 9))
+    _started(app, outbox)
+
+    _ams(session, client, _tray(1, BLACK, 5))
+    _poll(app)
+
+    [message] = sent(app, outbox)
+    spool_id = _spool(session, BLACK).id
+    assert message["To"] == "sam@example.com"
+    assert message["Subject"] == "Almost gone: Black PLA Basic in AMS 1, slot 2 on P1S"
+    link = f"https://rollcall.example.com/spools/{spool_id}"
+    assert text_of(message) == (
+        "Black PLA Basic in AMS 1, slot 2 on P1S has about 5% left and will soon run out.\n\n"
         f"Open the spool: {link}\n\n{FOOTER}\n"
     )
     assert f'<a href="{link}">Open the spool</a>' in html_of(message)
@@ -304,7 +343,7 @@ def test_each_spool_and_each_person_gets_their_own_email(
     _ams(session, client, _tray(3, WHITE, 50), printer="X1C")
     _started(app, outbox)
 
-    _ams(session, client, _tray(0, BLACK, 5))
+    _ams(session, client, _tray(0, BLACK, 8))  # above its almost-gone % of 5
     _ams(session, client, _tray(3, WHITE, 15), printer="X1C")
     _poll(app)
 
@@ -334,6 +373,197 @@ def test_no_link_without_a_public_url(
         f"Black PLA Basic in AMS 1, slot 1 on P1S has about 15% left.\n\n{FOOTER}\n"
     )
     assert "http" not in html_of(message)
+
+
+def _sam_hears_both(app: FastAPI) -> None:
+    sam = _person(app, "sam")
+    notify(sam, "nearly_out", True)
+    notify(sam, "almost_gone", True)
+
+
+def _subjects(app: FastAPI, outbox: FakeOutbox) -> list[str]:
+    return [m["Subject"] for m in sent(app, outbox)]
+
+
+ALMOST_GONE = "Almost gone: Black PLA Basic in AMS 1, slot 1 on P1S"
+NEARLY_OUT = "Nearly out: Black PLA Basic in AMS 1, slot 1 on P1S"
+
+
+def test_one_almost_gone_however_the_reading_moves_across_its_pct(
+    app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session, clock: FakeClock
+) -> None:
+    email_on(client)
+    _sam_hears_both(app)
+    _ams(session, client, _tray(0, BLACK, 8))  # already nearly out
+    _started(app, outbox)
+
+    subjects = []
+    for pct in (6, 4, 7, 3, 6, 4):
+        clock.advance(timedelta(minutes=20))
+        _ams(session, client, _tray(0, BLACK, pct))
+        _poll(app)
+        subjects += _subjects(app, outbox)
+
+    assert subjects == [ALMOST_GONE]
+
+
+def test_another_almost_gone_on_a_new_crossing_more_than_24_hours_after_the_last(
+    app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session, clock: FakeClock
+) -> None:
+    email_on(client)
+    _sam_hears_both(app)
+    _ams(session, client, _tray(0, BLACK, 8))
+    _started(app, outbox)
+    _ams(session, client, _tray(0, BLACK, 4))
+    _poll(app)
+    assert _subjects(app, outbox) == [ALMOST_GONE]
+    _ams(session, client, _tray(0, BLACK, 7))
+    _poll(app)
+
+    clock.advance(DAY)  # 24 hours exactly: still quiet
+    _ams(session, client, _tray(0, BLACK, 4))
+    _poll(app)
+    assert sent(app, outbox) == []
+    _ams(session, client, _tray(0, BLACK, 7))
+    _poll(app)
+    clock.advance(timedelta(seconds=1))
+    _ams(session, client, _tray(0, BLACK, 3))
+    _poll(app)
+
+    [message] = sent(app, outbox)
+    assert message["Subject"] == ALMOST_GONE
+    assert text_of(message).startswith("Black PLA Basic in AMS 1, slot 1 on P1S has about 3%")
+
+
+def test_nothing_more_while_it_stays_almost_gone_past_24_hours(
+    app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session, clock: FakeClock
+) -> None:
+    email_on(client)
+    _sam_hears_both(app)
+    _ams(session, client, _tray(0, BLACK, 8))
+    _started(app, outbox)
+    _ams(session, client, _tray(0, BLACK, 5))
+    _poll(app)
+    assert _subjects(app, outbox) == [ALMOST_GONE]
+
+    for pct in (4, 2, 3):
+        clock.advance(DAY)
+        _ams(session, client, _tray(0, BLACK, pct))
+        _poll(app)
+
+    assert sent(app, outbox) == []
+
+
+def test_dropping_past_both_levels_sends_only_almost_gone_and_no_late_nearly_out(
+    app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session, clock: FakeClock
+) -> None:
+    email_on(client)
+    _sam_hears_both(app)
+    _ams(session, client, _tray(0, BLACK, 40))
+    _started(app, outbox)
+
+    _ams(session, client, _tray(0, BLACK, 4))
+    _poll(app)
+    assert _subjects(app, outbox) == [ALMOST_GONE]
+
+    for pct in (16, 14, 17, 12):  # back up and down through 15
+        clock.advance(timedelta(hours=5))
+        _ams(session, client, _tray(0, BLACK, pct))
+        _poll(app)
+
+    assert sent(app, outbox) == []
+
+
+def test_loading_an_almost_gone_spool_again_within_24_hours_sends_nothing(
+    app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session, clock: FakeClock
+) -> None:
+    email_on(client)
+    _sam_hears_both(app)
+    _ams(session, client, _tray(0, BLACK, 40))
+    _started(app, outbox)
+    _ams(session, client, _tray(0, BLACK, 4))
+    _poll(app)
+    assert _subjects(app, outbox) == [ALMOST_GONE]
+
+    for slot, printer in ((0, "P1S"), (2, "P1S"), (1, "X1C")):  # the same slot, then others
+        clock.advance(timedelta(hours=7))
+        _ams(session, client, TrayReport(0, 0))  # taken out: its remaining % stays on the spool
+        _ams(session, client, TrayReport(0, 2))
+        _poll(app)
+        _ams(session, client, _tray(slot, BLACK, 4), printer=printer)
+        _poll(app)
+
+    assert sent(app, outbox) == []
+
+
+def test_nothing_after_a_restart_within_24_hours_about_a_spool_already_almost_gone(
+    app: FastAPI,
+    client: TestClient,
+    outbox: FakeOutbox,
+    session: Session,
+    clock: FakeClock,
+    db_url: str,
+) -> None:
+    email_on(client)
+    _sam_hears_both(app)
+    _ams(session, client, _tray(0, BLACK, 40))
+    _started(app, outbox)
+    _ams(session, client, _tray(0, BLACK, 4))
+    _poll(app)
+    assert _subjects(app, outbox) == [ALMOST_GONE]
+    _ams(session, client, _tray(0, BLACK, 20))  # back up while the server is down
+
+    clock.advance(timedelta(hours=23))
+    with _restarted(db_url, outbox, clock) as restarted:
+        _poll(restarted)  # the first poll: only records where things stand
+        _ams(session, client, _tray(0, BLACK, 3))
+        _poll(restarted)
+
+        assert sent(restarted, outbox) == []
+
+
+def test_a_change_to_the_products_almost_gone_pct_follows_the_same_rule(
+    app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session, clock: FakeClock
+) -> None:
+    email_on(client)
+    _sam_hears_both(app)
+    _ams(session, client, _tray(0, BLACK, 8))
+    _started(app, outbox)
+    product = f"{API}/products/{_spool(session, BLACK).product_id}"
+
+    def almost_gone_pct(pct: int) -> None:
+        response = client.patch(product, json={"almost_gone_pct": pct}, headers=admin())
+        assert response.status_code == 200, response.text
+        _poll(app)
+
+    almost_gone_pct(10)  # 8% is now almost gone
+    assert _subjects(app, outbox) == [ALMOST_GONE]
+    almost_gone_pct(5)
+    almost_gone_pct(10)  # within 24 hours: nothing
+    assert sent(app, outbox) == []
+
+    almost_gone_pct(5)
+    clock.advance(DAY + timedelta(seconds=1))
+    almost_gone_pct(10)
+
+    assert _subjects(app, outbox) == [ALMOST_GONE]
+
+
+def test_an_almost_gone_pct_of_0_sends_no_almost_gone_and_nearly_out_still_works(
+    app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session
+) -> None:
+    email_on(client)
+    _sam_hears_both(app)
+    _ams(session, client, _tray(0, BLACK, 40))
+    product = f"{API}/products/{_spool(session, BLACK).product_id}"
+    response = client.patch(product, json={"almost_gone_pct": 0}, headers=admin())
+    assert response.status_code == 200, response.text
+    _started(app, outbox)
+
+    _ams(session, client, _tray(0, BLACK, 0))
+    _poll(app)
+
+    assert _subjects(app, outbox) == [NEARLY_OUT]
 
 
 def test_nothing_while_email_is_off(

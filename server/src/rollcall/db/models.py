@@ -118,6 +118,8 @@ class Spool(Base):
     # When Nearly out last notified about it, so it is quiet for 24 hours after. On the spool,
     # so unloading and loading it again, or a restart, doesn't start them over.
     nearly_out_notified_at: Mapped[datetime | None]
+    # When Almost gone last notified about it, kept the same way.
+    almost_gone_notified_at: Mapped[datetime | None]
     # Its arrival has been taken off its product's on order, so it counts once.
     arrival_counted: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # The event that counted it, when that took one off on order: undoing that event gives

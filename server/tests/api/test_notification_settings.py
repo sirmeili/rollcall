@@ -25,7 +25,7 @@ def _phone(me: dict[str, Any]) -> list[tuple[str, bool]]:
     return [(s["kind"], s["on"]) for s in me["notifications"] if s["channel"] == "phone"]
 
 
-def test_a_viewer_who_isnt_a_requester_has_only_low_stock_and_nearly_out(
+def test_a_viewer_who_isnt_a_requester_has_only_low_stock_nearly_out_and_almost_gone(
     app: FastAPI, client: TestClient
 ) -> None:
     me = signed_in(app, Role.VIEWER).get(ACCOUNT).json()
@@ -33,6 +33,7 @@ def test_a_viewer_who_isnt_a_requester_has_only_low_stock_and_nearly_out(
     assert _email(me) == [
         _setting("low_stock", False),
         _setting("nearly_out", False),
+        _setting("almost_gone", False),
     ]
 
 
@@ -46,6 +47,7 @@ def test_a_requester_hears_about_their_requests_by_default(
         _setting("new_photo", True),
         _setting("low_stock", False),
         _setting("nearly_out", False),
+        _setting("almost_gone", False),
     ]
 
 
@@ -60,6 +62,7 @@ def test_new_requests_are_on_for_admins_and_off_for_editors(
         _setting("low_stock", False),
         _setting("suggestion", False),
         _setting("nearly_out", False),
+        _setting("almost_gone", False),
     ]
     assert _email(boss) == [
         _setting("new_request", True),
@@ -68,6 +71,7 @@ def test_new_requests_are_on_for_admins_and_off_for_editors(
         _setting("low_stock", False),
         _setting("suggestion", False),
         _setting("nearly_out", False),
+        _setting("almost_gone", False),
         _setting("backup_failed", False),
     ]
 
@@ -133,6 +137,7 @@ def test_a_user_turns_a_notification_off_and_on(app: FastAPI, client: TestClient
         _setting("low_stock", False),
         _setting("suggestion", False),
         _setting("nearly_out", False),
+        _setting("almost_gone", False),
         _setting("backup_failed", False),
     ]
     back = user.patch(
@@ -158,6 +163,7 @@ def test_an_editor_can_choose_new_request_emails(app: FastAPI, client: TestClien
         _setting("low_stock", False),
         _setting("suggestion", False),
         _setting("nearly_out", False),
+        _setting("almost_gone", False),
     ]
 
 
@@ -167,7 +173,11 @@ def test_every_kind_the_role_can_see_is_on_for_phone_by_default(
     viewer = signed_in(app, Role.VIEWER).get(ACCOUNT).json()
     boss = signed_in(app, Role.ADMIN, requester=True).get(ACCOUNT).json()
 
-    assert _phone(viewer) == [("low_stock", True), ("nearly_out", True)]
+    assert _phone(viewer) == [
+        ("low_stock", True),
+        ("nearly_out", True),
+        ("almost_gone", True),
+    ]
     assert _phone(boss) == [
         ("new_request", True),
         ("request_update", True),
@@ -175,6 +185,7 @@ def test_every_kind_the_role_can_see_is_on_for_phone_by_default(
         ("low_stock", True),
         ("suggestion", True),
         ("nearly_out", True),
+        ("almost_gone", True),
         ("backup_failed", True),
     ]
     assert all(s["default"] for s in boss["notifications"])
@@ -220,6 +231,7 @@ def test_choices_kept_when_the_role_changes_apply_again(app: FastAPI, client: Te
     assert _email(editor.get(ACCOUNT).json()) == [
         _setting("low_stock", False),
         _setting("nearly_out", False),
+        _setting("almost_gone", False),
     ]
     client.patch(f"/api/v1/users/{editor_id}", json={"role": "editor"}, headers=admin())
 
@@ -228,6 +240,7 @@ def test_choices_kept_when_the_role_changes_apply_again(app: FastAPI, client: Te
         _setting("low_stock", False),
         _setting("suggestion", False),
         _setting("nearly_out", False),
+        _setting("almost_gone", False),
     ]
 
 
