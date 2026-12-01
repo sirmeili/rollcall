@@ -1,0 +1,7 @@
+name: RollCall
+summary: Tracks every Bambu Lab filament spool by its RFID tag and runs print requests from submission to pick-up, all self-hosted.
+status: active
+links: { repo: https://github.com/sirmeili/rollcall }
+started: 2026-10-31
+tags: [3d-printing, bambu-lab, rfid, fastapi, sveltekit, android, home-assistant, esp32]
+track: agentic-engineering
