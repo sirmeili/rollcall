@@ -60,6 +60,7 @@ function color(name: string, fields: Partial<CatalogColor> = {}): CatalogColor {
     owned: false,
     owned_products: [],
     linked_none_in_stock: [],
+    on_order: 0,
     ...fields,
   };
 }

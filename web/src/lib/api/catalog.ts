@@ -78,6 +78,8 @@ export interface CatalogColor {
   owned_products: OwnedProduct[];
   /** Its linked products with none in stock, by name. */
   linked_none_in_stock: LinkedProduct[];
+  /** Spools on order, added up over its linked products. It never makes it owned. */
+  on_order: number;
 }
 
 export interface FilamentLine {

@@ -41,6 +41,7 @@
     >
     <span class="badges">
       {#if color.owned}<span class="badge-own">{ownedText(color)}</span>{/if}
+      {#if color.on_order > 0}<span class="badge-order">{color.on_order} on order</span>{/if}
       {#if color.discontinued}<span class="badge-disc">Discontinued</span>{/if}
       {#if color.multi_color}
         <span class="badge-multi">Multi-color</span>
@@ -151,6 +152,7 @@
   }
 
   .badge-own,
+  .badge-order,
   .badge-disc,
   .badge-multi,
   .badge-sim {
@@ -171,6 +173,12 @@
     background: var(--text);
     color: var(--bg);
     font-weight: 700;
+  }
+
+  .badge-order {
+    border: 1px dashed var(--text);
+    color: var(--text);
+    padding: 1px 8px;
   }
 
   .badge-multi {
