@@ -4,7 +4,7 @@
   import CatalogColorCell from "#lib/components/products/CatalogColorCell.svelte";
   import Ring from "#lib/components/ui/Ring.svelte";
   import { hexText } from "#lib/format.ts";
-  import { type Draft, draftProblem, onOrderText, sourceText, spoolCount } from "#lib/products.ts";
+  import { type Draft, draftProblem, onOrderCell, sourceText, spoolCount } from "#lib/products.ts";
 
   interface Props {
     items: ProductSummary[];
@@ -72,7 +72,7 @@
             />
           </td>
           <td class="mono strong">{spoolCount(item)}</td>
-          <td class="mono" class:muted={item.on_order === 0}>{onOrderText(item)}</td>
+          <td class="mono" class:muted={item.on_order === 0}>{onOrderCell(item)}</td>
           <td>
             {#if draft}
               <label class="inline">

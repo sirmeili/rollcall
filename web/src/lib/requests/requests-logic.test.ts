@@ -267,6 +267,22 @@ describe("the filament picker", () => {
     });
   });
 
+  it("offers a product with no sealed or open spool when some are on order", () => {
+    const [option] = pickerOptions(
+      [
+        summary({
+          product: product({ id: 9, display_name: "Coming PLA" }),
+          counts: { sealed: 0, open: 0, empty: 0, unknown: 0 },
+          available_g: 0,
+          on_order: 3,
+        }),
+      ],
+      null,
+    ).products;
+
+    expect(option).toMatchObject({ key: "p:9", sub: "PLA · not in stock", onOrder: 3 });
+  });
+
   it("says when a product's grams are unknown", () => {
     const [option] = pickerOptions([summary({ available_unknown: true })], null).products;
 

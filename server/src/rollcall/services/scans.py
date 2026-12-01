@@ -37,7 +37,7 @@ from rollcall.services.catalog_links import (
 from rollcall.services.events import AppendResult, append_event
 from rollcall.services.naming import Before, default_name, name_after_new_link
 from rollcall.services.shopping_list import duplicates
-from rollcall.services.shopping_list.items import item_for
+from rollcall.services.shopping_list.items import find_item
 
 logger = logging.getLogger(__name__)
 
@@ -289,7 +289,8 @@ def _on_order(session: Session, spool: Spool, event: Event) -> OnOrderOut | None
     order; None otherwise."""
     if spool.arrival_event_id != event.id:
         return None
-    return OnOrderOut(still_on_order=item_for(session, spool.product_id).on_order)
+    item = find_item(session, spool.product_id)
+    return OnOrderOut(still_on_order=item.on_order if item is not None else 0)
 
 
 def _default_name(record: TagRecord) -> str:

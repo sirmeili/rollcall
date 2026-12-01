@@ -576,6 +576,21 @@ describe("New request", () => {
     expect(sub("Sky Blue PLA Basic")).not.toContain("on order");
   });
 
+  it("offers a product with nothing in stock but some on order in the picker", async () => {
+    const coming = summary({
+      product: product({ id: 9, display_name: "Coming PLA", color_rgba: "00FF00FF" }),
+      counts: { sealed: 0, open: 0, empty: 0, unknown: 0 },
+      on_order: 3,
+    });
+    stock.getInventory.mockResolvedValue([BLUE, coming]);
+    render(NewPage);
+    await userEvent.type(await screen.findByLabelText("Add filament"), "coming");
+
+    expect(screen.getByRole("button", { name: "Add Coming PLA" }).textContent).toContain(
+      "3 on order",
+    );
+  });
+
   it("orders and removes choices", async () => {
     render(NewPage);
     await screen.findByLabelText("Add filament");

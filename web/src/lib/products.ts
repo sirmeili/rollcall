@@ -60,7 +60,7 @@ export function spoolCount(item: ProductSummary): number {
 }
 
 /** A product's on order on Products: the number, or "—" when nothing is on order. */
-export function onOrderText(item: ProductSummary): string {
+export function onOrderCell(item: ProductSummary): string {
   return item.on_order > 0 ? String(item.on_order) : "—";
 }
 
