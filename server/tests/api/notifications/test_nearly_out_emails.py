@@ -27,6 +27,8 @@ API = "/api/v1"
 ACCOUNT = f"{API}/auth/me"
 FOOTER = "You can change these on your Account page."
 NEARLY_OUT_OFF = {"kind": "nearly_out", "channel": "email", "on": False, "default": True}
+ALMOST_GONE_OFF = {"kind": "almost_gone", "channel": "email", "on": False, "default": True}
+ALMOST_GONE_PHONE = {"kind": "almost_gone", "channel": "phone", "on": True, "default": True}
 BLACK = "A1B2C3D4E5F60718293A4B5C6D7E8F90"
 WHITE = "0F1E2D3C4B5A69788796A5B4C3D2E1F0"
 COLORS = {BLACK: ("000000FF", "Black PLA Basic"), WHITE: ("FFFFFFFF", "White PLA Basic")}
@@ -127,6 +129,18 @@ def test_everyone_can_choose_nearly_out_and_it_is_off_by_default(
         me = signed_in(app, role).get(ACCOUNT).json()
 
         assert NEARLY_OUT_OFF in me["notifications"], role
+
+
+def test_everyone_can_choose_almost_gone_by_phone_and_email_is_off_by_default(
+    app: FastAPI, client: TestClient
+) -> None:
+    for role in Role:
+        me = signed_in(app, role).get(ACCOUNT).json()
+
+        kinds = [s["kind"] for s in me["notifications"] if s["channel"] == "email"]
+        assert kinds[kinds.index("nearly_out") + 1] == "almost_gone", role
+        assert ALMOST_GONE_OFF in me["notifications"], role
+        assert ALMOST_GONE_PHONE in me["notifications"], role
 
 
 def test_one_email_when_a_spool_in_the_ams_becomes_nearly_out(

@@ -212,6 +212,7 @@ class NotificationKind(StrEnum):
     LOW_STOCK = "low_stock"
     SUGGESTION = "suggestion"
     NEARLY_OUT = "nearly_out"
+    ALMOST_GONE = "almost_gone"
     BACKUP_FAILED = "backup_failed"
 
 
