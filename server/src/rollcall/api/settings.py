@@ -109,7 +109,13 @@ def save_group(name: GroupName, body: GroupIn, principal: Admin, request: Reques
     user_id = principal.user_id
     keys = [d.key for d in group(name)]
     try:
-        written = store.save(body.values, body.clear, keys=keys, user_id=user_id)
+        written = store.save(
+            body.values,
+            body.clear,
+            keys=keys,
+            user_id=user_id,
+            machine_token_id=principal.token_id,
+        )
     except SettingsInvalid as error:
         raise _invalid(error) from None
     if written:

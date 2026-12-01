@@ -75,6 +75,9 @@ class Product(Base):
     # Who set the manual link: a user ID, without a foreign key so the column can be added
     # and dropped in place (users are disabled, never deleted).
     catalog_manual_by: Mapped[int | None]
+    # Or the machine token that set it, also without a foreign key (tokens are never
+    # deleted). Links tokens set before #341 have neither.
+    catalog_manual_token_id: Mapped[int | None]
     catalog_manual_at: Mapped[datetime | None]
     # The manual link's filament line and color name when last seen in the catalog, so a
     # link to a color the catalog has dropped can still say what it was.
@@ -199,12 +202,18 @@ class Event(Base):
     source: Mapped[EventSource] = mapped_column(str_enum(EventSource, "event_source"))
     device_id: Mapped[str | None] = mapped_column(ForeignKey("device.id"))
     user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"))
+    # The machine token that recorded it, for the Machine token source. Tokens are never
+    # deleted, so it always resolves. Events tokens made before #340 have neither this nor a user.
+    machine_token_id: Mapped[int | None] = mapped_column(ForeignKey("machine_token.id"))
     occurred_at: Mapped[datetime]
     recorded_at: Mapped[datetime] = mapped_column(default=utcnow)
     flagged: Mapped[bool] = mapped_column(Boolean, default=False)
     # Set when a person accepts a flagged event as correct (Review).
     reviewed_at: Mapped[datetime | None]
     reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("user.id"))
+    # The machine token that accepted it. Reviews tokens made before #341 have neither this
+    # nor a reviewer.
+    reviewed_by_token_id: Mapped[int | None] = mapped_column(ForeignKey("machine_token.id"))
     payload_json: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     reverted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("event.id"))
     # The response sent for this event, returned again if the same event ID is retried.
@@ -213,7 +222,11 @@ class Event(Base):
     spool: Mapped[Spool] = relationship(back_populates="events")
     device: Mapped[Device | None] = relationship()
     user: Mapped["User | None"] = relationship(foreign_keys=[user_id])
+    machine_token: Mapped["MachineToken | None"] = relationship(foreign_keys=[machine_token_id])
     reviewer: Mapped["User | None"] = relationship(foreign_keys=[reviewed_by])
+    reviewer_token: Mapped["MachineToken | None"] = relationship(
+        foreign_keys=[reviewed_by_token_id]
+    )
 
 
 class User(Base):
@@ -267,11 +280,15 @@ class MachineToken(Base):
     role: Mapped[Role] = mapped_column(str_enum(Role, "machine_token_role"))
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("user.id"))
+    # The machine token that made it, with the Admin role. Tokens made with a token before
+    # #341 have neither this nor a creator.
+    created_by_token_id: Mapped[int | None] = mapped_column(ForeignKey("machine_token.id"))
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     last_used_at: Mapped[datetime | None]
     revoked_at: Mapped[datetime | None]
 
     creator: Mapped["User | None"] = relationship()
+    creator_token: Mapped["MachineToken | None"] = relationship(remote_side=[id])
 
 
 class Printer(Base):
@@ -333,6 +350,8 @@ class Setting(Base):
     secret: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_by: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"))
+    # The Admin machine token that saved it.
+    updated_by_token_id: Mapped[int | None] = mapped_column(ForeignKey("machine_token.id"))
 
 
 class SeededPrinter(Base):

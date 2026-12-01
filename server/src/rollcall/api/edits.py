@@ -117,6 +117,7 @@ def manual_action(
         EventType(body.action.value),
         _when(body.occurred_at),
         user_id=caller.user_id,
+        machine_token_id=caller.token_id,
     )
     session.commit()
     return ActionResult(
@@ -138,6 +139,7 @@ def add_spool(
         product,
         _when(body.received_at),
         user_id=caller.user_id,
+        machine_token_id=caller.token_id,
         location=body.location,
         notes=body.notes,
     )
@@ -168,7 +170,14 @@ def update_product(
         setattr(product, name, value)
     if "catalog_color" in body.model_fields_set:
         try:
-            set_manual(session, product, body.catalog_color, caller.user_id, utcnow())
+            set_manual(
+                session,
+                product,
+                body.catalog_color,
+                caller.user_id,
+                utcnow(),
+                machine_token_id=caller.token_id,
+            )
         except UnknownColor:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "no such catalog color"

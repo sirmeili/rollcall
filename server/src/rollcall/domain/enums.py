@@ -20,6 +20,12 @@ class EventSource(StrEnum):
     SCANNER = "scanner"
     UI = "ui"
     AMS = "ams"
+    MACHINE_TOKEN = "machine_token"  # noqa: S105 - a source, not a secret
+
+
+# Sources of actions recorded by hand over REST, by a person or a machine token, rather than
+# by a scan or the AMS.
+BY_HAND = frozenset({EventSource.UI, EventSource.MACHINE_TOKEN})
 
 
 class JobState(StrEnum):

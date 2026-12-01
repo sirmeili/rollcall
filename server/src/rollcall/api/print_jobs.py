@@ -1,8 +1,9 @@
 """The Printer page's data (#352), for Editors and Admins: each printer's current job, live
 from its link, with the request it belongs to, each printer's Next to print request (#353),
-and the recent print jobs, each with the request it belongs to (#355). A Viewer reads
-neither (ADR-0017). The requests are read through the `JobRequestReader` wired in at start
-(ADR-0020)."""
+and the recent print jobs, each with the request it belongs to (#355). Printer status
+(#345) gives each printer's current job beside its AMS slots, for scripts and MCP. A Viewer
+reads none of them (ADR-0017). The requests are read through the `JobRequestReader` wired
+in at start (ADR-0020)."""
 
 from datetime import datetime
 from typing import Annotated
@@ -10,11 +11,18 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import Session, selectinload
 
 from rollcall.api.print_job_requests import JobRequestOut, job_request_out
 from rollcall.api.print_job_usage import UsageOut, usage_out
-from rollcall.api.printers import ONLINE_WINDOW
+from rollcall.api.printers import (
+    Connection,
+    SlotOut,
+    connection,
+    is_online,
+    link_status,
+    slot_out,
+)
 from rollcall.auth import DbSession, Editor
 from rollcall.db.models import Printer, PrinterSlot, Spool
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
@@ -66,6 +74,21 @@ class PrinterNow(BaseModel):
     next_to_print: JobRequestOut | None = Field(
         description="The request its next print job will belong to, if one is marked"
     )
+
+
+class PrinterStatus(BaseModel):
+    id: int
+    name: str
+    connection: Connection = Field(
+        description="The printer's link: starting, connected, disconnected, pin_mismatch, "
+        "or not_configured"
+    )
+    online: bool = Field(description="Reported in the last 5 minutes")
+    last_report_at: datetime | None
+    current_job: CurrentJob | None = Field(
+        description="The job as the printer last reported it, while the server has heard one"
+    )
+    slots: list[SlotOut] = Field(description="Its AMS slots, each with the spool loaded there")
 
 
 class JobSlotOut(AmsSlotOut):
@@ -136,8 +159,8 @@ def _current(
     )
 
 
-@router.get("/printers/current-jobs", response_model=list[PrinterNow])
-def current_jobs(request: Request, _: Editor, session: DbSession) -> list[PrinterNow]:
+def _printers(session: Session) -> list[Printer]:
+    """Every printer by name, with its slots' spools and their products."""
     query = (
         select(Printer)
         .options(
@@ -145,21 +168,56 @@ def current_jobs(request: Request, _: Editor, session: DbSession) -> list[Printe
         )
         .order_by(Printer.name, Printer.id)
     )
-    now = utcnow()
-    printers = list(session.scalars(query))
+    return list(session.scalars(query))
+
+
+def _current_jobs(
+    request: Request, session: Session, printers: list[Printer]
+) -> dict[int, CurrentJob | None]:
+    """Each printer's current job, by printer ID, with the request it belongs to."""
     live = {p.id: _live(request, p.id) for p in printers}
     jobs = {p.id: recorded_job(session, p.id, live[p.id]) for p in printers}
-    reader = _job_requests(request)
-    marked = reader.next_to_print(session, [p.id for p in printers])
-    linked = reader.linked(session, [j for j in jobs.values() if j is not None])
+    linked = _job_requests(request).linked(session, [j for j in jobs.values() if j is not None])
+    return {
+        p.id: _current(p, live[p.id], jobs[p.id], _linked_to(linked, jobs[p.id])) for p in printers
+    }
+
+
+@router.get("/printers/current-jobs", response_model=list[PrinterNow])
+def current_jobs(request: Request, _: Editor, session: DbSession) -> list[PrinterNow]:
+    now = utcnow()
+    printers = _printers(session)
+    current = _current_jobs(request, session, printers)
+    marked = _job_requests(request).next_to_print(session, [p.id for p in printers])
     return [
         PrinterNow(
             id=p.id,
             name=p.name,
-            online=p.last_report_at is not None and now - p.last_report_at <= ONLINE_WINDOW,
+            online=is_online(p, now),
             last_report_at=p.last_report_at,
-            current_job=_current(p, live[p.id], jobs[p.id], _linked_to(linked, jobs[p.id])),
+            current_job=current[p.id],
             next_to_print=job_request_out(marked.get(p.id)),
+        )
+        for p in printers
+    ]
+
+
+@router.get("/printers/status", response_model=list[PrinterStatus])
+def printer_status(request: Request, _: Editor, session: DbSession) -> list[PrinterStatus]:
+    """Each printer, by name: its link status, current job and AMS slots with the spool
+    loaded in each."""
+    now = utcnow()
+    printers = _printers(session)
+    current = _current_jobs(request, session, printers)
+    return [
+        PrinterStatus(
+            id=p.id,
+            name=p.name,
+            connection=connection(link_status(request, p.id)),
+            online=is_online(p, now),
+            last_report_at=p.last_report_at,
+            current_job=current[p.id],
+            slots=[slot_out(s) for s in p.slots],
         )
         for p in printers
     ]

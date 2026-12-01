@@ -13,7 +13,14 @@ from rollcall.services.catalog_links import UnknownColor, linked_product, set_ma
 from rollcall.services.naming import catalog_name
 
 
-def product_for_color(session: Session, uuid: str, user_id: int | None, now: datetime) -> Product:
+def product_for_color(
+    session: Session,
+    uuid: str,
+    user_id: int | None,
+    now: datetime,
+    *,
+    machine_token_id: int | None = None,
+) -> Product:
     """The product linked to the catalog color, or a new "From the catalog" one, named, typed
     and colored from the color and its filament line. A color not in the catalog is refused
     (UnknownColor)."""
@@ -37,5 +44,5 @@ def product_for_color(session: Session, uuid: str, user_id: int | None, now: dat
     )
     session.add(made)
     session.flush()
-    set_manual(session, made, uuid, user_id, now)
+    set_manual(session, made, uuid, user_id, now, machine_token_id=machine_token_id)
     return made

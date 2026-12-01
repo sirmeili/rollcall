@@ -113,15 +113,26 @@ def _get(session: Session, duplicate_id: int) -> PossibleDuplicate:
 
 
 def _decide(
-    duplicate: PossibleDuplicate, state: DuplicateState, user_id: int | None, now: datetime
+    duplicate: PossibleDuplicate,
+    state: DuplicateState,
+    user_id: int | None,
+    now: datetime,
+    machine_token_id: int | None,
 ) -> None:
     duplicate.state = state
     duplicate.decided_by = user_id
+    duplicate.decided_by_token_id = machine_token_id
     duplicate.decided_at = now
 
 
 def same_product(
-    session: Session, duplicate_id: int, candidate_id: int, user_id: int | None, now: datetime
+    session: Session,
+    duplicate_id: int,
+    candidate_id: int,
+    user_id: int | None,
+    now: datetime,
+    *,
+    machine_token_id: int | None = None,
 ) -> None:
     """The scanned product and the candidate are one: merge the candidate into it.
 
@@ -155,8 +166,15 @@ def same_product(
         )
     _copy_history(session, scanned, candidate)
     _drop_candidate(session, candidate, duplicate)
-    _decide(duplicate, DuplicateState.SAME_PRODUCT, user_id, now)
-    shopping_history.record(session, scanned.id, ShoppingAction.SAME_PRODUCT, user_id, now)
+    _decide(duplicate, DuplicateState.SAME_PRODUCT, user_id, now, machine_token_id)
+    shopping_history.record(
+        session,
+        scanned.id,
+        ShoppingAction.SAME_PRODUCT,
+        user_id,
+        now,
+        machine_token_id=machine_token_id,
+    )
     session.delete(candidate)
     session.flush()
     stock_changes.changed(session)
@@ -190,6 +208,7 @@ def _copy_history(session: Session, scanned: Product, candidate: Product) -> Non
                 size_g=entry.size_g,
                 on_order=entry.on_order,
                 user_id=entry.user_id,
+                machine_token_id=entry.machine_token_id,
                 at=entry.at,
             )
         )
@@ -209,7 +228,14 @@ def _drop_candidate(session: Session, candidate: Product, keep: PossibleDuplicat
     session.flush()
 
 
-def keep_separate(session: Session, duplicate_id: int, user_id: int | None, now: datetime) -> None:
+def keep_separate(
+    session: Session,
+    duplicate_id: int,
+    user_id: int | None,
+    now: datetime,
+    *,
+    machine_token_id: int | None = None,
+) -> None:
     """They are different products: leave both, and take it out of Review. Keeping it
     separate twice changes nothing."""
     duplicate = _get(session, duplicate_id)
@@ -217,7 +243,7 @@ def keep_separate(session: Session, duplicate_id: int, user_id: int | None, now:
         return
     if duplicate.state is not DuplicateState.OPEN:
         raise DuplicateDecided(duplicate_id)
-    _decide(duplicate, DuplicateState.KEPT_SEPARATE, user_id, now)
+    _decide(duplicate, DuplicateState.KEPT_SEPARATE, user_id, now, machine_token_id)
 
 
 def bring_back(session: Session, duplicate_id: int) -> None:
@@ -227,4 +253,5 @@ def bring_back(session: Session, duplicate_id: int) -> None:
         raise DuplicateDecided(duplicate_id)
     duplicate.state = DuplicateState.OPEN
     duplicate.decided_by = None
+    duplicate.decided_by_token_id = None
     duplicate.decided_at = None

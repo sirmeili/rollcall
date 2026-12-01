@@ -90,6 +90,9 @@ The token a scanner sends its scans with.
 A token with a role, for Home Assistant and scripts, made on the Settings page.
 _Avoid_: Admin token, API key
 
+**Admin token**:
+The one token set by `ADMIN_TOKEN`, from before machine tokens, which replace it. It acts as an Admin, from the LAN only, and what it changes is recorded as "a token", not by name. It isn't a machine token and can't be revoked in the app.
+
 **Revoke**:
 Stop accepting a device token or machine token. The record is kept; a device with no history can then be deleted.
 
@@ -255,7 +258,7 @@ One recorded action, or an undo, in a spool's event log. A spool's state is deri
 _Avoid_: using "event" alone for a Home Assistant event
 
 **Source**:
-Where an event came from: a scanner, the web app (a person, by hand, with the user recorded) or the AMS. It belongs to the event, not the spool.
+Where an event came from: a scanner, the web app (a person, by hand, with the user recorded), a machine token (with the token recorded) or the AMS. It belongs to the event, not the spool.
 _Avoid_: Printer, ui, manual
 
 **Undo**:

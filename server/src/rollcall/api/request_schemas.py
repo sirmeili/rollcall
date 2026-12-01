@@ -258,6 +258,11 @@ class SwatchOut(BaseModel):
 class HistoryOut(BaseModel):
     kind: HistoryKind
     username: str | None
+    token_name: str | None = Field(
+        description='The machine token that made it, even once revoked; "a token" for one '
+        "with no user or token that isn't automatic, such as the admin token's or a token's "
+        "before #341"
+    )
     at: datetime
     # An edit's changed fields: title, quantity, needed_by, priority, link, notes, file,
     # filament.
@@ -313,7 +318,8 @@ class RequestOut(BaseModel):
     can_change_priority: bool
     # Add and remove photos: a signed-in Admin, while the request is Done or Picked Up.
     can_change_photos: bool
-    # Change its holds: a signed-in Admin, while it is Approved, Waiting on Filament or Queued.
+    # Change its holds: an Admin while it is Approved, Waiting on Filament or Queued, an
+    # Editor while it is one of the last two; signed in or by machine token.
     can_change_holds: bool
     # The moves the caller may make, the main next step first.
     moves: list[MoveOut]

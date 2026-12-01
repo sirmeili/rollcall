@@ -38,6 +38,7 @@ Each spool carries two tags with different UIDs but the same tray UID. The tray 
 | Web UI | Check stock, fix mistakes and manage products, devices and users | SvelteKit (TypeScript), built to static files served by the server |
 | Printer link | Reads AMS trays and print jobs read-only to detect opened spools, track remaining % and record each print the printer runs | Local MQTT from the P1S |
 | Home Assistant | Inventory and low-stock entities, plus events for automations | MQTT discovery, REST API |
+| MCP server | Lets agents such as Claude Code look up stock and printer status at `/mcp` with a machine token, offered the tools its role may use over REST | Official MCP Python SDK, Streamable HTTP, in the server |
 | Scan simulator | Replays saved tag dumps so the server can be tested without hardware | Python |
 | Screen simulator | Runs the real scanner screens on a PC, with the keyboard as buttons | LVGL |
 | Fake printer | Replays AMS report messages, or a captured print, over TLS so the printer link can be tested without a printer | MQTT |
@@ -96,7 +97,7 @@ docs/agents/                  Issue tracker, triage labels, domain docs and muta
 docs/archive/                 The retired v1 specification, kept as background reading
 hardware/BOM.md               Bill of materials for one scanner
 hardware/enclosure/           3D model of the scanner case
-server/                       FastAPI server: decoder, database, event log, API, scan simulator
+server/                       FastAPI server: decoder, database, event log, API, MCP server, scan simulator
 web/                          SvelteKit web app (TypeScript), built to static files the server serves
 android/                      Android phone app: Capacitor around the web app, Kotlin NFC plugin
 Dockerfile                    The image: the web app built with Node, served by the Python server

@@ -784,3 +784,159 @@ def test_choices_saved_before_assignments_are_unassigned(tmp_path: Path) -> None
     engine.dispose()
     assert kept == ["var-black"]
     assert "model_filament" not in columns
+
+
+def test_events_saved_before_machine_token_references_are_not_backfilled(
+    tmp_path: Path,
+) -> None:
+    url = f"sqlite:///{tmp_path / 'token_events.db'}"
+    upgrade(url, "16f06cee02a8")
+    engine = create_db_engine(url)
+    when = "2026-11-29 12:00:00.000000"
+    received, undo = "0" * 31 + "1", "0" * 31 + "2"
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO product (id, filament_type, color_rgba, display_name,"
+                " low_stock_threshold, provisional, created_at)"
+                " VALUES (1, 'PLA', 'FF0000FF', 'PLA', 0, 0, :w)"
+            ),
+            {"w": when},
+        )
+        connection.execute(
+            text("INSERT INTO spool (id, product_id, created_at) VALUES (1, 1, :w)"), {"w": when}
+        )
+        connection.execute(
+            text(
+                "INSERT INTO machine_token (id, name, role, token_hash, created_at)"
+                " VALUES (1, 'Kitchen HA', 'editor', 'h', :w)"
+            ),
+            {"w": when},
+        )
+        # A token's Received, then its undo, made before tokens were recorded.
+        for id_, kind, reverted_by in [(undo, "revert", None), (received, "received", undo)]:
+            connection.execute(
+                text(
+                    "INSERT INTO event (id, spool_id, type, source, occurred_at, recorded_at,"
+                    " flagged, reverted_by) VALUES (:id, 1, :t, 'ui', :w, :w, 0, :r)"
+                ),
+                {"id": id_, "t": kind, "w": when, "r": reverted_by},
+            )
+    engine.dispose()
+
+    upgrade(url)
+
+    engine = create_db_engine(url)
+    with engine.begin() as connection:
+        before = connection.execute(
+            text(
+                "SELECT type, source, user_id, machine_token_id, reverted_by FROM event ORDER BY id"
+            )
+        ).all()
+        connection.execute(
+            text(
+                "INSERT INTO event (id, spool_id, type, source, machine_token_id, occurred_at,"
+                " recorded_at, flagged) VALUES (:id, 1, 'opened', 'machine_token', 1, :w, :w, 0)"
+            ),
+            {"id": "0" * 31 + "3", "w": when},
+        )
+    engine.dispose()
+    assert [tuple(row) for row in before] == [
+        ("received", "ui", None, None, undo),
+        ("revert", "ui", None, None, None),
+    ]
+
+    downgrade(url, "16f06cee02a8")
+
+    engine = create_db_engine(url)
+    with engine.connect() as connection:
+        kept = connection.execute(text("SELECT type, source FROM event ORDER BY id")).all()
+        columns = {c["name"] for c in inspect(connection).get_columns("event")}
+    engine.dispose()
+    assert [tuple(row) for row in kept] == [
+        ("received", "ui"),
+        ("revert", "ui"),
+        ("opened", "ui"),
+    ]
+    assert "machine_token_id" not in columns
+
+
+# The records besides events that a machine token's write leaves with no user, each with its
+# machine token reference (#341).
+TOKEN_REFERENCES = {
+    ("request_history", "machine_token_id"),
+    ("shopping_history", "machine_token_id"),
+    ("shopping_hand_reason", "machine_token_id"),
+    ("shopping_suggestion", "suggested_by_token_id"),
+    ("shopping_suggestion", "decided_by_token_id"),
+    ("event", "reviewed_by_token_id"),
+    ("machine_token", "created_by_token_id"),
+    ("possible_duplicate", "decided_by_token_id"),
+    ("setting", "updated_by_token_id"),
+}
+
+
+def _token_references(engine: Engine) -> set[tuple[str, str]]:
+    with engine.connect() as connection:
+        inspector = inspect(connection)
+        found = {
+            (table, key["constrained_columns"][0])
+            for table in inspector.get_table_names()
+            for key in inspector.get_foreign_keys(table)
+            if key["referred_table"] == "machine_token"
+        }
+    return found - {("event", "machine_token_id")}
+
+
+def test_records_saved_before_machine_token_references_are_not_backfilled(
+    tmp_path: Path,
+) -> None:
+    url = f"sqlite:///{tmp_path / 'token_records.db'}"
+    upgrade(url, "16f06cee02a8")
+    engine = create_db_engine(url)
+    when = "2026-11-29 12:00:00.000000"
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO product (id, filament_type, color_rgba, display_name,"
+                " low_stock_threshold, provisional, created_at, catalog_manual_uuid)"
+                " VALUES (1, 'PLA', 'FF0000FF', 'PLA', 0, 0, :w, 'var-jade')"
+            ),
+            {"w": when},
+        )
+        # A token's hand reason and manual link, made before tokens were recorded.
+        connection.execute(
+            text(
+                "INSERT INTO shopping_hand_reason (id, product_id, spools, at) VALUES (1, 1, 2, :w)"
+            ),
+            {"w": when},
+        )
+    engine.dispose()
+
+    upgrade(url)
+
+    engine = create_db_engine(url)
+    references = _token_references(engine)
+    with engine.connect() as connection:
+        reason = connection.execute(
+            text("SELECT spools, user_id, machine_token_id FROM shopping_hand_reason")
+        ).one()
+        link = connection.execute(
+            text("SELECT catalog_manual_uuid, catalog_manual_token_id FROM product")
+        ).one()
+    engine.dispose()
+    assert references == TOKEN_REFERENCES
+    assert tuple(reason) == (2, None, None)
+    assert tuple(link) == ("var-jade", None)
+
+    downgrade(url, "16f06cee02a8")
+
+    engine = create_db_engine(url)
+    references = _token_references(engine)
+    with engine.connect() as connection:
+        kept = connection.execute(text("SELECT spools FROM shopping_hand_reason")).all()
+        columns = {c["name"] for c in inspect(connection).get_columns("product")}
+    engine.dispose()
+    assert references == set()
+    assert [tuple(row) for row in kept] == [(2,)]
+    assert "catalog_manual_token_id" not in columns

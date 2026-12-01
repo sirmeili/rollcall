@@ -27,7 +27,13 @@ def suggest(
     product = find_product(session, body.product_id) if body.product_id is not None else None
     try:
         suggestion = shopping_list.suggest(
-            session, product, body.catalog_color, body.spools, caller.user_id, utcnow()
+            session,
+            product,
+            body.catalog_color,
+            body.spools,
+            caller.user_id,
+            utcnow(),
+            machine_token_id=caller.token_id,
         )
     except UnknownColor:
         raise problems({"catalog_color": "No such catalog color."}) from None
@@ -44,7 +50,9 @@ def add_suggestion(
     color with no linked product gets its "From the catalog" product only now. Answers the
     list as it now stands."""
     try:
-        shopping_list.add_suggestion(session, suggestion_id, caller.user_id, utcnow())
+        shopping_list.add_suggestion(
+            session, suggestion_id, caller.user_id, utcnow(), machine_token_id=caller.token_id
+        )
     except NoSuchSuggestion:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no such suggestion") from None
     except SuggestionDecided:
@@ -65,7 +73,9 @@ def dismiss_suggestion(
 ) -> ShoppingListOut:
     """Set an open suggestion aside; it adds nothing. Answers the list as it now stands."""
     try:
-        shopping_list.dismiss_suggestion(session, suggestion_id, caller.user_id, utcnow())
+        shopping_list.dismiss_suggestion(
+            session, suggestion_id, caller.user_id, utcnow(), machine_token_id=caller.token_id
+        )
     except NoSuchSuggestion:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no such suggestion") from None
     except SuggestionDecided:

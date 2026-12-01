@@ -1,10 +1,11 @@
 """Changing a print request's holds by hand: a filament choice's grams, a hold on a spool, a
 hold's spool or grams, or removing a hold.
 
-For signed-in Admins only; tokens are refused, since a change records who made it. Each
-change names the status the caller saw the request in, and answers 409 when it has moved on,
-403 when the request isn't Approved, Waiting on Filament or Queued, and then 404 for a choice or
-hold that isn't the request's. Nothing is saved when it is refused, and no email is sent.
+For Editors and Admins, signed in or by machine token, recorded under the person's or
+token's name (ADR-0028). Each change names the status the caller saw the request in, and
+answers 409 when it has moved on, 403 when the request isn't Approved, Waiting on Filament or
+Queued, and then 404 for a choice or hold that isn't the request's. Nothing is saved when it
+is refused, and no email is sent.
 """
 
 from fastapi import APIRouter

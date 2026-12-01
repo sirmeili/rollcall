@@ -159,6 +159,35 @@ Invoke-RestMethod -Uri http://localhost:8000/api/v1/inventory -Headers $headers
 
 Give each script its own token with the lowest role that does the job, so one can be revoked without breaking the others. `ADMIN_TOKEN` from `.env` keeps working as an Admin token, for setups made before machine tokens.
 
+## Connect an agent (MCP)
+
+Agents such as Claude Code reach RollCall through its MCP server at `/mcp` (stateless Streamable HTTP), in the same app as the REST API and always on. Make the agent its own machine token as above, with the lowest role that does the job (Viewer to only ask), then add the server to the agent from a computer on the LAN:
+
+```powershell
+claude mcp add --transport http rollcall http://rollcall.lan:8000/mcp --header "Authorization: Bearer $env:RC_MACHINE_TOKEN"
+```
+
+`/mcp` accepts only a machine token: no token, an unknown one or a revoked one gets 401, and the admin token or a scanner's gets 403, as does any token from outside `TRUSTED_NETWORKS`. Calls update the token's last used. The agent is offered only the tools its token's role may use over REST, and each tool returns the same JSON as the REST route it wraps (ADR-0027):
+
+| Tool | Role | Gives |
+| --- | --- | --- |
+| `stock_lookup(query)` | Viewer | The products whose name, material or color has every word of `query`, each as `GET /api/v1/inventory` gives it: its ID, spool counts by spool state and available grams |
+| `catalog_search(query)` | Viewer | `GET /api/v1/catalog` with only the catalog colors whose filament line, material, catalog name, Bambu code or hex codes have every word of `query`: each with its ID (`uuid`), catalog name, Bambu code and whether it is owned |
+| `request_list(tab, status, mine)` | Editor | `GET /api/v1/requests` with the same filters: the print requests, in the Active or Closed tab's order |
+| `request_get(request_id)` | Editor | `GET /api/v1/requests/{request_id}`: one print request with its filament choices and holds |
+| `check_request(request_id)` | Editor | Built from `GET /api/v1/requests/{request_id}`, for each filament choice: grams wanted, grams held, grams short, covered and, when short, its product's available grams. No 3MF estimates |
+| `shopping_list()` | Viewer | `GET /api/v1/shopping-list`: each shopping list item with its reasons and on order |
+| `shopping_list_add(product_id \| catalog_color, spools)` | Editor | `POST /api/v1/shopping-list/hand-reasons`: adds the spools by hand, by the token, for a product or a catalog color (one with no linked product gets a provisional product), and gives the shopping list as it now stands |
+| `printer_status()` | Editor | Each printer by name, as `GET /api/v1/printers/status` gives it: its link status, its current job and its AMS slots with the spool loaded in each |
+| `request_set_status(request_id, from_status, to_status, note, grams)` | Editor | `POST /api/v1/requests/{request_id}/moves` without photos: moves the request, by the token, with the same allowed moves and required reasons (`note`); Approve, an Admin's, takes `grams` for each filament choice. Gives the request as it now stands |
+| `hold_add(request_id, choice_id, from_status, spool_id, grams)` | Editor | `POST /api/v1/requests/{request_id}/choices/{choice_id}/holds`: holds grams of a spool for a filament choice, by the token |
+| `hold_set(request_id, hold_id, from_status, spool_id, grams)` | Editor | `PUT /api/v1/requests/{request_id}/holds/{hold_id}`: replaces a hold with grams of a spool (its own to keep it), by the token |
+| `hold_release(request_id, hold_id, from_status)` | Editor | `DELETE /api/v1/requests/{request_id}/holds/{hold_id}`: releases a hold, by the token |
+
+An Editor or Admin machine token moves requests and changes holds as a person of its role does, recorded under its name, over REST as over MCP (ADR-0028). `from_status` is the request status the request was in when read; the change is refused if it has moved on.
+
+To add a tool, write a `Tool` in `src/rollcall/mcp_server/` beside its area's others: its `run` makes the REST route's call, `result` is the route's response model and `role` the role the route needs. Then add it to `TOOLS` in `tools.py`.
+
 ## Register a scanner
 
 Every scanner, including the simulator, needs its own token. Register one on the Devices page, or with an Admin machine token or the admin token as below; the token in the reply is shown only once.

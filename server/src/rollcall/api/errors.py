@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 
-def _problem(error: dict[str, Any]) -> dict[str, Any]:
+def problem(error: dict[str, Any]) -> dict[str, Any]:
     return {"type": error.get("type"), "loc": list(error.get("loc", ())), "msg": error.get("msg")}
 
 
@@ -19,5 +19,5 @@ async def validation_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)  # noqa: S101 - registered for this type
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-        content={"detail": [_problem(error) for error in exc.errors()]},
+        content={"detail": [problem(error) for error in exc.errors()]},
     )

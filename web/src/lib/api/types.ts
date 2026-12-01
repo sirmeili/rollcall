@@ -71,7 +71,8 @@ export interface CatalogLink {
   /** tag: automatic, from its tag; hand: set by a person. */
   how: "tag" | "hand";
   in_catalog: boolean;
-  /** For a manual link: who set it, and when. */
+  /** For a manual link: who set it (a username or a machine token's name, or "a token"), and
+   * when. */
   linked_by: string | null;
   linked_at: string | null;
   /** No longer in the catalog: the line and color it was. */
@@ -173,10 +174,15 @@ export interface EventOut {
   device_id: string | null;
   device_name: string | null;
   username: string | null;
+  /** The machine token that recorded it, even once revoked; "a token" for one recorded by
+   * hand with no user or token (a token's from before tokens were recorded, or the admin
+   * token's). */
+  token_name: string | null;
   reverts: string | null;
   reverted_by: string | null;
   can_undo: boolean;
   reviewed_at: string | null;
+  /** Who accepted it: a username or a machine token's name, or "a token"; null when not. */
   reviewed_by: string | null;
 }
 
@@ -201,7 +207,7 @@ export interface SpoolDetail extends SpoolRow {
   events: EventOut[];
 }
 
-export type EventSource = "scanner" | "ui" | "ams";
+export type EventSource = "scanner" | "ui" | "ams" | "machine_token";
 
 export interface UnidentifiedTag {
   uid: string;

@@ -22,6 +22,7 @@ from rollcall.print_requests import filament, pipeline
 from rollcall.print_requests.pipeline import Mover
 from rollcall.print_requests.read import sort_key
 from rollcall.services import holds
+from rollcall.services.made_by import MadeBy
 
 # Where a request waits for filament, and is retried when stock changes.
 _WAITING = (RequestStatus.APPROVED, RequestStatus.WAITING_ON_FILAMENT)
@@ -79,7 +80,7 @@ def _wait_or_queue(request: PrintRequest, to_status: RequestStatus, now: datetim
         expected=request.status,
         to_status=to_status,
         movers={Mover.AUTOMATIC},
-        user=None,
+        by=MadeBy(),
         note="",
         now=now,
     )

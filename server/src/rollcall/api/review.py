@@ -31,7 +31,9 @@ def accept(event_id: UUID, caller: Editor, session: DbSession) -> EventOut:
     """The flagged event was right: keep it and take it out of Review."""
     event = _event(session, event_id)
     try:
-        edits.accept_event(event, utcnow(), user_id=caller.user_id)
+        edits.accept_event(
+            event, utcnow(), user_id=caller.user_id, machine_token_id=caller.token_id
+        )
     except edits.EditError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     session.commit()
@@ -109,7 +111,12 @@ def same_product(
     return _change(
         session,
         lambda: duplicates.same_product(
-            session, duplicate_id, body.candidate_id, caller.user_id, utcnow()
+            session,
+            duplicate_id,
+            body.candidate_id,
+            caller.user_id,
+            utcnow(),
+            machine_token_id=caller.token_id,
         ),
     )
 
@@ -119,7 +126,9 @@ def keep_separate(duplicate_id: int, caller: Editor, session: DbSession) -> Resp
     """They are different products: leave both, and take it out of Review."""
     return _change(
         session,
-        lambda: duplicates.keep_separate(session, duplicate_id, caller.user_id, utcnow()),
+        lambda: duplicates.keep_separate(
+            session, duplicate_id, caller.user_id, utcnow(), machine_token_id=caller.token_id
+        ),
     )
 
 

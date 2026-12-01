@@ -25,7 +25,11 @@ class CatalogLinkOut(BaseModel):
     bambu_code: str | None
     how: str = Field(description="tag (automatic) or hand (manual)")
     in_catalog: bool
-    linked_by: str | None = Field(description="For a manual link: who set it")
+    linked_by: str | None = Field(
+        description="For a manual link: who set it, a username or the machine token's name, "
+        'even once revoked; "a token" for the admin token or a machine token before tokens '
+        "were recorded"
+    )
     linked_at: datetime | None = Field(description="For a manual link: when")
     was_line: str | None = Field(description="No longer in the catalog: the line it was in")
     was_name: str | None = Field(description="No longer in the catalog: the color it was")
@@ -123,11 +127,20 @@ class EventOut(BaseModel):
     device_id: str | None
     device_name: str | None
     username: str | None
+    token_name: str | None = Field(
+        description='The machine token that recorded it, even once revoked; "a token" for one '
+        "recorded by hand with no user or token, such as a token's before #340 or the admin "
+        "token's"
+    )
     reverts: UUID | None = Field(description="For an undo: the event it undid")
     reverted_by: UUID | None
     can_undo: bool
     reviewed_at: datetime | None = Field(description="When a flagged event was accepted")
-    reviewed_by: str | None = Field(description="Who accepted it; null for the admin token")
+    reviewed_by: str | None = Field(
+        description="Who accepted it: a username, or the machine token's name, even once "
+        'revoked; "a token" for the admin token or a machine token before tokens were '
+        "recorded; null when not accepted"
+    )
 
 
 class HoldingRequestOut(BaseModel):

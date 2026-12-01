@@ -46,11 +46,13 @@ def add_by_hand(
     else:
         try:
             product = shopping_list.product_for_color(
-                session, body.catalog_color, caller.user_id, now
+                session, body.catalog_color, caller.user_id, now, machine_token_id=caller.token_id
             )
         except UnknownColor:
             raise problems({"catalog_color": "No such catalog color."}) from None
-    shopping_list.add_by_hand(session, product, body.spools, caller.user_id, now)
+    shopping_list.add_by_hand(
+        session, product, body.spools, caller.user_id, now, machine_token_id=caller.token_id
+    )
     session.commit()
     return list_out(session, request, caller)
 
@@ -61,7 +63,9 @@ def remove_hand_reason(
 ) -> ShoppingListOut:
     """Remove a hand-added reason. Answers the list as it now stands."""
     try:
-        shopping_list.remove_hand_reason(session, reason_id, caller.user_id, utcnow())
+        shopping_list.remove_hand_reason(
+            session, reason_id, caller.user_id, utcnow(), machine_token_id=caller.token_id
+        )
     except NoSuchReason:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no such reason") from None
     session.commit()
@@ -75,7 +79,9 @@ def ordered(
     """Add spools just ordered to the product's on order; each spool of it that arrives takes
     one off. Answers the list as it now stands."""
     product = find_product(session, product_id)
-    shopping_list.ordered(session, product, body.spools, caller.user_id, utcnow())
+    shopping_list.ordered(
+        session, product, body.spools, caller.user_id, utcnow(), machine_token_id=caller.token_id
+    )
     session.commit()
     return list_out(session, request, caller)
 
@@ -94,7 +100,7 @@ def dismiss(
         raise HTTPException(status.HTTP_409_CONFLICT, "already dismissed")
     if item.need == 0:
         raise HTTPException(status.HTTP_409_CONFLICT, "nothing of it is needed")
-    shopping_list.dismiss(session, item, caller.user_id, utcnow())
+    shopping_list.dismiss(session, item, caller.user_id, utcnow(), machine_token_id=caller.token_id)
     session.commit()
     return list_out(session, request, caller)
 
@@ -106,7 +112,9 @@ def set_on_order(
     """Set the product's on order to any number, to fix a typo or a cancelled order. Answers
     the list as it now stands."""
     product = find_product(session, product_id)
-    shopping_list.set_on_order(session, product, body.on_order, caller.user_id, utcnow())
+    shopping_list.set_on_order(
+        session, product, body.on_order, caller.user_id, utcnow(), machine_token_id=caller.token_id
+    )
     session.commit()
     return list_out(session, request, caller)
 
@@ -119,7 +127,9 @@ def bring_back(
     Answers the list as it now stands."""
     find_product(session, product_id)
     try:
-        shopping_list.bring_back(session, product_id, caller.user_id, utcnow())
+        shopping_list.bring_back(
+            session, product_id, caller.user_id, utcnow(), machine_token_id=caller.token_id
+        )
     except NotDismissed:
         raise HTTPException(status.HTTP_409_CONFLICT, "not dismissed") from None
     session.commit()
@@ -133,6 +143,8 @@ def set_size(
     """Choose the size the product's item turns its requests' grams into spools with. It
     re-rounds only the requests' part. Answers the list as it now stands."""
     product = find_product(session, product_id)
-    shopping_list.set_size(session, product, body.size_g, caller.user_id, utcnow())
+    shopping_list.set_size(
+        session, product, body.size_g, caller.user_id, utcnow(), machine_token_id=caller.token_id
+    )
     session.commit()
     return list_out(session, request, caller)

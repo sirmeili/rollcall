@@ -40,6 +40,7 @@ from rollcall.print_requests.rules import (
     RequestFields,
     check,
 )
+from rollcall.services.made_by import MadeBy
 
 # How an edit's changed fields are named in the request history.
 FILAMENT = "filament"
@@ -240,7 +241,11 @@ def edit(
 
 
 def change_priority(
-    request: PrintRequest, user: User | None, priority: Priority, *, now: datetime
+    request: PrintRequest,
+    by: MadeBy,
+    priority: Priority,
+    *,
+    now: datetime,
 ) -> None:
     """An Editor's or Admin's triage, while the request is open. The same priority again
     changes nothing."""
@@ -251,7 +256,8 @@ def change_priority(
     request.history.append(
         RequestHistory(
             kind=HistoryKind.PRIORITY_CHANGED,
-            user=user,
+            user=by.user,
+            machine_token=by.token,
             at=now,
             from_value=request.priority.value,
             to_value=priority.value,

@@ -54,7 +54,7 @@ def test_the_admin_token_can_accept(client: TestClient, token: str) -> None:
 
     accepted = client.post(f"/api/v1/review/events/{event_id}/accept", headers=admin()).json()
 
-    assert accepted["reviewed_by"] is None
+    assert accepted["reviewed_by"] == "a token"
     assert accepted["reviewed_at"] is not None
 
 

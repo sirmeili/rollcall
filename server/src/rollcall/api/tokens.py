@@ -17,6 +17,7 @@ from rollcall.auth import Admin, DbSession, Principal, hash_token, new_machine_t
 from rollcall.db.models import MachineToken
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
+from rollcall.services.made_by import made_by
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["tokens"])
@@ -34,7 +35,11 @@ class TokenOut(BaseModel):
     name: str
     role: Role
     created_at: datetime
-    created_by: str | None = Field(description="The username of the admin who made it")
+    created_by: str = Field(
+        description="Who made it: an Admin's username, or the Admin machine token's name, even "
+        'once revoked; "a token" for the admin token or a machine token before tokens were '
+        "recorded"
+    )
     last_used_at: datetime | None
     revoked: bool
 
@@ -49,7 +54,7 @@ def _out(token: MachineToken) -> TokenOut:
         name=token.name,
         role=token.role,
         created_at=token.created_at,
-        created_by=token.creator.username if token.creator else None,
+        created_by=made_by(token.creator, token.creator_token),
         last_used_at=token.last_used_at,
         revoked=token.revoked_at is not None,
     )
@@ -76,7 +81,8 @@ def create_token(body: TokenCreate, caller: Admin, session: DbSession) -> TokenC
         name=body.name,
         role=body.role,
         token_hash=hash_token(plain),
-        created_by=caller.user.id if caller.user is not None else None,
+        created_by=caller.user_id,
+        created_by_token_id=caller.token_id,
     )
     session.add(token)
     session.commit()

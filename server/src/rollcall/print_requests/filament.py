@@ -27,7 +27,7 @@ from datetime import datetime
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from rollcall.db.models import SpoolHold, User
+from rollcall.db.models import SpoolHold
 from rollcall.db.request_models import (
     FilamentChoice,
     PrintRequest,
@@ -41,6 +41,7 @@ from rollcall.print_requests.read import sort_key
 from rollcall.print_requests.refused import Refused
 from rollcall.services import holds, shopping_list
 from rollcall.services.catalog_links import UnknownColor, linked_product
+from rollcall.services.made_by import MadeBy
 
 HOLDER_TYPE = "filament_choice"
 
@@ -99,9 +100,7 @@ def _checked(request: PrintRequest, grams: dict[int, int]) -> None:
         raise Refused.invalid(found)
 
 
-def _give_products(
-    session: Session, request: PrintRequest, user: User | None, now: datetime
-) -> None:
+def _give_products(session: Session, request: PrintRequest, by: MadeBy, now: datetime) -> None:
     """Give each catalog color choice with no linked product a "From the catalog" one, so
     its short lands on the shopping list. A color the catalog has dropped gets none."""
     for choice in request.choices:
@@ -109,7 +108,7 @@ def _give_products(
             continue
         try:
             shopping_list.product_for_color(
-                session, choice.catalog_uuid, user.id if user else None, now
+                session, choice.catalog_uuid, by.user_id, now, machine_token_id=by.token_id
             )
         except UnknownColor:
             continue
@@ -136,7 +135,7 @@ def _approve(
     expected: RequestStatus,
     grams: dict[int, int],
     movers: set[Mover],
-    user: User | None,
+    by: MadeBy,
     note: str,
     now: datetime,
 ) -> Moved:
@@ -147,12 +146,12 @@ def _approve(
         expected=expected,
         to_status=RequestStatus.APPROVED,
         movers=movers,
-        user=user,
+        by=by,
         note=note,
         now=now,
     )
     _checked(request, grams)
-    _give_products(session, request, user, now)
+    _give_products(session, request, by, now)
     covered = _hold(session, request, grams, now)
     landing = RequestStatus.QUEUED if covered else RequestStatus.WAITING_ON_FILAMENT
     pipeline.make_move(
@@ -160,7 +159,7 @@ def _approve(
         expected=RequestStatus.APPROVED,
         to_status=landing,
         movers={Mover.AUTOMATIC},
-        user=None,
+        by=MadeBy(),
         note="",
         now=now,
     )
@@ -173,7 +172,7 @@ def _reprint(
     *,
     grams: dict[int, int],
     movers: set[Mover],
-    user: User | None,
+    by: MadeBy,
     note: str,
     now: datetime,
 ) -> Moved:
@@ -187,7 +186,7 @@ def _reprint(
         rule = pipeline.landing(rule, RequestStatus.WAITING_ON_FILAMENT)
     # The new attempt starts with no print jobs, a job count of 1 and no mark.
     request.job_count = 1
-    return pipeline.record(request, rule, user=user, note=cleaned, now=now)
+    return pipeline.record(request, rule, by=by, note=cleaned, now=now)
 
 
 def make_move(
@@ -198,7 +197,7 @@ def make_move(
     to_status: RequestStatus,
     grams: dict[int, int],
     movers: set[Mover],
-    user: User | None,
+    by: MadeBy,
     note: str,
     now: datetime,
     printer_name: str | None = None,
@@ -213,18 +212,18 @@ def make_move(
             expected=expected,
             grams=grams,
             movers=movers,
-            user=user,
+            by=by,
             note=note,
             now=now,
         )
     if (expected, to_status) == pipeline.REPRINT:
-        return _reprint(session, request, grams=grams, movers=movers, user=user, note=note, now=now)
+        return _reprint(session, request, grams=grams, movers=movers, by=by, note=note, now=now)
     moved = pipeline.make_move(
         request,
         expected=expected,
         to_status=to_status,
         movers=movers,
-        user=user,
+        by=by,
         note=note,
         now=now,
         printer_name=printer_name,

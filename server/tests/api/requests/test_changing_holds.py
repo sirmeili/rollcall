@@ -370,13 +370,13 @@ def test_an_editor_does_not_change_an_approved_requests_holds(
     assert _holds(_read(frank, queued["id"])) == [(spool_id, 300)]
 
 
-def test_requesters_viewers_and_tokens_are_refused_and_requesters_see_the_change(
+def test_requesters_viewers_and_viewer_tokens_are_refused_and_requesters_see_the_change(
     app: FastAPI, client: TestClient, token: str, sam: TestClient, frank: TestClient
 ) -> None:
     pla = stock(client, token, BLACK_PLA, "PLA", "received")
     queued = _approved(sam, frank, pla, 300)
     vic = person(app, "vic", requester=False)
-    made = client.post("/api/v1/tokens", json={"name": "Script", "role": "editor"}, headers=admin())
+    made = client.post("/api/v1/tokens", json={"name": "Script", "role": "viewer"}, headers=admin())
     by_token = client.put(
         f"{REQUESTS}/{queued['id']}/choices/{_choice(queued)['id']}/grams",
         json={"from_status": "queued", "grams": 200},

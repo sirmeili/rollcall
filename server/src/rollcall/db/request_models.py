@@ -25,7 +25,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from rollcall.db.models import Base, Printer, Product, SpoolHold, User
+from rollcall.db.models import Base, MachineToken, Printer, Product, SpoolHold, User
 from rollcall.db.print_job_models import PrintJob
 from rollcall.db.types import str_enum, utcnow
 from rollcall.domain.enums import HistoryKind, ModelFileKind, Priority, RequestStatus
@@ -137,6 +137,9 @@ class RequestHistory(Base):
     # None for the admin token or a machine token, which act for no user, and for an
     # automatic move.
     user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"))
+    # The machine token that made it. Entries tokens made before #341 have neither this nor
+    # a user, and aren't automatic.
+    machine_token_id: Mapped[int | None] = mapped_column(ForeignKey("machine_token.id"))
     at: Mapped[datetime] = mapped_column(default=utcnow)
     # An edit's changed fields.
     fields: Mapped[list[str] | None] = mapped_column(JSON)
@@ -151,6 +154,7 @@ class RequestHistory(Base):
 
     request: Mapped[PrintRequest] = relationship(back_populates="history")
     user: Mapped[User | None] = relationship()
+    machine_token: Mapped[MachineToken | None] = relationship()
 
 
 class RequestUpload(Base):

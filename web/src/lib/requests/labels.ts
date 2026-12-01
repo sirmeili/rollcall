@@ -200,8 +200,8 @@ function statusLabel(value: string | null): string {
   return STATUS_LABELS[value as RequestStatus];
 }
 
-/** "Edited by sam", "Approved by frank", "Queued automatically"; an entry by a token has no
- * one to name. A hold change reads "Holds changed" to `staff` (Editors and Admins) and
+/** "Edited by sam", "Approved by frank", "Approved by Kitchen HA" (a machine token), "Queued
+ * automatically". A hold change reads "Holds changed" to `staff` (Editors and Admins) and
  * "Filament updated" to anyone else. */
 export function historyTitle(entry: HistoryEntry, staff = true): string {
   const verb =
@@ -213,7 +213,8 @@ export function historyTitle(entry: HistoryEntry, staff = true): string {
   if (entry.automatic && entry.printer_name)
     return `${verb}, by the printer: ${entry.printer_name}`;
   if (entry.automatic) return `${verb} automatically`;
-  return entry.username ? `${verb} by ${entry.username}` : verb;
+  const by = entry.username ?? entry.token_name;
+  return by ? `${verb} by ${by}` : verb;
 }
 
 /** "Changed notes and needed by", "Normal → Urgent"; null when there is nothing more. */
