@@ -1,6 +1,6 @@
 /** Filtering, sorting and totals for the Inventory page. The server sends every product;
- * the page shows those on hand and filters and sorts them in the browser, so the controls
- * answer at once. */
+ * the page shows those on hand or on order and filters and sorts them in the browser, so
+ * the controls answer at once. */
 
 import type { ProductSummary } from "#lib/api/types.ts";
 import { hexText } from "#lib/format.ts";
@@ -38,18 +38,33 @@ export function noFilter(): InventoryFilter {
   return { query: "", types: [], lowOnly: false, nearlyOnly: false, sort: "name" };
 }
 
-/** Products with a sealed or open spool. Used-up ones stay on Spools and Products. */
-export function onHand(items: ProductSummary[]): ProductSummary[] {
-  return items.filter((item) => item.counts.sealed + item.counts.open > 0);
+function inStock(item: ProductSummary): boolean {
+  return item.counts.sealed + item.counts.open > 0;
 }
 
-/** A product's grams not held: "about 1120 g", or "unknown" when an open spool's grams are. */
+/** The products Inventory lists: those with a sealed or open spool, or with spools on order.
+ * Used-up ones with nothing on order stay on Spools and Products. */
+export function onHand(items: ProductSummary[]): ProductSummary[] {
+  return items.filter((item) => inStock(item) || item.on_order > 0);
+}
+
+/** For a product listed with no sealed or open spool: "None in stock yet" when it has never
+ * had a spool, "None in stock" when its spools are used up. */
+function noneInStock(item: ProductSummary): string {
+  const { sealed, open, empty, unknown } = item.counts;
+  return sealed + open + empty + unknown === 0 ? "None in stock yet" : "None in stock";
+}
+
+/** A product's grams not held: "about 1120 g", "unknown" when an open spool's grams are, or
+ * "None in stock" when it has no sealed or open spool. */
 export function availableGrams(item: ProductSummary): string {
+  if (!inStock(item)) return noneInStock(item);
   return item.available_unknown ? "unknown" : aboutGrams(item.available_g);
 }
 
 /** The same as a line of its own: "about 1120 g available". */
 export function availableText(item: ProductSummary): string {
+  if (!inStock(item)) return noneInStock(item);
   return item.available_unknown ? "grams available unknown" : `${availableGrams(item)} available`;
 }
 
@@ -58,7 +73,7 @@ export function isNearlyOut(item: ProductSummary): boolean {
   return item.open_spools.some((spool) => spool.nearly_out);
 }
 
-/** Each filament type on hand with its product count, most common first. */
+/** Each filament type listed with its product count, most common first. */
 export function typeCounts(items: ProductSummary[]): { type: string; count: number }[] {
   const counts = new Map<string, number>();
   for (const item of onHand(items)) {
@@ -109,7 +124,7 @@ function sortBy(sort: InventorySort): (a: ProductSummary, b: ProductSummary) => 
   return (a, b) => a.product.display_name.localeCompare(b.product.display_name);
 }
 
-/** The products on hand that match the filter, in its order. Search matches the name and
+/** The products listed that match the filter, in its order. Search matches the name and
  * the color's hex code. */
 export function applyFilter(items: ProductSummary[], filter: InventoryFilter): ProductSummary[] {
   const available = typeCounts(items).map((entry) => entry.type);
@@ -131,23 +146,26 @@ export interface Totals {
   sealed: number;
   open: number;
   empty: number;
+  /** Spools on order: shown beside the stock counts, never added to them. */
+  onOrder: number;
   /** Products with a nearly-out open spool. */
   nearlyOut: number;
   /** Products low on stock. */
   lowStock: number;
 }
 
-/** Totals over the products on hand (not just the ones shown). */
+/** Totals over the products listed (not just the ones shown). */
 export function totals(items: ProductSummary[]): Totals {
   return onHand(items).reduce<Totals>(
     (sum, item) => ({
       sealed: sum.sealed + item.counts.sealed,
       open: sum.open + item.counts.open,
       empty: sum.empty + item.counts.empty,
+      onOrder: sum.onOrder + item.on_order,
       nearlyOut: sum.nearlyOut + (isNearlyOut(item) ? 1 : 0),
       lowStock: sum.lowStock + (item.low_stock ? 1 : 0),
     }),
-    { sealed: 0, open: 0, empty: 0, nearlyOut: 0, lowStock: 0 },
+    { sealed: 0, open: 0, empty: 0, onOrder: 0, nearlyOut: 0, lowStock: 0 },
   );
 }
 
