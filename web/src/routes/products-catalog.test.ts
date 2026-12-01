@@ -46,6 +46,7 @@ function color(uuid: string, name: string, hex: string, code: string | null): Ca
     owned: false,
     owned_products: [],
     linked_none_in_stock: [],
+    on_order: 0,
   };
 }
 

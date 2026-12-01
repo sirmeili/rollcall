@@ -16,8 +16,8 @@ from rollcall.ha.entities import (
 from rollcall.ha.snapshot import PrinterRequest, ProductState, Snapshot
 from rollcall.services.job_requests import JobRequest, RequestProgress
 
-BLACK = ProductState(7, "Black PLA Basic", "PLA", "000000ff", 1, 2, True, 2)
-WHITE = ProductState(8, "White PETG", "PETG", "FFFFFFFF", 4, 0, False, 1)
+BLACK = ProductState(7, "Black PLA Basic", "PLA", "000000ff", 1, 2, True, 2, on_order=3)
+WHITE = ProductState(8, "White PETG", "PETG", "FFFFFFFF", 4, 0, False, 1, on_order=0)
 SNAPSHOT = Snapshot((BLACK, WHITE), total_sealed=5, total_open=2, in_review=3)
 
 
@@ -79,6 +79,7 @@ def test_low_filament_is_on_and_lists_the_low_products() -> None:
                 "color": "#000000",
                 "sealed": 1,
                 "threshold": 2,
+                "on_order": 3,
             }
         ],
     }

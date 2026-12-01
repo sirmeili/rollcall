@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from rollcall.api.schemas import (
     Feedback,
+    OnOrderOut,
     ProductOut,
     ScanAction,
     ScanEvent,
@@ -36,6 +37,7 @@ from rollcall.services.catalog_links import (
 from rollcall.services.events import AppendResult, append_event
 from rollcall.services.naming import Before, default_name, name_after_new_link
 from rollcall.services.shopping_list import duplicates
+from rollcall.services.shopping_list.items import find_item
 
 logger = logging.getLogger(__name__)
 
@@ -123,6 +125,7 @@ def handle_scan(
     response = _response(
         _feedback(result), _product_out(product, record), spool, event_id=scan.event_id
     )
+    response.on_order = _on_order(session, spool, result.event)
     result.event.result_json = response.model_dump(mode="json")
     session.commit()
     logger.info("%s scan from %s: %s", scan.action, device.id, response.feedback)
@@ -279,6 +282,15 @@ def _feedback(result: AppendResult) -> Feedback:
     if result.step.implicit_receive:
         return Feedback.OK_CREATED
     return Feedback.OK
+
+
+def _on_order(session: Session, spool: Spool, event: Event) -> OnOrderOut | None:
+    """How many are still on order, when this event took the spool off its product's on
+    order; None otherwise."""
+    if spool.arrival_event_id != event.id:
+        return None
+    item = find_item(session, spool.product_id)
+    return OnOrderOut(still_on_order=item.on_order if item is not None else 0)
 
 
 def _default_name(record: TagRecord) -> str:

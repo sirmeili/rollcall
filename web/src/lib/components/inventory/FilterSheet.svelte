@@ -1,8 +1,8 @@
 <script lang="ts">
   // Inventory's filter sheet (docs/mockups/mobile-web/PhoneFilterSheet.dc.html): types, Low
-  // stock only and the sort. Changes apply on "Show N products"; Escape, the dimmed page or
-  // Close leave the filter as it was. It rises from the bottom on a phone and is a centred
-  // panel on wider screens.
+  // stock only, On order only (docs/mockups/web/InventoryOnOrder.html) and the sort. Changes
+  // apply on "Show N products"; Escape, the dimmed page or Close leave the filter as it was.
+  // It rises from the bottom on a phone and is a centred panel on wider screens.
   import type { ProductSummary } from "#lib/api/types.ts";
   import { applyFilter, type InventoryFilter, noFilter, SORTS } from "#lib/inventory.ts";
   import { backCloses } from "#lib/phone/back-layer.svelte.ts";
@@ -101,6 +101,13 @@
       <input type="checkbox" bind:checked={draft.lowOnly} />
       Low stock only
     </label>
+    <div>
+      <label class="check">
+        <input type="checkbox" aria-describedby="on-order-hint" bind:checked={draft.onOrderOnly} />
+        On order only
+      </label>
+      <p id="on-order-hint" class="hint">Products with spools ordered and not yet received</p>
+    </div>
   </section>
 
   <section aria-labelledby="sort-h">
@@ -228,6 +235,13 @@
     width: 20px;
     height: 20px;
     min-height: 0;
+  }
+
+  .hint {
+    /* Under the label's text, past the checkbox and the gap. */
+    margin: -8px 0 0 30px;
+    font-size: 13px;
+    color: var(--muted);
   }
 
   .seg {

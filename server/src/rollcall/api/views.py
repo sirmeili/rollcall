@@ -49,7 +49,7 @@ def product_detail(product: Product) -> ProductDetail:
     return detail
 
 
-def product_summary(item: ProductCounts, grams: ProductGrams) -> ProductSummary:
+def product_summary(item: ProductCounts, grams: ProductGrams, on_order: int) -> ProductSummary:
     return ProductSummary(
         product=product_detail(item.product),
         counts=Counts(**item.counts),
@@ -60,6 +60,7 @@ def product_summary(item: ProductCounts, grams: ProductGrams) -> ProductSummary:
         ],
         available_g=grams.available,
         available_unknown=grams.unknown,
+        on_order=on_order,
     )
 
 

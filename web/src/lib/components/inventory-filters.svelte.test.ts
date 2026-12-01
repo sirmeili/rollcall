@@ -8,7 +8,7 @@ import InventoryControls from "#lib/components/inventory/InventoryControls.svelt
 import { type InventoryFilter, noFilter, typeCounts } from "#lib/inventory.ts";
 import { product, summary } from "../../test/fixtures.ts";
 
-const TOTALS = { sealed: 8, open: 3, empty: 4, nearlyOut: 2, lowStock: 1 };
+const TOTALS = { sealed: 8, open: 3, empty: 4, onOrder: 5, nearlyOut: 2, lowStock: 1 };
 
 const black = summary();
 const petg = summary({
@@ -76,6 +76,15 @@ describe("InventoryControls", () => {
     expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
   });
 
+  it("counts on order only on the Filter button, and Clear turns it off", async () => {
+    const { state } = controls({ ...noFilter(), onOrderOnly: true, query: "pla" });
+
+    expect(screen.getByRole("button", { name: "Filter, 1 on" })).toHaveClass("on");
+    await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(state.filter).toEqual({ ...noFilter(), query: "pla" });
+    expect(screen.getByRole("button", { name: "Filter" })).not.toHaveClass("on");
+  });
+
   it("summarises the picked types, reopens the sheet and clears them", async () => {
     const { state, onopen } = controls({ ...noFilter(), types: ["PLA", "PETG"] });
 
@@ -125,6 +134,36 @@ describe("FilterSheet", () => {
     });
   });
 
+  it("shows on order only, counting the products before it applies, and clears it", async () => {
+    const onapply = vi.fn();
+    const ordered = [black, { ...petg, on_order: 2 }, { ...white, on_order: 1 }];
+    render(FilterSheet, {
+      items: ordered,
+      types: typeCounts(ordered),
+      filter: noFilter(),
+      onapply,
+      onclose: vi.fn(),
+    });
+    const dialog = screen.getByRole("dialog", { name: "Filter" });
+    const onOrder = within(dialog).getByRole("checkbox", { name: "On order only" });
+    expect(onOrder).toHaveAccessibleDescription(
+      "Products with spools ordered and not yet received",
+    );
+    expect(onOrder).not.toBeChecked();
+
+    await userEvent.click(onOrder);
+    expect(within(dialog).getByRole("button", { name: "Show 2 products" })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "Low stock only" }));
+    expect(within(dialog).getByRole("button", { name: "Show 0 products" })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Clear" }));
+    expect(onOrder).not.toBeChecked();
+    expect(within(dialog).getByRole("button", { name: "Show 3 products" })).toBeInTheDocument();
+
+    await userEvent.click(onOrder);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Show 2 products" }));
+    expect(onapply).toHaveBeenCalledWith({ ...noFilter(), onOrderOnly: true });
+  });
+
   it("unpicks a type and clears the draft but keeps the sort", async () => {
     const { onapply, dialog } = sheet({ ...noFilter(), types: ["PETG"], sort: "low" });
     const petgChip = within(dialog).getByRole("button", { name: "PETG 1" });
@@ -168,6 +207,19 @@ describe("CompactList", () => {
     expect(within(rows[0]).getByText("LOW")).toBeInTheDocument();
     expect(within(rows[0]).getByLabelText("1 sealed")).toBeInTheDocument();
     expect(within(rows[1]).queryByText("LOW")).toBeNull();
+  });
+
+  it("shows on order on each row, 0 included, and its total", () => {
+    render(CompactList, {
+      items: [black, { ...petg, on_order: 2 }],
+      totals: TOTALS,
+      countText: "All 2",
+    });
+
+    expect(screen.getByText("Order").nextElementSibling).toHaveTextContent("5");
+    const rows = screen.getAllByRole("button");
+    expect(within(rows[0]).getByLabelText("0 on order")).toHaveTextContent("0");
+    expect(within(rows[1]).getByLabelText("2 on order")).toHaveTextContent("2");
   });
 
   it("expands one row at a time", async () => {

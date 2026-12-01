@@ -62,6 +62,7 @@ function color(name: string, fields: Partial<CatalogColor> = {}): CatalogColor {
     owned: false,
     owned_products: [],
     linked_none_in_stock: [],
+    on_order: 0,
     ...fields,
   };
 }
@@ -548,6 +549,46 @@ describe("New request", () => {
     expect(sub("Hot Pink PLA Basic")).toContain("No similar color in stock");
     expect(sub("Rainbow PLA Basic")).toContain("Multi-color: no comparison");
     expect(sub("Sky Blue PLA Basic")).toContain("Similar in stock: Blue PLA");
+  });
+
+  it("says how many of a product or catalog color are on order in the picker", async () => {
+    const red = summary({
+      product: product({ id: 8, display_name: "Red PLA", color_rgba: "FF0000FF" }),
+      counts: { sealed: 1, open: 0, empty: 0, unknown: 0 },
+    });
+    stock.getInventory.mockResolvedValue([{ ...BLUE, on_order: 2 }, red]);
+    catalogApi.getCatalog.mockResolvedValue({
+      ...CATALOG,
+      lines: [
+        {
+          ...CATALOG.lines[0],
+          colors: [color("Hot Pink", { on_order: 1 }), color("Sky Blue")],
+        },
+      ],
+    });
+    render(NewPage);
+    await userEvent.type(await screen.findByLabelText("Add filament"), "pla");
+
+    const sub = (name: string) => screen.getByRole("button", { name: `Add ${name}` }).textContent;
+    expect(sub("Blue PLA")).toContain("2 on order");
+    expect(sub("Hot Pink PLA Basic")).toContain("1 on order");
+    expect(sub("Red PLA")).not.toContain("on order");
+    expect(sub("Sky Blue PLA Basic")).not.toContain("on order");
+  });
+
+  it("offers a product with nothing in stock but some on order in the picker", async () => {
+    const coming = summary({
+      product: product({ id: 9, display_name: "Coming PLA", color_rgba: "00FF00FF" }),
+      counts: { sealed: 0, open: 0, empty: 0, unknown: 0 },
+      on_order: 3,
+    });
+    stock.getInventory.mockResolvedValue([BLUE, coming]);
+    render(NewPage);
+    await userEvent.type(await screen.findByLabelText("Add filament"), "coming");
+
+    expect(screen.getByRole("button", { name: "Add Coming PLA" }).textContent).toContain(
+      "3 on order",
+    );
   });
 
   it("orders and removes choices", async () => {

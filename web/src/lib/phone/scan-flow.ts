@@ -48,6 +48,9 @@ export interface Card {
   spoolId: number | null;
   placeholder: boolean;
   offline: boolean;
+  /** How many of the product are still on order, when recording this spool took it off on
+   * order; absent or null otherwise (a lookup, or a scan not yet answered). */
+  stillOnOrder?: number | null;
 }
 
 export interface LastScan {
@@ -130,6 +133,11 @@ export function feedbackText(feedback: Feedback, action: ScanAction, state: stri
   }
 }
 
+/** The on order a scan's answer gives a card: how many are still on order, or null. */
+export function stillOnOrder(result: ScanResult): number | null {
+  return result.on_order?.still_on_order ?? null;
+}
+
 /** Why the server refused the phone, in words; null for anything else. */
 export function refusalText(error: unknown): string | null {
   if (isAway(error)) return "You're away from home. This works on your home network.";
@@ -155,6 +163,7 @@ function cardFrom(result: ScanResult): Card {
     spoolId: result.spool?.id ?? null,
     placeholder: result.placeholder,
     offline: false,
+    stillOnOrder: stillOnOrder(result),
   };
 }
 

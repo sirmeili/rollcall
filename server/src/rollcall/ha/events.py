@@ -94,6 +94,7 @@ def low_stock_event(product: ProductState) -> HaEvent:
             "color": _color(product.color_rgba),
             "sealed": product.sealed,
             "threshold": product.low_stock_threshold,
+            "on_order": product.on_order,
         },
     )
 

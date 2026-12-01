@@ -59,6 +59,11 @@ export function spoolCount(item: ProductSummary): number {
   return sealed + open + empty + unknown;
 }
 
+/** A product's on order on Products: the number, or "—" when nothing is on order. */
+export function onOrderCell(item: ProductSummary): string {
+  return item.on_order > 0 ? String(item.on_order) : "—";
+}
+
 export function unsavedText(count: number): string {
   return count === 1 ? "1 product changed" : `${count} products changed`;
 }

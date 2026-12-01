@@ -125,6 +125,9 @@ export interface ProductSummary {
   available_g: number;
   /** An Open spool's grams are unknown. */
   available_unknown: boolean;
+  /** Spools of the product ordered and not yet received; 0 when it has no shopping list
+   * item. Never one of its spool counts. */
+  on_order: number;
 }
 
 export type SpoolState = "sealed" | "open" | "empty" | "unknown";

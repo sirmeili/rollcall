@@ -83,6 +83,10 @@ class ProductSummary(BaseModel):
         "out spools whose grams are unknown"
     )
     available_unknown: bool = Field(description="An Open spool's grams are unknown")
+    on_order: int = Field(
+        description="Spools of the product ordered and not yet received; 0 when it has no "
+        "shopping list item. Never one of its spool counts"
+    )
 
 
 class AmsSlotRef(BaseModel):

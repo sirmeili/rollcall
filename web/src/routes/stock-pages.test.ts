@@ -68,6 +68,123 @@ describe("Inventory page", () => {
     expect(screen.getByRole("button", { name: "Nearly out 1" })).toBeInTheDocument();
   });
 
+  it("says what the page shows", async () => {
+    render(InventoryPage);
+
+    expect(
+      await screen.findByText("Every product on hand, by spool state, and what's on order."),
+    ).toBeInTheDocument();
+  });
+
+  it("lists products on order with no spool on hand, and totals on order apart", async () => {
+    const pink = summary({
+      product: product({ id: 4, display_name: "Hot Pink PLA", filament_type: "TPU" }),
+      counts: { sealed: 0, open: 0, empty: 0, unknown: 0 },
+      low_stock: false,
+      open_spools: [],
+      available_g: 0,
+      on_order: 2,
+    });
+    const red = summary({
+      product: product({ id: 5, display_name: "Red PLA" }),
+      counts: { sealed: 0, open: 0, empty: 2, unknown: 0 },
+      open_spools: [],
+      available_g: 0,
+      on_order: 1,
+    });
+    const gone = summary({
+      product: product({ id: 6, display_name: "Red ABS", filament_type: "ABS" }),
+      counts: { sealed: 0, open: 0, empty: 2, unknown: 0 },
+      open_spools: [],
+    });
+    stock.getInventory.mockResolvedValue([BLACK, PETG, pink, red, gone]);
+    render(InventoryPage);
+
+    const card = (await screen.findByRole("heading", { name: "Hot Pink PLA" })).closest("article");
+    expect(within(card!).getByText("None in stock yet")).toBeInTheDocument();
+    expect(within(card!).getByText("On order").nextElementSibling).toHaveTextContent("2");
+    const restocked = screen.getByRole("heading", { name: "Red PLA" }).closest("article");
+    expect(within(restocked!).getByText("None in stock")).toBeInTheDocument();
+    // Low with spools on order: LOW stays.
+    expect(within(restocked!).getByText("LOW")).toBeInTheDocument();
+    // Nothing on hand and nothing on order: still not listed.
+    expect(screen.queryByRole("heading", { name: "Red ABS" })).toBeNull();
+    expect(screen.getByText("All 4")).toBeInTheDocument();
+    // On order is never added to the stock counts.
+    expect(screen.getByText("4 sealed")).toBeInTheDocument();
+    expect(screen.getByText("3 on order")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    expect(screen.getByRole("button", { name: "TPU 1" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "TPU 1" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show 1 product" }));
+    expect(screen.getByText("1 of 4")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "List" }));
+    const rows = screen.getAllByRole("row");
+    expect(within(rows[1]).getByLabelText("3 on order in all")).toBeInTheDocument();
+    expect(within(rows[2]).getByLabelText("2 on order")).toBeInTheDocument();
+  });
+
+  it("shows on order on a phone, with its total", async () => {
+    stock.getInventory.mockResolvedValue([BLACK, { ...PETG, on_order: 2 }]);
+    viewport().phone = true;
+    try {
+      render(InventoryPage);
+      const row = await screen.findByRole("button", { name: /Gray PETG/ });
+
+      expect(within(row).getByLabelText("2 on order")).toBeInTheDocument();
+      expect(screen.getByText("Order").nextElementSibling).toHaveTextContent("2");
+    } finally {
+      viewport().phone = false;
+    }
+  });
+
+  it("filters to products on order only, with search, and clears it", async () => {
+    const pink = summary({
+      product: product({ id: 4, display_name: "Hot Pink PLA" }),
+      counts: { sealed: 0, open: 0, empty: 0, unknown: 0 },
+      low_stock: false,
+      open_spools: [],
+      available_g: 0,
+      on_order: 2,
+    });
+    stock.getInventory.mockResolvedValue([BLACK, { ...PETG, on_order: 1 }, pink]);
+    render(InventoryPage);
+    await screen.findByRole("heading", { name: "Hot Pink PLA" });
+    const names = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    const sheet = screen.getByRole("dialog", { name: "Filter" });
+    await userEvent.click(within(sheet).getByRole("checkbox", { name: "On order only" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Show 2 products" }));
+    expect(names()).toEqual(["Gray PETG", "Hot Pink PLA"]);
+    expect(screen.getByText("2 of 3")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter, 1 on" })).toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole("searchbox"), "pink");
+    expect(names()).toEqual(["Hot Pink PLA"]);
+    await userEvent.clear(screen.getByRole("searchbox"));
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(names()).toEqual(["Black PLA Basic", "Gray PETG", "Hot Pink PLA"]);
+    expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
+  });
+
+  it("keeps Low first sorting as it was, with spools on order", async () => {
+    const ordered = { ...BLACK, on_order: 4 };
+    stock.getInventory.mockResolvedValue([PETG, ordered]);
+    render(InventoryPage);
+    await screen.findByRole("heading", { name: "Gray PETG" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    await userEvent.click(screen.getByRole("button", { name: "Low first" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show 2 products" }));
+    const names = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(names).toEqual(["Black PLA Basic", "Gray PETG"]);
+    expect(screen.getByText("LOW")).toBeInTheDocument();
+  });
+
   it("opens searched for ?q=, from a low stock email's link", async () => {
     nav.page.url = new URL("https://localhost/?q=Gray%20PETG");
     try {

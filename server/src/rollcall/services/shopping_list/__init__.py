@@ -10,7 +10,7 @@ from rollcall.services.shopping_list.hand import (
     remove_hand_reason,
 )
 from rollcall.services.shopping_list.needs import RequestNeedsReader, RequestShort
-from rollcall.services.shopping_list.on_order import ordered, set_on_order
+from rollcall.services.shopping_list.on_order import on_order_by_product, ordered, set_on_order
 from rollcall.services.shopping_list.read import (
     HandAdded,
     Line,
@@ -57,6 +57,7 @@ __all__ = [
     "bring_back",
     "dismiss",
     "dismiss_suggestion",
+    "on_order_by_product",
     "open_suggestions",
     "ordered",
     "product_for_color",

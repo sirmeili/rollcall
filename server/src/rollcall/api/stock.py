@@ -15,7 +15,7 @@ from rollcall.api.spool_holders import Holding, spool_held
 from rollcall.api.views import product_detail, product_summary, spool_detail, spool_row
 from rollcall.auth import DbSession, Viewer
 from rollcall.db.models import Product, Spool
-from rollcall.services import holds, queries
+from rollcall.services import holds, queries, shopping_list
 from rollcall.services.queries import InventorySort, SpoolFilter
 
 router = APIRouter(tags=["stock"])
@@ -39,8 +39,12 @@ def get_inventory(
     threshold is above 0. Nearly out: an open spool's AMS % at or below the product's
     nearly-out %."""
     items = queries.inventory(session, filament_type=filament_type, sort=sort)
-    grams = holds.product_grams(session, [item.product.id for item in items])
-    return [product_summary(item, grams[item.product.id]) for item in items]
+    ids = [item.product.id for item in items]
+    grams = holds.product_grams(session, ids)
+    on_order = shopping_list.on_order_by_product(session, ids)
+    return [
+        product_summary(item, grams[i], on_order[i]) for item, i in zip(items, ids, strict=True)
+    ]
 
 
 @router.get("/products", response_model=list[ProductDetail])
@@ -54,7 +58,8 @@ def get_product(product_id: int, _: Viewer, session: DbSession) -> ProductSummar
     if product is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no such product")
     grams = holds.product_grams(session, [product.id])[product.id]
-    return product_summary(queries.product_counts(session, product), grams)
+    on_order = shopping_list.on_order_by_product(session, [product.id])[product.id]
+    return product_summary(queries.product_counts(session, product), grams, on_order)
 
 
 @router.get("/spools", response_model=Page[SpoolRow])

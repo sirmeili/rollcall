@@ -98,6 +98,8 @@ def _low_product(product: ProductState) -> dict[str, Any]:
         "color": f"#{product.color_rgba[:6].upper()}",
         "sealed": product.sealed,
         "threshold": product.low_stock_threshold,
+        # Spools ordered and not yet arrived: never counted in sealed.
+        "on_order": product.on_order,
     }
 
 

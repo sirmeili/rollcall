@@ -29,6 +29,7 @@ function color(name: string, hexes: string[], fields: Partial<CatalogColor> = {}
     owned: false,
     owned_products: [],
     linked_none_in_stock: [],
+    on_order: 0,
     ...fields,
   };
 }
@@ -597,6 +598,23 @@ describe("Catalog page: Bambu codes, owned colors and Find in store", () => {
       "href",
       "https://eu.store.bambulab.com/search?q=PLA%20Silk%20Dual%20Color%20Gold-Silver",
     );
+  });
+
+  it("says how many of a color are on order, keeps it not Owned and keeps Find in store", async () => {
+    const onOrder = (c: CatalogColor) => (c.name === "Azure" ? { ...c, on_order: 3 } : c);
+    await open({
+      ...SYNCED,
+      lines: LINES.map((l) => ({ ...l, colors: l.colors.map(onOrder) })),
+    });
+
+    const azure = await screen.findByRole("button", { name: /^Azure #489FDF/ });
+    expect(within(azure).getByText("3 on order")).toBeVisible();
+    expect(within(azure).queryByText(/^Owned/)).toBeNull();
+    await userEvent.click(azure);
+    expect(
+      detailOf(azure).getByRole("link", { name: "Find in store (opens in a new tab)" }),
+    ).toHaveAttribute("href", "https://us.store.bambulab.com/search?q=ABS%20Azure");
+    expect(row("Jade White", "FFFFFF")).not.toHaveTextContent("on order");
   });
 
   it("shows only owned colors, and says when nothing owned matches", async () => {

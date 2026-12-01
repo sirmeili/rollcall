@@ -1,6 +1,7 @@
 <script lang="ts">
   import CountdownBar from "#lib/components/phone/CountdownBar.svelte";
   import ScanCard from "#lib/components/phone/ScanCard.svelte";
+  import { onOrderText } from "#lib/phone/card-text.ts";
   import { actionName, type FlowView } from "#lib/phone/scan-flow.ts";
 
   /** After a choice: the action recorded (or queued), Info, or a message, with what to do
@@ -19,6 +20,7 @@
       : null,
   );
   const spoolId = $derived(view.card?.spoolId ?? null);
+  const onOrder = $derived(view.card ? onOrderText(view.card) : null);
 </script>
 
 <div class="middle" role="status">
@@ -34,6 +36,7 @@
       {:else}
         <p class="muted">Recorded just now{spoolId ? ` · spool #${spoolId}` : ""}</p>
       {/if}
+      {#if onOrder}<p class="on-order">{onOrder}</p>{/if}
     </div>
   {:else}
     {#if view.card}<ScanCard card={view.card} />{/if}
@@ -78,6 +81,12 @@
   .what p.muted {
     margin: 4px 0 0;
     font-size: 15px;
+  }
+
+  .on-order {
+    margin: 4px 0 0;
+    font-size: 15px;
+    font-weight: 600;
   }
 
   .pair {

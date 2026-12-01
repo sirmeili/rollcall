@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from rollcall.domain.enums import SpoolState
 from rollcall.services import queries
+from rollcall.services.shopping_list import on_order_by_product
 
 
 @dataclass(frozen=True)
@@ -19,9 +20,13 @@ class ProductState:
     open: int
     low_stock: bool
     low_stock_threshold: int
+    # Spools ordered and not yet arrived: never counted in stock, never part of low stock.
+    on_order: int
 
 
 def product_states(session: Session) -> tuple[ProductState, ...]:
+    items = queries.inventory(session)
+    on_order = on_order_by_product(session, [item.product.id for item in items])
     return tuple(
         ProductState(
             id=item.product.id,
@@ -32,6 +37,7 @@ def product_states(session: Session) -> tuple[ProductState, ...]:
             open=item.counts.get(SpoolState.OPEN, 0),
             low_stock=item.low_stock,
             low_stock_threshold=item.product.low_stock_threshold,
+            on_order=on_order[item.product.id],
         )
-        for item in queries.inventory(session)
+        for item in items
     )

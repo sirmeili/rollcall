@@ -60,6 +60,7 @@ function color(name: string, fields: Partial<CatalogColor> = {}): CatalogColor {
     owned: false,
     owned_products: [],
     linked_none_in_stock: [],
+    on_order: 0,
     ...fields,
   };
 }
@@ -264,6 +265,22 @@ describe("the filament picker", () => {
       uuid: "hot pink",
       storeHref: "https://store.example/search?q=10203",
     });
+  });
+
+  it("offers a product with no sealed or open spool when some are on order", () => {
+    const [option] = pickerOptions(
+      [
+        summary({
+          product: product({ id: 9, display_name: "Coming PLA" }),
+          counts: { sealed: 0, open: 0, empty: 0, unknown: 0 },
+          available_g: 0,
+          on_order: 3,
+        }),
+      ],
+      null,
+    ).products;
+
+    expect(option).toMatchObject({ key: "p:9", sub: "PLA · not in stock", onOrder: 3 });
   });
 
   it("says when a product's grams are unknown", () => {

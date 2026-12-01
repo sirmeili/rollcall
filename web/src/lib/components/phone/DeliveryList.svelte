@@ -1,6 +1,7 @@
 <script lang="ts">
   import Ring from "#lib/components/ui/Ring.svelte";
   import { clockTime } from "#lib/format.ts";
+  import { onOrderText } from "#lib/phone/card-text.ts";
   import { totalsText, type DeliveryRow, type DeliveryTotals } from "#lib/phone/delivery.svelte.ts";
   import { actionName } from "#lib/phone/scan-flow.ts";
 
@@ -42,6 +43,10 @@
                 ? " · queued"
                 : ""}
             </div>
+            {#if !row.undone}
+              {@const onOrder = onOrderText(row.card)}
+              {#if onOrder}<div class="on-order">{onOrder}</div>{/if}
+            {/if}
           </div>
           {#if row.undone}
             <span class="ev undone">Undone</span>
@@ -150,6 +155,11 @@
     font-family: var(--font-mono);
     font-size: 12px;
     color: var(--muted);
+  }
+
+  .on-order {
+    font-size: 13px;
+    font-weight: 600;
   }
 
   .ev {
