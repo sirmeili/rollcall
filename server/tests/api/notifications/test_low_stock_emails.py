@@ -5,6 +5,7 @@ between them."""
 
 import threading
 
+import pytest
 from api_helpers import ADMIN_TOKEN, BASE_URL, CSRF, LAN_CLIENT, admin, signed_in
 from email_helpers import email_on, notify, sent
 from fake_outbox import FakeOutbox, html_of, text_of
@@ -67,6 +68,15 @@ def _threshold(client: TestClient, product_id: int, value: int) -> None:
     assert response.status_code == 200, response.text
 
 
+def _on_order(client: TestClient, product_id: int, spools: int) -> None:
+    response = client.put(
+        f"{API}/shopping-list/items/{product_id}/on-order",
+        json={"on_order": spools},
+        headers=admin(),
+    )
+    assert response.status_code == 200, response.text
+
+
 def _poll(app: FastAPI) -> None:
     """One run of the database poll, as the server makes every few seconds."""
     app.state.poll.step()
@@ -118,7 +128,7 @@ def test_once_per_change_into_low_stock(
     _open(client, second)
     _poll(app)
     [message] = sent(app, outbox)
-    assert text_of(message).startswith("Black PLA Basic is low: 1 Sealed spools left.")
+    assert text_of(message).startswith("Black PLA Basic is low: 1 Sealed spool left.")
 
     _open(client, third)
     _poll(app)
@@ -130,6 +140,58 @@ def test_once_per_change_into_low_stock(
     _threshold(client, black, 2)
     _poll(app)
     assert [m["Subject"] for m in sent(app, outbox)] == ["Low stock: Black PLA Basic"]
+
+
+@pytest.mark.parametrize(
+    ("on_order", "sentence"),
+    [
+        (0, "Black PLA Basic is low: 1 Sealed spool left."),
+        (
+            1,
+            "Black PLA Basic is low: 1 Sealed spool left. "
+            "1 spool is on order but isn't in stock yet.",
+        ),
+        (
+            2,
+            "Black PLA Basic is low: 1 Sealed spool left. "
+            "2 spools are on order but aren't in stock yet.",
+        ),
+    ],
+)
+def test_the_email_says_how_many_spools_are_on_order(
+    app: FastAPI, client: TestClient, outbox: FakeOutbox, on_order: int, sentence: str
+) -> None:
+    email_on(client, public_url="")
+    notify(_person(app, "sam"), "low_stock", True)
+    black = _product(client, "Black PLA Basic", sealed=1)
+    _on_order(client, black, on_order)
+    _poll(app)
+
+    _threshold(client, black, 1)
+    _poll(app)
+
+    # Sent however much is on order, even when it covers the need; the subject is unchanged.
+    [message] = sent(app, outbox)
+    assert message["Subject"] == "Low stock: Black PLA Basic"
+    assert text_of(message) == f"{sentence}\n\n{FOOTER}\n"
+
+
+@pytest.mark.parametrize(
+    ("sealed", "left"), [(0, "0 Sealed spools"), (1, "1 Sealed spool"), (2, "2 Sealed spools")]
+)
+def test_the_sealed_spools_left_read_as_one_or_many(
+    app: FastAPI, client: TestClient, outbox: FakeOutbox, sealed: int, left: str
+) -> None:
+    email_on(client, public_url="")
+    notify(_person(app, "sam"), "low_stock", True)
+    black = _product(client, "Black PLA Basic", sealed=sealed)
+    _poll(app)
+
+    _threshold(client, black, 2)
+    _poll(app)
+
+    [message] = sent(app, outbox)
+    assert text_of(message) == f"Black PLA Basic is low: {left} left.\n\n{FOOTER}\n"
 
 
 def test_nothing_when_a_threshold_is_lowered_or_turned_off(
@@ -224,7 +286,7 @@ def test_no_link_without_a_public_url(app: FastAPI, client: TestClient, outbox: 
     _poll(app)
 
     [message] = sent(app, outbox)
-    assert text_of(message) == f"Black PLA Basic is low: 1 Sealed spools left.\n\n{FOOTER}\n"
+    assert text_of(message) == f"Black PLA Basic is low: 1 Sealed spool left.\n\n{FOOTER}\n"
     assert "http" not in html_of(message)
 
 
