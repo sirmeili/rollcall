@@ -133,12 +133,12 @@ export function feedbackText(feedback: Feedback, action: ScanAction, state: stri
   }
 }
 
-/** Why the server refused the phone, in words; null for anything else. */
 /** The on order a scan's answer gives a card: how many are still on order, or null. */
 export function stillOnOrder(result: ScanResult): number | null {
   return result.on_order?.still_on_order ?? null;
 }
 
+/** Why the server refused the phone, in words; null for anything else. */
 export function refusalText(error: unknown): string | null {
   if (isAway(error)) return "You're away from home. This works on your home network.";
   if (!(error instanceof ApiError)) return null;
