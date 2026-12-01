@@ -9,10 +9,12 @@ import logging
 import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session, sessionmaker
 
 from rollcall.db.models import Spool
+from rollcall.db.types import utcnow
 from rollcall.printer.report import slot_name
 from rollcall.services.queries import nearly_out_in_ams
 from rollcall.services.stock_snapshot import ProductState, product_states
@@ -21,6 +23,9 @@ logger = logging.getLogger(__name__)
 
 POLL_SECONDS = 5.0
 STOP_TIMEOUT = 5.0
+# After Nearly out notifies about a spool, how long it stays quiet about it, however its
+# reading moves.
+QUIET_FOR = timedelta(hours=24)
 
 
 @dataclass(frozen=True)
@@ -69,19 +74,33 @@ class StockWatch:
         self._low: set[int] | None = None
         self._nearly_out: set[int] = set()
 
-    def changes(self, session: Session) -> Changes:
+    def changes(self, session: Session, now: datetime) -> Changes:
+        """What changed since the last poll. A spool that became nearly out is reported only
+        if Nearly out hasn't notified about it in the last 24 hours; when it is, `now` is
+        saved on the spool as when it last did, committed before it is reported."""
         low_now = [p for p in product_states(session) if p.low_stock]
         nearly_out_now = nearly_out_in_ams(session)
-        low_before, self._low = self._low, {p.id for p in low_now}
-        nearly_out_before, self._nearly_out = self._nearly_out, {s.id for s in nearly_out_now}
-        if low_before is None:
-            return Changes()
-        return Changes(
-            became_low=tuple(p for p in low_now if p.id not in low_before),
-            became_nearly_out=tuple(
-                NearlyOutSpool.of(s) for s in nearly_out_now if s.id not in nearly_out_before
-            ),
-        )
+        low_before = self._low
+        changes = Changes()
+        if low_before is not None:
+            crossed = [s for s in nearly_out_now if s.id not in self._nearly_out]
+            told = [s for s in crossed if _quiet(s.nearly_out_notified_at, now)]
+            changes = Changes(
+                became_low=tuple(p for p in low_now if p.id not in low_before),
+                became_nearly_out=tuple(NearlyOutSpool.of(s) for s in told),
+            )
+            for spool in told:
+                spool.nearly_out_notified_at = now
+            if told:
+                session.commit()
+        self._low = {p.id for p in low_now}
+        self._nearly_out = {s.id for s in nearly_out_now}
+        return changes
+
+
+def _quiet(notified_at: datetime | None, now: datetime) -> bool:
+    """Whether a level last notified at `notified_at` may notify again."""
+    return notified_at is None or now - notified_at > QUIET_FOR
 
 
 class Poll:
@@ -91,8 +110,10 @@ class Poll:
         listeners: Sequence[Listener],
         *,
         poll_seconds: float = POLL_SECONDS,
+        clock: Callable[[], datetime] = utcnow,
     ) -> None:
         self._sessions = session_factory
+        self._clock = clock
         self._listeners = tuple(listeners)
         self._poll_seconds = poll_seconds
         self._watch = StockWatch()
@@ -119,7 +140,7 @@ class Poll:
         with self._lock:
             try:
                 with self._sessions() as session:
-                    changes = self._watch.changes(session)
+                    changes = self._watch.changes(session, self._clock())
                     if changes:
                         self._tell(session, changes)
             except Exception:

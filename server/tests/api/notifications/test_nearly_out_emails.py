@@ -1,9 +1,13 @@
 """Nearly out emails: everyone with an address who chose Nearly out by email (off by default)
-is emailed once each time a spool goes from not nearly out to nearly out: Open, in an AMS, at
-or below its product's cutoff. The tests feed AMS reports and run the poll between them."""
+is emailed when a spool goes from not nearly out to nearly out: Open, in an AMS, at or below
+its product's cutoff. After that, nothing more about the spool for 24 hours, however its
+reading moves. The tests feed AMS reports and run the poll between them, on the poll's clock."""
 
-from datetime import UTC, datetime
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
 
+import pytest
 from api_helpers import ADMIN_TOKEN, BASE_URL, CSRF, LAN_CLIENT, admin, signed_in
 from email_helpers import email_on, notify, sent
 from fake_outbox import FakeOutbox, html_of, text_of
@@ -27,6 +31,43 @@ BLACK = "A1B2C3D4E5F60718293A4B5C6D7E8F90"
 WHITE = "0F1E2D3C4B5A69788796A5B4C3D2E1F0"
 COLORS = {BLACK: ("000000FF", "Black PLA Basic"), WHITE: ("FFFFFFFF", "White PLA Basic")}
 T0 = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
+DAY = timedelta(hours=24)
+
+
+class FakeClock:
+    """The poll's clock, moved on by the test."""
+
+    def __init__(self) -> None:
+        self.now = T0
+
+    def __call__(self) -> datetime:
+        return self.now
+
+    def advance(self, by: timedelta) -> None:
+        self.now += by
+
+
+@pytest.fixture
+def clock() -> FakeClock:
+    return FakeClock()
+
+
+@pytest.fixture
+def app(db_url: str, outbox: FakeOutbox, clock: FakeClock) -> FastAPI:
+    return _server(db_url, outbox, clock)
+
+
+def _server(db_url: str, outbox: FakeOutbox, clock: FakeClock) -> FastAPI:
+    settings = Settings(database_url=db_url, admin_token=ADMIN_TOKEN, _env_file=None)
+    return create_app(settings, mail_transport=outbox, poll_clock=clock)
+
+
+@contextmanager
+def _restarted(db_url: str, outbox: FakeOutbox, clock: FakeClock) -> Iterator[FastAPI]:
+    """The server started again on the same database: a new poll."""
+    restarted = _server(db_url, outbox, clock)
+    with TestClient(restarted, base_url=BASE_URL, client=LAN_CLIENT):
+        yield restarted
 
 
 def _person(app: FastAPI, username: str, role: Role = Role.VIEWER) -> TestClient:
@@ -111,67 +152,145 @@ def test_one_email_when_a_spool_in_the_ams_becomes_nearly_out(
     assert f'<a href="{link}">Open the spool</a>' in html_of(message)
 
 
-def test_nothing_while_it_stays_nearly_out_and_again_after_it_rises_above_the_cutoff(
-    app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session
+def test_one_email_however_the_reading_moves_across_the_cutoff(
+    app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session, clock: FakeClock
+) -> None:
+    email_on(client)
+    notify(_person(app, "sam"), "nearly_out", True)
+    _ams(session, client, _tray(0, BLACK, 20))
+    _started(app, outbox)
+
+    emails = []
+    for pct in (16, 14, 17, 12, 16, 14):
+        clock.advance(timedelta(minutes=20))
+        _ams(session, client, _tray(0, BLACK, pct))
+        _poll(app)
+        emails += sent(app, outbox)
+
+    [message] = emails
+    assert text_of(message).startswith("Black PLA Basic in AMS 1, slot 1 on P1S has about 14%")
+
+
+def test_another_email_on_a_new_crossing_more_than_24_hours_after_the_last(
+    app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session, clock: FakeClock
 ) -> None:
     email_on(client)
     notify(_person(app, "sam"), "nearly_out", True)
     _ams(session, client, _tray(0, BLACK, 40))
     _started(app, outbox)
+    _ams(session, client, _tray(0, BLACK, 14))
+    _poll(app)
+    assert len(sent(app, outbox)) == 1
+    _ams(session, client, _tray(0, BLACK, 16))
+    _poll(app)
 
+    clock.advance(DAY)  # 24 hours exactly: still quiet
+    _ams(session, client, _tray(0, BLACK, 13))
+    _poll(app)
+    assert sent(app, outbox) == []
+    _ams(session, client, _tray(0, BLACK, 16))
+    _poll(app)
+    clock.advance(timedelta(seconds=1))
+    _ams(session, client, _tray(0, BLACK, 12))
+    _poll(app)
+
+    [message] = sent(app, outbox)
+    assert text_of(message).startswith("Black PLA Basic in AMS 1, slot 1 on P1S has about 12%")
+
+
+def test_nothing_more_while_it_stays_nearly_out_past_24_hours(
+    app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session, clock: FakeClock
+) -> None:
+    email_on(client)
+    notify(_person(app, "sam"), "nearly_out", True)
+    _ams(session, client, _tray(0, BLACK, 40))
+    _started(app, outbox)
     _ams(session, client, _tray(0, BLACK, 12))
     _poll(app)
     assert len(sent(app, outbox)) == 1
 
-    _ams(session, client, _tray(0, BLACK, 8))
-    _poll(app)
-    assert sent(app, outbox) == []  # still nearly out: not again
+    for pct in (10, 14, 8):
+        clock.advance(DAY)
+        _ams(session, client, _tray(0, BLACK, pct))
+        _poll(app)
 
-    _ams(session, client, _tray(0, BLACK, 16))  # above the 15% cutoff: re-armed
-    _poll(app)
     assert sent(app, outbox) == []
-    _ams(session, client, _tray(0, BLACK, 14))
-    _poll(app)
-    [message] = sent(app, outbox)
-    assert text_of(message).startswith("Black PLA Basic in AMS 1, slot 1 on P1S has about 14%")
 
 
-def test_leaving_the_ams_re_arms_it(
-    app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session
+def test_loading_it_again_within_24_hours_sends_nothing(
+    app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session, clock: FakeClock
 ) -> None:
     email_on(client)
     notify(_person(app, "sam"), "nearly_out", True)
+    _ams(session, client, _tray(0, BLACK, 40))
+    _started(app, outbox)
     _ams(session, client, _tray(0, BLACK, 10))
-    _started(app, outbox)
-
-    _ams(session, client, TrayReport(0, 0))  # taken out: its remaining % stays on the spool
     _poll(app)
+    assert len(sent(app, outbox)) == 1
+
+    for slot, printer in ((0, "P1S"), (2, "P1S"), (1, "X1C")):  # the same slot, then others
+        clock.advance(timedelta(hours=7))
+        _ams(session, client, TrayReport(0, 0))  # taken out: its remaining % stays on the spool
+        _ams(session, client, TrayReport(0, 2))
+        _poll(app)
+        _ams(session, client, _tray(slot, BLACK, 10), printer=printer)
+        _poll(app)
+
     assert sent(app, outbox) == []
 
-    _ams(session, client, _tray(2, BLACK, 10))  # loaded again, in another slot
-    _poll(app)
-    [message] = sent(app, outbox)
-    assert message["Subject"] == "Nearly out: Black PLA Basic in AMS 1, slot 3 on P1S"
 
-
-def test_nothing_on_the_first_poll_after_a_restart(
-    app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session, db_url: str
+def test_nothing_after_a_restart_within_24_hours_about_a_spool_already_told(
+    app: FastAPI,
+    client: TestClient,
+    outbox: FakeOutbox,
+    session: Session,
+    clock: FakeClock,
+    db_url: str,
 ) -> None:
     email_on(client)
     notify(_person(app, "sam"), "nearly_out", True)
-    _ams(session, client, _tray(0, BLACK, 60))
+    _ams(session, client, _tray(0, BLACK, 40))
     _started(app, outbox)
-    _ams(session, client, _tray(0, BLACK, 10))  # nearly out while the server is down
+    _ams(session, client, _tray(0, BLACK, 10))
+    _poll(app)
+    assert len(sent(app, outbox)) == 1
+    _ams(session, client, _tray(0, BLACK, 20))  # back up while the server is down
 
-    restarted = create_app(
-        Settings(database_url=db_url, admin_token=ADMIN_TOKEN, _env_file=None),
-        mail_transport=outbox,
-    )
-    with TestClient(restarted, base_url=BASE_URL, client=LAN_CLIENT):
-        _poll(restarted)
+    clock.advance(timedelta(hours=23))
+    with _restarted(db_url, outbox, clock) as restarted:
+        _poll(restarted)  # the first poll: only records where things stand
+        _ams(session, client, _tray(0, BLACK, 11))
         _poll(restarted)
 
         assert sent(restarted, outbox) == []
+
+
+def test_a_change_to_the_products_cutoff_follows_the_same_rule(
+    app: FastAPI, client: TestClient, outbox: FakeOutbox, session: Session, clock: FakeClock
+) -> None:
+    email_on(client)
+    notify(_person(app, "sam"), "nearly_out", True)
+    _ams(session, client, _tray(0, BLACK, 18))
+    _started(app, outbox)
+    product = f"{API}/products/{_spool(session, BLACK).product_id}"
+
+    def cutoff(pct: int) -> None:
+        response = client.patch(product, json={"nearly_out_pct": pct}, headers=admin())
+        assert response.status_code == 200, response.text
+        _poll(app)
+
+    cutoff(20)  # 18% is now nearly out
+    assert len(sent(app, outbox)) == 1
+    cutoff(15)
+    cutoff(20)  # within 24 hours: nothing
+    assert sent(app, outbox) == []
+
+    cutoff(15)
+    clock.advance(DAY + timedelta(seconds=1))
+    cutoff(20)
+
+    [message] = sent(app, outbox)
+    assert text_of(message).startswith("Black PLA Basic in AMS 1, slot 1 on P1S has about 18%")
 
 
 def test_each_spool_and_each_person_gets_their_own_email(

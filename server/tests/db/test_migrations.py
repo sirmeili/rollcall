@@ -940,3 +940,47 @@ def test_records_saved_before_machine_token_references_are_not_backfilled(
     assert references == set()
     assert [tuple(row) for row in kept] == [(2,)]
     assert "catalog_manual_token_id" not in columns
+
+
+def test_spools_already_here_have_not_notified_nearly_out(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'nearly_out_notified.db'}"
+    upgrade(url, "3025242411e7")
+    engine = create_db_engine(url)
+    when = "2026-11-30 12:00:00.000000"
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO product (id, filament_type, color_rgba, display_name,"
+                " low_stock_threshold, provisional, created_at) VALUES (1, 'PLA', '000000FF',"
+                " 'Black', 0, 0, :when)"
+            ),
+            {"when": when},
+        )
+        connection.execute(
+            text(
+                "INSERT INTO spool (id, product_id, remaining_pct, created_at)"
+                " VALUES (1, 1, 10, :when)"
+            ),
+            {"when": when},
+        )
+    engine.dispose()
+
+    upgrade(url)
+
+    engine = create_db_engine(url)
+    with engine.connect() as connection:
+        spools = connection.execute(
+            text("SELECT id, remaining_pct, nearly_out_notified_at FROM spool")
+        ).all()
+    engine.dispose()
+    assert [tuple(row) for row in spools] == [(1, 10, None)]
+
+    downgrade(url, "3025242411e7")
+
+    engine = create_db_engine(url)
+    with engine.connect() as connection:
+        kept = connection.execute(text("SELECT id, remaining_pct FROM spool")).all()
+        columns = {c["name"] for c in inspect(connection).get_columns("spool")}
+    engine.dispose()
+    assert [tuple(row) for row in kept] == [(1, 10)]
+    assert "nearly_out_notified_at" not in columns
