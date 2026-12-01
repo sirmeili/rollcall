@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from rollcall.db.engine import create_session_factory
 from rollcall.db.models import Product, Spool
+from rollcall.db.shopping_models import ShoppingListItemRow
 from rollcall.domain.enums import EventSource, EventType, SpoolState
 from rollcall.ha.events import (
     LOOKBACK,
@@ -145,6 +146,7 @@ def test_fires_low_stock_when_the_database_poll_sees_a_product_go_low(
         white = add_product(session, "White PETG", filament_type="PETG", color_rgba="ffffffff")
         add_spools(session, black, SpoolState.SEALED, 2)
         add_spools(session, white, SpoolState.SEALED, 1)
+        session.add(ShoppingListItemRow(product_id=black.id, on_order=1))
         white.low_stock_threshold = 1  # already low when the server starts
         session.commit()
         assert fired() == []  # the first poll sets the baseline
@@ -161,6 +163,7 @@ def test_fires_low_stock_when_the_database_poll_sees_a_product_go_low(
                     "color": "#000000",
                     "sealed": 2,
                     "threshold": 2,
+                    "on_order": 1,
                 },
             )
         ]
