@@ -51,10 +51,15 @@ function inStock(item: ProductSummary): boolean {
   return item.counts.sealed + item.counts.open > 0;
 }
 
-/** The products Inventory lists: those with a sealed or open spool, or with spools on order.
- * Used-up ones with nothing on order stay on Spools and Products. */
+/** Whether a product is on hand: it has a sealed or open spool, or spools on order. */
+export function isOnHand(item: ProductSummary): boolean {
+  return inStock(item) || item.on_order > 0;
+}
+
+/** The products Inventory lists: the ones on hand. Used-up ones with nothing on order stay on
+ * Spools and Products. */
 export function onHand(items: ProductSummary[]): ProductSummary[] {
-  return items.filter((item) => inStock(item) || item.on_order > 0);
+  return items.filter(isOnHand);
 }
 
 /** For a product listed with no sealed or open spool: "None in stock yet" when it has never

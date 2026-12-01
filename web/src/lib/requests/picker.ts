@@ -1,11 +1,12 @@
-/** The filament picker on the request form: in-stock products, then catalog colors no one
- * has in stock (not discontinued ones). */
+/** The filament picker on the request form: products on hand (in stock or on order), then
+ * catalog colors no one has in stock (not discontinued ones). */
 
 import type { Catalog } from "#lib/api/catalog.ts";
 import type { Choice, ChoiceIn } from "#lib/api/requests.ts";
 import type { ProductSummary } from "#lib/api/types.ts";
 import { stockText, storeSearchUrl, storeUrl } from "#lib/catalog.ts";
 import { rgbHex } from "#lib/format.ts";
+import { isOnHand } from "#lib/inventory.ts";
 import { similarText } from "#lib/requests/labels.ts";
 import { aboutGrams } from "#lib/spools.ts";
 
@@ -66,17 +67,23 @@ function gramsText(item: Pick<ProductSummary, "available_g" | "available_unknown
   return item.available_unknown ? "grams unknown" : aboutGrams(item.available_g);
 }
 
+/** "2 sealed · 1 open · about 1120 g", or "not in stock" for a product only on order. */
+function productStockText({ counts, ...grams }: ProductSummary): string {
+  const stock = stockText(counts.sealed, counts.open);
+  return stock ? `${stock} · ${gramsText(grams)}` : "not in stock";
+}
+
 export function pickerOptions(inventory: ProductSummary[], catalog: Catalog | null): PickerOptions {
   const products = inventory
-    .filter((item) => item.counts.sealed + item.counts.open > 0)
-    .map(({ product, counts, on_order, ...grams }) =>
+    .filter(isOnHand)
+    .map((item) =>
       productOption({
-        id: product.id,
-        name: product.display_name,
-        hexes: [rgbHex(product.color_rgba)],
-        sub: `${product.filament_type} · ${stockText(counts.sealed, counts.open)} · ${gramsText(grams)}`,
-        hay: `${product.display_name} ${product.filament_type}`,
-        onOrder: on_order,
+        id: item.product.id,
+        name: item.product.display_name,
+        hexes: [rgbHex(item.product.color_rgba)],
+        sub: `${item.product.filament_type} · ${productStockText(item)}`,
+        hay: `${item.product.display_name} ${item.product.filament_type}`,
+        onOrder: item.on_order,
       }),
     );
   const colors: FilamentOption[] = [];
