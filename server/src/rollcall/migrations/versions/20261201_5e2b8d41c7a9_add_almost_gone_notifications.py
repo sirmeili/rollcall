@@ -29,7 +29,16 @@ KINDS_BEFORE = (
     "nearly_out",
     "backup_failed",
 )
-KINDS = (*KINDS_BEFORE[:6], "almost_gone", *KINDS_BEFORE[6:])
+KINDS = (
+    "new_request",
+    "request_update",
+    "new_photo",
+    "low_stock",
+    "suggestion",
+    "nearly_out",
+    "almost_gone",
+    "backup_failed",
+)
 
 
 def _enum(values: Sequence[str]) -> sa.Enum:
