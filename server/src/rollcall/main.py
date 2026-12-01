@@ -54,7 +54,10 @@ from rollcall.mail.transport import MailTransport
 from rollcall.mcp_server.endpoint import MCP_PATH, McpEndpoint
 from rollcall.notifications.backup import backup_failed_sender
 from rollcall.notifications.low_stock import LowStockNotifications
-from rollcall.notifications.nearly_out import AlmostGoneNotifications, NearlyOutNotifications
+from rollcall.notifications.nearly_out import (
+    almost_gone_notifications,
+    nearly_out_notifications,
+)
 from rollcall.notifications.notifier import Notifier
 from rollcall.poll import Poll
 from rollcall.print_requests import filament_retry, holders, needs, printer_moves
@@ -171,8 +174,8 @@ def create_app(
             app.state.session_factory,
             [
                 LowStockNotifications(notifier),
-                NearlyOutNotifications(notifier),
-                AlmostGoneNotifications(notifier),
+                nearly_out_notifications(notifier),
+                almost_gone_notifications(notifier),
                 home_assistant.changed,
             ],
             clock=poll_clock,
