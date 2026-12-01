@@ -174,7 +174,7 @@ The record of what people did to a shopping list item: added, suggested, ordered
 _Avoid_: History on its own, event (that word is for a spool's event log)
 
 **On order**:
-How many spools of a shopping list item's product have been ordered and not yet received. Each spool of the product received counts as one arriving.
+How many spools of a product have been ordered and not yet received. Each spool of the product received counts as one arriving. It is shown beside a product's spool counts, never as one of them: spools on order are not yet spools.
 
 **Nearly out**:
 An Open spool whose remaining % is at or below its product's cutoff. It applies only to spools in an AMS.
