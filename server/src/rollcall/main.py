@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from datetime import datetime
 from functools import partial
 
 import httpx
@@ -44,6 +45,7 @@ from rollcall.app_settings.store import SettingsStore
 from rollcall.config import Settings
 from rollcall.db.engine import create_db_engine, create_session_factory
 from rollcall.db.migrate import upgrade
+from rollcall.db.types import utcnow
 from rollcall.ha.link import HomeAssistantLink
 from rollcall.mail.sender import MailSender
 from rollcall.mail.settings import smtp_server
@@ -104,10 +106,11 @@ def create_app(
     catalog_transport: httpx.BaseTransport | None = None,
     mail_transport: MailTransport | None = None,
     push_transport: PushTransport | None = None,
+    poll_clock: Callable[[], datetime] = utcnow,
 ) -> FastAPI:
     """The server. `catalog_transport` replaces the network for catalog syncs,
-    `mail_transport` the SMTP sender for emails and `push_transport` the push services for
-    phone notifications, in tests."""
+    `mail_transport` the SMTP sender for emails, `push_transport` the push services for
+    phone notifications and `poll_clock` the database poll's clock, in tests."""
     settings = settings or Settings()
     mail_transport = mail_transport or SmtpSender()
     push_transport = push_transport or HttpPushTransport()
@@ -171,6 +174,7 @@ def create_app(
                 NearlyOutNotifications(notifier),
                 home_assistant.changed,
             ],
+            clock=poll_clock,
         )
         app.state.poll = poll
         poll.start()
