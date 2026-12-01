@@ -257,7 +257,7 @@ Each serial is added once, the first time the server sees it; after that the pri
 The server publishes Home Assistant entities through MQTT discovery, under one device, **RollCall**:
 
 - **Total spools** (sealed and open, not used up), **Total open** and **Total sealed**;
-- **Low filament**: on while any product's sealed count is at or below its low-stock threshold (set on the Products page; 0 turns it off). Its `products` attribute lists the low products with their name, type, color, sealed count and threshold, and `count` says how many;
+- **Low filament**: on while any product's sealed count is at or below its low-stock threshold (set on the Products page; 0 turns it off). Its `products` attribute lists the low products with their name, type, color, sealed count, threshold and spools on order (on_order), and `count` says how many;
 - **Items in review**: the Review page's count: flagged events, unidentified tags, likely-empty suggestions and possible duplicates;
 - ***Printer name* request**, one per printer: the title of the request one of the printer's print jobs is printing, or `None`, with the requester, "*k* of *N* printed", the priority and a link to the request (when `PUBLIC_URL` is set) as attributes. A removed printer's sensor is removed. [docs/home-assistant/](../docs/home-assistant/README.md) lists every entity.
 
@@ -289,7 +289,7 @@ HA_TOKEN=...   # a long-lived access token: your Home Assistant profile → Secu
 ```
 
 - `rollcall_spool_received`, `rollcall_spool_opened` and `rollcall_spool_emptied`, for every such action from any source, with the spool, product, type, color, new state, source and time in the event data.
-- `rollcall_low_stock`, once when a product goes low, with its name, type, color, sealed count and threshold.
+- `rollcall_low_stock`, once when a product goes low, with its name, type, color, sealed count, threshold and spools on order (on_order).
 
 Only actions after the server starts are fired (a restart replays nothing), within about 5 seconds. An action undone before then is not fired. A failed request is retried three times and then dropped with a warning in the log; `GET /api/v1/health` reports events as `off`, `ready` or `failing`. The token is never logged, and redirects are not followed so it only goes to `HA_URL`.
 
