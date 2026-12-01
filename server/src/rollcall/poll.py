@@ -16,21 +16,21 @@ from sqlalchemy.orm import Session, sessionmaker
 from rollcall.db.models import Spool
 from rollcall.db.types import utcnow
 from rollcall.printer.report import slot_name
-from rollcall.services.queries import nearly_out_in_ams
+from rollcall.services.queries import is_almost_gone, nearly_out_in_ams
 from rollcall.services.stock_snapshot import ProductState, product_states
 
 logger = logging.getLogger(__name__)
 
 POLL_SECONDS = 5.0
 STOP_TIMEOUT = 5.0
-# After Nearly out notifies about a spool, how long it stays quiet about it, however its
-# reading moves.
+# After Nearly out or Almost gone notifies about a spool, how long that level stays quiet
+# about it, however its reading moves.
 QUIET_FOR = timedelta(hours=24)
 
 
 @dataclass(frozen=True)
 class NearlyOutSpool:
-    """A spool in an AMS that is nearly out, and where it is loaded."""
+    """A spool in an AMS that is nearly out (or almost gone), and where it is loaded."""
 
     id: int
     product: str
@@ -56,9 +56,12 @@ class Changes:
     became_low: tuple[ProductState, ...] = ()
     # Spools in an AMS that went from not nearly out to nearly out.
     became_nearly_out: tuple[NearlyOutSpool, ...] = ()
+    # Spools in an AMS that went from not almost gone to almost gone. None is also in
+    # became_nearly_out: the deeper level wins.
+    became_almost_gone: tuple[NearlyOutSpool, ...] = ()
 
     def __bool__(self) -> bool:
-        return bool(self.became_low or self.became_nearly_out)
+        return bool(self.became_low or self.became_nearly_out or self.became_almost_gone)
 
 
 # Acts on the changes, reading anything else it needs in the poll's session.
@@ -69,32 +72,47 @@ class StockWatch:
     """Where things stood at the last poll, to tell what changed. Not thread-safe."""
 
     def __init__(self) -> None:
-        # The products low and the spools nearly out at the last poll, by ID. The first poll
-        # (`_low` still None) only records them.
+        # The products low, and the spools nearly out and almost gone, at the last poll, by
+        # ID. The first poll (`_low` still None) only records them.
         self._low: set[int] | None = None
         self._nearly_out: set[int] = set()
+        self._almost_gone: set[int] = set()
 
     def changes(self, session: Session, now: datetime) -> Changes:
-        """What changed since the last poll. A spool that became nearly out is reported only
-        if Nearly out hasn't notified about it in the last 24 hours; when it is, `now` is
-        saved on the spool as when it last did, committed before it is reported."""
+        """What changed since the last poll. A spool that became almost gone is reported only
+        as almost gone, even if it became nearly out too. A spool that crossed a level is
+        reported only if that level hasn't notified about it in the last 24 hours; when it
+        is, `now` is saved on the spool as when that level last did (for Almost gone, as when
+        Nearly out did too), committed before it is reported."""
         low_now = [p for p in product_states(session) if p.low_stock]
         nearly_out_now = nearly_out_in_ams(session)
+        # The almost-gone % is lower than the nearly-out %, so these are all nearly out.
+        almost_gone_now = [s for s in nearly_out_now if is_almost_gone(s)]
         low_before = self._low
         changes = Changes()
         if low_before is not None:
-            crossed = [s for s in nearly_out_now if s.id not in self._nearly_out]
+            deeper = [s for s in almost_gone_now if s.id not in self._almost_gone]
+            skip = {s.id for s in deeper}
+            crossed = [
+                s for s in nearly_out_now if s.id not in self._nearly_out and s.id not in skip
+            ]
+            told_deeper = [s for s in deeper if _quiet(s.almost_gone_notified_at, now)]
             told = [s for s in crossed if _quiet(s.nearly_out_notified_at, now)]
             changes = Changes(
                 became_low=tuple(p for p in low_now if p.id not in low_before),
                 became_nearly_out=tuple(NearlyOutSpool.of(s) for s in told),
+                became_almost_gone=tuple(NearlyOutSpool.of(s) for s in told_deeper),
             )
+            for spool in told_deeper:
+                spool.almost_gone_notified_at = now
+                spool.nearly_out_notified_at = now
             for spool in told:
                 spool.nearly_out_notified_at = now
-            if told:
+            if told or told_deeper:
                 session.commit()
         self._low = {p.id for p in low_now}
         self._nearly_out = {s.id for s in nearly_out_now}
+        self._almost_gone = {s.id for s in almost_gone_now}
         return changes
 
 
