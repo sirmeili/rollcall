@@ -1,7 +1,7 @@
 """add product almost_gone_pct
 
 Revision ID: a7c3e95d10f4
-Revises: 3025242411e7
+Revises: 3103bc16a0c9
 Create Date: 2026-12-01 12:00:00.000000
 """
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "a7c3e95d10f4"
-down_revision: str | None = "3025242411e7"
+down_revision: str | None = "3103bc16a0c9"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

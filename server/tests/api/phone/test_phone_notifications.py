@@ -357,6 +357,38 @@ def test_everyone_hears_of_a_nearly_out_spool_on_their_phone(
     assert payload["path"].startswith("/spools/")
 
 
+def test_a_reading_moving_across_the_cutoff_sends_one_nearly_out_to_the_phone(
+    app: FastAPI, client: TestClient, pushes: FakePushOutbox
+) -> None:
+    vera = signed_in(app, Role.VIEWER, username="vera")
+    phone = users_phone(vera)
+    uid = "A1B2C3D4E5F60718293A4B5C6D7E8F90"
+    when = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
+
+    def ams(pct: int) -> None:
+        with app.state.session_factory() as session:
+            printer = session.scalar(select(Printer)) or Printer(
+                name="P1S", serial="01P00A000000001", host="192.168.1.40"
+            )
+            session.add(printer)
+            tray = TrayReport(0, 0, uid, "GFA00", "PLA", "PLA Basic", "000000FF", pct)
+            ingest(session, printer, [tray], when)
+            session.commit()
+
+    ams(20)
+    app.state.poll.step()
+    pushed(app, pushes)
+    payloads = []
+    for pct in (16, 14, 17, 12, 16, 14):
+        ams(pct)
+        app.state.poll.step()
+        payloads += to(phone, pushed(app, pushes))
+
+    [payload] = payloads
+    assert payload["kind"] == "nearly_out"
+    assert payload["text"].endswith("has about 14% left.")
+
+
 def test_admins_hear_of_a_failed_backup_on_their_phone(
     db_url: str, tmp_path: Path, pushes: FakePushOutbox
 ) -> None:

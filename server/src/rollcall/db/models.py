@@ -115,6 +115,9 @@ class Spool(Base):
     notes: Mapped[str | None] = mapped_column(String(2000))
     # Set when its "Likely empty" suggestion is dismissed; cleared when the AMS reports more.
     likely_empty_dismissed_at: Mapped[datetime | None]
+    # When Nearly out last notified about it, so it is quiet for 24 hours after. On the spool,
+    # so unloading and loading it again, or a restart, doesn't start them over.
+    nearly_out_notified_at: Mapped[datetime | None]
     # Its arrival has been taken off its product's on order, so it counts once.
     arrival_counted: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # The event that counted it, when that took one off on order: undoing that event gives
