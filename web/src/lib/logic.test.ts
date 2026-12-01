@@ -215,11 +215,24 @@ describe("products", () => {
         display_name: saved.display_name,
         low_stock_threshold: 0,
         nearly_out_pct: 20,
+        almost_gone_pct: 5,
       }),
     ).toEqual({ low_stock_threshold: 0, nearly_out_pct: 20 });
+    expect(changesFor(saved, { ...draftOf(saved), almost_gone_pct: 0 })).toEqual({
+      almost_gone_pct: 0,
+    });
     expect(
-      changesFor(saved, { ...draftOf(saved), low_stock_threshold: null, nearly_out_pct: null }),
-    ).toEqual({ low_stock_threshold: undefined, nearly_out_pct: undefined });
+      changesFor(saved, {
+        ...draftOf(saved),
+        low_stock_threshold: null,
+        nearly_out_pct: null,
+        almost_gone_pct: null,
+      }),
+    ).toEqual({
+      low_stock_threshold: undefined,
+      nearly_out_pct: undefined,
+      almost_gone_pct: undefined,
+    });
   });
 
   it.each([
@@ -230,6 +243,13 @@ describe("products", () => {
     [{ low_stock_threshold: 1001 }, "Low at: a whole number, 0 to 1000."],
     [{ nearly_out_pct: -1 }, "Nearly out: a whole number, 0 to 100."],
     [{ nearly_out_pct: 101 }, "Nearly out: a whole number, 0 to 100."],
+    [{ almost_gone_pct: null }, "Almost gone: a whole number, 0 to 100."],
+    [{ almost_gone_pct: -1 }, "Almost gone: a whole number, 0 to 100."],
+    [{ almost_gone_pct: 15 }, "Almost gone: lower than Nearly out, or 0 for off."],
+    [{ nearly_out_pct: 5 }, "Almost gone: lower than Nearly out, or 0 for off."],
+    [{ nearly_out_pct: 0 }, "Almost gone: lower than Nearly out, or 0 for off."],
+    [{ nearly_out_pct: 0, almost_gone_pct: 0 }, null],
+    [{ nearly_out_pct: 4, almost_gone_pct: 3 }, null],
     [{}, null],
   ])("checks drafts (%o)", (change, problem) => {
     expect(draftProblem({ ...draftOf(saved), ...change })).toBe(problem);

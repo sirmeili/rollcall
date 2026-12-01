@@ -915,6 +915,32 @@ describe("Products page", () => {
     expect(stock.getInventory).toHaveBeenCalledTimes(2);
   });
 
+  it("edits the almost-gone % next to the nearly-out %", async () => {
+    stock.updateProduct.mockResolvedValue(product());
+    render(ProductsPage);
+
+    const [blackPct] = await screen.findAllByLabelText(/Almost-gone % for/);
+    expect(blackPct).toHaveValue(5);
+    await userEvent.clear(blackPct);
+    await userEvent.type(blackPct, "0");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(1, { almost_gone_pct: 0 });
+  });
+
+  it("says why an almost-gone % not lower than the nearly-out % is refused", async () => {
+    render(ProductsPage);
+
+    const [nearlyOut] = await screen.findAllByLabelText(/Nearly-out % for/);
+    await userEvent.clear(nearlyOut);
+    await userEvent.type(nearlyOut, "5");
+
+    expect(
+      screen.getByText("Almost gone: lower than Nearly out, or 0 for off."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  });
+
   it("blocks saving bad values", async () => {
     render(ProductsPage);
 

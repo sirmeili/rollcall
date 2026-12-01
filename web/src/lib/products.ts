@@ -9,6 +9,7 @@ export interface Draft {
   display_name: string;
   low_stock_threshold: number | null;
   nearly_out_pct: number | null;
+  almost_gone_pct: number | null;
   /** A staged manual catalog link from the Catalog color dialog: a catalog color's UUID,
    * null to clear the manual link, or undefined for no change. */
   catalog_color?: string | null;
@@ -22,6 +23,7 @@ export function draftOf(product: Product): Draft {
     display_name: product.display_name,
     low_stock_threshold: product.low_stock_threshold,
     nearly_out_pct: product.nearly_out_pct,
+    almost_gone_pct: product.almost_gone_pct,
   };
 }
 
@@ -36,6 +38,10 @@ export function draftProblem(draft: Draft): string | null {
   if (name.length > NAME_LENGTH) return `Names are at most ${NAME_LENGTH} characters.`;
   if (!wholeIn(draft.low_stock_threshold, 1000)) return "Low at: a whole number, 0 to 1000.";
   if (!wholeIn(draft.nearly_out_pct, 100)) return "Nearly out: a whole number, 0 to 100.";
+  if (!wholeIn(draft.almost_gone_pct, 100)) return "Almost gone: a whole number, 0 to 100.";
+  if (draft.almost_gone_pct !== 0 && draft.almost_gone_pct >= draft.nearly_out_pct) {
+    return "Almost gone: lower than Nearly out, or 0 for off.";
+  }
   return null;
 }
 
@@ -49,6 +55,9 @@ export function changesFor(product: Product, draft: Draft): ProductChanges | nul
   }
   if (draft.nearly_out_pct !== product.nearly_out_pct) {
     changes.nearly_out_pct = draft.nearly_out_pct ?? undefined;
+  }
+  if (draft.almost_gone_pct !== product.almost_gone_pct) {
+    changes.almost_gone_pct = draft.almost_gone_pct ?? undefined;
   }
   if (draft.catalog_color !== undefined) changes.catalog_color = draft.catalog_color;
   return Object.keys(changes).length ? changes : null;
