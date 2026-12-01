@@ -65,6 +65,12 @@ class SpoolOut(BaseModel):
     remaining_pct: int | None
 
 
+class OnOrderOut(BaseModel):
+    """A spool whose arrival this scan took off its product's on order."""
+
+    still_on_order: int
+
+
 class ScanResponse(BaseModel):
     """The answer to a scan.
 
@@ -82,6 +88,7 @@ class ScanResponse(BaseModel):
     actions: list[ScreenAction | None]
     suggested: ScreenAction | None
     placeholder: bool = False
+    on_order: OnOrderOut | None = None
 
 
 class DeviceCreate(Strict):

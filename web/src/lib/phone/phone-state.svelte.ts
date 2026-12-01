@@ -19,6 +19,7 @@ import {
   saveUserPhone,
   type OpenOn,
 } from "#lib/phone/pairing-store.ts";
+import { stillOnOrder } from "#lib/phone/scan-flow.ts";
 import { PhoneSession } from "#lib/phone/session.ts";
 
 /** What went wrong while pairing, in words. */
@@ -153,10 +154,14 @@ class PhoneState {
       });
       const reach = session.subscribeReach((value) => (this.reach = value));
       const flow = session.flow.subscribe((view) => this.delivery.seen(view.last));
+      const answers = session.subscribeAnswers((eventId, result) =>
+        this.delivery.answered(eventId, stillOnOrder(result)),
+      );
       this.unsubscribe = () => {
         queue();
         reach();
         flow();
+        answers();
       };
       session.start();
     }

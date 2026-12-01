@@ -15,7 +15,7 @@
 
 import { setAccessToken, type AccessToken } from "#lib/api/client.ts";
 import { bridge, type PhoneBridge } from "#lib/phone/bridge.ts";
-import { DeviceApi, reachOf, type Reach } from "#lib/phone/device-api.ts";
+import { DeviceApi, reachOf, type Reach, type ScanResult } from "#lib/phone/device-api.ts";
 import {
   loadAccess,
   loadPairing,
@@ -56,6 +56,7 @@ export class PhoneSession {
   /** Whether this phone records actions: false for a Viewer's phone (it only looks up). */
   records = true;
   private reachListeners = new Set<(reach: Reach) => void>();
+  private answerListeners = new Set<(eventId: string, result: ScanResult) => void>();
   private refreshDue = true;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -92,6 +93,12 @@ export class PhoneSession {
     this.reachListeners.add(listener);
     if (this.reach !== null) listener(this.reach);
     return () => this.reachListeners.delete(listener);
+  }
+
+  /** Told each queued scan's answer, once it has been sent. */
+  subscribeAnswers(listener: (eventId: string, result: ScanResult) => void): () => void {
+    this.answerListeners.add(listener);
+    return () => this.answerListeners.delete(listener);
   }
 
   private reached(reach: Reach): void {
@@ -189,7 +196,14 @@ export class PhoneSession {
     if (this.flushing) return this.flushing;
     this.flushing = (async () => {
       try {
-        await this.queue.flush((event) => this.api.scan(event), Date.now(), all);
+        await this.queue.flush(
+          async (event) => {
+            const result = await this.api.scan(event);
+            this.answerListeners.forEach((listener) => listener(event.event_id, result));
+          },
+          Date.now(),
+          all,
+        );
       } finally {
         this.flushing = null;
       }

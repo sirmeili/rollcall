@@ -38,6 +38,14 @@ export function cardLine(card: Card, now: Date = new Date()): string {
   }
 }
 
+/** "Was on order · N still on order", or "· all arrived" at 0, when recording the spool took
+ * it off its product's on order; null otherwise. */
+export function onOrderText(card: Card): string | null {
+  if (card.stillOnOrder == null) return null;
+  const rest = card.stillOnOrder === 0 ? "all arrived" : `${card.stillOnOrder} still on order`;
+  return `Was on order · ${rest}`;
+}
+
 export const NFC_MESSAGES: Record<Exclude<NfcStatus, "ready">, string> = {
   no_nfc: "This phone has no NFC, so it cannot read spools.",
   nfc_off: "NFC is off. Turn it on in Android's settings, then come back.",

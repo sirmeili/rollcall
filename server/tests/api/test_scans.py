@@ -1,14 +1,15 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from api_helpers import bearer, post_scan, register, scan, scan_body
+from api_helpers import CSRF, bearer, post_scan, register, scan, scan_body, signed_in
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from rollcall.db.models import Device, Event, Product, Spool, Tag
 from rollcall.decoder.synthetic import SyntheticTag
-from rollcall.domain.enums import EventSource, EventType
+from rollcall.domain.enums import EventSource, EventType, Role
 from rollcall.services.events import append_event
 
 T0 = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
@@ -364,6 +365,59 @@ def test_an_ambiguous_provisional_match_is_not_used(
 
     assert result["placeholder"] is False
     assert result["state"] == "unknown"
+
+
+# --- On order --------------------------------------------------------------------------
+
+
+def _order(app: FastAPI, product_id: int, spools: int) -> None:
+    editor = signed_in(app, Role.EDITOR, username="frank")
+    ordered = f"/api/v1/shopping-list/items/{product_id}/ordered"
+    response = editor.post(ordered, json={"spools": spools}, headers=CSRF)
+    assert response.status_code == 200, response.text
+
+
+def test_received_spools_of_a_product_on_order_count_it_down(
+    app: FastAPI, client: TestClient, token: str
+) -> None:
+    first = scan(client, token, SyntheticTag(), "received")
+    _order(app, first["product"]["id"], 2)
+
+    results = [scan(client, token, SyntheticTag(), "received") for _ in range(3)]
+
+    assert [r.get("on_order") for r in results] == [
+        {"still_on_order": 1},
+        {"still_on_order": 0},
+        None,
+    ]
+
+
+def test_a_scan_of_a_product_not_on_order_says_nothing_of_it(
+    client: TestClient, token: str
+) -> None:
+    result = scan(client, token, SyntheticTag(), "received")
+
+    assert result.get("on_order") is None
+
+
+def test_a_lookup_says_nothing_of_on_order(app: FastAPI, client: TestClient, token: str) -> None:
+    first = scan(client, token, SyntheticTag(), "received")
+    _order(app, first["product"]["id"], 2)
+
+    result = scan(client, token, SyntheticTag(), "lookup")
+
+    assert result.get("on_order") is None
+
+
+def test_a_retried_scan_repeats_its_on_order(app: FastAPI, client: TestClient, token: str) -> None:
+    first = scan(client, token, SyntheticTag(), "received")
+    _order(app, first["product"]["id"], 2)
+    body = scan_body(SyntheticTag(), "received")
+
+    post_scan(client, token, body)
+    retried = post_scan(client, token, body)
+
+    assert retried["on_order"] == {"still_on_order": 1}
 
 
 # --- Validation and device checks ------------------------------------------------------
