@@ -4,6 +4,8 @@ import {
   activeFilters,
   ALL_TYPES,
   applyFilter,
+  availableGrams,
+  availableText,
   chosenTypes,
   filamentTypes,
   isNearlyOut,
@@ -71,6 +73,24 @@ const gone = summary({
   low_stock: true,
   open_spools: [],
 });
+// A catalog color ordered with no spools yet.
+const pink = summary({
+  product: product({ id: 6, display_name: "Hot Pink PLA", filament_type: "TPU" }),
+  counts: { sealed: 0, open: 0, empty: 0, unknown: 0 },
+  low_stock: false,
+  open_spools: [],
+  available_g: 0,
+  on_order: 2,
+});
+// All used up, being restocked.
+const red = summary({
+  product: product({ id: 7, display_name: "Red PLA" }),
+  counts: { sealed: 0, open: 0, empty: 2, unknown: 0 },
+  low_stock: true,
+  open_spools: [],
+  available_g: 0,
+  on_order: 1,
+});
 const all = [white, gone, petg, black];
 
 function filter(changes: Partial<InventoryFilter> = {}): InventoryFilter {
@@ -80,6 +100,19 @@ function filter(changes: Partial<InventoryFilter> = {}): InventoryFilter {
 describe("on hand", () => {
   it("keeps products with a sealed or open spool", () => {
     expect(onHand(all)).toEqual([white, petg, black]);
+  });
+
+  it("also keeps products with spools on order", () => {
+    expect(onHand([gone, pink, red, white])).toEqual([pink, red, white]);
+  });
+
+  it("says a product on order only is not in stock, yet if it never had a spool", () => {
+    expect(availableGrams(pink)).toBe("None in stock yet");
+    expect(availableText(pink)).toBe("None in stock yet");
+    expect(availableGrams(red)).toBe("None in stock");
+    expect(availableText(red)).toBe("None in stock");
+    expect(availableGrams(white)).toBe("about 1120 g");
+    expect(availableText(white)).toBe("about 1120 g available");
   });
 
   it("knows a nearly-out product", () => {
@@ -93,6 +126,13 @@ describe("types", () => {
     expect(typeCounts(all)).toEqual([
       { type: "PLA", count: 2 },
       { type: "PETG", count: 1 },
+    ]);
+  });
+
+  it("counts a product listed only for its spools on order", () => {
+    expect(typeCounts([gone, pink, black])).toEqual([
+      { type: "PLA", count: 1 },
+      { type: "TPU", count: 1 },
     ]);
   });
 
@@ -139,8 +179,19 @@ describe("applyFilter", () => {
     expect(applyFilter(all, filter({ query: "nothing" }))).toEqual([]);
   });
 
+  it("lists products on order only", () => {
+    expect(applyFilter([...all, pink, red], noFilter())).toEqual([black, petg, pink, red, white]);
+  });
+
   it("sorts low first, then fewer sealed", () => {
     expect(applyFilter(all, filter({ sort: "low" }))).toEqual([black, petg, white]);
+    // On order does not move a low product.
+    const ordered = { ...black, on_order: 3 };
+    expect(applyFilter([white, petg, ordered], filter({ sort: "low" }))).toEqual([
+      ordered,
+      petg,
+      white,
+    ]);
   });
 
   it("sorts by most stock", () => {
@@ -167,7 +218,25 @@ describe("applyFilter", () => {
 
 describe("totals", () => {
   it("adds up the products on hand", () => {
-    expect(totals(all)).toEqual({ sealed: 8, open: 3, empty: 4, nearlyOut: 2, lowStock: 1 });
+    expect(totals(all)).toEqual({
+      sealed: 8,
+      open: 3,
+      empty: 4,
+      onOrder: 0,
+      nearlyOut: 2,
+      lowStock: 1,
+    });
+  });
+
+  it("adds up on order apart from the stock, over the products listed", () => {
+    expect(totals([...all, pink, red, { ...white, on_order: 1 }])).toEqual({
+      sealed: 12,
+      open: 3,
+      empty: 7,
+      onOrder: 4,
+      nearlyOut: 2,
+      lowStock: 2,
+    });
   });
 
   it("says how many are shown", () => {

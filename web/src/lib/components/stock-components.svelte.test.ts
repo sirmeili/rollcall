@@ -134,7 +134,7 @@ describe("header", () => {
 });
 
 describe("inventory", () => {
-  const TOTALS = { sealed: 14, open: 9, empty: 23, nearlyOut: 2, lowStock: 3 };
+  const TOTALS = { sealed: 14, open: 9, empty: 23, onOrder: 6, nearlyOut: 2, lowStock: 3 };
 
   it("shows the totals", () => {
     render(TotalsLine, { totals: TOTALS, countText: "5 of 11" });
@@ -143,6 +143,68 @@ describe("inventory", () => {
     expect(screen.getByText("14 sealed")).toBeInTheDocument();
     expect(screen.getByText("9 open")).toBeInTheDocument();
     expect(screen.getByText("23 used")).toBeInTheDocument();
+    expect(screen.getByText("6 on order")).toBeInTheDocument();
+  });
+
+  it("shows on order on a card, 0 included", () => {
+    const { unmount } = render(InventoryCard, { item: summary() });
+
+    expect(screen.getByText("On order").nextElementSibling).toHaveTextContent("0");
+    unmount();
+    render(InventoryCard, { item: summary({ on_order: 2 }) });
+    expect(screen.getByText("On order").nextElementSibling).toHaveTextContent("2");
+  });
+
+  it("says a card on order only has none in stock", () => {
+    const { unmount } = render(InventoryCard, {
+      item: summary({
+        counts: { sealed: 0, open: 0, empty: 0, unknown: 0 },
+        low_stock: false,
+        open_spools: [],
+        available_g: 0,
+        on_order: 2,
+      }),
+    });
+
+    expect(screen.getByText("None in stock yet")).toBeInTheDocument();
+    unmount();
+    render(InventoryCard, {
+      item: summary({
+        counts: { sealed: 0, open: 0, empty: 2, unknown: 0 },
+        open_spools: [],
+        available_g: 0,
+        on_order: 1,
+      }),
+    });
+    expect(screen.getByText("None in stock")).toBeInTheDocument();
+    // Still low: on order does not change LOW.
+    expect(screen.getByText("LOW")).toBeInTheDocument();
+  });
+
+  it("shows on order in the table, after Used up, with its total", () => {
+    render(InventoryTable, {
+      items: [
+        summary(),
+        summary({
+          product: product({ id: 2, display_name: "Hot Pink" }),
+          counts: { sealed: 0, open: 0, empty: 0, unknown: 0 },
+          low_stock: false,
+          open_spools: [],
+          available_g: 0,
+          on_order: 2,
+        }),
+      ],
+      totals: TOTALS,
+      countText: "All 2",
+    });
+
+    const headings = screen.getAllByRole("columnheader").map((th) => th.textContent);
+    expect(headings.slice(2, 6)).toEqual(["Sealed", "Open", "Used up", "On order"]);
+    const rows = screen.getAllByRole("row");
+    expect(within(rows[1]).getByLabelText("6 on order in all")).toHaveTextContent("6");
+    expect(within(rows[2]).getByLabelText("0 on order")).toHaveTextContent("0");
+    expect(within(rows[3]).getByLabelText("2 on order")).toHaveTextContent("2");
+    expect(within(rows[3]).getByText("None in stock yet")).toBeInTheDocument();
   });
 
   it("draws a card with counts, bars and badges", () => {

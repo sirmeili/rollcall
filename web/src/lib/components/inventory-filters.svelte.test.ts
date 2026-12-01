@@ -8,7 +8,7 @@ import InventoryControls from "#lib/components/inventory/InventoryControls.svelt
 import { type InventoryFilter, noFilter, typeCounts } from "#lib/inventory.ts";
 import { product, summary } from "../../test/fixtures.ts";
 
-const TOTALS = { sealed: 8, open: 3, empty: 4, nearlyOut: 2, lowStock: 1 };
+const TOTALS = { sealed: 8, open: 3, empty: 4, onOrder: 5, nearlyOut: 2, lowStock: 1 };
 
 const black = summary();
 const petg = summary({
@@ -168,6 +168,19 @@ describe("CompactList", () => {
     expect(within(rows[0]).getByText("LOW")).toBeInTheDocument();
     expect(within(rows[0]).getByLabelText("1 sealed")).toBeInTheDocument();
     expect(within(rows[1]).queryByText("LOW")).toBeNull();
+  });
+
+  it("shows on order on each row, 0 included, and its total", () => {
+    render(CompactList, {
+      items: [black, { ...petg, on_order: 2 }],
+      totals: TOTALS,
+      countText: "All 2",
+    });
+
+    expect(screen.getByText("Order").nextElementSibling).toHaveTextContent("5");
+    const rows = screen.getAllByRole("button");
+    expect(within(rows[0]).getByLabelText("0 on order")).toHaveTextContent("0");
+    expect(within(rows[1]).getByLabelText("2 on order")).toHaveTextContent("2");
   });
 
   it("expands one row at a time", async () => {

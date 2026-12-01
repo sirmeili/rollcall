@@ -70,7 +70,7 @@
   <div class="pagehead">
     <div>
       <h1>Inventory</h1>
-      <p>Every product on hand, by spool state.</p>
+      <p>Every product on hand, by spool state, and what's on order.</p>
     </div>
   </div>
 

@@ -37,6 +37,11 @@
       <dt>Used up</dt>
       <dd>{item.counts.empty}</dd>
     </div>
+    <!-- Beside the stock, not part of it: spools on order are not yet spools. -->
+    <div class="onorder" class:none={item.on_order === 0}>
+      <dt>On order</dt>
+      <dd>{item.on_order}</dd>
+    </div>
   </dl>
   <p class="grams">{availableText(item)}</p>
   {#if item.open_spools.length}
@@ -101,7 +106,7 @@
 
   .counts {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     margin: 0;
     border: 1px solid var(--line);
     border-radius: 10px;
@@ -132,8 +137,16 @@
     font-weight: 500;
   }
 
-  .used dd {
+  .used dd,
+  .onorder.none dd {
     color: var(--muted);
+  }
+
+  /* An inset dashed outline: on order is coming, not here. */
+  .counts .onorder {
+    border-radius: 0 9px 9px 0;
+    outline: 1.5px dashed var(--muted);
+    outline-offset: -5px;
   }
 
   .open {

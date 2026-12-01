@@ -24,6 +24,7 @@
         <th scope="col" class="num">Sealed</th>
         <th scope="col" class="num">Open</th>
         <th scope="col" class="num">Used up</th>
+        <th scope="col" class="num onorder">On order</th>
         <th scope="col" class="num">Available</th>
         <th scope="col" class="spools">Open spools · left</th>
         <th scope="col">Status</th>
@@ -34,6 +35,7 @@
         <td class="num" aria-label="{totals.sealed} sealed in all">{totals.sealed}</td>
         <td class="num" aria-label="{totals.open} open in all">{totals.open}</td>
         <td class="num muted" aria-label="{totals.empty} used up in all">{totals.empty}</td>
+        <td class="num onorder" aria-label="{totals.onOrder} on order in all">{totals.onOrder}</td>
         <td></td>
         <td></td>
         <td></td>
@@ -56,6 +58,11 @@
           <td class="num">{item.counts.sealed}</td>
           <td class="num">{item.counts.open}</td>
           <td class="num muted">{item.counts.empty}</td>
+          <td
+            class="num onorder"
+            class:muted={item.on_order === 0}
+            aria-label="{item.on_order} on order">{item.on_order}</td
+          >
           <td class="num">{availableGrams(item)}</td>
           <td>
             {#if item.open_spools.length}
@@ -82,7 +89,7 @@
 
 <style>
   table {
-    min-width: 860px;
+    min-width: 960px;
   }
 
   th[scope="row"] {
@@ -136,6 +143,14 @@
     padding-bottom: 8px;
     font-size: 13px;
     font-weight: 700;
+  }
+
+  /* A dashed rule on the left: on order sits beside the stock, not in it. */
+  .onorder {
+    background-image: linear-gradient(to bottom, var(--muted) 50%, transparent 50%);
+    background-size: 1.5px 8px;
+    background-repeat: repeat-y;
+    background-position: left;
   }
 
   .spools {
