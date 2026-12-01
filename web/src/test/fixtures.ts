@@ -53,6 +53,7 @@ export function summary(overrides: Partial<ProductSummary> = {}): ProductSummary
     open_spools: [{ id: 3, remaining_pct: 12, nearly_out: true }],
     available_g: 1120,
     available_unknown: false,
+    on_order: 0,
     ...overrides,
   };
 }
