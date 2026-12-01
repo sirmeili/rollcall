@@ -74,18 +74,16 @@ function productStockText({ counts, ...grams }: ProductSummary): string {
 }
 
 export function pickerOptions(inventory: ProductSummary[], catalog: Catalog | null): PickerOptions {
-  const products = inventory
-    .filter(isOnHand)
-    .map((item) =>
-      productOption({
-        id: item.product.id,
-        name: item.product.display_name,
-        hexes: [rgbHex(item.product.color_rgba)],
-        sub: `${item.product.filament_type} · ${productStockText(item)}`,
-        hay: `${item.product.display_name} ${item.product.filament_type}`,
-        onOrder: item.on_order,
-      }),
-    );
+  const products = inventory.filter(isOnHand).map((item) =>
+    productOption({
+      id: item.product.id,
+      name: item.product.display_name,
+      hexes: [rgbHex(item.product.color_rgba)],
+      sub: `${item.product.filament_type} · ${productStockText(item)}`,
+      hay: `${item.product.display_name} ${item.product.filament_type}`,
+      onOrder: item.on_order,
+    }),
+  );
   const colors: FilamentOption[] = [];
   const storeAddress = catalog?.store_address ?? "";
   for (const line of catalog?.lines ?? []) {
