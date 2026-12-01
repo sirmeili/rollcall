@@ -37,6 +37,7 @@ export function product(overrides: Partial<Product> = {}): Product {
     variant_id: "A00-K00",
     low_stock_threshold: 2,
     nearly_out_pct: 15,
+    almost_gone_pct: 5,
     provisional: false,
     from_ams: false,
     from_catalog: false,

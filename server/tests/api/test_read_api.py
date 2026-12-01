@@ -105,6 +105,7 @@ def test_inventory_lists_open_spools_with_their_remaining_pct(
 
     black = cards["PLA Basic #000000"]
     assert black["product"]["nearly_out_pct"] == 15
+    assert black["product"]["almost_gone_pct"] == 5
     assert black["open_spools"] == [
         {"id": 3, "remaining_pct": 15, "nearly_out": True},
         {"id": 1, "remaining_pct": None, "nearly_out": False},
@@ -128,6 +129,20 @@ def test_the_nearly_out_cutoff_is_per_product(
 
     assert card["open_spools"][0]["nearly_out"] is True
     assert detail["open_spools"] == card["open_spools"]
+
+
+def test_a_product_shows_its_almost_gone_pct(
+    client: TestClient, token: str, viewer: TestClient, db: Session
+) -> None:
+    _stock(client, token)
+    db.query(Product).filter(Product.filament_type == "PETG").one().almost_gone_pct = 0
+    db.commit()
+
+    [card] = viewer.get("/api/v1/inventory", params={"type": "PETG"}).json()
+    detail = viewer.get(f"/api/v1/products/{card['product']['id']}").json()
+
+    assert card["product"]["almost_gone_pct"] == 0
+    assert detail["product"]["almost_gone_pct"] == 0
 
 
 def test_inventory_filters_by_type(client: TestClient, token: str, viewer: TestClient) -> None:

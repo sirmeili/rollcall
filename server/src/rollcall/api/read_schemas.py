@@ -48,6 +48,10 @@ class ProductDetail(BaseModel):
     variant_id: str | None
     low_stock_threshold: int = Field(description="Low on stock at or below this; 0 is off")
     nearly_out_pct: int = Field(description="An open spool at or below this AMS % is nearly out")
+    almost_gone_pct: int = Field(
+        description="An open spool at or below this AMS % is almost gone; 0 is off, otherwise "
+        "lower than the nearly-out %"
+    )
     provisional: bool
     from_ams: bool = Field(description="Made from an AMS report rather than by hand")
     from_catalog: bool = Field(

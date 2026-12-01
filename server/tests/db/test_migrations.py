@@ -984,3 +984,37 @@ def test_spools_already_here_have_not_notified_nearly_out(tmp_path: Path) -> Non
     engine.dispose()
     assert [tuple(row) for row in kept] == [(1, 10)]
     assert "nearly_out_notified_at" not in columns
+
+
+def test_existing_products_get_an_almost_gone_pct_of_5(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'almost_gone.db'}"
+    upgrade(url, "3103bc16a0c9")
+    engine = create_db_engine(url)
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO product (id, filament_type, color_rgba, display_name,"
+                " low_stock_threshold, nearly_out_pct, provisional, created_at)"
+                " VALUES (1, 'PLA', 'FF0000FF', 'PLA', 0, 30, 0, :w)"
+            ),
+            {"w": "2026-12-01 12:00:00.000000"},
+        )
+    engine.dispose()
+
+    upgrade(url)
+
+    engine = create_db_engine(url)
+    with engine.connect() as connection:
+        pcts = connection.execute(text("SELECT nearly_out_pct, almost_gone_pct FROM product")).one()
+    engine.dispose()
+    assert tuple(pcts) == (30, 5)
+
+    downgrade(url, "3103bc16a0c9")
+
+    engine = create_db_engine(url)
+    with engine.connect() as connection:
+        columns = {c["name"] for c in inspect(connection).get_columns("product")}
+        kept = connection.execute(text("SELECT nearly_out_pct FROM product")).scalar()
+    engine.dispose()
+    assert "almost_gone_pct" not in columns
+    assert kept == 30

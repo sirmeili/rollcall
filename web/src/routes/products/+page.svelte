@@ -121,7 +121,7 @@
       <h1>Products</h1>
       <p>
         Created automatically from the first tag of each product. Rename them, set when each counts
-        as low on stock or nearly out, and check which catalog color each one is.
+        as low on stock, nearly out or almost gone, and check which catalog color each one is.
       </p>
     </div>
     {#if canEdit && items}
@@ -158,8 +158,9 @@
     />
     <p class="muted foot">
       Low at: 0 turns the low-stock alert off. Nearly out: an open spool at or below this AMS % is
-      marked nearly out. A product added by hand is merged into the real one when one of its tags is
-      scanned. Catalog color: products get one from their tag's Bambu code; link the others by hand.
+      marked nearly out. Almost gone: a lower AMS %, for when a spool is about to run out; 0 turns
+      it off. A product added by hand is merged into the real one when one of its tags is scanned.
+      Catalog color: products get one from their tag's Bambu code; link the others by hand.
     </p>
   {/if}
 </div>

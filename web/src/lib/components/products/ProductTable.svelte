@@ -31,6 +31,7 @@
         <th scope="col">On order</th>
         <th scope="col">Low at ≤ (sealed)</th>
         <th scope="col">Nearly out at ≤</th>
+        <th scope="col">Almost gone at ≤</th>
         <th scope="col">Source</th>
       </tr>
     </thead>
@@ -102,6 +103,25 @@
             {/if}
           </td>
           <td>
+            {#if draft}
+              <label class="inline">
+                <span class="sr-only">Almost-gone % for {product.display_name}</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  bind:value={draft.almost_gone_pct}
+                />
+                <span class="muted small">{draft.almost_gone_pct === 0 ? "off" : "%"}</span>
+              </label>
+            {:else}
+              <span class="mono"
+                >{product.almost_gone_pct ? `${product.almost_gone_pct}%` : "off"}</span
+              >
+            {/if}
+          </td>
+          <td>
             {#if product.provisional}
               <span class="badge-hand">{sourceText(product)}</span>
             {:else}
@@ -116,7 +136,7 @@
 
 <style>
   table {
-    min-width: 1270px;
+    min-width: 1390px;
   }
 
   .name {
