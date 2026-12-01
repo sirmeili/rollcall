@@ -73,7 +73,7 @@ class Notifier(private val context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         NotificationChannels.ALL.forEach {
-            manager.createNotificationChannel(NotificationChannel(it.id, it.name, NotificationManager.IMPORTANCE_DEFAULT))
+            manager.createNotificationChannel(NotificationChannel(it.id, it.name, it.importance))
         }
     }
 
