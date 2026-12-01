@@ -325,6 +325,32 @@ def test_a_change_leaving_almost_gone_not_lower_than_nearly_out_is_refused(
     assert (product["nearly_out_pct"], product["almost_gone_pct"]) == (15, 5)
 
 
+def test_an_almost_gone_pct_of_null_is_refused(
+    client: TestClient, token: str, editor: TestClient
+) -> None:
+    scan(client, token, SyntheticTag(), "received")
+
+    response = editor.patch("/api/v1/products/1", json={"almost_gone_pct": None}, headers=CSRF)
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "almost_gone_pct cannot be null"
+
+
+@pytest.mark.parametrize("value", [-1, 101, "lots"])
+def test_an_almost_gone_pct_out_of_range_is_refused(
+    client: TestClient, token: str, editor: TestClient, value: object
+) -> None:
+    scan(client, token, SyntheticTag(), "received")
+
+    response = editor.patch("/api/v1/products/1", json={"almost_gone_pct": value}, headers=CSRF)
+
+    assert response.status_code == 422
+    errors = response.json()["detail"]
+    assert errors
+    assert all(e["loc"][:2] == ["body", "almost_gone_pct"] for e in errors)
+    assert all(e["type"] != "extra_forbidden" for e in errors)
+
+
 def test_viewers_cannot_change_products(app: FastAPI, client: TestClient, token: str) -> None:
     scan(client, token, SyntheticTag(), "received")
     viewer = signed_in(app, Role.VIEWER)
