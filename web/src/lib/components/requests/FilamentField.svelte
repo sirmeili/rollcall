@@ -98,6 +98,7 @@
       <span class="cinfo">
         <span class="cname">{option.name}</span>
         <span class="csub">{chosenSub(option, 2)}</span>
+        {#if option.onOrder}<span class="csub onorder">{option.onOrder} on order</span>{/if}
       </span>
       <span class="add">
         {#if added}Added{:else}{@render icon("M12 5v14M5 12h14")}Add{/if}
@@ -351,6 +352,11 @@
   .res:disabled {
     opacity: 1;
     cursor: default;
+  }
+
+  .onorder {
+    color: var(--text);
+    font-weight: 600;
   }
 
   .add {

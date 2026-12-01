@@ -22,6 +22,8 @@ interface OptionBase {
   hay: string;
   /** A catalog color the catalog has dropped since it was chosen. */
   gone?: boolean;
+  /** Spools on order, which the picker shows beside it when above 0. */
+  onOrder?: number;
 }
 
 export type FilamentOption =
@@ -45,6 +47,7 @@ export function productOption(product: {
   hexes: string[];
   sub: string;
   hay: string;
+  onOrder?: number;
 }): FilamentOption & { kind: "product" } {
   const { id, ...shown } = product;
   return { ...shown, key: productKey(id), kind: "product", productId: id, similar: [] };
@@ -66,13 +69,14 @@ function gramsText(item: Pick<ProductSummary, "available_g" | "available_unknown
 export function pickerOptions(inventory: ProductSummary[], catalog: Catalog | null): PickerOptions {
   const products = inventory
     .filter((item) => item.counts.sealed + item.counts.open > 0)
-    .map(({ product, counts, ...grams }) =>
+    .map(({ product, counts, on_order, ...grams }) =>
       productOption({
         id: product.id,
         name: product.display_name,
         hexes: [rgbHex(product.color_rgba)],
         sub: `${product.filament_type} · ${stockText(counts.sealed, counts.open)} · ${gramsText(grams)}`,
         hay: `${product.display_name} ${product.filament_type}`,
+        onOrder: on_order,
       }),
     );
   const colors: FilamentOption[] = [];
@@ -91,6 +95,7 @@ export function pickerOptions(inventory: ProductSummary[], catalog: Catalog | nu
         sub: `${line.material}${code} · not in stock`,
         similar: color.multi_color ? null : color.similar.map((match) => match.name),
         hay: `${color.name} ${line.name} ${line.material} ${color.bambu_code ?? ""}`,
+        onOrder: color.on_order,
       });
     }
   }
