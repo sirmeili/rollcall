@@ -82,6 +82,7 @@ The [Roadmap](https://github.com/sirmeili/rollcall/issues/69) issue lists the pl
 AGENTS.md                     Rules for AI agents working in this repo
 CODING_STANDARDS.md           The rules every change follows: modularity, tests and coverage, dependencies, secrets
 GLOSSARY.md                   The domain language: spools, tags, states, events and the rest
+meilabs.yaml                  Project card read by the meilabs portfolio site
 docs/adr/                     Architecture decision records: why the hard-to-reverse choices were made
 docs/configuration.md         Every setting, its default and where it is set
 docs/testing.md               Test layers, coverage exclusions and the manual checklists
