@@ -150,3 +150,40 @@ def test_a_link_to_a_dropped_color_counts_nowhere(client: TestClient, ofdb: Fake
 
     found = colors(client)
     assert not [c for c in found.values() if c["owned"] or c["linked_none_in_stock"]]
+
+
+def _on_order(client: TestClient, product_id: int, spools: int) -> None:
+    client.put(
+        f"/api/v1/shopping-list/items/{product_id}/on-order",
+        json={"on_order": spools},
+        headers=admin(),
+    ).raise_for_status()
+
+
+def test_a_color_sums_on_order_over_its_linked_products(
+    client: TestClient, shelf: dict[str, int]
+) -> None:
+    _on_order(client, shelf["Black PLA"], 2)
+    _on_order(client, shelf["Black PLA Basic"], 1)
+
+    found = colors(client)
+
+    assert found["Black"]["on_order"] == 3
+    assert found["Jade White"]["on_order"] == 0
+    assert found["Cream"]["on_order"] == 0
+
+
+def test_on_order_does_not_change_owned_or_the_linked_products(
+    client: TestClient, shelf: dict[str, int]
+) -> None:
+    unchanged = ("owned", "owned_products", "linked_none_in_stock")
+    before = colors(client)
+    _on_order(client, shelf["Jade PLA"], 2)
+    _on_order(client, shelf["Black PLA"], 1)
+
+    after = colors(client)
+
+    assert after["Jade White"]["on_order"] == 2
+    assert after["Jade White"]["owned"] is False
+    for name in ("Jade White", "Black"):
+        assert {k: after[name][k] for k in unchanged} == {k: before[name][k] for k in unchanged}

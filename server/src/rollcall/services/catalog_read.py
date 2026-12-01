@@ -3,7 +3,8 @@ color carries its Bambu code, the products linked to it, and, for a single-color
 similar in-stock colors.
 
 A catalog color is owned when a product linked to it (its effective catalog link) has a
-Sealed or Open spool. Owned is never stored: it is worked out here.
+Sealed or Open spool. Owned is never stored: it is worked out here. A catalog color's on
+order is the total over the products linked to it; it never makes the color owned.
 
 A similar in-stock color is a product with at least one Sealed or Open spool (provisional
 products count, with the color they were entered with) whose color is within the cutoff
@@ -38,6 +39,7 @@ from rollcall.services.catalog_links import (
 )
 from rollcall.services.catalog_sync import last_attempt, last_success
 from rollcall.services.queries import inventory
+from rollcall.services.shopping_list import on_order_by_product
 
 # Syncs failing for this long since the last success make the catalog out of date.
 OUT_OF_DATE_AFTER = timedelta(days=14)
@@ -92,6 +94,8 @@ class CatalogColor:
     similar: list[SimilarColor] = field(default_factory=list)
     owned_products: list[OwnedProduct] = field(default_factory=list)
     linked_none_in_stock: list[LinkedProduct] = field(default_factory=list)
+    # Spools on order, over the products linked to it.
+    on_order: int = 0
 
     @property
     def multi_color(self) -> bool:
@@ -150,11 +154,14 @@ class _Links:
     stocked: list[_Stocked] = field(default_factory=list)
     owned: dict[str, list[OwnedProduct]] = field(default_factory=dict)
     none_in_stock: dict[str, list[LinkedProduct]] = field(default_factory=dict)
+    on_order: dict[str, int] = field(default_factory=dict)
 
 
 def _products(session: Session, index: CatalogIndex) -> _Links:
     links = _Links()
-    for item in inventory(session):
+    items = inventory(session)
+    on_order = on_order_by_product(session, [item.product.id for item in items])
+    for item in items:
         product = item.product
         sealed = item.counts.get(SpoolState.SEALED, 0)
         open_ = item.counts.get(SpoolState.OPEN, 0)
@@ -177,6 +184,7 @@ def _products(session: Session, index: CatalogIndex) -> _Links:
             )
         if linked_to is None:
             continue
+        links.on_order[linked_to] = links.on_order.get(linked_to, 0) + on_order[product.id]
         if in_stock:
             how = HAND if product.catalog_manual_uuid else TAG
             owned = OwnedProduct(
@@ -268,6 +276,7 @@ def read_catalog(
                 similar=similar,
                 owned_products=links.owned.get(variant.uuid, []),
                 linked_none_in_stock=links.none_in_stock.get(variant.uuid, []),
+                on_order=links.on_order.get(variant.uuid, 0),
             )
         )
     lines = [

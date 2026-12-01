@@ -65,6 +65,8 @@ class CatalogColorOut(BaseModel):
     owned_products: list[OwnedProductOut]
     # Its linked products with none in stock, by name.
     linked_none_in_stock: list[LinkedProductOut]
+    # Spools on order, added up over its linked products; it never makes it owned.
+    on_order: int
 
 
 class FilamentLineOut(BaseModel):
