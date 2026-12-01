@@ -60,6 +60,9 @@ class Product(Base):
     low_stock_threshold: Mapped[int] = mapped_column(Integer, default=0)
     # AMS remaining % at or below which an open spool is shown as nearly out.
     nearly_out_pct: Mapped[int] = mapped_column(Integer, default=15, server_default="15")
+    # AMS remaining % at or below which an open spool is almost gone: 0 for off, otherwise
+    # lower than nearly_out_pct (the API checks the pair).
+    almost_gone_pct: Mapped[int] = mapped_column(Integer, default=5, server_default="5")
     provisional: Mapped[bool] = mapped_column(Boolean, default=False)
     # Made from an AMS report rather than by hand ("From the AMS" while provisional).
     from_ams: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
