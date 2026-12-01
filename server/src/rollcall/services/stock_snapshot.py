@@ -3,12 +3,11 @@ low stock, and what Home Assistant shows for each product."""
 
 from dataclasses import dataclass
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from rollcall.db.shopping_models import ShoppingListItemRow
 from rollcall.domain.enums import SpoolState
 from rollcall.services import queries
+from rollcall.services.shopping_list import on_order_by_product
 
 
 @dataclass(frozen=True)
@@ -26,9 +25,8 @@ class ProductState:
 
 
 def product_states(session: Session) -> tuple[ProductState, ...]:
-    on_order = dict(
-        session.execute(select(ShoppingListItemRow.product_id, ShoppingListItemRow.on_order)).all()
-    )
+    items = queries.inventory(session)
+    on_order = on_order_by_product(session, [item.product.id for item in items])
     return tuple(
         ProductState(
             id=item.product.id,
@@ -39,7 +37,7 @@ def product_states(session: Session) -> tuple[ProductState, ...]:
             open=item.counts.get(SpoolState.OPEN, 0),
             low_stock=item.low_stock,
             low_stock_threshold=item.product.low_stock_threshold,
-            on_order=on_order.get(item.product.id, 0),
+            on_order=on_order[item.product.id],
         )
-        for item in queries.inventory(session)
+        for item in items
     )
