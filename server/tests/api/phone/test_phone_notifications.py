@@ -295,6 +295,38 @@ def test_everyone_hears_of_low_stock_on_their_phone_by_default(
     ]
 
 
+@pytest.mark.parametrize(
+    ("on_order", "said"),
+    [
+        (1, "1 spool is on order but isn't in stock yet."),
+        (2, "2 spools are on order but aren't in stock yet."),
+    ],
+)
+def test_the_phone_hears_what_is_on_order_as_email_does(
+    app: FastAPI, client: TestClient, pushes: FakePushOutbox, on_order: int, said: str
+) -> None:
+    phone = users_phone(signed_in(app, Role.VIEWER, username="vera"))
+    product = _product(client, "Black PLA Basic", sealed=1)
+    response = client.put(
+        f"{API}/shopping-list/items/{product}/on-order",
+        json={"on_order": on_order},
+        headers=admin(),
+    )
+    assert response.status_code == 200, response.text
+    app.state.poll.step()
+    pushed(app, pushes)
+
+    response = client.patch(
+        f"{API}/products/{product}", json={"low_stock_threshold": 1}, headers=admin()
+    )
+    assert response.status_code == 200
+    app.state.poll.step()
+
+    [push] = to(phone, pushed(app, pushes))
+    assert push["title"] == "Low stock: Black PLA Basic"
+    assert push["text"] == f"Black PLA Basic is low: 1 Sealed spool left. {said}"
+
+
 def test_everyone_hears_of_a_nearly_out_spool_on_their_phone(
     app: FastAPI, client: TestClient, pushes: FakePushOutbox
 ) -> None:

@@ -13,8 +13,22 @@ from rollcall.poll import Changes
 from rollcall.services.stock_snapshot import ProductState
 
 LOW_STOCK_SUBJECT = "Low stock: {product}"
-LOW_STOCK_SENTENCE = "{product} is low: {n} Sealed spools left."
+LOW_STOCK_SENTENCE = "{product} is low: {sealed} left."
+ON_ORDER_ONE = "1 spool is on order but isn't in stock yet."
+ON_ORDER_MANY = "{n} spools are on order but aren't in stock yet."
 OPEN_INVENTORY = "Open Inventory"
+
+
+def _sentence(product: ProductState) -> str:
+    """How many Sealed spools are left and, when any are, how many are on order. On order
+    never stops the notification, so a late or lost order isn't hidden."""
+    sealed = f"{product.sealed} Sealed spool{'' if product.sealed == 1 else 's'}"
+    sentence = LOW_STOCK_SENTENCE.format(product=product.name, sealed=sealed)
+    if product.on_order == 1:
+        return f"{sentence} {ON_ORDER_ONE}"
+    if product.on_order > 1:
+        return f"{sentence} {ON_ORDER_MANY.format(n=product.on_order)}"
+    return sentence
 
 
 def low_stock(products: Sequence[ProductState]) -> list[Notification]:
@@ -23,7 +37,7 @@ def low_stock(products: Sequence[ProductState]) -> list[Notification]:
         Notification(
             NotificationKind.LOW_STOCK,
             subject=LOW_STOCK_SUBJECT.format(product=product.name),
-            sentence=LOW_STOCK_SENTENCE.format(product=product.name, n=product.sealed),
+            sentence=_sentence(product),
             # Inventory, searched for the product.
             path=f"/?q={quote(product.name, safe='')}",
             link_text=OPEN_INVENTORY,

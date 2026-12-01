@@ -4,7 +4,11 @@ from ha_helpers import add_product, add_spools
 from sqlalchemy.orm import Session
 
 from rollcall.db.models import Event, Spool, Tag
-from rollcall.db.shopping_models import DuplicateCandidate, PossibleDuplicate
+from rollcall.db.shopping_models import (
+    DuplicateCandidate,
+    PossibleDuplicate,
+    ShoppingListItemRow,
+)
 from rollcall.domain.enums import DuplicateState, EventSource, EventType, SpoolState
 from rollcall.ha.snapshot import ProductState, take_snapshot
 
@@ -30,13 +34,15 @@ def test_counts_low_stock_and_review(session: Session) -> None:
         )
     )
     session.add(Tag(uid="0A0B0C0D"))
+    # Black has 2 spools on order; White has no shopping list item.
+    session.add(ShoppingListItemRow(product_id=black.id, on_order=2))
     session.flush()
 
     snapshot = take_snapshot(session)
 
     assert snapshot.products == (
-        ProductState(black.id, "Black PLA Basic", "PLA", "000000FF", 2, 1, True, 2),
-        ProductState(white.id, "White PETG", "PETG", "FFFFFFFF", 3, 1, False, 0),
+        ProductState(black.id, "Black PLA Basic", "PLA", "000000FF", 2, 1, True, 2, on_order=2),
+        ProductState(white.id, "White PETG", "PETG", "FFFFFFFF", 3, 1, False, 0, on_order=0),
     )
     assert (snapshot.total_sealed, snapshot.total_open, snapshot.total_spools) == (5, 2, 7)
     assert [p.name for p in snapshot.low_stock] == ["Black PLA Basic"]
