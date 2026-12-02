@@ -129,6 +129,7 @@ class PhoneState {
     this.openOn = null;
     this.server = null;
     this.attach(null);
+    this.delivery.cancel();
     this.delivery.clear();
     this.delivery.on = false;
   }
@@ -148,6 +149,8 @@ class PhoneState {
     this.queueSize = session ? session.queue.size : 0;
     this.reach = null;
     if (session) {
+      session.pricing = (read, card) =>
+        this.delivery.ask(read.blocks, card.defaultPriceMinor ?? null);
       const queue = session.queue.subscribe((size) => {
         this.queueSize = size;
         this.delivery.sent((id) => session.queue.has(id));

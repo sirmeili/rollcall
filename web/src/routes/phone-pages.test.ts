@@ -698,6 +698,7 @@ describe("scan page, unpacking a delivery", () => {
     native.tap(tagRead(tags[0].blocks));
     const panel = await screen.findByRole("region", { name: "Scanned spool" });
     await userEvent.click(within(panel).getByRole("button", { name: "New" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Skip" }));
     expect(await screen.findByText("Queued New")).toBeInTheDocument();
     expect(screen.getByText(/· queued/)).toBeInTheDocument();
 

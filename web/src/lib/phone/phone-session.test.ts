@@ -194,6 +194,7 @@ describe("phone state", () => {
       at: 0,
       queued: false,
       undone: false,
+      priceMinor: null,
     });
     await phone.unpair();
     expect(phone.paired).toBe(false);

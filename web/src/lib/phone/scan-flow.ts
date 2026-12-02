@@ -103,9 +103,12 @@ export interface FlowDeps {
   /** Whether the phone records actions; a Viewer's phone only looks spools up. */
   records?: () => boolean;
   /** The price to send with a New scan (the Delivery prompt): a price, null for none, or
-   * undefined to record nothing. Asked with no time limit. */
-  price?: (read: TagRead, card: Card) => Promise<number | null | undefined>;
+   * undefined to record nothing. A promise is waited for with no time limit. */
+  price?: (read: TagRead, card: Card) => PriceAnswer | Promise<PriceAnswer>;
 }
+
+/** A New scan's price: minor units, null for none, undefined to record nothing. */
+export type PriceAnswer = number | null | undefined;
 
 const ACTION_NAMES: Record<ScanAction, string> = {
   received: "New",
@@ -288,9 +291,16 @@ export class ScanFlow {
     }
     let price: number | null = null;
     if (action === "received" && this.deps.price) {
-      this.set({ phase: "pricing", countdown: null });
-      const answer = await this.deps.price(read, card);
-      if (this.current.phase !== "pricing") return;
+      const asked = this.deps.price(read, card);
+      let answer: PriceAnswer;
+      if (asked instanceof Promise) {
+        this.set({ phase: "pricing", countdown: null });
+        answer = await asked;
+        // Closed while waiting (Back, or the phone unpaired): nothing to send.
+        if (this.view.phase !== "pricing") return;
+      } else {
+        answer = asked;
+      }
       if (answer === undefined) {
         this.toIdle();
         return;

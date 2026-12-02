@@ -12,7 +12,7 @@
  */
 
 import type { ScanAction } from "#lib/phone/device-api.ts";
-import type { Card, LastScan } from "#lib/phone/scan-flow.ts";
+import type { Card, LastScan, PriceAnswer } from "#lib/phone/scan-flow.ts";
 import { decodeOffline } from "#lib/phone/tag-decode.ts";
 
 export interface DeliveryRow {
@@ -42,9 +42,6 @@ export interface RememberedPrice {
   line: string;
   price: number;
 }
-
-/** A spool's answer: its price, null for none, undefined when the prompt was cancelled. */
-export type PriceAnswer = number | null | undefined;
 
 interface Line {
   materialId: string;
@@ -103,11 +100,11 @@ export class Delivery {
   /** The price for a New scan of the spool with these tag blocks: none while Delivery is
    * off, the line's remembered price, or whatever the prompt gives. `fill` is the product's
    * default price, when known. */
-  ask(blocks: string[], fill: number | null): Promise<PriceAnswer> {
-    if (!this.on) return Promise.resolve(null);
+  ask(blocks: string[], fill: number | null): PriceAnswer | Promise<PriceAnswer> {
+    if (!this.on) return null;
     const line = lineOf(blocks);
     const choice = line ? this.lines[line.materialId] : undefined;
-    if (choice && "price" in choice) return Promise.resolve(choice.price);
+    if (choice && "price" in choice) return choice.price;
     this.cancel();
     return new Promise((done) => {
       this.asking = { line, price: null, done };

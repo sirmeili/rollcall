@@ -506,8 +506,7 @@ describe("scan flow, a delivery price", () => {
   };
   const answer = (event: ScanEvent): Promise<ScanResult> =>
     Promise.resolve(event.action === "lookup" ? withDefault(1999) : result());
-  const card = (defaultPriceMinor: number | null) =>
-    expect.objectContaining({ defaultPriceMinor });
+  const card = (defaultPriceMinor: number | null) => expect.objectContaining({ defaultPriceMinor });
 
   it("asks for a New spool's price, filled in with the default, and sends it", async () => {
     const price = vi.fn().mockResolvedValue(2499);
@@ -529,6 +528,18 @@ describe("scan flow, a delivery price", () => {
 
     expect(api.scan.mock.calls[1][0]).not.toHaveProperty("price_minor");
     expect(flow.view.last?.priceMinor).toBeNull();
+  });
+
+  it("sends at once when the price is known without asking", async () => {
+    const { api, flow } = await setup(answer, true, () => 2199);
+    await flow.tapped(blackTag());
+    const seen: string[] = [];
+    flow.subscribe((view) => seen.push(view.phase));
+
+    await flow.choose("received");
+
+    expect(seen).not.toContain("pricing");
+    expect(api.scan.mock.calls[1][0]).toMatchObject({ price_minor: 2199 });
   });
 
   it("asks nothing for Opened or Empty", async () => {
