@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { describeError } from "#lib/api/errors.ts";
   import { getStats, type Grouping, type StatsOut } from "#lib/api/stats.ts";
+  import UseByPerson from "#lib/components/stats/UseByPerson.svelte";
   import OpenDurations from "#lib/components/stats/OpenDurations.svelte";
   import UseByProduct from "#lib/components/stats/UseByProduct.svelte";
   import {
@@ -152,6 +153,8 @@
     </div>
 
     <UseByProduct products={found.by_product} lines={found.by_line} materials={found.by_material} />
+
+    <UseByPerson people={found.by_person} />
 
     <OpenDurations durations={found.open_durations} openNow={found.open_now} />
   {/if}

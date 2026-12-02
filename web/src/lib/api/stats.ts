@@ -1,5 +1,5 @@
-/** Stats (#89): grams used, filament cost and spools emptied per period, and use by product,
- * for every role. */
+/** Stats (#89): grams used, filament cost and spools emptied per period, use by product and
+ * each person's use, for every role. */
 
 import { api } from "#lib/api/client.ts";
 
@@ -50,6 +50,21 @@ export interface GroupUse {
   filament_cost: FilamentCost;
 }
 
+// --- Each person's use (#383) ---
+
+export interface UsePerson {
+  id: number;
+  username: string;
+}
+
+/** A person's use: a job linked to a print request is its requester's, other jobs their
+ * person set by hand. `person` is null for Unassigned. */
+export interface PersonUse {
+  person: UsePerson | null;
+  grams_used: GramsUsed;
+  filament_cost: FilamentCost;
+}
+
 // --- How long spools stay open (#384) ---
 
 /** A product's median days from Opened to Empty over its spools emptied in the range. */
@@ -80,6 +95,8 @@ export interface StatsOut {
   by_product: ProductUse[];
   by_line: GroupUse[];
   by_material: GroupUse[];
+  /** Most used first, then Unassigned; people with no use are left out. */
+  by_person: PersonUse[];
   /** By product name. */
   open_durations: OpenDuration[];
   /** Oldest first, whatever the range. */

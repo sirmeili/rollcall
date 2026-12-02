@@ -14,6 +14,8 @@ from rollcall.app_settings.store import SettingsStore
 from rollcall.auth import DbSession, Viewer
 from rollcall.db.models import Product
 from rollcall.services.filament_cost import Tally
+from rollcall.services.job_requests import JobRequesters
+from rollcall.services.stats.by_person import PersonUse
 from rollcall.services.stats.by_product import GroupUse, UseByProduct
 from rollcall.services.stats.periods import Grouping, months_before
 from rollcall.services.stats.service import Stats, StatsRange, stats
@@ -85,6 +87,31 @@ def _by_group(found: list[GroupUse]) -> list[GroupUseOut]:
     ]
 
 
+# --- Each person's use (#383) -----------------------------------------------------------------
+
+
+class UsePersonOut(BaseModel):
+    id: int
+    username: str
+
+
+class PersonUseOut(BaseModel):
+    person: UsePersonOut | None = Field(description="None: Unassigned")
+    grams_used: GramsOut
+    filament_cost: FilamentCostOut
+
+
+def _by_person(found: list[PersonUse]) -> list[PersonUseOut]:
+    return [
+        PersonUseOut(
+            person=UsePersonOut(id=p.user.id, username=p.user.username) if p.user else None,
+            grams_used=_grams(p.used),
+            filament_cost=_cost(p.used),
+        )
+        for p in found
+    ]
+
+
 # --- How long spools stay open (#384) ---------------------------------------------------------
 
 
@@ -147,6 +174,11 @@ class StatsOut(BaseModel):
     by_material: list[GroupUseOut] = Field(
         description="By material (the products' filament type), most used first"
     )
+    by_person: list[PersonUseOut] = Field(
+        description="Each person with use in the range, most used first, then Unassigned "
+        "(person null): jobs linked to a request are its requester's, other jobs their "
+        "person set by hand"
+    )
     open_durations: list[OpenDurationOut] = Field(
         description="Per product with spools emptied in the range, by product name"
     )
@@ -179,6 +211,7 @@ def _out(found: Stats) -> StatsOut:
         by_product=_by_product(found.by_product),
         by_line=_by_group(found.by_product.lines),
         by_material=_by_group(found.by_product.materials),
+        by_person=_by_person(found.by_person),
         open_durations=_open_durations(found),
         open_now=_open_now(found),
     )
@@ -199,10 +232,11 @@ def get_stats(
     group: Grouping = Grouping.MONTH,
 ) -> StatsOut:
     """Grams used, filament cost and spools emptied per day, week or month in TZ, from `from`
-    to `to`, both included, and use by product, filament line and material. The range defaults
-    to the 12 months up to today, this month included. Also how long spools stay open: each
-    product's median days from Opened to Empty over its spools emptied in the range, and the
-    spools Open now."""
+    to `to`, both included; use by product, filament line and material; and each person's
+    use. The range defaults to the 12 months up to today, this month included. Also how long
+    spools stay open: each product's median days from Opened to Empty over its spools emptied
+    in the range, and the spools Open now."""
+    requesters: JobRequesters = request.app.state.job_requesters
     store: SettingsStore = request.app.state.settings_store
     zone = ZoneInfo(store.time_zone())
     last = to or datetime.now(zone).date()
@@ -211,4 +245,4 @@ def get_stats(
         raise _refuse("from", "The first day must not be after the last.")
     if (last - first).days > MAX_DAYS:
         raise _refuse("from", "The range can be at most 10 years.")
-    return _out(stats(session, StatsRange(first, last, group, zone)))
+    return _out(stats(session, StatsRange(first, last, group, zone), requesters=requesters))

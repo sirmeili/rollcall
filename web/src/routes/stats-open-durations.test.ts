@@ -22,6 +22,7 @@ function stats(open_durations: OpenDuration[], open_now: OpenNowSpool[]): StatsO
     by_product: [],
     by_line: [],
     by_material: [],
+    by_person: [],
     open_durations,
     open_now,
   };
