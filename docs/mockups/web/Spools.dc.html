@@ -110,7 +110,7 @@ RollCall
 
 <div style="background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow-x: auto">
 <table style="min-width: 940px">
-<thead><tr><th scope="col" style="width: 20px"><span style="position: absolute; left: -9999px">Select</span></th><th scope="col">Product</th><th scope="col">State</th><th scope="col">Location</th><th scope="col" style="width: 160px">Left</th><th scope="col">Received</th><th scope="col">Opened</th><th scope="col">Used up</th></tr></thead>
+<thead><tr><th scope="col" style="width: 20px"><span style="position: absolute; left: -9999px">Select</span></th><th scope="col">Product</th><th scope="col">State</th><th scope="col">Location</th><th scope="col" style="width: 160px">Left</th><th scope="col">Received</th><th scope="col">Opened</th><th scope="col">Empty</th></tr></thead>
 <tbody>
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
 <tr class="{{r.rowCls}}">
@@ -153,7 +153,7 @@ var SPOOLS = [
   { id: 25, name: 'Cyan PLA Basic', hex: '0086D6', state: 'open', loc: 'AMS slot 4', pct: 7, rec: 'Sep 2', opened: 'Oct 15' },
   { id: 4, name: 'Black PLA Basic', hex: '000000', state: 'empty', loc: '—', rec: 'Aug 30', opened: 'Sep 4', emptied: 'Oct 19' }
 ];
-var LABELS = { sealed: 'Sealed', open: 'Open', empty: 'Used up' };
+var LABELS = { sealed: 'Sealed', open: 'Open', empty: 'Empty' };
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { dark: null, filter: 'all', sel: {} }; }
   renderVals() {
@@ -177,7 +177,7 @@ class Component extends DCLogic {
       });
     });
     var nSel = Object.keys(sel).filter(function (k) { return sel[k]; }).length;
-    var states = [['all', 'All'], ['sealed', 'Sealed'], ['open', 'Open'], ['empty', 'Used up']].map(function (p) {
+    var states = [['all', 'All'], ['sealed', 'Sealed'], ['open', 'Open'], ['empty', 'Empty']].map(function (p) {
       var on = self.state.filter === p[0];
       return { label: p[1], cls: on ? 'chip on' : 'chip', pressed: on ? 'true' : 'false', pick: function () { self.setState({ filter: p[0] }); } };
     });
@@ -188,7 +188,7 @@ class Component extends DCLogic {
       rows: rows, states: states,
       hasSel: nSel > 0, selText: nSel + (nSel === 1 ? ' spool selected' : ' spools selected'),
       clearSel: function () { self.setState({ sel: {} }); },
-      countText: '34 spools · 14 sealed · 9 open · 11 used up'
+      countText: '34 spools · 14 sealed · 9 open · 11 empty'
     };
   }
 }
