@@ -15,9 +15,9 @@ from dataclasses import dataclass, field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from rollcall.db.models import Spool, User
+from rollcall.db.models import User
 from rollcall.db.print_job_models import PrintJob
-from rollcall.services.filament_cost import Tally
+from rollcall.services.filament_cost import SpoolUse, Tally
 from rollcall.services.job_requests import JobRequesters
 
 
@@ -37,8 +37,8 @@ class ByPerson:
         self._requesters = requesters
         self._jobs: dict[int | None, Tally] = defaultdict(Tally)
 
-    def add(self, job_id: int | None, spool: Spool, grams: float, *, provisional: bool) -> None:
-        self._jobs[job_id].add_spool(grams, spool, provisional=provisional)
+    def add(self, job_id: int | None, use: SpoolUse) -> None:
+        self._jobs[job_id].add_spool(use)
 
     def result(self) -> list[PersonUse]:
         job_ids = [i for i in self._jobs if i is not None]

@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from rollcall.db.models import Spool
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.domain.enums import SpoolState
-from rollcall.services.filament_cost import Tally
+from rollcall.services.filament_cost import SpoolUse, Tally
 from rollcall.services.grams_used import GramsUsed, reconcile
 from rollcall.services.job_requests import JobRequesters
 from rollcall.services.stats.by_person import ByPerson, PersonUse
@@ -86,9 +86,9 @@ def stats(session: Session, span: StatsRange, *, requesters: JobRequesters) -> S
     used = reconcile(session, _used_spools(session, start, end) | {s.id for s in emptied})
     for use in _uses(session, used, span):
         for tally in (periods[span.period_of(use.at)].grams_used, total):
-            tally.add_spool(use.grams, use.spool, provisional=use.provisional)
-        by_product.add(use.spool, use.grams, provisional=use.provisional)
-        by_person.add(use.job_id, use.spool, use.grams, provisional=use.provisional)
+            tally.add_spool(use.used)
+        by_product.add(use.used)
+        by_person.add(use.job_id, use.used)
     counts: dict[date, int] = defaultdict(int)
     for spool in emptied:
         assert spool.emptied_at is not None  # noqa: S101 - selected for it
@@ -113,10 +113,8 @@ def stats(session: Session, span: StatsRange, *, requesters: JobRequesters) -> S
 class _Use:
     """Grams used on a spool in the range: a job's, or Unassigned use on its Empty day."""
 
-    spool: Spool
+    used: SpoolUse
     at: datetime
-    grams: float
-    provisional: bool
     # The job's ID; None for Unassigned use from reconciliation.
     job_id: int | None = None
 
@@ -124,11 +122,12 @@ class _Use:
 def _uses(session: Session, used: GramsUsed, span: StatsRange) -> list[_Use]:
     """Every use in the range, with its spool (already loaded by `reconcile`)."""
     found = [
-        _Use(_spool(session, u.spool_id), u.ended_at, u.grams, u.provisional, u.job_id)
+        _Use(SpoolUse(_spool(session, u.spool_id), u.grams, u.provisional), u.ended_at, u.job_id)
         for u in used.jobs
     ]
     found += [
-        _Use(_spool(session, u.spool_id), u.at, u.grams, provisional=False) for u in used.unassigned
+        _Use(SpoolUse(_spool(session, u.spool_id), u.grams, provisional=False), u.at)
+        for u in used.unassigned
     ]
     return [use for use in found if span.holds(use.at)]
 

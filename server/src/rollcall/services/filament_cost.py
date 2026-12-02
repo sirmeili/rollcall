@@ -14,6 +14,16 @@ from rollcall.db.models import Spool
 from rollcall.services.prices import effective_price
 
 
+@dataclass(frozen=True)
+class SpoolUse:
+    """Grams used on one spool, and whether the figure is provisional (the spool isn't
+    Empty yet)."""
+
+    spool: Spool
+    grams: float
+    provisional: bool
+
+
 def cost_per_gram(spool: Spool) -> float | None:
     """The spool's price per gram, in minor units; None when its price or net weight is
     unknown."""
@@ -51,6 +61,6 @@ class Tally:
         self.known_minor += other.known_minor
         self.unpriced_grams += other.unpriced_grams
 
-    def add_spool(self, grams: float, spool: Spool, *, provisional: bool) -> None:
-        """Add grams used on `spool`, priced at its cost per gram."""
-        self.add(grams, cost_per_gram(spool), provisional=provisional)
+    def add_spool(self, use: SpoolUse) -> None:
+        """Add grams used on a spool, priced at its cost per gram."""
+        self.add(use.grams, cost_per_gram(use.spool), provisional=use.provisional)

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from rollcall.db.models import Spool
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.services import grams_used
-from rollcall.services.filament_cost import Tally
+from rollcall.services.filament_cost import SpoolUse, Tally
 
 
 def job_costs(session: Session, job_ids: Collection[int]) -> dict[int, Tally]:
@@ -36,5 +36,5 @@ def job_costs(session: Session, job_ids: Collection[int]) -> dict[int, Tally]:
         tally = found.get(use.job_id)
         if tally is not None:
             spool = session.get_one(Spool, use.spool_id)
-            tally.add_spool(use.grams, spool, provisional=use.provisional)
+            tally.add_spool(SpoolUse(spool, use.grams, use.provisional))
     return found

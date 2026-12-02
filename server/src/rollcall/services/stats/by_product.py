@@ -11,9 +11,9 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
 
-from rollcall.db.models import Product, Spool
+from rollcall.db.models import Product
 from rollcall.services.catalog_links import filament_line
-from rollcall.services.filament_cost import Tally
+from rollcall.services.filament_cost import SpoolUse, Tally
 
 
 @dataclass(frozen=True)
@@ -44,12 +44,12 @@ class ByProduct:
         self._session = session
         self._products: dict[int, ProductUse] = {}
 
-    def add(self, spool: Spool, grams: float, *, provisional: bool) -> None:
-        product = spool.product
+    def add(self, use: SpoolUse) -> None:
+        product = use.spool.product
         found = self._products.get(product.id)
         if found is None:
             found = self._products[product.id] = ProductUse(product, Tally())
-        found.used.add_spool(grams, spool, provisional=provisional)
+        found.used.add_spool(use)
 
     def result(self) -> UseByProduct:
         products = sorted(
