@@ -33,7 +33,8 @@ const OFFLINE_ACTIONS: ScreenAction[] = ["received", "opened", "empty"];
 const LOOK_ONLY_ACTIONS: (ScreenAction | null)[] = [null, null, "cancel"];
 export const LOOK_ONLY = "Your account can look spools up but not record them.";
 
-export type Phase = "idle" | "looking_up" | "choosing" | "sending" | "result";
+/** `pricing`: a New choice waits for the Delivery price before it is sent. */
+export type Phase = "idle" | "looking_up" | "choosing" | "pricing" | "sending" | "result";
 export type Tone = "ok" | "warn" | "error";
 
 export interface Card {
@@ -51,6 +52,8 @@ export interface Card {
   /** How many of the product are still on order, when recording this spool took it off on
    * order; absent or null otherwise (a lookup, or a scan not yet answered). */
   stillOnOrder?: number | null;
+  /** The product's default price in minor units, when the server gave one. */
+  defaultPriceMinor?: number | null;
 }
 
 export interface LastScan {
@@ -61,6 +64,8 @@ export interface LastScan {
   at: number;
   queued: boolean;
   undone: boolean;
+  /** The price sent with a New scan, in minor units; absent or null when none was. */
+  priceMinor?: number | null;
 }
 
 /** What a result screen shows: an action recorded or queued, Info, or a message. */
@@ -97,7 +102,13 @@ export interface FlowDeps {
   onReach?: (reach: Reach) => void;
   /** Whether the phone records actions; a Viewer's phone only looks spools up. */
   records?: () => boolean;
+  /** The price to send with a New scan (the Delivery prompt): a price, null for none, or
+   * undefined to record nothing. A promise is waited for with no time limit. */
+  price?: (read: TagRead, card: Card) => PriceAnswer | Promise<PriceAnswer>;
 }
+
+/** A New scan's price: minor units, null for none, undefined to record nothing. */
+export type PriceAnswer = number | null | undefined;
 
 const ACTION_NAMES: Record<ScanAction, string> = {
   received: "New",
@@ -164,6 +175,7 @@ function cardFrom(result: ScanResult): Card {
     placeholder: result.placeholder,
     offline: false,
     stillOnOrder: stillOnOrder(result),
+    defaultPriceMinor: result.product?.default_price_minor ?? null,
   };
 }
 
@@ -224,7 +236,8 @@ export class ScanFlow {
 
   /** A tag was tapped: look it up and offer its actions. */
   async tapped(read: TagRead): Promise<void> {
-    if (this.current.phase === "sending" || this.current.phase === "looking_up") return;
+    const busy: Phase[] = ["sending", "looking_up", "pricing"];
+    if (busy.includes(this.current.phase)) return;
     this.clearTimer();
     this.read = read;
     this.set({ phase: "looking_up", card: null, actions: [], suggested: null, message: null });
@@ -276,7 +289,25 @@ export class ScanFlow {
       this.showResult(`${ACTION_NAMES[action]} was already recorded.`, "ok", card, "notice");
       return;
     }
-    const event = this.event(read, action);
+    let price: number | null = null;
+    if (action === "received" && this.deps.price) {
+      const asked = this.deps.price(read, card);
+      let answer: PriceAnswer;
+      if (asked instanceof Promise) {
+        this.set({ phase: "pricing", countdown: null });
+        answer = await asked;
+        // Closed while waiting (Back, or the phone unpaired): nothing to send.
+        if (this.view.phase !== "pricing") return;
+      } else {
+        answer = asked;
+      }
+      if (answer === undefined) {
+        this.toIdle();
+        return;
+      }
+      price = answer;
+    }
+    const event = this.event(read, action, price);
     const remember = (queued: boolean): LastScan => ({
       card,
       tagUid: read.tagUid,
@@ -285,6 +316,7 @@ export class ScanFlow {
       at: this.now(),
       queued,
       undone: false,
+      priceMinor: price,
     });
     if (card.offline) {
       await this.enqueue(event, remember(true), card);
@@ -371,6 +403,7 @@ export class ScanFlow {
       spoolId: null,
       placeholder: false,
       offline: true,
+      defaultPriceMinor: null,
     };
     const why = this.away ? "You're away from home." : "Can't reach the server.";
     if (!this.records) {
@@ -465,7 +498,7 @@ export class ScanFlow {
     this.timer = null;
   }
 
-  private event(read: TagRead, action: ScanAction) {
+  private event(read: TagRead, action: ScanAction, price: number | null = null) {
     return scanEvent(
       this.deps.pairing,
       read,
@@ -473,6 +506,7 @@ export class ScanFlow {
       this.deps.appVersion,
       new Date(this.now()),
       this.newId(),
+      price,
     );
   }
 

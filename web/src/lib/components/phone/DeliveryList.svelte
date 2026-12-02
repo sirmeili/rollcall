@@ -1,26 +1,54 @@
 <script lang="ts">
   import Ring from "#lib/components/ui/Ring.svelte";
   import { clockTime } from "#lib/format.ts";
+  import { currencySymbol, formatPrice, parsePrice, priceInput } from "#lib/money.ts";
   import { onOrderText } from "#lib/phone/card-text.ts";
-  import { totalsText, type DeliveryRow, type DeliveryTotals } from "#lib/phone/delivery.svelte.ts";
+  import {
+    totalsText,
+    type DeliveryRow,
+    type DeliveryTotals,
+    type RememberedPrice,
+  } from "#lib/phone/delivery.svelte.ts";
   import { actionName } from "#lib/phone/scan-flow.ts";
 
-  /** The spools scanned in this delivery, newest at the bottom, nearest the thumb. Only the
-   * newest row can be undone, like the single Undo on the scanner. */
+  /** The spools scanned in this delivery, newest at the bottom, nearest the thumb, each with
+   * the price sent with it. Only the newest row can be undone, like the single Undo on the
+   * scanner. Above them, the filament lines whose later spools take a price without asking,
+   * each with Change price (for later scans only). */
   interface Props {
     rows: DeliveryRow[];
     totals: DeliveryTotals;
+    remembered: RememberedPrice[];
     /** The event Undo would revert (the flow's last scan), if any. */
     undoable: string | null;
     /** The row just recorded, highlighted. */
     fresh: string | null;
     onundo: () => void;
     onclear: () => void;
+    onchangeprice: (materialId: string, price: number) => void;
   }
 
-  let { rows, totals, undoable, fresh, onundo, onclear }: Props = $props();
+  let { rows, totals, remembered, undoable, fresh, onundo, onclear, onchangeprice }: Props =
+    $props();
 
   const newest = $derived(rows.at(-1) ?? null);
+
+  // The line whose price is being changed, and what has been typed.
+  let changing = $state<string | null>(null);
+  let typed = $state("");
+  const parsed = $derived(parsePrice(typed));
+
+  function change(line: RememberedPrice): void {
+    changing = line.materialId;
+    typed = priceInput(line.price);
+  }
+
+  function save(event: SubmitEvent, materialId: string): void {
+    event.preventDefault();
+    if (typeof parsed !== "number") return;
+    onchangeprice(materialId, parsed);
+    changing = null;
+  }
 </script>
 
 <div class="delivery">
@@ -31,6 +59,41 @@
       <button type="button" class="small" onclick={onclear}>Clear</button>
     {/if}
   </div>
+  {#if remembered.length}
+    <ul class="prices" aria-label="Prices for the rest of this delivery">
+      {#each remembered as line (line.materialId)}
+        <li>
+          {#if changing === line.materialId}
+            <form novalidate onsubmit={(event) => save(event, line.materialId)}>
+              <label>
+                <span class="line">{line.line}</span>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  aria-label={`New price for ${line.line} (${currencySymbol()})`}
+                  aria-invalid={typeof parsed !== "number" ? "true" : undefined}
+                  bind:value={typed}
+                />
+              </label>
+              <button type="submit" class="small" disabled={typeof parsed !== "number"}>Save</button
+              >
+              <button type="button" class="small" onclick={() => (changing = null)}>Cancel</button>
+            </form>
+          {:else}
+            <span class="line">{line.line}</span>
+            <span class="amount">{formatPrice(line.price)}</span>
+            <button
+              type="button"
+              class="small"
+              aria-label={`Change price for ${line.line}`}
+              onclick={() => change(line)}>Change price</button
+            >
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  {/if}
   <div class="box">
     <ol class="rows" aria-label="Spools in this delivery">
       {#each rows as row (row.eventId)}
@@ -39,7 +102,9 @@
           <div class="text">
             <div class="name">{row.card.name}</div>
             <div class="meta">
-              {clockTime(row.at)}{row.card.spoolId ? ` · #${row.card.spoolId}` : ""}{row.queued
+              {clockTime(row.at)}{row.card.spoolId
+                ? ` · #${row.card.spoolId}`
+                : ""}{row.priceMinor !== null ? ` · ${formatPrice(row.priceMinor)}` : ""}{row.queued
                 ? " · queued"
                 : ""}
             </div>
@@ -93,6 +158,56 @@
   .totals {
     font-size: 13px;
     color: var(--muted);
+  }
+
+  .prices {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .prices li,
+  .prices form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+  }
+
+  .prices form {
+    flex: 1;
+  }
+
+  .prices label {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .prices input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .prices .line {
+    flex: 1;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .prices label .line {
+    flex: none;
+  }
+
+  .amount {
+    font-family: var(--font-mono);
   }
 
   .box {

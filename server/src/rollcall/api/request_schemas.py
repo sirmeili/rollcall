@@ -13,6 +13,7 @@ from pydantic import (
     model_validator,
 )
 
+from rollcall.api.cost_schemas import FilamentCostOut
 from rollcall.api.request_job_schemas import AttemptJobsOut, MarkOut, ProgressOut
 from rollcall.api.request_model_schemas import ModelDetailsOut, ModelFileOut, SimilarOut
 from rollcall.api.schemas import Strict
@@ -333,6 +334,9 @@ class RequestOut(BaseModel):
     progress: ProgressOut | None
     # Every attempt's print jobs, the current attempt first.
     print_jobs: list[AttemptJobsOut]
+    # Its print jobs' filament costs added up over every attempt, failed jobs and reprints
+    # included; null until one has ended.
+    filament_cost: FilamentCostOut | None
     # The printers it is Next to print on: for Editors and Admins, empty for anyone else.
     next_to_print: list[MarkOut]
     # Mark it Next to print: a signed-in Editor or Admin, while it is Queued, or Waiting on

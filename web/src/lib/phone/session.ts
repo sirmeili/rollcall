@@ -31,7 +31,7 @@ import {
 import { askPermissionOnce } from "#lib/phone/permission.ts";
 import { PhonePush } from "#lib/phone/push.ts";
 import { OfflineQueue, type QueueStore } from "#lib/phone/queue.ts";
-import { ScanFlow } from "#lib/phone/scan-flow.ts";
+import { ScanFlow, type FlowDeps } from "#lib/phone/scan-flow.ts";
 
 export const HEARTBEAT_MS = 5 * 60_000;
 const QUEUE_KEY = "queue";
@@ -55,6 +55,8 @@ export class PhoneSession {
   access: AccessToken | null = null;
   /** Whether this phone records actions: false for a Viewer's phone (it only looks up). */
   records = true;
+  /** Where a New scan gets its price (the Delivery prompt); no price when unset. */
+  pricing: FlowDeps["price"] | null = null;
   private reachListeners = new Set<(reach: Reach) => void>();
   private answerListeners = new Set<(eventId: string, result: ScanResult) => void>();
   private refreshDue = true;
@@ -85,6 +87,7 @@ export class PhoneSession {
       appVersion: native.appVersion,
       onReach: (reach) => this.reached(reach),
       records: () => this.records,
+      price: (read, card) => (this.pricing ? this.pricing(read, card) : null),
     });
   }
 

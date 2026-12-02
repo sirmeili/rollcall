@@ -2,11 +2,12 @@
   /** A request's print jobs per attempt, the current attempt first, each newest first:
    * name, result (marked when a person corrected it), printer and when it ran, and once it
    * ended, the grams it used on each spool (not shown to a Requester), which an Editor or
-   * Admin can correct. Attempts
+   * Admin can correct, and its filament cost. Attempts
    * are titled only when there are several. `actions` adds a job's fixes (#355). */
   import type { Snippet } from "svelte";
   import type { AttemptJobs, RequestJob } from "#lib/api/requests.ts";
   import JobUsage from "#lib/components/printer/JobUsage.svelte";
+  import FilamentCost from "#lib/components/stats/FilamentCost.svelte";
   import Ring from "#lib/components/ui/Ring.svelte";
   import { dateTime } from "#lib/format.ts";
   import { resultClass, resultLabel } from "#lib/print-jobs.ts";
@@ -39,6 +40,9 @@
                 )}{/if}</span
             ></span
           >
+          {#if job.filament_cost}<span class="pjcost"
+              ><FilamentCost cost={job.filament_cost} /></span
+            >{/if}
           {#if actions}<span class="pjfix">{@render actions(job, attempt.attempt)}</span>{/if}
           {#if job.ended_at && job.usage?.length}
             <ul class="pjusage" aria-label="Grams used">
@@ -109,7 +113,8 @@
     color: var(--muted);
   }
 
-  .pjfix {
+  .pjfix,
+  .pjcost {
     grid-column: 1 / -1;
   }
 
