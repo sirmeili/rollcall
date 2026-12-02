@@ -45,11 +45,11 @@ def add_stock(session: Session) -> None:
     record_action(session, opened, EventType.OPENED, start + timedelta(days=1), user_id=None)
     opened.remaining_pct = 12
     add_placeholder(session, petg, start, user_id=None, location="Shelf B")
-    add_printer(session, opened, add_used_up(session, start))
+    add_printer(session, opened, add_likely_empty(session, start))
 
 
-def add_used_up(session: Session, start: datetime) -> Spool:
-    """White PLA: spool 4 open at 0%, so Review suggests marking it used up."""
+def add_likely_empty(session: Session, start: datetime) -> Spool:
+    """White PLA: spool 4 open at 0%, so Review suggests marking it empty."""
     white = Product(
         material_id="GFA00",
         variant_id="A00-W01",
