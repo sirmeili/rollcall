@@ -172,6 +172,18 @@ def test_the_time_zone_defaults_to_utc_and_is_checked(monkeypatch: pytest.Monkey
     assert "Mars/Olympus" not in str(error.value)
 
 
+def test_the_currency_defaults_to_usd_and_is_checked(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CURRENCY", raising=False)
+    assert Settings(_env_file=None).currency == "USD"
+
+    monkeypatch.setenv("CURRENCY", " gbp ")
+    assert Settings(_env_file=None).currency == "GBP"
+
+    monkeypatch.setenv("CURRENCY", "pounds")
+    with pytest.raises(ValidationError, match="three-letter currency code"):
+        Settings(_env_file=None)
+
+
 def test_the_store_address_defaults_to_the_us_store_and_is_checked(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
