@@ -3,10 +3,18 @@
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import AfterValidator, AwareDatetime, BaseModel, Field, StringConstraints
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    Field,
+    StrictInt,
+    StringConstraints,
+)
 
 from rollcall.api.read_schemas import EventOut, SpoolDetail
 from rollcall.api.schemas import Strict
+from rollcall.services.prices import MAX_PRICE_MINOR
 
 
 def _blank_is_none(value: str | None) -> str | None:
@@ -32,6 +40,14 @@ AlmostGone = Annotated[
         "lower than the nearly-out %",
     ),
 ]
+PriceMinor = Annotated[
+    StrictInt,
+    Field(
+        ge=0,
+        le=MAX_PRICE_MINOR,
+        description="Whole minor units of the currency (cents for USD), 0 to 10,000,000",
+    ),
+]
 Rgba = Annotated[str, StringConstraints(pattern=r"^[0-9A-Fa-f]{8}$"), AfterValidator(str.upper)]
 FilamentType = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
 
@@ -50,6 +66,10 @@ class SpoolUpdate(Strict):
     net_weight_g: int | None = Field(default=None, description="Admins only: 1 to 10,000 g")
     grams_left_g: int | None = Field(
         default=None, description="Admins only: 0 to the net weight; can't be cleared"
+    )
+    spool_price_minor: PriceMinor | None = Field(
+        default=None,
+        description="The spool's own price; null clears it, so it takes its product's default",
     )
 
 
@@ -93,6 +113,9 @@ class ProductUpdate(Strict):
     low_stock_threshold: Threshold | None = None
     nearly_out_pct: NearlyOut | None = None
     almost_gone_pct: AlmostGone | None = None
+    default_price_minor: PriceMinor | None = Field(
+        default=None, description="The price of a spool of it; null clears it"
+    )
     catalog_color: CatalogColor | None = Field(
         default=None,
         description="A catalog color's UUID links the product by hand; null clears the manual "
