@@ -37,7 +37,7 @@ class Snapshot:
 
     @property
     def total_spools(self) -> int:
-        """Spools still in hand: sealed and open, not used up."""
+        """Spools still in hand: sealed and open, not empty."""
         return self.total_sealed + self.total_open
 
     @property
