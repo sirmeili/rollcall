@@ -1,4 +1,5 @@
-/** Stats (#89): grams used and spools emptied per period, for every role. */
+/** Stats (#89): grams used, filament cost and spools emptied per period, and use by product,
+ * for every role. */
 
 import { api } from "#lib/api/client.ts";
 
@@ -11,20 +12,45 @@ export interface GramsUsed {
   provisional: boolean;
 }
 
+/** A filament cost: the known cost in minor units of the currency, plus the grams on spools
+ * with no price (never counted as free), and whether any of it may still change. */
+export interface FilamentCost {
+  known_minor: number;
+  unpriced_grams: number;
+  provisional: boolean;
+}
+
 export interface StatsPeriod {
   /** The period's first day, as "2026-03-01". */
   start: string;
   grams_used: GramsUsed;
+  filament_cost: FilamentCost;
   spools_emptied: number;
 }
 
-// --- How long spools stay open (#384) ---
-
+/** A product, as stats name it. */
 export interface StatsProduct {
   id: number;
   display_name: string;
   color_rgba: string;
 }
+
+// --- Use by product, filament line and material (#382) ---
+
+export interface ProductUse {
+  product: StatsProduct;
+  grams_used: GramsUsed;
+  filament_cost: FilamentCost;
+}
+
+/** A filament line's use (a product with no known line under its material), or a material's. */
+export interface GroupUse {
+  name: string;
+  grams_used: GramsUsed;
+  filament_cost: FilamentCost;
+}
+
+// --- How long spools stay open (#384) ---
 
 /** A product's median days from Opened to Empty over its spools emptied in the range. */
 export interface OpenDuration {
@@ -47,8 +73,13 @@ export interface StatsOut {
   to: string;
   group: Grouping;
   grams_used: GramsUsed;
+  filament_cost: FilamentCost;
   spools_emptied: number;
   periods: StatsPeriod[];
+  /** Most used first. */
+  by_product: ProductUse[];
+  by_line: GroupUse[];
+  by_material: GroupUse[];
   /** By product name. */
   open_durations: OpenDuration[];
   /** Oldest first, whatever the range. */

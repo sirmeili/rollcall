@@ -216,6 +216,7 @@ describe("products", () => {
         low_stock_threshold: 0,
         nearly_out_pct: 20,
         almost_gone_pct: 5,
+        default_price: "",
       }),
     ).toEqual({ low_stock_threshold: 0, nearly_out_pct: 20 });
     expect(changesFor(saved, { ...draftOf(saved), almost_gone_pct: 0 })).toEqual({

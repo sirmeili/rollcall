@@ -3,7 +3,15 @@
   import { describeError } from "#lib/api/errors.ts";
   import { getStats, type Grouping, type StatsOut } from "#lib/api/stats.ts";
   import OpenDurations from "#lib/components/stats/OpenDurations.svelte";
-  import { barHeights, GROUPINGS, gramsText, periodLabel, STATS_NOTE } from "#lib/stats.ts";
+  import UseByProduct from "#lib/components/stats/UseByProduct.svelte";
+  import {
+    barHeights,
+    costText,
+    GROUPINGS,
+    gramsText,
+    periodLabel,
+    STATS_NOTE,
+  } from "#lib/stats.ts";
 
   let group = $state<Grouping>("month");
   let from = $state("");
@@ -51,7 +59,7 @@
   <div class="pagehead">
     <div>
       <h1>Stats</h1>
-      <p>How much filament the household uses, and how many spools it empties.</p>
+      <p>How much filament the household uses, what it costs, and how many spools it empties.</p>
     </div>
   </div>
 
@@ -94,6 +102,10 @@
         <p class="figure">{gramsText(found.grams_used)}</p>
       </div>
       <div class="card total">
+        <p class="label">Filament cost</p>
+        <p class="figure">{costText(found.filament_cost)}</p>
+      </div>
+      <div class="card total">
         <p class="label">Spools emptied</p>
         <p class="figure">{found.spools_emptied}</p>
       </div>
@@ -122,6 +134,7 @@
           <tr>
             <th scope="col">{GROUPINGS.find((g) => g.value === found?.group)?.label}</th>
             <th scope="col">Grams used</th>
+            <th scope="col">Filament cost</th>
             <th scope="col">Spools emptied</th>
           </tr>
         </thead>
@@ -130,12 +143,15 @@
             <tr>
               <td>{periodLabel(period.start, found.group)}</td>
               <td class="mono">{gramsText(period.grams_used)}</td>
+              <td class="mono">{costText(period.filament_cost)}</td>
               <td class="mono">{period.spools_emptied}</td>
             </tr>
           {/each}
         </tbody>
       </table>
     </div>
+
+    <UseByProduct products={found.by_product} lines={found.by_line} materials={found.by_material} />
 
     <OpenDurations durations={found.open_durations} openNow={found.open_now} />
   {/if}

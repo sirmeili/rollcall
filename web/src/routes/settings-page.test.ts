@@ -42,6 +42,7 @@ const GENERAL = {
   settings: [
     setting("tz", { value: "UTC", set: true }),
     setting("session_days", { value: "30", set: true }),
+    setting("currency", { value: "USD", set: true }),
   ],
 };
 const SCANNERS = {
@@ -290,6 +291,36 @@ describe("Settings page", () => {
     expect(currentTimeZone()).toBe("America/Chicago");
     session.user = null;
     setTimeZone(undefined);
+  });
+
+  it("saving a currency applies it to this browser's prices at once", async () => {
+    const { session } = await import("#lib/auth/session.svelte.ts");
+    session.user = me("admin");
+    const fetch = serve({
+      "PUT /settings/general": {
+        ...GENERAL,
+        settings: [
+          GENERAL.settings[0],
+          GENERAL.settings[1],
+          setting("currency", { value: "EUR", set: true, source: "app" }),
+        ],
+      },
+    });
+    render(SettingsPage);
+
+    const currency = await screen.findByLabelText("Currency");
+    expect(currency).toHaveValue("USD");
+    await userEvent.clear(currency);
+    await userEvent.type(currency, "EUR");
+    await userEvent.click(form("General").getByRole("button", { name: "Save" }));
+
+    expect(fetch.calls.at(-1)).toEqual({
+      method: "PUT",
+      path: "/settings/general",
+      body: { values: { currency: "EUR" }, clear: [] },
+    });
+    await waitFor(() => expect(session.user?.currency).toBe("EUR"));
+    session.user = null;
   });
 
   it("saves the salt without showing it", async () => {

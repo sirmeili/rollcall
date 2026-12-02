@@ -14,6 +14,7 @@
   import Grams from "#lib/components/spool/Grams.svelte";
   import History from "#lib/components/spool/History.svelte";
   import LeftOnSpool from "#lib/components/spool/LeftOnSpool.svelte";
+  import Price from "#lib/components/spool/Price.svelte";
   import TagData from "#lib/components/spool/TagData.svelte";
   import WhereNotes from "#lib/components/spool/WhereNotes.svelte";
   import Ring from "#lib/components/ui/Ring.svelte";
@@ -130,6 +131,7 @@
       <div class="side">
         <LeftOnSpool {spool} />
         <Grams {spool} canEdit={canEditGrams} onsave={save} />
+        <Price {spool} {canEdit} onsave={save} />
         <WhereNotes {spool} {canEdit} onsave={save} />
         <TagData tags={spool.tags} />
       </div>

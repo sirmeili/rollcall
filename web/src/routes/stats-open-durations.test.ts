@@ -16,8 +16,12 @@ function stats(open_durations: OpenDuration[], open_now: OpenNowSpool[]): StatsO
     to: "2026-03-31",
     group: "month",
     grams_used: { grams: 0, provisional: false },
+    filament_cost: { known_minor: 0, unpriced_grams: 0, provisional: false },
     spools_emptied: 0,
     periods: [],
+    by_product: [],
+    by_line: [],
+    by_material: [],
     open_durations,
     open_now,
   };
