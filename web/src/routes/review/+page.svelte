@@ -93,9 +93,9 @@
     });
   }
 
-  function markUsedUp(spool: SpoolRow): Promise<void> {
+  function markEmpty(spool: SpoolRow): Promise<void> {
     return act(() => recordAction(spool.id, "empty"), {
-      message: `Marked ${spool.product.display_name} #${spool.id} used up.`,
+      message: `Marked ${spool.product.display_name} #${spool.id} empty.`,
     });
   }
 
@@ -223,7 +223,7 @@
         <ReviewItem
           rgba={spool.product.color_rgba}
           title="AMS reports {spool.remaining_pct ?? 0}% left"
-          body="The printer suggests this spool is used up."
+          body="The printer suggests this spool is empty."
         >
           {#snippet meta()}
             <a href="/spools/{spool.id}">{spool.product.display_name} #{spool.id}</a> · opened
@@ -231,11 +231,8 @@
           {/snippet}
           {#snippet actions()}
             {#if canEdit}
-              <button
-                type="button"
-                class="primary"
-                disabled={busy}
-                onclick={() => markUsedUp(spool)}>Mark used up</button
+              <button type="button" class="primary" disabled={busy} onclick={() => markEmpty(spool)}
+                >Mark empty</button
               >
               <button
                 type="button"

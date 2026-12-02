@@ -56,7 +56,7 @@ Each file is one page: plain HTML and CSS, plus a small template layer. The file
 - **Type:** Space Grotesk for headings and product names, Inter for body text, JetBrains Mono for counts, percentages, color hex, IDs and dates.
 - **Header:** logo and name, the nav as pill links (active = filled with `--text`), Review with a count badge in `--accent`, then the theme toggle and an account button. It wraps on narrow screens.
 - **Spool swatch:** a ring (thick border in the tag's RGBA color, hole in `--bg`), drawn the same way for every color. Light mode uses a drop shadow outside and a small inner shadow in the hole. Dark mode uses a gap in the surface color, a thin light rim and a soft glow, both outside and around the hole. Small rings in tables (`.ring.sm`) use thinner lines in dark mode. The aim is for white to stay visible on light cards and black on dark ones.
-- **State chips:** Sealed = filled with `--text`; Open = `--chip` with a border; Used up = dashed outline in `--muted`. Labels are uppercase. The UI says "Used up" for the `empty` state.
+- **State chips:** Sealed = filled with `--text`; Open = `--chip` with a border; Empty = dashed outline in `--muted`. Labels are uppercase. The UI says "Empty" for the `empty` state.
 - **Low stock / flagged:** `--lowbg` with `--lowtext`.
 - **% left bars:** an 8 px bar on `--track`, filled with `--fill` or, below the nearly-out cutoff, `--fillLow`, with the number in mono beside it. When the AMS has not reported an open spool, show "Not seen by the AMS" instead of a bar.
 - **Touch targets** are at least 44 px; buttons and filters are real `<button>` elements; tables sit in a horizontally scrolling box on phones.

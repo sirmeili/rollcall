@@ -331,7 +331,7 @@ describe("card text", () => {
   it("says the state with its date and the spool number", () => {
     expect(cardLine(card({}), now)).toBe("Received Oct 12 · #1");
     expect(cardLine(card({ state: "open" }), now)).toBe("Opened Oct 20 · #1");
-    expect(cardLine(card({ state: "empty" }), now)).toBe("Used up Nov 1 · #1");
+    expect(cardLine(card({ state: "empty" }), now)).toBe("Empty Nov 1 · #1");
     expect(cardLine(card({ state: null, spoolId: null }), now)).toBe("New tag");
     expect(cardLine(card({ state: "unknown" }), now)).toBe("State unknown · #1");
     expect(cardLine(card({ placeholder: true }), now)).toBe("Added by hand, received Oct 12 · #1");
@@ -342,7 +342,7 @@ describe("card text", () => {
   it("labels the state chip", () => {
     expect([chipText(card({})), chipKind(card({}))]).toEqual(["Sealed", "sealed"]);
     expect([chipText(card({ state: "empty" })), chipKind(card({ state: "empty" }))]).toEqual([
-      "Used up",
+      "Empty",
       "empty",
     ]);
     expect([chipText(card({ state: null })), chipKind(card({ state: null }))]).toEqual([

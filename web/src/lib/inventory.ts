@@ -56,14 +56,14 @@ export function isOnHand(item: ProductSummary): boolean {
   return inStock(item) || item.on_order > 0;
 }
 
-/** The products Inventory lists: the ones on hand. Used-up ones with nothing on order stay on
- * Spools and Products. */
+/** The products Inventory lists: the ones on hand. Ones with only empty spools and nothing on
+ * order stay on Spools and Products. */
 export function onHand(items: ProductSummary[]): ProductSummary[] {
   return items.filter(isOnHand);
 }
 
 /** For a product listed with no sealed or open spool: "None in stock yet" when it has never
- * had a spool, "None in stock" when its spools are used up. */
+ * had a spool, "None in stock" when its spools are all empty. */
 function noneInStock(item: ProductSummary): string {
   const { sealed, open, empty, unknown } = item.counts;
   return sealed + open + empty + unknown === 0 ? "None in stock yet" : "None in stock";

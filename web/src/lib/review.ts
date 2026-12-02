@@ -11,10 +11,10 @@ export interface ItemText {
 /** Why each kind of event gets flagged (see ADR-0003). */
 const FLAG_REASONS: Record<string, string> = {
   received:
-    "Received on a spool already open or used up, or the first scan of a tag that was linked " +
+    "Received on a spool already open or empty, or the first scan of a tag that was linked " +
     "to a spool added by hand.",
-  opened: "Opened a spool that was used up, from a scan queued while the scanner was offline.",
-  empty: "Used up on a spool that was never opened, so both dates were set.",
+  opened: "Opened a spool that was empty, from a scan queued while the scanner was offline.",
+  empty: "Empty on a spool that was never opened, so both dates were set.",
 };
 
 export function flaggedText(event: EventOut): ItemText {

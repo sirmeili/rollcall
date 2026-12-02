@@ -25,7 +25,7 @@ test("editors accept a flagged event, then bring it back", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Received, flagged" })).toBeVisible();
 });
 
-test("editors dismiss a used-up suggestion, then bring it back", async ({ page }) => {
+test("editors dismiss a likely-empty suggestion, then bring it back", async ({ page }) => {
   await signInAt(page, "/review", "e2e-editor");
   await expect(page.getByRole("heading", { name: "AMS reports 0% left" })).toBeVisible();
 

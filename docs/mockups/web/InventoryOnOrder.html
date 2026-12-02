@@ -166,8 +166,8 @@ tr.sum td{font-size:14px;color:var(--muted)}
 <div class="notes" id="notes">
 <strong>What this mockup shows</strong>
 <ul>
-<li><b>On order</b> is a fourth count after Used up, always shown, even at 0. A dashed outline marks it as coming, not here. It is never added to the stock totals.</li>
-<li><b>Hot Pink PLA Basic</b> has no spools and 2 on order, and <b>Red PLA Basic</b> is all used up with 1 on order. Both are listed because something is on order. Today's on-hand rule (a Sealed or Open spool) hides them.</li>
+<li><b>On order</b> is a fourth count after Empty, always shown, even at 0. A dashed outline marks it as coming, not here. It is never added to the stock totals.</li>
+<li><b>Hot Pink PLA Basic</b> has no spools and 2 on order, and <b>Red PLA Basic</b> has only empty spools and 1 on order. Both are listed because something is on order. Today's on-hand rule (a Sealed or Open spool) hides them.</li>
 <li><b>Black PLA Basic</b> and <b>Ash Gray PLA Matte</b> are low and have spools on order: LOW stays, and the count beside it shows what's coming.</li>
 <li>The filter sheet gets <b>On order only</b> under Show.</li>
 </ul>
@@ -237,7 +237,7 @@ function cards(list) {
   h += '<div class="cards">';
   list.forEach(function (p) {
     h += '<article class="card"><div class="head">' + ring(p, 58, 15) + '<div><h2>' + esc(p.name) + '</h2><div class="meta mono"><span>' + p.type + '</span><span>·</span><span>#' + p.hex + '</span></div></div>' + (low(p) ? '<span class="badge-low">LOW</span>' : '') + '</div>';
-    h += '<dl class="counts"><div><dt>Sealed</dt><dd>' + p.sealed + '</dd></div><div><dt>Open</dt><dd>' + p.open + '</dd></div><div class="used"><dt>Used up</dt><dd>' + p.empty + '</dd></div>';
+    h += '<dl class="counts"><div><dt>Sealed</dt><dd>' + p.sealed + '</dd></div><div><dt>Open</dt><dd>' + p.open + '</dd></div><div class="used"><dt>Empty</dt><dd>' + p.empty + '</dd></div>';
     h += '<div class="onorder' + (p.onOrder ? '' : ' none') + '"><dt>On order</dt><dd>' + p.onOrder + '</dd></div></dl>';
     h += '<p class="grams">' + p.grams + '</p>';
     if (p.pct.length) h += '<div style="display:flex;flex-direction:column;gap:8px"><h3 class="label">Open spools · left</h3>' + bars(p) + '</div>';
@@ -248,7 +248,7 @@ function cards(list) {
 
 function table(list) {
   var t = sums(PRODUCTS);
-  var h = '<div class="tablebox"><table><thead><tr><th scope="col">Product</th><th scope="col">Type</th><th scope="col" class="num">Sealed</th><th scope="col" class="num">Open</th><th scope="col" class="num">Used up</th><th scope="col" class="num oo">On order</th><th scope="col" class="num">Available</th><th scope="col" style="width:200px">Open spools · left</th><th scope="col">Status</th></tr></thead><tbody>';
+  var h = '<div class="tablebox"><table><thead><tr><th scope="col">Product</th><th scope="col">Type</th><th scope="col" class="num">Sealed</th><th scope="col" class="num">Open</th><th scope="col" class="num">Empty</th><th scope="col" class="num oo">On order</th><th scope="col" class="num">Available</th><th scope="col" style="width:200px">Open spools · left</th><th scope="col">Status</th></tr></thead><tbody>';
   h += '<tr class="sum"><td colspan="2"><strong>' + countText(list) + '</strong></td><td class="num">' + t.sealed + '</td><td class="num">' + t.open + '</td><td class="num muted">' + t.empty + '</td><td class="num oo">' + t.oo + '</td><td colspan="3"></td></tr>';
   list.forEach(function (p) {
     h += '<tr><th scope="row"><a href="#" class="prod">' + ring(p, 30, 8) + '<span><span class="nm">' + esc(p.name) + '</span><span class="hx">#' + p.hex + '</span></span></a></th>';
@@ -262,11 +262,11 @@ function table(list) {
 
 function phone(list) {
   var t = sums(PRODUCTS);
-  var h = '<div class="phone"><div class="clist"><div class="crow header"><span></span><span>' + countText(list) + '</span><span class="n">Seal</span><span class="n">Open</span><span class="n used">Used</span><span class="n oo">Order</span></div>';
+  var h = '<div class="phone"><div class="clist"><div class="crow header"><span></span><span>' + countText(list) + '</span><span class="n">Seal</span><span class="n">Open</span><span class="n used">Empty</span><span class="n oo">Order</span></div>';
   h += '<div class="crow header"><span></span><span>Total</span><span class="n">' + t.sealed + '</span><span class="n">' + t.open + '</span><span class="n used">' + t.empty + '</span><span class="n oo">' + t.oo + '</span></div>';
   list.forEach(function (p) {
     h += '<a href="#" class="crow">' + ring(p, 26, 7) + '<span><span class="nm" style="display:block">' + esc(p.name) + '</span><span class="sub">' + (low(p) ? '<span class="low">LOW</span> · ' : '') + p.type + '</span></span>';
-    h += '<span class="n" aria-label="' + p.sealed + ' sealed">' + p.sealed + '</span><span class="n" aria-label="' + p.open + ' open">' + p.open + '</span><span class="n used" aria-label="' + p.empty + ' used up">' + p.empty + '</span>';
+    h += '<span class="n" aria-label="' + p.sealed + ' sealed">' + p.sealed + '</span><span class="n" aria-label="' + p.open + ' open">' + p.open + '</span><span class="n used" aria-label="' + p.empty + ' empty">' + p.empty + '</span>';
     h += '<span class="n oo' + (p.onOrder ? '' : ' none') + '" aria-label="' + p.onOrder + ' on order">' + p.onOrder + '</span></a>';
   });
   return h + '</div></div>';

@@ -236,7 +236,7 @@ describe("the filament picker", () => {
       available_g: 1120,
     }),
     summary({
-      product: product({ id: 8, display_name: "Used up PLA" }),
+      product: product({ id: 8, display_name: "Empty PLA" }),
       counts: { sealed: 0, open: 0, empty: 4, unknown: 0 },
     }),
   ];

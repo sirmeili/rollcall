@@ -24,7 +24,7 @@
     <span class="count">{countText}</span>
     <span class="num"><span class="label">Sealed</span><span>{totals.sealed}</span></span>
     <span class="num"><span class="label">Open</span><span>{totals.open}</span></span>
-    <span class="num used"><span class="label">Used</span><span>{totals.empty}</span></span>
+    <span class="num used"><span class="label">Empty</span><span>{totals.empty}</span></span>
     <span class="num onorder"><span class="label">Order</span><span>{totals.onOrder}</span></span>
     <span class="chev"></span>
   </div>
@@ -52,7 +52,7 @@
           </span>
           <span class="num" aria-label="{item.counts.sealed} sealed">{item.counts.sealed}</span>
           <span class="num" aria-label="{item.counts.open} open">{item.counts.open}</span>
-          <span class="num used" aria-label="{item.counts.empty} used up">{item.counts.empty}</span>
+          <span class="num used" aria-label="{item.counts.empty} empty">{item.counts.empty}</span>
           <span
             class="num onorder"
             class:none={item.on_order === 0}

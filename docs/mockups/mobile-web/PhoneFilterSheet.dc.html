@@ -98,7 +98,7 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
 </div>
 
 <div role="table" aria-label="Inventory" style="background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden">
-<div role="row" class="grid hd"><span role="columnheader" style="align-self: end">{{countText}}</span><span role="columnheader">Sealed<b class="tot">{{t.sealed}}</b></span><span role="columnheader">Open<b class="tot">{{t.open}}</b></span><span role="columnheader">Used<b class="tot">{{t.empty}}</b></span></div>
+<div role="row" class="grid hd"><span role="columnheader" style="align-self: end">{{countText}}</span><span role="columnheader">Sealed<b class="tot">{{t.sealed}}</b></span><span role="columnheader">Open<b class="tot">{{t.open}}</b></span><span role="columnheader">Empty<b class="tot">{{t.empty}}</b></span></div>
 <sc-for list="{{items}}" as="p" hint-placeholder-count="8">
 <div class="{{p.wrapCls}}">
 <button type="button" role="row" class="grid r rbtn" aria-expanded="{{p.expStr}}" onClick="{{p.toggle}}">

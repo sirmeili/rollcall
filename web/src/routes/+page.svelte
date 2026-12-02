@@ -83,7 +83,7 @@
   {:else if items.length === 0}
     <p class="muted">No products yet. Scan a spool's tag to add its product.</p>
   {:else if all.length === 0}
-    <p class="muted">Nothing on hand. Used-up spools are still on the Spools page.</p>
+    <p class="muted">Nothing on hand. Empty spools are still on the Spools page.</p>
   {:else}
     <div class="controls">
       <InventoryControls
