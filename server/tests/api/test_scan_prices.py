@@ -109,10 +109,24 @@ def test_a_lookup_gives_the_products_default_price(
     assert result["product"]["default_price_minor"] == 1999
 
 
-@pytest.mark.parametrize("price", [-1, 10_000_001, 24.99, "2499", True])
-def test_an_invalid_price_is_rejected(client: TestClient, token: str, price: object) -> None:
+@pytest.mark.parametrize(
+    ("price", "error_type"),
+    [
+        (-1, "greater_than_equal"),
+        (10_000_001, "less_than_equal"),
+        (24.99, "int_type"),
+        ("2499", "int_type"),
+        (True, "int_type"),
+    ],
+)
+def test_an_invalid_price_is_rejected(
+    client: TestClient, token: str, price: object, error_type: str
+) -> None:
     body = scan_body(SyntheticTag(), "received", price_minor=price)
 
     response = client.post("/api/v1/scans", json=body, headers=bearer(token))
 
     assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert error["loc"][-1] == "price_minor"
+    assert error["type"] == error_type

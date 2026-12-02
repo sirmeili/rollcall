@@ -9,6 +9,14 @@ from fastapi.testclient import TestClient
 
 from rollcall.domain.enums import Role
 
+# Each bad price, and the validation error it must get.
+_BAD_PRICES: dict[Any, str] = {
+    -1: "greater_than_equal",
+    10_000_001: "less_than_equal",
+    12.5: "int_type",
+    "12": "int_type",
+}
+
 
 @pytest.fixture
 def editor(app: FastAPI, client: TestClient) -> TestClient:
@@ -93,13 +101,16 @@ def test_the_inventory_carries_the_default_price(editor: TestClient, viewer: Tes
     assert inventory[0]["product"]["default_price_minor"] == 1999
 
 
-@pytest.mark.parametrize("price", [-1, 10_000_001, 12.5, "12"])
+@pytest.mark.parametrize("price", list(_BAD_PRICES), ids=str)
 def test_a_default_price_out_of_range_is_refused(editor: TestClient, price: Any) -> None:
     product_id = _product(editor)
 
     response = _patch_product(editor, product_id, {"default_price_minor": price})
 
     assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert error["loc"][-1] == "default_price_minor"
+    assert error["type"] == _BAD_PRICES[price]
 
 
 def test_a_spool_without_its_own_price_takes_its_products_default(
@@ -180,10 +191,13 @@ def test_a_viewer_cant_set_a_spool_price(editor: TestClient, viewer: TestClient)
     assert _price(viewer.get(f"/api/v1/spools/{spool_id}").json()) == (None, None, None)
 
 
-@pytest.mark.parametrize("price", [-1, 10_000_001, 12.5, "12"])
+@pytest.mark.parametrize("price", list(_BAD_PRICES), ids=str)
 def test_a_spool_price_out_of_range_is_refused(editor: TestClient, price: Any) -> None:
     spool_id = _spool(editor, _product(editor))
 
     response = _patch_spool(editor, spool_id, {"spool_price_minor": price})
 
     assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert error["loc"][-1] == "spool_price_minor"
+    assert error["type"] == _BAD_PRICES[price]
