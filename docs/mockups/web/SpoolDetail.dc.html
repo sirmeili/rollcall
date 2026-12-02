@@ -167,17 +167,17 @@ class Component extends DCLogic {
     var live = all.filter(function (e) { return e.type !== 'revert' && !e.reverted && !undone[e.id]; });
     var top = live[0];
     var stateName = !top ? 'unknown' : top.type === 'empty' ? 'empty' : top.type === 'opened' ? 'open' : 'sealed';
-    var labels = { sealed: 'Sealed', open: 'Open', empty: 'Used up', unknown: 'Unknown' };
-    var lines = { open: 'Open since Oct 20 · received Oct 12', empty: 'Used up today · opened Oct 20', sealed: 'Sealed, received Oct 12', unknown: 'No state: every event that set it was undone' };
+    var labels = { sealed: 'Sealed', open: 'Open', empty: 'Empty', unknown: 'Unknown' };
+    var lines = { open: 'Open since Oct 20 · received Oct 12', empty: 'Empty today · opened Oct 20', sealed: 'Sealed, received Oct 12', unknown: 'No state: every event that set it was undone' };
     var add = function (type, title) {
       return function () {
         var id = 'n' + Date.now();
         self.setState({ added: [{ id: id, type: type, title: title, when: 'Today, 5:05 PM', by: 'frank (web)', undoable: true }].concat(self.state.added) });
       };
     };
-    var acts = stateName === 'open' ? [['Mark used up', 'empty', 'Used up', true]]
+    var acts = stateName === 'open' ? [['Mark empty', 'empty', 'Empty', true]]
       : stateName === 'empty' ? [['Reopen (correction)', 'opened', 'Reopened', false]]
-      : [['Mark opened', 'opened', 'Opened', true], ['Mark used up', 'empty', 'Used up', false]];
+      : [['Mark opened', 'opened', 'Opened', true], ['Mark empty', 'empty', 'Empty', false]];
     var actions = acts.map(function (a) { return { label: a[0], cls: a[3] ? 'btn primary' : 'btn', run: add(a[1], a[2]) }; });
     var events = [];
     all.forEach(function (e) {

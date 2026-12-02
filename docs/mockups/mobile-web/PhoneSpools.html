@@ -626,8 +626,8 @@ var SPOOLS = [
   { id: 12, p: "red", state: "empty", loc: "Bin", rec: "Jun 3", opened: "Jul 1", emptied: "Sep 18" },
   { id: 9, p: "grn", state: "empty", loc: null, rec: "Dec 14, 2025", opened: "Feb 2", emptied: "Aug 9" }
 ];
-var STATES = [["all", "All"], ["sealed", "Sealed"], ["open", "Open"], ["empty", "Used up"]];
-var LABEL = { sealed: "Sealed", open: "Open", empty: "Used up" };
+var STATES = [["all", "All"], ["sealed", "Sealed"], ["open", "Open"], ["empty", "Empty"]];
+var LABEL = { sealed: "Sealed", open: "Open", empty: "Empty" };
 var TYPES = ["PLA", "PETG", "ABS", "TPU"];
 var PAGE = 8;
 
@@ -653,7 +653,7 @@ function where(sp) { return sp.slot || sp.loc || ""; }
 function countLine() {
   var c = { sealed: 0, open: 0, empty: 0 };
   SPOOLS.forEach(function (sp) { c[sp.state]++; });
-  return SPOOLS.length + " spools · " + c.sealed + " sealed · " + c.open + " open · " + c.empty + " used up";
+  return SPOOLS.length + " spools · " + c.sealed + " sealed · " + c.open + " open · " + c.empty + " empty";
 }
 
 function mini(sp) {
@@ -685,7 +685,7 @@ function rowHtml(sp) {
       "<dt>Left</dt><dd>" + bigBar(sp) + "</dd>" +
       '<dt>Received</dt><dd class="d">' + (sp.rec || "—") + "</dd>" +
       '<dt>Opened</dt><dd class="d">' + (sp.opened || "—") + "</dd>" +
-      '<dt>Used up</dt><dd class="d">' + (sp.emptied || "—") + "</dd>" +
+      '<dt>Empty</dt><dd class="d">' + (sp.emptied || "—") + "</dd>" +
       '</dl><a class="button" href="#">View spool</a></div>';
   }
   return h + "</li>";

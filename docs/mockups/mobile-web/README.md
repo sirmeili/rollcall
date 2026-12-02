@@ -48,7 +48,7 @@ From the top:
    - Header row: the count ("All 11" or "5 of 11"), then **Sealed**, **Open** and **Used** with their totals under each heading.
    - Each row: the color ring, the name (up to two lines), then a LOW tag when it applies and the type and color in mono ("PLA · #000000"), then the three counts in fixed columns, and a chevron.
    - **Tapping a row expands it** in place (only one at a time): one bar per open spool with its % left (orange when nearly out, "Not seen by the AMS" when unknown, "None open"), the low-stock rule ("At 2 sealed or fewer" or Off), the status (LOW · ≤2, OK or Alert off), the source (From tag or Added by hand), and **View spools** and **Edit product** buttons.
-   - **Only products on hand are listed:** a product with no sealed or open spools does not appear. Its used-up spools stay on Spools, and the product stays on Products.
+   - **Only products on hand are listed:** a product with no sealed or open spools does not appear. Its empty spools stay on Spools, and the product stays on Products.
 
 **Filter sheet** (rises from the bottom):
 
@@ -65,5 +65,5 @@ The spec already lists **Phone bottom bar** and **Theme choice in Account** unde
 
 1. **Inventory on a phone:** the compact rows with expanding detail instead of cards, and no Cards / List switch.
 2. **Filtering:** search, the filter sheet (several types at once, Low stock only, the three sorts) and the Low stock / Nearly out quick filters, instead of the type chips and the sort button.
-3. **Inventory lists only products on hand**, on every screen size. Today it also lists products whose spools are all used up.
+3. **Inventory lists only products on hand**, on every screen size. Today it also lists products whose spools are all empty.
 4. **This phone** on Account, linking to the phone's pairing.
