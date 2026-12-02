@@ -4,7 +4,7 @@ The person on a print job linked to no request, set by hand, with who set it and
 (#378).
 
 Revision ID: c4d1a7e93b25
-Revises: 5e2b8d41c7a9
+Revises: 8f1d3c6a2b57
 Create Date: 2026-12-02 09:00:00.000000
 """
 
@@ -16,7 +16,7 @@ from alembic import op
 import rollcall.db.types
 
 revision: str = "c4d1a7e93b25"
-down_revision: str | None = "5e2b8d41c7a9"
+down_revision: str | None = "8f1d3c6a2b57"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

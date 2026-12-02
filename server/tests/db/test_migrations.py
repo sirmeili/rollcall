@@ -1093,7 +1093,7 @@ def test_spools_already_here_have_not_notified_almost_gone_and_it_can_be_chosen(
 
 def test_print_jobs_already_here_have_no_person_and_keep_their_slots(tmp_path: Path) -> None:
     url = f"sqlite:///{tmp_path / 'job_person.db'}"
-    upgrade(url, "5e2b8d41c7a9")
+    upgrade(url, "8f1d3c6a2b57")
     engine = create_db_engine(url)
     with engine.begin() as connection:
         connection.execute(
@@ -1124,7 +1124,7 @@ def test_print_jobs_already_here_have_no_person_and_keep_their_slots(tmp_path: P
     # Copying print_job to add its foreign keys deletes no slot.
     assert [tuple(row) for row in slots] == [(1, 1)]
 
-    downgrade(url, "5e2b8d41c7a9")
+    downgrade(url, "8f1d3c6a2b57")
 
     engine = create_db_engine(url)
     with engine.connect() as connection:
