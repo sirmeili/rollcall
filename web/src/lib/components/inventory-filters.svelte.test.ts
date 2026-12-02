@@ -201,6 +201,7 @@ describe("CompactList", () => {
     render(CompactList, { items, totals: TOTALS, countText: "All 3" });
 
     expect(screen.getByText("All 3")).toBeInTheDocument();
+    expect(screen.getByText("Empty").nextElementSibling).toHaveTextContent("4");
     const rows = screen.getAllByRole("button");
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveTextContent("Black PLA Basic");
