@@ -58,6 +58,8 @@ function stats(fields: Partial<StatsOut> = {}): StatsOut {
       group("PLA", 85, cost(0, 85)),
     ],
     by_material: [group("PLA", 795, cost(1420, 85)), group("PETG", 290, cost(0, 290, true))],
+    open_durations: [],
+    open_now: [],
     ...fields,
   };
 }

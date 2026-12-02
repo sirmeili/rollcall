@@ -158,6 +158,7 @@ Invoke-RestMethod -Uri http://localhost:8000/api/v1/inventory -Headers $headers
 ```
 
 Any token can read the Stats page's figures: `GET /api/v1/stats?from=2026-01-01&to=2026-12-31&group=month` gives grams used, filament cost and spools emptied per `day`, `week` or `month` in `TZ` (by default, the 12 months up to today), and grams used and filament cost by product, by filament line and by material, each with a `provisional` flag for figures that include spools still Open. A filament cost is a known cost in minor units of the currency (`known_minor`) plus the grams on spools with no price (`unpriced_grams`). A print request (`GET /api/v1/requests/{request_id}`) gives the same `filament_cost` for itself, added up over every attempt's print jobs (null until one has ended), and for each of its print jobs (null while it runs).
+It also gives how long spools stay open: `open_durations`, each product's median days from Opened to Empty over its spools emptied in the range, with the spool count; and `open_now`, the spools Open now, oldest first, with days open.
 
 Give each script its own token with the lowest role that does the job, so one can be revoked without breaking the others. `ADMIN_TOKEN` from `.env` keeps working as an Admin token, for setups made before machine tokens.
 

@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { describeError } from "#lib/api/errors.ts";
   import { getStats, type Grouping, type StatsOut } from "#lib/api/stats.ts";
+  import OpenDurations from "#lib/components/stats/OpenDurations.svelte";
   import UseByProduct from "#lib/components/stats/UseByProduct.svelte";
   import {
     barHeights,
@@ -151,6 +152,8 @@
     </div>
 
     <UseByProduct products={found.by_product} lines={found.by_line} materials={found.by_material} />
+
+    <OpenDurations durations={found.open_durations} openNow={found.open_now} />
   {/if}
 </div>
 

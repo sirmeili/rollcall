@@ -259,6 +259,26 @@ def test_a_spool_the_ams_saw_first_is_known_full_once_received_before_it(
     assert stats(viewer)["grams_used"] == {"grams": 1000, "provisional": False}
 
 
+def test_a_spool_accepted_as_new_reconciles_to_its_net_weight(
+    client: TestClient, viewer: TestClient, editor: TestClient, db: Session
+) -> None:
+    """Accept as new in Review makes it known full; undoing its Received goes back to the
+    AMS's first remaining %."""
+    spool = seen_by_ams(db, 80, day="2026-02-01")
+    [opened] = editor.get("/api/v1/review").json()["flagged_events"]
+    response = editor.post(
+        f"/api/v1/review/events/{opened['id']}/accept-as-new", json={}, headers=CSRF
+    )
+    assert response.status_code == 200, response.text
+    job(db, spool, at("2026-03-10"), ams_g=200, start_pct=80)
+
+    empty(client, spool, "2026-04-20")
+
+    assert stats(viewer)["grams_used"] == {"grams": 1000, "provisional": False}
+    client.post(f"/api/v1/events/{response.json()['id']}/revert", headers=admin())
+    assert stats(viewer)["grams_used"] == {"grams": 800, "provisional": False}
+
+
 def test_a_spool_with_nothing_to_reconcile_to_keeps_its_jobs_figures(
     client: TestClient, viewer: TestClient, db: Session
 ) -> None:

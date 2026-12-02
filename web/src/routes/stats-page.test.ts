@@ -34,6 +34,8 @@ function stats(fields: Partial<StatsOut> = {}): StatsOut {
     by_product: [],
     by_line: [],
     by_material: [],
+    open_durations: [],
+    open_now: [],
     ...fields,
   };
 }

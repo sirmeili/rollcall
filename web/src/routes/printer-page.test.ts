@@ -46,6 +46,7 @@ function job(id: number, name: string, overrides: Partial<PrintJobOut> = {}): Pr
     result: "finished",
     result_corrected: false,
     request: null,
+    person: null,
     slots: [
       {
         ams_index: 0,

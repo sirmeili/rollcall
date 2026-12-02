@@ -23,7 +23,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from rollcall.db.models import Printer, Spool
+from rollcall.db.models import Printer, Spool, User
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.domain.enums import PrintJobResult
 from rollcall.printer.job_report import AmsSlot, JobReport
@@ -87,13 +87,16 @@ def recorded_job(session: Session, printer_id: int, report: JobReport | None) ->
 def recent_jobs(
     session: Session, *, printer_id: int | None = None, limit: int = RECENT_LIMIT
 ) -> list[PrintJob]:
-    """Print jobs, newest first, with their slots and those slots' spools."""
+    """Print jobs, newest first, with their slots and those slots' spools, and their
+    person and who set it."""
     query = (
         select(PrintJob)
         .options(
             selectinload(PrintJob.slots)
             .selectinload(PrintJobSlot.spool)
-            .selectinload(Spool.product)
+            .selectinload(Spool.product),
+            selectinload(PrintJob.person),
+            selectinload(PrintJob.person_by),
         )
         .order_by(PrintJob.started_at.desc(), PrintJob.id.desc())
         .limit(limit)
@@ -108,6 +111,15 @@ def correct_result(job: PrintJob, result: PrintJobResult) -> None:
     The caller checks the job has ended and recounts anything that follows from it."""
     job.result = result
     job.result_corrected = True
+
+
+def set_person(job: PrintJob, person: User | None, by: User, now: datetime) -> None:
+    """Set whose use a job linked to no request is, or clear it (None), recording who did
+    and when (#378). The caller checks the job isn't linked: a linked job is always its
+    requester's."""
+    job.person = person
+    job.person_by = by
+    job.person_at = now
 
 
 def _end(

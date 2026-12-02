@@ -158,6 +158,10 @@ class EventOut(BaseModel):
     reverts: UUID | None = Field(description="For an undo: the event it undid")
     reverted_by: UUID | None
     can_undo: bool
+    can_accept_as_new: bool = Field(
+        description="A flagged Opened the AMS recorded on a spool it saw first: Review offers "
+        "Accept as new"
+    )
     reviewed_at: datetime | None = Field(description="When a flagged event was accepted")
     reviewed_by: str | None = Field(
         description="Who accepted it: a username, or the machine token's name, even once "
