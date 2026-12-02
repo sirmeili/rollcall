@@ -1089,3 +1089,47 @@ def test_spools_already_here_have_not_notified_almost_gone_and_it_can_be_chosen(
     assert [tuple(row) for row in choices] == [("nearly_out",)]
     assert "almost_gone_notified_at" not in columns
     assert "nearly_out_notified_at" in columns
+
+
+def test_print_jobs_already_here_have_no_person_and_keep_their_slots(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'job_person.db'}"
+    upgrade(url, "5e2b8d41c7a9")
+    engine = create_db_engine(url)
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO print_job (id, printer_name, task_id, name, started_at,"
+                " result_corrected) VALUES (1, 'P1S', 't1', 'Clip', :when, 0)"
+            ),
+            {"when": "2026-12-01 12:00:00.000000"},
+        )
+        connection.execute(
+            text(
+                "INSERT INTO print_job_slot (id, print_job_id, ams_index, tray_index, applied_g)"
+                " VALUES (1, 1, 0, 0, 0)"
+            )
+        )
+    engine.dispose()
+
+    upgrade(url)
+
+    engine = create_db_engine(url)
+    with engine.connect() as connection:
+        jobs = connection.execute(
+            text("SELECT id, person_id, person_by_id, person_at FROM print_job")
+        ).all()
+        slots = connection.execute(text("SELECT id, print_job_id FROM print_job_slot")).all()
+    engine.dispose()
+    assert [tuple(row) for row in jobs] == [(1, None, None, None)]
+    # Copying print_job to add its foreign keys deletes no slot.
+    assert [tuple(row) for row in slots] == [(1, 1)]
+
+    downgrade(url, "5e2b8d41c7a9")
+
+    engine = create_db_engine(url)
+    with engine.connect() as connection:
+        slots = connection.execute(text("SELECT id, print_job_id FROM print_job_slot")).all()
+        columns = {c["name"] for c in inspect(connection).get_columns("print_job")}
+    engine.dispose()
+    assert [tuple(row) for row in slots] == [(1, 1)]
+    assert "person_id" not in columns
