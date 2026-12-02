@@ -1,10 +1,11 @@
 /** What the Stats page shows: figures, period names and the note about estimates. */
 
-import type { GramsUsed, Grouping } from "#lib/api/stats.ts";
+import type { FilamentCost, GramsUsed, Grouping } from "#lib/api/stats.ts";
+import { formatPrice } from "#lib/money.ts";
 
 /** Shown at the top of the Stats page, and beside filament costs elsewhere. */
 export const STATS_NOTE =
-  "Figures for spools still open are estimates. When a spool is used up, its print jobs are " +
+  "Figures for spools still open are estimates. When a spool is Empty, its print jobs are " +
   "adjusted to match its full weight, and changing a spool's price changes past costs.";
 
 export const GROUPINGS: readonly { value: Grouping; label: string }[] = [
@@ -19,6 +20,17 @@ const grams = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 export function gramsText(used: GramsUsed): string {
   const text = `${grams.format(used.grams)} g`;
   return used.provisional ? `about ${text}` : text;
+}
+
+/** "$14.20 + 85 g with no price": the known cost, plus the grams on spools with no price
+ * (never shown as $0), with "about" when it may still change. */
+export function costText(cost: FilamentCost): string {
+  const unpriced = `${grams.format(cost.unpriced_grams)} g with no price`;
+  let text: string;
+  if (cost.unpriced_grams === 0) text = formatPrice(cost.known_minor);
+  else if (cost.known_minor === 0) text = unpriced;
+  else text = `${formatPrice(cost.known_minor)} + ${unpriced}`;
+  return cost.provisional ? `about ${text}` : text;
 }
 
 // Period starts are calendar days already in the server's time zone: format them as they are.
