@@ -51,6 +51,7 @@ function job(id: number, slotUsage: SlotUsage | null, fields: Partial<PrintJobOu
     result: "finished",
     result_corrected: false,
     request: null,
+    person: null,
     slots: [
       {
         ams_index: 0,

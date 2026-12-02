@@ -40,7 +40,15 @@ class PrintJob(Base):
     # The last progress the printer reported while it ran, 0 to 100, kept when it ended;
     # None when RollCall didn't see it run to its end.
     progress_pct: Mapped[int | None]
+    # Whose use it is, set by hand by an Editor or Admin, by whom and when (#378): only on a
+    # job linked to no request, which is otherwise Unassigned. A linked job is always its
+    # requester's, which Print Requests knows (ADR-0014).
+    person_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"))
+    person_by_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"))
+    person_at: Mapped[datetime | None]
 
+    person: Mapped[User | None] = relationship(foreign_keys=[person_id])
+    person_by: Mapped[User | None] = relationship(foreign_keys=[person_by_id])
     slots: Mapped[list["PrintJobSlot"]] = relationship(
         back_populates="job",
         cascade="all, delete-orphan",
