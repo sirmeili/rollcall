@@ -34,11 +34,11 @@ export function hexText(rgba: string): string {
   return swatchColor(rgba).slice(1);
 }
 
-/** The UI says "Used up" for the empty state (docs/mockups/web/README.md). */
+/** The UI says "Empty" for the empty state, the glossary's word (GLOSSARY.md). */
 export const STATE_LABELS: Record<SpoolState, string> = {
   sealed: "Sealed",
   open: "Open",
-  empty: "Used up",
+  empty: "Empty",
   unknown: "Unknown",
 };
 
@@ -116,7 +116,7 @@ export function dateTime(iso: string, now: Date = new Date()): string {
 const EVENT_TITLES: Record<string, string> = {
   received: "Received",
   opened: "Opened",
-  empty: "Used up",
+  empty: "Empty",
   revert: "Undo",
 };
 

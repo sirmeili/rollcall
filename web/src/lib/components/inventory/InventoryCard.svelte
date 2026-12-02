@@ -34,7 +34,7 @@
       <dd>{item.counts.open}</dd>
     </div>
     <div class="used">
-      <dt>Used up</dt>
+      <dt>Empty</dt>
       <dd>{item.counts.empty}</dd>
     </div>
     <!-- Beside the stock, not part of it: spools on order are not yet spools. -->

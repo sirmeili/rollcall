@@ -113,7 +113,7 @@ describe("Review page", () => {
     admin.getReview.mockResolvedValue(review());
     render(ReviewPage);
 
-    expect(await screen.findByRole("heading", { name: "Used up, flagged" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Empty, flagged" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Unreadable tag" })).toBeInTheDocument();
     expect(screen.getByText(/No suggestions\./)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open spool" })).toHaveAttribute("href", "/spools/10");
@@ -129,11 +129,11 @@ describe("Review page", () => {
     admin.unacceptEvent.mockResolvedValue({});
     render(ReviewPage);
 
-    await userEvent.click(await screen.findByRole("button", { name: /^Accept Used up/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Accept Empty/ }));
     expect(admin.acceptEvent).toHaveBeenCalledWith("f1");
     expect(await screen.findByText("Nothing flagged.")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Accepted “Used up” on Black PLA Basic #10.",
+      "Accepted “Empty” on Black PLA Basic #10.",
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Bring back" }));
@@ -160,14 +160,14 @@ describe("Review page", () => {
     stock.undoEvent.mockResolvedValue({});
     render(ReviewPage);
 
-    await userEvent.click(await screen.findByRole("button", { name: /^Undo Used up/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Undo Empty/ }));
 
     expect(stock.undoEvent).toHaveBeenCalledWith("f1");
-    expect(await screen.findByText("Undid “Used up” on Black PLA Basic #10.")).toBeInTheDocument();
+    expect(await screen.findByText("Undid “Empty” on Black PLA Basic #10.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Bring back" })).toBeNull();
   });
 
-  it("marks a likely-empty spool used up", async () => {
+  it("marks a likely-empty spool empty", async () => {
     admin.getReview.mockResolvedValue(
       review({ likely_empty: [spoolRow({ id: 16, remaining_pct: 0 })] }),
     );
@@ -175,7 +175,7 @@ describe("Review page", () => {
     render(ReviewPage);
 
     expect(await screen.findByRole("heading", { name: "AMS reports 0% left" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Mark used up" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mark empty" }));
     expect(stock.recordAction).toHaveBeenCalledWith(16, "empty");
   });
 
@@ -292,7 +292,7 @@ describe("Review page", () => {
     );
     render(ReviewPage);
 
-    await screen.findByRole("heading", { name: "Used up, flagged" });
+    await screen.findByRole("heading", { name: "Empty, flagged" });
     expect(screen.getByRole("heading", { name: "PLA Basic #050505" })).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByRole("heading", { name: "AMS reports 0% left" })).toBeInTheDocument();
