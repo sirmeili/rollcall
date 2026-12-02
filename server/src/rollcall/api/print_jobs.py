@@ -7,8 +7,8 @@ in at start (ADR-0020).
 
 An Editor or Admin sets or clears the person on a job linked to no request (#378). A
 change records who made it, so tokens are refused. It answers 404 for a job that isn't
-there, 409 for a job linked to a request (always its requester's, ADR-0014), and 422 for a
-user who isn't there or is disabled.
+there, 409 for a job linked to a request (always its requester's: see Unassigned in
+GLOSSARY.md, and ADR-0029), and 422 for a user who isn't there or is disabled.
 """
 
 from datetime import datetime
