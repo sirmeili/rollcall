@@ -78,6 +78,7 @@ def me_out(request: Request, session: Session, user: User) -> Me:
         email_set_up=mail_sender(request).on,
         phone_registered=has_phone(session, user),
         time_zone=_store(request).time_zone(),
+        currency=_store(request).currency(),
     )
 
 

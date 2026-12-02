@@ -35,6 +35,7 @@ FIREBASE_PROJECT_PATTERN = re.compile(r"[a-z][a-z0-9-]{4,28}[a-z0-9]")
 FIREBASE_APP_PATTERN = re.compile(r"1:[0-9]{1,20}:android:[0-9a-f]{1,64}")
 FIREBASE_API_KEY_PATTERN = re.compile(r"[A-Za-z0-9_-]{20,100}")
 FIREBASE_SENDER_PATTERN = re.compile(r"[0-9]{1,20}")
+CURRENCY_PATTERN = re.compile(r"[A-Za-z]{3}")
 
 
 def _mqtt_url(value: str) -> str:
@@ -73,6 +74,13 @@ def session_days(value: str) -> str:
     if not MIN_SESSION_DAYS <= days <= MAX_SESSION_DAYS:
         raise ValueError(f"use {MIN_SESSION_DAYS} to {MAX_SESSION_DAYS} days")
     return str(days)
+
+
+def currency(value: str) -> str:
+    """An ISO 4217 currency code such as USD, upper-cased. Display only: never converted."""
+    if not CURRENCY_PATTERN.fullmatch(value):
+        raise ValueError("use a three-letter currency code such as USD or EUR")
+    return value.upper()
 
 
 def catalog_sync(value: str) -> str:
@@ -258,6 +266,7 @@ PHONE_NOTIFICATIONS = "phone-notifications"
 DEFINITIONS: tuple[SettingDef, ...] = (
     SettingDef("tz", GENERAL, "tz", optional=False, check=time_zone),
     SettingDef("session_days", GENERAL, "session_days", optional=False, check=session_days),
+    SettingDef("currency", GENERAL, "currency", optional=False, check=currency),
     SettingDef("mqtt_url", HOME_ASSISTANT, "mqtt_url", check=_mqtt_url),
     SettingDef("mqtt_user", HOME_ASSISTANT, "mqtt_user"),
     SettingDef("mqtt_password", HOME_ASSISTANT, "mqtt_password", secret=True),
