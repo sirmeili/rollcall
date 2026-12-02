@@ -1,5 +1,5 @@
 """Stats (#89): grams used, filament cost and spools emptied per day, week or month in `TZ`,
-over a range, and use by product.
+over a range, use by product and each person's use.
 
 Grams used come reconciled from `grams_used.reconcile` (ADR-0029), worked out live.
 """
@@ -17,6 +17,8 @@ from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.domain.enums import SpoolState
 from rollcall.services.filament_cost import Tally
 from rollcall.services.grams_used import GramsUsed, reconcile
+from rollcall.services.job_requests import JobRequesters
+from rollcall.services.stats.by_person import ByPerson, PersonUse
 from rollcall.services.stats.by_product import ByProduct, UseByProduct
 from rollcall.services.stats.periods import (
     Grouping,
@@ -44,6 +46,8 @@ class Stats:
     spools_emptied: int
     # Use by product, filament line and material (#382).
     by_product: UseByProduct = field(default_factory=UseByProduct)
+    # Each person's use, Unassigned last (#383).
+    by_person: list[PersonUse] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -62,17 +66,20 @@ class StatsRange:
         return period_start(local_day(at, self.zone), self.grouping)
 
 
-def stats(session: Session, span: StatsRange) -> Stats:
+def stats(session: Session, span: StatsRange, *, requesters: JobRequesters) -> Stats:
+    """The stats over `span`; `requesters` says who requested the jobs linked to requests."""
     start, end = utc_bounds(span.first, span.last, span.zone)
     periods = {s: Period(s) for s in period_starts(span.first, span.last, span.grouping)}
     total = Tally()
     by_product = ByProduct(session)
+    by_person = ByPerson(session, requesters)
     emptied = _emptied(session, start, end)
     used = reconcile(session, _used_spools(session, start, end) | {s.id for s in emptied})
     for use in _uses(session, used, span):
         for tally in (periods[span.period_of(use.at)].grams_used, total):
             tally.add_spool(use.grams, use.spool, provisional=use.provisional)
         by_product.add(use.spool, use.grams, provisional=use.provisional)
+        by_person.add(use.job_id, use.spool, use.grams, provisional=use.provisional)
     counts: dict[date, int] = defaultdict(int)
     for spool in emptied:
         assert spool.emptied_at is not None  # noqa: S101 - selected for it
@@ -87,6 +94,7 @@ def stats(session: Session, span: StatsRange) -> Stats:
         total,
         sum(counts.values()),
         by_product=by_product.result(),
+        by_person=by_person.result(),
     )
 
 
@@ -98,12 +106,15 @@ class _Use:
     at: datetime
     grams: float
     provisional: bool
+    # The job's ID; None for Unassigned use from reconciliation.
+    job_id: int | None = None
 
 
 def _uses(session: Session, used: GramsUsed, span: StatsRange) -> list[_Use]:
     """Every use in the range, with its spool (already loaded by `reconcile`)."""
     found = [
-        _Use(_spool(session, u.spool_id), u.ended_at, u.grams, u.provisional) for u in used.jobs
+        _Use(_spool(session, u.spool_id), u.ended_at, u.grams, u.provisional, u.job_id)
+        for u in used.jobs
     ]
     found += [
         _Use(_spool(session, u.spool_id), u.at, u.grams, provisional=False) for u in used.unassigned
