@@ -63,6 +63,18 @@ def test_every_role_reads_the_currency_saved_by_an_admin(app: FastAPI, client: T
     assert viewer.get("/api/v1/auth/me").json()["currency"] == "EUR"
 
 
+def test_a_paired_phone_reads_the_currency_saved_by_an_admin(client: TestClient) -> None:
+    # A phone paired with a code acts for no user, so it has no /auth/me to read it from.
+    token = register(client)
+    _save_scanners(client, {"bambu_kdf_salt": SALT})
+    url = "/api/v1/devices/provisioning"
+    assert client.get(url, headers=bearer(token)).json()["currency"] == "USD"
+
+    client.put("/api/v1/settings/general", json={"values": {"currency": "EUR"}}, headers=admin())
+
+    assert client.get(url, headers=bearer(token)).json()["currency"] == "EUR"
+
+
 def test_only_admins_set_the_currency(app: FastAPI, client: TestClient) -> None:
     editor = signed_in(app, Role.EDITOR, username="editor")
 
@@ -144,6 +156,7 @@ def test_a_salt_saved_in_the_app_is_served_to_devices_and_never_shown(
         "access": None,
         "records": True,
         "user_phone": False,
+        "currency": "USD",
     }
     assert SALT not in user.get("/api/v1/settings/scanners").text.upper()
     assert SALT not in caplog.text.upper()

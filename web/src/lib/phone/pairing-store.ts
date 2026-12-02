@@ -1,6 +1,6 @@
 /** The phone's pairing (server, token, device ID), the tag key constant, the Cloudflare
  * Access service token, whether the phone records actions, whether it is a user's phone, the
- * server chosen before it is set up and the opening screen, kept in the bridge's encrypted
+ * household currency, the server chosen before it is set up and the opening screen, kept in the bridge's encrypted
  * storage and nowhere else. */
 
 import type { AccessToken } from "#lib/api/client.ts";
@@ -17,6 +17,7 @@ const SALT_KEY = "kdf_salt";
 const ACCESS_KEY = "cf_access";
 const RECORDS_KEY = "records";
 const USER_PHONE_KEY = "user_phone";
+const CURRENCY_KEY = "currency";
 const SERVER_KEY = "server";
 const OPEN_ON_KEY = "open_on";
 
@@ -93,6 +94,17 @@ export async function saveUserPhone(userPhone: boolean): Promise<void> {
   await bridge().secureSet(USER_PHONE_KEY, String(userPhone));
 }
 
+/** The currency every price shows in, as the server last said; null until told. */
+export function loadCurrency(): Promise<string | null> {
+  return bridge().secureGet(CURRENCY_KEY);
+}
+
+/** Keep the server's currency, or forget it when an older server doesn't say. */
+export async function saveCurrency(currency: string | null): Promise<void> {
+  if (currency) await bridge().secureSet(CURRENCY_KEY, currency);
+  else await bridge().secureRemove(CURRENCY_KEY);
+}
+
 /** The server chosen on the first-start screen, before the phone is set up. */
 export function loadServer(): Promise<string | null> {
   return bridge().secureGet(SERVER_KEY);
@@ -119,6 +131,7 @@ export async function forgetPairing(): Promise<void> {
     ACCESS_KEY,
     RECORDS_KEY,
     USER_PHONE_KEY,
+    CURRENCY_KEY,
     SERVER_KEY,
     OPEN_ON_KEY,
   ]) {

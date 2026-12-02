@@ -7,14 +7,14 @@ in at start (ADR-0020).
 
 An Editor or Admin sets or clears the person on a job linked to no request (#378). A
 change records who made it, so tokens are refused. It answers 404 for a job that isn't
-there, 409 for a job linked to a request (always its requester's, ADR-0014), and 422 for a
-user who isn't there or is disabled.
+there, 409 for a job linked to a request (always its requester's: see Unassigned in
+GLOSSARY.md, and ADR-0029), and 422 for a user who isn't there or is disabled.
 """
 
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -30,7 +30,7 @@ from rollcall.api.printers import (
     slot_out,
 )
 from rollcall.api.schemas import Strict
-from rollcall.auth import DbSession, Editor, Principal, forbidden, problems
+from rollcall.auth import DbSession, Editor, SignedInEditor, problems
 from rollcall.db.models import Printer, PrinterSlot, Spool, User
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.db.types import utcnow
@@ -302,17 +302,6 @@ def list_print_jobs(
     jobs = recent_jobs(session, printer_id=printer_id, limit=limit)
     linked = _job_requests(request).linked(session, [j.id for j in jobs])
     return [_job(j, job_request_out(linked.get(j.id))) for j in jobs]
-
-
-def _signed_in_editor(caller: Editor) -> Principal:
-    """An Editor or Admin signed in to the web app: a change records who made it, so a
-    token, which acts for no user, is refused."""
-    if caller.user is None:
-        raise forbidden("only signed-in users can use this endpoint")
-    return caller
-
-
-SignedInEditor = Annotated[Principal, Depends(_signed_in_editor)]
 
 
 @router.get("/print-jobs/people", response_model=list[PersonChoice])

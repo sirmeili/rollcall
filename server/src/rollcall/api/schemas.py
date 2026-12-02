@@ -166,6 +166,11 @@ class Provisioning(BaseModel):
         description="Whether the device is a user's phone (set up by signing in), which "
         "registers for phone notifications; false for a shared phone",
     )
+    currency: str = Field(
+        default="USD",
+        description="The currency every price shows in, such as USD (ISO 4217): a phone "
+        "paired with a code has no signed-in user to read it from",
+    )
 
 
 class DeviceCreated(DeviceOut):

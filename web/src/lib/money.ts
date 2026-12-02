@@ -8,9 +8,10 @@ export const MAX_PRICE_MINOR = 10_000_000;
 
 const DEFAULT_CURRENCY = "USD";
 
-/** The signed-in household's currency, such as USD. */
+/** The household's currency, such as USD: the signed-in user's, else the one a paired phone
+ * was handed with its device token. */
 export function currency(): string {
-  return session.user?.currency || DEFAULT_CURRENCY;
+  return session.user?.currency || session.deviceCurrency || DEFAULT_CURRENCY;
 }
 
 // The server only saves three-letter codes, and Intl formats any of them (one it doesn't

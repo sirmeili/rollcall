@@ -1,7 +1,7 @@
 """Stats (#89): read-only, for every role, machine tokens included."""
 
 from datetime import date, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, TypedDict
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Query, Request
@@ -30,6 +30,20 @@ class GramsOut(BaseModel):
     grams: int = Field(description="Grams used, to the nearest gram")
     provisional: bool = Field(
         description='Some of it is on a spool not yet Empty, so it may change: shown as "about"'
+    )
+
+
+class UseFields(TypedDict):
+    """The grams used and filament cost every use in the response carries."""
+
+    grams_used: GramsOut
+    filament_cost: FilamentCostOut
+
+
+def _use(tally: Tally) -> UseFields:
+    return UseFields(
+        grams_used=GramsOut(grams=round(tally.grams), provisional=tally.provisional),
+        filament_cost=_cost(tally),
     )
 
 
@@ -73,18 +87,14 @@ def _by_product(found: UseByProduct) -> list[ProductUseOut]:
     return [
         ProductUseOut(
             product=_product(p.product),
-            grams_used=_grams(p.used),
-            filament_cost=_cost(p.used),
+            **_use(p.used),
         )
         for p in found.products
     ]
 
 
 def _by_group(found: list[GroupUse]) -> list[GroupUseOut]:
-    return [
-        GroupUseOut(name=g.name, grams_used=_grams(g.used), filament_cost=_cost(g.used))
-        for g in found
-    ]
+    return [GroupUseOut(name=g.name, **_use(g.used)) for g in found]
 
 
 # --- Each person's use (#383) -----------------------------------------------------------------
@@ -105,8 +115,7 @@ def _by_person(found: list[PersonUse]) -> list[PersonUseOut]:
     return [
         PersonUseOut(
             person=UsePersonOut(id=p.user.id, username=p.user.username) if p.user else None,
-            grams_used=_grams(p.used),
-            filament_cost=_cost(p.used),
+            **_use(p.used),
         )
         for p in found
     ]
@@ -187,23 +196,17 @@ class StatsOut(BaseModel):
     )
 
 
-def _grams(tally: Tally) -> GramsOut:
-    return GramsOut(grams=round(tally.grams), provisional=tally.provisional)
-
-
 def _out(found: Stats) -> StatsOut:
     return StatsOut(
         first=found.first,
         to=found.last,
         group=found.grouping,
-        grams_used=_grams(found.grams_used),
-        filament_cost=_cost(found.grams_used),
+        **_use(found.grams_used),
         spools_emptied=found.spools_emptied,
         periods=[
             PeriodOut(
                 start=p.start,
-                grams_used=_grams(p.grams_used),
-                filament_cost=_cost(p.grams_used),
+                **_use(p.grams_used),
                 spools_emptied=p.spools_emptied,
             )
             for p in found.periods

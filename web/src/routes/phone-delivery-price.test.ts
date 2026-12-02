@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { createRawSnippet } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { browserBridge, setBridge } from "#lib/phone/bridge.ts";
-import { savePairing } from "#lib/phone/pairing-store.ts";
+import { saveCurrency, savePairing } from "#lib/phone/pairing-store.ts";
 import { fakeBridge, fakeFetch, PAIRING, tagRead, type FakeBridge } from "../test/fake-bridge.ts";
 import tags from "../test/tags.json";
 
@@ -28,6 +28,8 @@ const REST = "Use this price for the rest of this delivery's PLA Basic?";
 let native: FakeBridge;
 let serverUp = true;
 let defaultPrice: number | null = 1999;
+/** The household currency provisioning hands the phone; absent from an older server. */
+let currency: string | undefined;
 /** The scans the server recorded (every scan but a lookup), as sent. */
 let sent: { action: string; price_minor?: number }[] = [];
 
@@ -109,11 +111,15 @@ beforeEach(() => {
   setBridge(native);
   serverUp = true;
   defaultPrice = 1999;
+  currency = undefined;
   sent = [];
   vi.stubGlobal(
     "fetch",
     fakeFetch({
-      "GET /api/v1/devices/provisioning": () => ({ status: 200, body: { kdf_salt: "AABB" } }),
+      "GET /api/v1/devices/provisioning": () => ({
+        status: 200,
+        body: { kdf_salt: "AABB", ...(currency ? { currency } : {}) },
+      }),
       "POST /api/v1/devices/heartbeat": () => (serverUp ? { status: 204 } : new TypeError("down")),
       "POST /api/v1/scans": (body) => {
         if (!serverUp) return new TypeError("down");
@@ -297,6 +303,32 @@ describe("Delivery asks for a New spool's price", () => {
     await phone.session!.retry(true);
 
     expect(sent).toMatchObject([{ action: "received", price_minor: 2499 }]);
+  });
+});
+
+describe("The household currency on a phone paired with a code", () => {
+  it("labels the price and the delivery's rows in the currency the server hands the phone", async () => {
+    currency = "EUR";
+    await openScan();
+    await deliveryOn();
+    await chooseNew(0);
+
+    expect(await screen.findByRole("textbox", { name: /^Price \(€\)/ })).toHaveValue("19.99");
+    await enterPrice("24.99");
+    await userEvent.click(await screen.findByRole("button", { name: "No, ask each time" }));
+
+    await screen.findByText("Recorded New");
+    expect(deliveryRows()[0]).toHaveTextContent("€24.99");
+  });
+
+  it("keeps the currency it was last handed when it starts offline", async () => {
+    serverUp = false;
+    await saveCurrency("EUR");
+    await openScan();
+    await deliveryOn();
+    await chooseNew(0);
+
+    expect(await screen.findByRole("textbox", { name: /^Price \(€\)/ })).toBeInTheDocument();
   });
 });
 

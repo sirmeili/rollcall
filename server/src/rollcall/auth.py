@@ -278,4 +278,13 @@ Editor = Annotated[Principal, Depends(require_role(Role.EDITOR))]
 Admin = Annotated[Principal, Depends(require_role(Role.ADMIN))]
 EditorOrScanner = Annotated[Principal, Depends(require_role(Role.EDITOR, allow_device=True))]
 SignedInUser = Annotated[Principal, Depends(require_user)]
+
+
+def require_signed_in_editor(principal: Editor) -> Principal:
+    """A signed-in Editor or Admin: for a change that records who made it, so a token,
+    which acts for no user, is refused."""
+    return require_user(principal)
+
+
+SignedInEditor = Annotated[Principal, Depends(require_signed_in_editor)]
 ScannerDevice = Annotated[Device, Depends(require_device)]
