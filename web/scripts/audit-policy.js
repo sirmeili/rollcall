@@ -14,6 +14,11 @@ export const APPROVED = {
     severity: "high",
     reason: "build and test time only, matches our own globs; never shipped to browsers",
   },
+  // tar, via @capacitor/cli. Approved 2026-12-01.
+  "GHSA-25mm-r35j-6hgm": {
+    severity: "high",
+    reason: "the bug is in UnpackSync; Capacitor only calls async extract on its own templates",
+  },
 };
 
 /** @type {Record<string, number>} */
