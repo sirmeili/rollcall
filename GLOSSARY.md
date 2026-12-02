@@ -138,6 +138,17 @@ _Avoid_: Spool weight (that suggests the empty spool), total
 How much filament a spool has, in grams. The AMS's remaining % sets it, and an Admin can set it by hand for a spool the AMS doesn't see. It is unknown for an Open spool with neither.
 _Avoid_: Remaining grams, weight (that word is for the spool's full amount)
 
+**Spool price**:
+What one spool cost, in the household's currency. It can differ between spools of the same product, such as for a refill or a bulk buy. A spool without one takes its product's default price.
+_Avoid_: Cost (that word is for filament used)
+
+**Default price**:
+The price a product's spools take when they have no spool price of their own.
+
+**Filament cost**:
+The price of the filament something used, worked out from the spool prices of the spools it used. It leaves out electricity and anything else. It is unknown, not zero, when a spool it used has no price.
+_Avoid_: Print cost, cost per print (they suggest more than filament)
+
 **Hold**:
 Grams of a spool set aside for something, such as an approved print request, so they aren't promised twice. A filament choice can be held across several spools of its product. A hold is released, and kept with when and why, when the request is Done, Failed or Cancelled, or when its spool becomes Empty or Unknown.
 _Avoid_: Reservation, allocation
@@ -239,6 +250,13 @@ _Avoid_: Job on its own, print (as a noun)
 A print request marked to take the next print job that starts on a printer. A printer has at most one; a request may be marked on several printers.
 _Avoid_: Queued (that is a request status)
 
+**Grams used**:
+The filament a print job took from a spool. While the spool is Open it is the job's measured or estimated figure, shown as "about" because it can still change. Once the spool is Empty, its jobs' figures are scaled so they add up to what it held when tracking began. A figure an Editor or Admin typed is never scaled, because it was weighed. A job's grams used count on the day it ended.
+_Avoid_: Consumption, usage on its own
+
+**Unassigned**:
+Whose use a print job is when it is linked to no print request and nobody has set a person on it. A job linked to a request is always its requester's.
+
 **Job count**:
 How many finished print jobs a print request needs before it is Done, such as 6 for three copies of a two-plate model. Failed jobs don't count.
 _Avoid_: Plates, copies (a job count can stand for either)
@@ -280,6 +298,9 @@ An event that was recorded but needs a person to check it, such as Received on a
 **Accept**:
 Confirm that a flagged event is right.
 _Avoid_: Reviewed
+
+**Accept as new**:
+Accept a spool the AMS saw first as one that was full when it went in, by recording it Received just before. Plain Accept leaves what it held unknown.
 
 **Dismiss**:
 Set aside an unidentified tag or a likely-empty suggestion. On the shopping list, hide an item until more of its product is needed than when it was dismissed.
