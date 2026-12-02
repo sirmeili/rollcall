@@ -3,9 +3,11 @@
    * several printers, each job names its printer (as it was, for a removed one). Each names
    * the request it belongs to, with its badge, and a corrected result says so. With `fixes`,
    * each job offers link or unlink, and result correction once it has ended (#355). Once a
-   * job has ended, each spool it used shows its grams, which can be corrected (#356). */
+   * job has ended, each spool it used shows its grams, which can be corrected (#356). A job
+   * linked to no request shows its person, or Unassigned, which `fixes` can set (#378). */
   import type { CorrectedResult, PrintJobOut } from "#lib/api/print-jobs.ts";
   import JobFixes from "#lib/components/printer/JobFixes.svelte";
+  import JobPerson from "#lib/components/printer/JobPerson.svelte";
   import JobUsage from "#lib/components/printer/JobUsage.svelte";
   import ProgressBadge from "#lib/components/requests/ProgressBadge.svelte";
   import Ring from "#lib/components/ui/Ring.svelte";
@@ -26,7 +28,7 @@
     showPrinter: boolean;
     phone: boolean;
     fixes?: Fixes;
-    /** After a job's grams were corrected. */
+    /** After a job's grams were corrected, or its person set. */
     oncorrected?: () => void;
   }
 
@@ -46,6 +48,20 @@
     >
   {:else}
     <span class="muted">None</span>
+  {/if}
+{/snippet}
+
+{#snippet person(job: PrintJobOut)}
+  {#if job.request}
+    <span class="muted">The requester</span>
+  {:else}
+    <JobPerson
+      jobId={job.id}
+      jobName={job.name ?? "Unnamed print job"}
+      person={job.person}
+      canSet={fixes !== undefined}
+      onchanged={oncorrected}
+    />
   {/if}
 {/snippet}
 
@@ -104,7 +120,7 @@
           {/if}<span class="mono">{dateTime(job.started_at)}</span></span
         >
         {@render slots(job)}
-        {#if job.request}{@render linked(job)}{/if}
+        {#if job.request}{@render linked(job)}{:else}{@render person(job)}{/if}
         {@render jobFixes(job)}
       </li>
     {/each}
@@ -120,6 +136,7 @@
           <th>Result</th>
           <th>Request</th>
           <th>Slots used</th>
+          <th>Person</th>
           {#if fixes}<th><span class="sr-only">Fixes</span></th>{/if}
         </tr>
       </thead>
@@ -132,6 +149,7 @@
             <td>{@render result(job)}</td>
             <td>{@render linked(job)}</td>
             <td>{@render slots(job)}</td>
+            <td>{@render person(job)}</td>
             {#if fixes}<td>{@render jobFixes(job)}</td>{/if}
           </tr>
         {/each}
