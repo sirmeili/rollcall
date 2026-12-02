@@ -27,6 +27,15 @@ export function acceptEvent(id: string): Promise<EventOut> {
   return api<EventOut>(`/review/events/${id}/accept`, { method: "POST" });
 }
 
+/** Accept as new: record a Received just before the AMS's Opened and accept it, with the
+ * spool price if one is given. Returns the Received, whose undo leaves a plain Accept. */
+export function acceptAsNew(id: string, spoolPriceMinor: number | null): Promise<EventOut> {
+  return api<EventOut>(`/review/events/${id}/accept-as-new`, {
+    method: "POST",
+    body: { spool_price_minor: spoolPriceMinor },
+  });
+}
+
 export function unacceptEvent(id: string): Promise<EventOut> {
   return api<EventOut>(`/review/events/${id}/unaccept`, { method: "POST" });
 }

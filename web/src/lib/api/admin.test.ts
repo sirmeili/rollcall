@@ -121,4 +121,25 @@ describe("admin API calls", () => {
       { method: "POST", path: "/review/duplicates/3/restore", body: undefined },
     ]);
   });
+
+  it("accept a spool the AMS saw first as new, with or without a spool price", async () => {
+    const fetch = fakeFetch({ "POST /review/events/e1/accept-as-new": { id: "r1" } });
+    vi.stubGlobal("fetch", fetch);
+
+    expect((await admin.acceptAsNew("e1", 2499)).id).toBe("r1");
+    await admin.acceptAsNew("e1", null);
+
+    expect(fetch.calls).toEqual([
+      {
+        method: "POST",
+        path: "/review/events/e1/accept-as-new",
+        body: { spool_price_minor: 2499 },
+      },
+      {
+        method: "POST",
+        path: "/review/events/e1/accept-as-new",
+        body: { spool_price_minor: null },
+      },
+    ]);
+  });
 });

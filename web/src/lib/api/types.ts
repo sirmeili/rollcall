@@ -202,6 +202,8 @@ export interface EventOut {
   reverts: string | null;
   reverted_by: string | null;
   can_undo: boolean;
+  /** A flagged Opened the AMS recorded on a spool it saw first: Review offers Accept as new. */
+  can_accept_as_new: boolean;
   reviewed_at: string | null;
   /** Who accepted it: a username or a machine token's name, or "a token"; null when not. */
   reviewed_by: string | null;
