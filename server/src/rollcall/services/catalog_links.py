@@ -156,6 +156,21 @@ def lines_for_material(session: Session, material_id: str) -> set[str]:
     return {index.colors[uuid].line_uuid for code in codes for uuid in index.by_code.get(code, [])}
 
 
+def filament_line(session: Session, product: Product) -> str | None:
+    """The name of the product's filament line: its catalog link's, else the one line its
+    tag's material ID gives; None when neither tells."""
+    color = effective_color(session, product)
+    if color is not None:
+        return color.line
+    if not product.material_id:
+        return None
+    lines = lines_for_material(session, product.material_id)
+    if len(lines) != 1:
+        return None
+    [line] = lines
+    return next(c.line for c in _session_index(session).colors.values() if c.line_uuid == line)
+
+
 def _automatic(
     product: Product, tag_codes: dict[tuple[str, str], list[str]], index: CatalogIndex
 ) -> str | None:
