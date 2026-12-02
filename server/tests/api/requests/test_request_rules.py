@@ -147,9 +147,9 @@ def test_a_choice_is_a_product_or_a_catalog_color_not_both(sam: TestClient) -> N
 def test_an_out_of_stock_product_cannot_be_chosen(
     sam: TestClient, client: TestClient, token: str
 ) -> None:
-    emptied_product = stock(client, token, "FF6A13FF", "PLA", "received", "opened", "empty")
+    empty_product = stock(client, token, "FF6A13FF", "PLA", "received", "opened", "empty")
 
-    assert "choices" in problems(submit(sam, choices=[{"product_id": emptied_product}]))
+    assert "choices" in problems(submit(sam, choices=[{"product_id": empty_product}]))
 
 
 def test_an_unknown_catalog_color_cannot_be_chosen(sam: TestClient) -> None:
