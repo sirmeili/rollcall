@@ -187,3 +187,102 @@ def test_cost_follows_reconciliation_and_prices_unassigned_use(
     assert found["2026-03-01"] == cost(2000, provisional=False)
     # The whole 500 g spool, as Unassigned use on the day it went Empty.
     assert found["2026-05-01"] == cost(1000, provisional=False)
+
+
+# --- Use by product, filament line and material ------------------------------------------------
+
+
+def catalog(db: Session) -> None:
+    """PLA Basic, sold under Bambu code 10101 for material ID GFA00, and PETG HF."""
+    db.add(CatalogBrand(uuid="bambu", name="Bambu Lab"))
+    db.flush()
+    for uuid, name, material in [("pla-basic", "PLA Basic", "PLA"), ("petg-hf", "PETG HF", "PETG")]:
+        db.add(
+            CatalogFilament(uuid=uuid, brand_uuid="bambu", position=0, name=name, material=material)
+        )
+    db.flush()
+    db.add(
+        CatalogVariant(
+            uuid="jade",
+            filament_uuid="pla-basic",
+            position=0,
+            name="Jade White",
+            color_hex="F5F5F0",
+        )
+    )
+    db.add(
+        CatalogVariant(
+            uuid="petg-white", filament_uuid="petg-hf", position=0, name="White", color_hex="FFFFFF"
+        )
+    )
+    db.flush()
+    db.add(
+        CatalogSize(
+            uuid="jade-1kg", variant_uuid="jade", filament_weight=1000, article_number="10101"
+        )
+    )
+    db.add(BambuColorCode(bambu_code="10101", filament_id="GFA00", color_code="W0"))
+    db.commit()
+
+
+def used_by(rows: list[dict[str, Any]]) -> list[tuple[str, int, dict[str, Any]]]:
+    """Each group's name, grams used and filament cost, in the order given."""
+    return [(row["name"], row["grams_used"]["grams"], row["filament_cost"]) for row in rows]
+
+
+def test_use_by_product_line_and_material(
+    client: TestClient, token: str, editor: TestClient, db: Session
+) -> None:
+    catalog(db)
+    # PLA Basic by its tag's material ID; no catalog color matches its variant.
+    black = bought(client, token, SyntheticTag(variant_id="A00-Z9", spool_weight_g=1000))
+    price_spool(editor, black["id"], 2000)
+    job(db, black["id"], at("2026-03-10"), ams_g=300)
+    red = bought(client, token, SyntheticTag(variant_id="A00-Z8", color_rgba="FF0000FF"))
+    job(db, red["id"], at("2026-03-11"), ams_g=100)
+    # PETG HF by its catalog link.
+    petg = bought(client, token, SyntheticTag(**PETG_HF))
+    product = db.get(Product, product_of(db, petg["id"]))
+    assert product is not None
+    product.catalog_manual_uuid = "petg-white"
+    db.commit()
+    job(db, petg["id"], at("2026-03-12"), ams_g=200)
+    # No known filament line: grouped under its material.
+    unknown = bought(client, token, SyntheticTag(material_id="GFZ99", color_rgba="00FF00FF"))
+    job(db, unknown["id"], at("2026-03-13"), ams_g=50)
+
+    found = stats(editor)
+
+    # Most used first.
+    assert [
+        (r["product"]["id"], r["grams_used"]["grams"], r["filament_cost"])
+        for r in found["by_product"]
+    ] == [
+        (product_of(db, black["id"]), 300, cost(600)),
+        (product_of(db, petg["id"]), 200, cost(0, 200)),
+        (product_of(db, red["id"]), 100, cost(0, 100)),
+        (product_of(db, unknown["id"]), 50, cost(0, 50)),
+    ]
+    assert used_by(found["by_line"]) == [
+        ("PLA Basic", 400, cost(600, 100)),
+        ("PETG HF", 200, cost(0, 200)),
+        ("PLA", 50, cost(0, 50)),
+    ]
+    assert used_by(found["by_material"]) == [
+        ("PLA", 450, cost(600, 150)),
+        ("PETG", 200, cost(0, 200)),
+    ]
+
+
+def test_use_by_product_counts_only_the_range_and_unassigned_use(
+    client: TestClient, token: str, editor: TestClient, db: Session
+) -> None:
+    before = bought(client, token)
+    job(db, before["id"], at("2025-12-31"), ams_g=300)
+    ruined = bought(client, token, SyntheticTag(**PETG_HF, spool_weight_g=500))
+    empty(client, ruined["id"], "2026-05-03")
+
+    found = stats(editor)
+
+    assert [r["product"]["id"] for r in found["by_product"]] == [product_of(db, ruined["id"])]
+    assert used_by(found["by_material"]) == [("PETG", 500, cost(0, 500, False))]

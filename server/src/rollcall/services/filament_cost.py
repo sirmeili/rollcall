@@ -44,6 +44,13 @@ class Tally:
         else:
             self.known_minor += grams * per_gram
 
+    def merge(self, other: "Tally") -> None:
+        """Add another tally to this one."""
+        self.grams += other.grams
+        self.provisional = self.provisional or other.provisional
+        self.known_minor += other.known_minor
+        self.unpriced_grams += other.unpriced_grams
+
     def add_spool(self, grams: float, spool: Spool, *, provisional: bool) -> None:
         """Add grams used on `spool`, priced at its cost per gram."""
         self.add(grams, cost_per_gram(spool), provisional=provisional)

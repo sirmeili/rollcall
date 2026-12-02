@@ -1,4 +1,5 @@
-"""Stats (#89): grams used and spools emptied per day, week or month in `TZ`, over a range.
+"""Stats (#89): grams used, filament cost and spools emptied per day, week or month in `TZ`,
+over a range, and use by product.
 
 Grams used come reconciled from `grams_used.reconcile` (ADR-0029), worked out live.
 """
@@ -16,6 +17,7 @@ from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.domain.enums import SpoolState
 from rollcall.services.filament_cost import Tally
 from rollcall.services.grams_used import GramsUsed, reconcile
+from rollcall.services.stats.by_product import ByProduct, UseByProduct
 from rollcall.services.stats.periods import (
     Grouping,
     local_day,
@@ -40,6 +42,8 @@ class Stats:
     periods: list[Period]
     grams_used: Tally
     spools_emptied: int
+    # Use by product, filament line and material (#382).
+    by_product: UseByProduct = field(default_factory=UseByProduct)
 
 
 @dataclass(frozen=True)
@@ -62,11 +66,13 @@ def stats(session: Session, span: StatsRange) -> Stats:
     start, end = utc_bounds(span.first, span.last, span.zone)
     periods = {s: Period(s) for s in period_starts(span.first, span.last, span.grouping)}
     total = Tally()
+    by_product = ByProduct(session)
     emptied = _emptied(session, start, end)
     used = reconcile(session, _used_spools(session, start, end) | {s.id for s in emptied})
     for use in _uses(session, used, span):
         for tally in (periods[span.period_of(use.at)].grams_used, total):
             tally.add_spool(use.grams, use.spool, provisional=use.provisional)
+        by_product.add(use.spool, use.grams, provisional=use.provisional)
     counts: dict[date, int] = defaultdict(int)
     for spool in emptied:
         assert spool.emptied_at is not None  # noqa: S101 - selected for it
@@ -80,6 +86,7 @@ def stats(session: Session, span: StatsRange) -> Stats:
         list(periods.values()),
         total,
         sum(counts.values()),
+        by_product=by_product.result(),
     )
 
 
@@ -99,8 +106,7 @@ def _uses(session: Session, used: GramsUsed, span: StatsRange) -> list[_Use]:
         _Use(_spool(session, u.spool_id), u.ended_at, u.grams, u.provisional) for u in used.jobs
     ]
     found += [
-        _Use(_spool(session, u.spool_id), u.at, u.grams, provisional=False)
-        for u in used.unassigned
+        _Use(_spool(session, u.spool_id), u.at, u.grams, provisional=False) for u in used.unassigned
     ]
     return [use for use in found if span.holds(use.at)]
 
