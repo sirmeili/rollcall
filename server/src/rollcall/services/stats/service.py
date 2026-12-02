@@ -14,7 +14,8 @@ from sqlalchemy.orm import Session
 from rollcall.db.models import Spool
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.domain.enums import SpoolState
-from rollcall.services.grams_used import reconcile
+from rollcall.services.filament_cost import Tally
+from rollcall.services.grams_used import GramsUsed, reconcile
 from rollcall.services.stats.periods import (
     Grouping,
     local_day,
@@ -22,18 +23,6 @@ from rollcall.services.stats.periods import (
     period_starts,
     utc_bounds,
 )
-
-
-@dataclass
-class Tally:
-    """Grams used added up, and whether any of it is provisional (shown as "about")."""
-
-    grams: float = 0.0
-    provisional: bool = False
-
-    def add(self, grams: float, *, provisional: bool) -> None:
-        self.grams += grams
-        self.provisional = self.provisional or provisional
 
 
 @dataclass
@@ -75,16 +64,9 @@ def stats(session: Session, span: StatsRange) -> Stats:
     total = Tally()
     emptied = _emptied(session, start, end)
     used = reconcile(session, _used_spools(session, start, end) | {s.id for s in emptied})
-    for use in used.jobs:
-        if span.holds(use.ended_at):
-            periods[span.period_of(use.ended_at)].grams_used.add(
-                use.grams, provisional=use.provisional
-            )
-            total.add(use.grams, provisional=use.provisional)
-    for left in used.unassigned:
-        if span.holds(left.at):
-            periods[span.period_of(left.at)].grams_used.add(left.grams, provisional=False)
-            total.add(left.grams, provisional=False)
+    for use in _uses(session, used, span):
+        for tally in (periods[span.period_of(use.at)].grams_used, total):
+            tally.add_spool(use.grams, use.spool, provisional=use.provisional)
     counts: dict[date, int] = defaultdict(int)
     for spool in emptied:
         assert spool.emptied_at is not None  # noqa: S101 - selected for it
@@ -99,6 +81,34 @@ def stats(session: Session, span: StatsRange) -> Stats:
         total,
         sum(counts.values()),
     )
+
+
+@dataclass(frozen=True)
+class _Use:
+    """Grams used on a spool in the range: a job's, or Unassigned use on its Empty day."""
+
+    spool: Spool
+    at: datetime
+    grams: float
+    provisional: bool
+
+
+def _uses(session: Session, used: GramsUsed, span: StatsRange) -> list[_Use]:
+    """Every use in the range, with its spool (already loaded by `reconcile`)."""
+    found = [
+        _Use(_spool(session, u.spool_id), u.ended_at, u.grams, u.provisional) for u in used.jobs
+    ]
+    found += [
+        _Use(_spool(session, u.spool_id), u.at, u.grams, provisional=False)
+        for u in used.unassigned
+    ]
+    return [use for use in found if span.holds(use.at)]
+
+
+def _spool(session: Session, spool_id: int) -> Spool:
+    spool = session.get(Spool, spool_id)
+    assert spool is not None  # noqa: S101 - reconciled from it
+    return spool
 
 
 def _used_spools(session: Session, start: datetime, end: datetime) -> set[int]:
