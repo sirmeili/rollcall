@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from rollcall.app_settings.store import SettingsStore
 from rollcall.auth import DbSession, Viewer
+from rollcall.db.models import Product
 from rollcall.services.filament_cost import Tally
 from rollcall.services.job_requests import JobRequesters
 from rollcall.services.stats.by_person import PersonUse
@@ -49,17 +50,23 @@ class PeriodOut(BaseModel):
     spools_emptied: int
 
 
-# --- Use by product, filament line and material (#382) -----------------------------------------
-
-
-class UseProductOut(BaseModel):
+class StatsProductOut(BaseModel):
     id: int
     display_name: str
     color_rgba: str
 
 
+def _product(product: Product) -> StatsProductOut:
+    return StatsProductOut(
+        id=product.id, display_name=product.display_name, color_rgba=product.color_rgba
+    )
+
+
+# --- Use by product, filament line and material (#382) -----------------------------------------
+
+
 class ProductUseOut(BaseModel):
-    product: UseProductOut
+    product: StatsProductOut
     grams_used: GramsOut
     filament_cost: FilamentCostOut
 
@@ -75,11 +82,7 @@ class GroupUseOut(BaseModel):
 def _by_product(found: UseByProduct) -> list[ProductUseOut]:
     return [
         ProductUseOut(
-            product=UseProductOut(
-                id=p.product.id,
-                display_name=p.product.display_name,
-                color_rgba=p.product.color_rgba,
-            ),
+            product=_product(p.product),
             grams_used=_grams(p.used),
             filament_cost=_cost(p.used),
         )
@@ -119,6 +122,45 @@ def _by_person(found: list[PersonUse]) -> list[PersonUseOut]:
     ]
 
 
+# --- How long spools stay open (#384) ---------------------------------------------------------
+
+
+class OpenDurationOut(BaseModel):
+    product: StatsProductOut
+    median_days: float = Field(
+        description="Median days from Opened to Empty, in TZ, over its spools emptied in the range"
+    )
+    spools: int = Field(description="How many spools the median is based on")
+
+
+class OpenNowOut(BaseModel):
+    spool_id: int
+    product: StatsProductOut
+    location: str | None
+    opened_at: datetime
+    days_open: int = Field(description="Days since it was Opened, in TZ")
+
+
+def _open_durations(found: Stats) -> list[OpenDurationOut]:
+    return [
+        OpenDurationOut(product=_product(d.product), median_days=d.median_days, spools=d.spools)
+        for d in found.open_durations
+    ]
+
+
+def _open_now(found: Stats) -> list[OpenNowOut]:
+    return [
+        OpenNowOut(
+            spool_id=o.spool.id,
+            product=_product(o.spool.product),
+            location=o.spool.location,
+            opened_at=o.opened_at,
+            days_open=o.days_open,
+        )
+        for o in found.open_now
+    ]
+
+
 # --- The whole response -----------------------------------------------------------------------
 
 
@@ -146,6 +188,12 @@ class StatsOut(BaseModel):
         description="Each person with use in the range, most used first, then Unassigned "
         "(person null): jobs linked to a request are its requester's, other jobs their "
         "person set by hand"
+    )
+    open_durations: list[OpenDurationOut] = Field(
+        description="Per product with spools emptied in the range, by product name"
+    )
+    open_now: list[OpenNowOut] = Field(
+        description="The spools Open now, whatever the range, oldest first"
     )
 
 
@@ -182,6 +230,8 @@ def _out(found: Stats) -> StatsOut:
         by_line=_by_group(found.by_product.lines),
         by_material=_by_group(found.by_product.materials),
         by_person=_by_person(found.by_person),
+        open_durations=_open_durations(found),
+        open_now=_open_now(found),
     )
 
 
@@ -201,8 +251,9 @@ def get_stats(
 ) -> StatsOut:
     """Grams used, filament cost and spools emptied per day, week or month in TZ, from `from`
     to `to`, both included; use by product, filament line and material; and each person's
-    use. The range defaults
-    to the 12 months up to today, this month included."""
+    use. The range defaults to the 12 months up to today, this month included. Also how long
+    spools stay open: each product's median days from Opened to Empty over its spools emptied
+    in the range, and the spools Open now."""
     requesters: JobRequesters = request.app.state.job_requesters
     store: SettingsStore = request.app.state.settings_store
     zone = ZoneInfo(store.time_zone())

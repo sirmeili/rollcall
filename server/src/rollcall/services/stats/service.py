@@ -20,6 +20,12 @@ from rollcall.services.grams_used import GramsUsed, reconcile
 from rollcall.services.job_requests import JobRequesters
 from rollcall.services.stats.by_person import ByPerson, PersonUse
 from rollcall.services.stats.by_product import ByProduct, UseByProduct
+from rollcall.services.stats.open_durations import (
+    OpenNow,
+    ProductOpenDays,
+    open_days_by_product,
+    open_now,
+)
 from rollcall.services.stats.periods import (
     Grouping,
     local_day,
@@ -48,6 +54,9 @@ class Stats:
     by_product: UseByProduct = field(default_factory=UseByProduct)
     # Each person's use, Unassigned last (#383).
     by_person: list[PersonUse] = field(default_factory=list)
+    # How long spools stay open (#384).
+    open_durations: list[ProductOpenDays] = field(default_factory=list)
+    open_now: list[OpenNow] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -95,6 +104,8 @@ def stats(session: Session, span: StatsRange, *, requesters: JobRequesters) -> S
         sum(counts.values()),
         by_product=by_product.result(),
         by_person=by_person.result(),
+        open_durations=open_days_by_product(emptied, span.zone),
+        open_now=open_now(session, span.zone, datetime.now(span.zone).date()),
     )
 
 

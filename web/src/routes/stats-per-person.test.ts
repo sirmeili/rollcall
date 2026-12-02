@@ -43,6 +43,8 @@ function stats(fields: Partial<StatsOut> = {}): StatsOut {
       used(2, "ann", 85, cost(0, 85)),
       used(null, "", 250, cost(420)),
     ],
+    open_durations: [],
+    open_now: [],
     ...fields,
   };
 }

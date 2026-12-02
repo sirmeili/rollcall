@@ -28,16 +28,17 @@ export interface StatsPeriod {
   spools_emptied: number;
 }
 
-// --- Use by product, filament line and material (#382) ---
-
-export interface UseProduct {
+/** A product, as stats name it. */
+export interface StatsProduct {
   id: number;
   display_name: string;
   color_rgba: string;
 }
 
+// --- Use by product, filament line and material (#382) ---
+
 export interface ProductUse {
-  product: UseProduct;
+  product: StatsProduct;
   grams_used: GramsUsed;
   filament_cost: FilamentCost;
 }
@@ -64,6 +65,24 @@ export interface PersonUse {
   filament_cost: FilamentCost;
 }
 
+// --- How long spools stay open (#384) ---
+
+/** A product's median days from Opened to Empty over its spools emptied in the range. */
+export interface OpenDuration {
+  product: StatsProduct;
+  median_days: number;
+  spools: number;
+}
+
+/** A spool Open now, with whole days since it was Opened in the server's time zone. */
+export interface OpenNowSpool {
+  spool_id: number;
+  product: StatsProduct;
+  location: string | null;
+  opened_at: string;
+  days_open: number;
+}
+
 export interface StatsOut {
   from: string;
   to: string;
@@ -78,6 +97,10 @@ export interface StatsOut {
   by_material: GroupUse[];
   /** Most used first, then Unassigned; people with no use are left out. */
   by_person: PersonUse[];
+  /** By product name. */
+  open_durations: OpenDuration[];
+  /** Oldest first, whatever the range. */
+  open_now: OpenNowSpool[];
 }
 
 export interface StatsQuery {

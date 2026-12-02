@@ -59,3 +59,12 @@ export function barHeights(values: number[]): number[] {
   const most = Math.max(0, ...values);
   return values.map((value) => (most > 0 ? (value / most) * 100 : 0));
 }
+
+// --- How long spools stay open (#384) ---
+
+const days = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+
+/** "1 day", "20 days" or "7.5 days". */
+export function daysText(count: number): string {
+  return `${days.format(count)} ${count === 1 ? "day" : "days"}`;
+}
