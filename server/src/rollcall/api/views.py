@@ -18,6 +18,7 @@ from rollcall.api.read_schemas import (
 )
 from rollcall.db.models import Event, Product, Spool, Tag
 from rollcall.domain.enums import BY_HAND, EventType
+from rollcall.services import edits
 from rollcall.services.catalog_links import CatalogLink, catalog_link
 from rollcall.services.holds import ProductGrams
 from rollcall.services.made_by import SOME_TOKEN, made_by
@@ -125,6 +126,7 @@ def event_out(event: Event) -> EventOut:
         reverts=_reverts(event),
         reverted_by=event.reverted_by,
         can_undo=event.type != EventType.REVERT and event.reverted_by is None,
+        can_accept_as_new=edits.can_accept_as_new(event),
         reviewed_at=event.reviewed_at,
         reviewed_by=_reviewed_by(event),
     )
