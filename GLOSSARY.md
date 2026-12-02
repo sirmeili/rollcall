@@ -179,6 +179,10 @@ How many spools of a product have been ordered and not yet received. Each spool 
 **Nearly out**:
 An Open spool whose remaining % is at or below its product's cutoff. It applies only to spools in an AMS.
 
+**Almost gone**:
+An Open spool whose remaining % is at or below its product's almost-gone %, which is lower than its nearly-out cutoff. A spool almost gone is also nearly out. It applies only to spools in an AMS.
+_Avoid_: Nearly empty, critical (Empty and Likely empty are other things)
+
 ### Catalog
 
 **Catalog**:

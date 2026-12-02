@@ -60,6 +60,9 @@ class Product(Base):
     low_stock_threshold: Mapped[int] = mapped_column(Integer, default=0)
     # AMS remaining % at or below which an open spool is shown as nearly out.
     nearly_out_pct: Mapped[int] = mapped_column(Integer, default=15, server_default="15")
+    # AMS remaining % at or below which an open spool is almost gone: 0 for off, otherwise
+    # lower than nearly_out_pct (the API checks the pair).
+    almost_gone_pct: Mapped[int] = mapped_column(Integer, default=5, server_default="5")
     provisional: Mapped[bool] = mapped_column(Boolean, default=False)
     # Made from an AMS report rather than by hand ("From the AMS" while provisional).
     from_ams: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
@@ -112,6 +115,11 @@ class Spool(Base):
     notes: Mapped[str | None] = mapped_column(String(2000))
     # Set when its "Likely empty" suggestion is dismissed; cleared when the AMS reports more.
     likely_empty_dismissed_at: Mapped[datetime | None]
+    # When Nearly out last notified about it, so it is quiet for 24 hours after. On the spool,
+    # so unloading and loading it again, or a restart, doesn't start them over.
+    nearly_out_notified_at: Mapped[datetime | None]
+    # When Almost gone last notified about it, kept the same way.
+    almost_gone_notified_at: Mapped[datetime | None]
     # Its arrival has been taken off its product's on order, so it counts once.
     arrival_counted: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # The event that counted it, when that took one off on order: undoing that event gives

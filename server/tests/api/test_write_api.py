@@ -163,6 +163,34 @@ def test_creating_a_provisional_product(editor: TestClient) -> None:
     assert (product["material_id"], product["variant_id"]) == (None, None)
     assert product["low_stock_threshold"] == 2
     assert product["nearly_out_pct"] == 15
+    assert product["almost_gone_pct"] == 5
+
+
+def test_a_new_product_can_have_almost_gone_off_or_set_below_nearly_out(
+    editor: TestClient,
+) -> None:
+    assert _new_product(editor, almost_gone_pct=0)["almost_gone_pct"] == 0
+    both = _new_product(editor, nearly_out_pct=30, almost_gone_pct=20)
+    assert (both["nearly_out_pct"], both["almost_gone_pct"]) == (30, 20)
+
+
+@pytest.mark.parametrize(
+    "pcts",
+    [
+        {"almost_gone_pct": 15},
+        {"almost_gone_pct": 16},
+        {"nearly_out_pct": 5},
+        {"nearly_out_pct": 0},
+        {"nearly_out_pct": 10, "almost_gone_pct": 10},
+    ],
+)
+def test_a_new_products_almost_gone_pct_must_be_lower_than_nearly_out(
+    editor: TestClient, pcts: dict
+) -> None:
+    response = editor.post("/api/v1/products", json={**TPU, **pcts}, headers=CSRF)
+
+    assert response.status_code == 422
+    assert "lower than the nearly-out %" in response.json()["detail"]
 
 
 @pytest.mark.parametrize(
@@ -254,6 +282,75 @@ def test_setting_a_products_nearly_out_pct(
     assert editor.get("/api/v1/inventory").json()[0]["open_spools"][0]["nearly_out"] is True
 
 
+def test_setting_a_products_almost_gone_pct(
+    client: TestClient, token: str, editor: TestClient
+) -> None:
+    scan(client, token, SyntheticTag(), "received")
+
+    assert _patch(editor, "/api/v1/products/1", {"almost_gone_pct": 10})["almost_gone_pct"] == 10
+    assert _patch(editor, "/api/v1/products/1", {"almost_gone_pct": 0})["almost_gone_pct"] == 0
+
+
+def test_changing_both_pcts_is_checked_against_the_new_pair(
+    client: TestClient, token: str, editor: TestClient
+) -> None:
+    scan(client, token, SyntheticTag(), "received")
+
+    product = _patch(editor, "/api/v1/products/1", {"nearly_out_pct": 4, "almost_gone_pct": 2})
+
+    assert (product["nearly_out_pct"], product["almost_gone_pct"]) == (4, 2)
+
+
+@pytest.mark.parametrize(
+    "pcts",
+    [
+        {"almost_gone_pct": 15},
+        {"nearly_out_pct": 5},
+        {"nearly_out_pct": 0},
+        {"nearly_out_pct": 30, "almost_gone_pct": 40},
+    ],
+)
+def test_a_change_leaving_almost_gone_not_lower_than_nearly_out_is_refused(
+    client: TestClient, token: str, editor: TestClient, pcts: dict
+) -> None:
+    scan(client, token, SyntheticTag(), "received")
+
+    response = editor.patch("/api/v1/products/1", json=pcts, headers=CSRF)
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == (
+        "The almost-gone % must be lower than the nearly-out %, or 0 for off."
+    )
+    product = editor.get("/api/v1/products/1").json()["product"]
+    assert (product["nearly_out_pct"], product["almost_gone_pct"]) == (15, 5)
+
+
+def test_an_almost_gone_pct_of_null_is_refused(
+    client: TestClient, token: str, editor: TestClient
+) -> None:
+    scan(client, token, SyntheticTag(), "received")
+
+    response = editor.patch("/api/v1/products/1", json={"almost_gone_pct": None}, headers=CSRF)
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "almost_gone_pct cannot be null"
+
+
+@pytest.mark.parametrize("value", [-1, 101, "lots"])
+def test_an_almost_gone_pct_out_of_range_is_refused(
+    client: TestClient, token: str, editor: TestClient, value: object
+) -> None:
+    scan(client, token, SyntheticTag(), "received")
+
+    response = editor.patch("/api/v1/products/1", json={"almost_gone_pct": value}, headers=CSRF)
+
+    assert response.status_code == 422
+    errors = response.json()["detail"]
+    assert errors
+    assert all(e["loc"][:2] == ["body", "almost_gone_pct"] for e in errors)
+    assert all(e["type"] != "extra_forbidden" for e in errors)
+
+
 def test_viewers_cannot_change_products(app: FastAPI, client: TestClient, token: str) -> None:
     scan(client, token, SyntheticTag(), "received")
     viewer = signed_in(app, Role.VIEWER)
@@ -274,6 +371,9 @@ def test_product_edits_are_validated(client: TestClient, token: str, editor: Tes
         {"nearly_out_pct": -1},
         {"nearly_out_pct": 101},
         {"nearly_out_pct": "lots"},
+        {"almost_gone_pct": None},
+        {"almost_gone_pct": -1},
+        {"almost_gone_pct": 101},
         {"color_rgba": "FFFFFFFF"},
     ):
         assert editor.patch("/api/v1/products/1", json=body, headers=CSRF).status_code == 422

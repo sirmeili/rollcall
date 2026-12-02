@@ -6,11 +6,11 @@ from typing import Any
 import pytest
 from ha_helpers import add_product, add_spools
 from pydantic import SecretStr
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from rollcall.db.engine import create_session_factory
-from rollcall.db.models import Product, Spool
+from rollcall.db.models import Printer, Product, Spool
 from rollcall.db.shopping_models import ShoppingListItemRow
 from rollcall.domain.enums import EventSource, EventType, SpoolState
 from rollcall.ha.events import (
@@ -22,6 +22,8 @@ from rollcall.ha.events import (
 )
 from rollcall.ha.rest import HaRest, HaRestError, Problem
 from rollcall.poll import Poll
+from rollcall.printer.report import TrayReport
+from rollcall.services.ams import ingest
 from rollcall.services.events import append_event, revert_event
 
 TOKEN = SecretStr("ha-long-lived-token")
@@ -175,6 +177,43 @@ def test_fires_low_stock_when_the_database_poll_sees_a_product_go_low(
         black.low_stock_threshold = 2
         session.commit()
         assert [data["product"] for _, data in fired()] == ["Black PLA Basic"]
+
+
+def test_fires_nothing_when_a_spool_becomes_nearly_out_or_almost_gone(
+    sessions: sessionmaker[Session],
+) -> None:
+    rest = FakeRest()
+    events = sender(sessions, rest)
+    poll = Poll(sessions, [events.changed])
+
+    def fired_after(pct: int) -> list[tuple[str, dict[str, Any]]]:
+        with sessions() as session:
+            printer = session.scalar(select(Printer)) or Printer(
+                name="P1S", serial="01P00A000000001", host="192.168.1.40"
+            )
+            session.add(printer)
+            tray = TrayReport(
+                0,
+                0,
+                "A1B2C3D4E5F60718293A4B5C6D7E8F90",
+                "GFA00",
+                "PLA",
+                "PLA Basic",
+                "000000FF",
+                pct,
+            )
+            ingest(session, printer, [tray], T0)
+            session.commit()
+        poll.step()
+        events.step()
+        found = list(rest.sent)  # type: ignore[attr-defined]
+        rest.sent.clear()  # type: ignore[attr-defined]
+        return found
+
+    fired_after(80)  # the first poll sets the baseline
+
+    assert fired_after(12) == []  # nearly out
+    assert fired_after(4) == []  # almost gone
 
 
 def test_sends_new_events(sessions: sessionmaker[Session]) -> None:

@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from datetime import datetime
 from functools import partial
 
 import httpx
@@ -44,6 +45,7 @@ from rollcall.app_settings.store import SettingsStore
 from rollcall.config import Settings
 from rollcall.db.engine import create_db_engine, create_session_factory
 from rollcall.db.migrate import upgrade
+from rollcall.db.types import utcnow
 from rollcall.ha.link import HomeAssistantLink
 from rollcall.mail.sender import MailSender
 from rollcall.mail.settings import smtp_server
@@ -52,7 +54,10 @@ from rollcall.mail.transport import MailTransport
 from rollcall.mcp_server.endpoint import MCP_PATH, McpEndpoint
 from rollcall.notifications.backup import backup_failed_sender
 from rollcall.notifications.low_stock import LowStockNotifications
-from rollcall.notifications.nearly_out import NearlyOutNotifications
+from rollcall.notifications.nearly_out import (
+    almost_gone_notifications,
+    nearly_out_notifications,
+)
 from rollcall.notifications.notifier import Notifier
 from rollcall.poll import Poll
 from rollcall.print_requests import filament_retry, holders, needs, printer_moves
@@ -104,10 +109,11 @@ def create_app(
     catalog_transport: httpx.BaseTransport | None = None,
     mail_transport: MailTransport | None = None,
     push_transport: PushTransport | None = None,
+    poll_clock: Callable[[], datetime] = utcnow,
 ) -> FastAPI:
     """The server. `catalog_transport` replaces the network for catalog syncs,
-    `mail_transport` the SMTP sender for emails and `push_transport` the push services for
-    phone notifications, in tests."""
+    `mail_transport` the SMTP sender for emails, `push_transport` the push services for
+    phone notifications and `poll_clock` the database poll's clock, in tests."""
     settings = settings or Settings()
     mail_transport = mail_transport or SmtpSender()
     push_transport = push_transport or HttpPushTransport()
@@ -168,9 +174,11 @@ def create_app(
             app.state.session_factory,
             [
                 LowStockNotifications(notifier),
-                NearlyOutNotifications(notifier),
+                nearly_out_notifications(notifier),
+                almost_gone_notifications(notifier),
                 home_assistant.changed,
             ],
+            clock=poll_clock,
         )
         app.state.poll = poll
         poll.start()

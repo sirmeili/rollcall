@@ -123,6 +123,7 @@ def test_a_kind_outside_the_role_is_refused_and_nothing_changes(
         _setting("new_photo", True),
         _setting("low_stock", False),
         _setting("nearly_out", False),
+        _setting("almost_gone", False),
     ]
 
 

@@ -23,6 +23,15 @@ Threshold = Annotated[int, Field(ge=0, le=1000, description="Low on stock at or 
 NearlyOut = Annotated[
     int, Field(ge=0, le=100, description="Open spools at or below this AMS % are nearly out")
 ]
+AlmostGone = Annotated[
+    int,
+    Field(
+        ge=0,
+        le=100,
+        description="Open spools at or below this AMS % are almost gone; 0 is off, otherwise "
+        "lower than the nearly-out %",
+    ),
+]
 Rgba = Annotated[str, StringConstraints(pattern=r"^[0-9A-Fa-f]{8}$"), AfterValidator(str.upper)]
 FilamentType = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
 
@@ -73,6 +82,7 @@ class ProductCreate(Strict):
     color_rgba: Rgba
     low_stock_threshold: Threshold = 0
     nearly_out_pct: NearlyOut = 15
+    almost_gone_pct: AlmostGone = 5
 
 
 CatalogColor = Annotated[str, StringConstraints(min_length=1, max_length=36)]
@@ -82,6 +92,7 @@ class ProductUpdate(Strict):
     display_name: Name | None = None
     low_stock_threshold: Threshold | None = None
     nearly_out_pct: NearlyOut | None = None
+    almost_gone_pct: AlmostGone | None = None
     catalog_color: CatalogColor | None = Field(
         default=None,
         description="A catalog color's UUID links the product by hand; null clears the manual "

@@ -15,6 +15,10 @@ export const NOTIFICATION_KINDS: Record<NotificationKind, { label: string; when:
     when: "Someone suggests a product or catalog color for the shopping list.",
   },
   nearly_out: { label: "Nearly out", when: "A spool in an AMS reaches its nearly-out cutoff." },
+  almost_gone: {
+    label: "Almost gone",
+    when: "A spool in an AMS reaches its almost-gone %, and will soon run out.",
+  },
   backup_failed: { label: "Backup failed", when: "A nightly backup fails." },
 };
 

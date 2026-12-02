@@ -70,6 +70,7 @@ KINDS: dict[NotificationKind, Kind] = {
         Kind(NotificationKind.LOW_STOCK, _everyone, _defaults(email=_off)),
         Kind(NotificationKind.SUGGESTION, _editors, _defaults(email=_off)),
         Kind(NotificationKind.NEARLY_OUT, _everyone, _defaults(email=_off)),
+        Kind(NotificationKind.ALMOST_GONE, _everyone, _defaults(email=_off)),
         Kind(NotificationKind.BACKUP_FAILED, _admins, _defaults(email=_off)),
     )
 }

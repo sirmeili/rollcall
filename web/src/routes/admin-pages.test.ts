@@ -1303,6 +1303,27 @@ describe("Account page", () => {
     expect(screen.queryByText("Phone notifications need the phone app.")).toBeNull();
   });
 
+  it("names Almost gone after Nearly out and says when it is sent", async () => {
+    session.user = me("viewer", {
+      email: "vera@example.com",
+      phone_registered: true,
+      notifications: bothChannels(["nearly_out", false, true], ["almost_gone", false, true]),
+    });
+    render(AccountPage);
+
+    const list = screen.getByRole("region", { name: "Notifications" });
+    const [nearlyOut, almostGone] = within(list).getAllByRole("listitem");
+    expect(nearlyOut).toHaveTextContent("Nearly out");
+    expect(within(almostGone).getByText("Almost gone")).toBeInTheDocument();
+    expect(
+      within(almostGone).getByText(
+        "A spool in an AMS reaches its almost-gone %, and will soon run out.",
+      ),
+    ).toBeInTheDocument();
+    expect(emailSwitch("Almost gone")).not.toBeChecked();
+    expect(phoneSwitch("Almost gone")).toBeChecked();
+  });
+
   it("turns a phone notification off, apart from email", async () => {
     session.user = me("viewer", {
       email: "vera@example.com",

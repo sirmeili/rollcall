@@ -73,7 +73,7 @@ export function undoEvent(eventId: string): Promise<unknown> {
 }
 
 export type ProductChanges = Partial<
-  Pick<Product, "display_name" | "low_stock_threshold" | "nearly_out_pct">
+  Pick<Product, "display_name" | "low_stock_threshold" | "nearly_out_pct" | "almost_gone_pct">
 > & {
   /** A catalog color's UUID links the product by hand; null clears the manual link. */
   catalog_color?: string | null;

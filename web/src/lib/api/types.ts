@@ -32,6 +32,7 @@ export type NotificationKind =
   | "low_stock"
   | "suggestion"
   | "nearly_out"
+  | "almost_gone"
   | "backup_failed";
 
 /** How a notification reaches a person. */
@@ -92,6 +93,8 @@ export interface Product {
   variant_id: string | null;
   low_stock_threshold: number;
   nearly_out_pct: number;
+  /** Almost gone at or below this AMS %; 0 is off, otherwise lower than nearly_out_pct. */
+  almost_gone_pct: number;
   provisional: boolean;
   /** Made from an AMS report rather than by hand. */
   from_ams: boolean;

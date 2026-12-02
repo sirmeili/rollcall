@@ -52,6 +52,15 @@ def _product(session: DbSession, product_id: int) -> Product:
     return product
 
 
+def _check_pcts(product: Product) -> None:
+    """An almost-gone % other than 0 (off) must be lower than the nearly-out %."""
+    if product.almost_gone_pct and product.almost_gone_pct >= product.nearly_out_pct:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "The almost-gone % must be lower than the nearly-out %, or 0 for off.",
+        )
+
+
 def _detail(
     session: DbSession, spool: Spool, holding: HolderReader, caller: Principal
 ) -> SpoolDetail:
@@ -151,6 +160,7 @@ def add_spool(
 def add_product(body: ProductCreate, _: Editor, session: DbSession) -> ProductDetail:
     """A provisional product, merged into the real one when one of its tags is scanned."""
     product = Product(**body.model_dump(), provisional=True)
+    _check_pcts(product)
     session.add(product)
     session.commit()
     return product_detail(product)
@@ -160,14 +170,16 @@ def add_product(body: ProductCreate, _: Editor, session: DbSession) -> ProductDe
 def update_product(
     product_id: int, body: ProductUpdate, caller: Editor, session: DbSession
 ) -> ProductDetail:
-    """Set the display name, low-stock threshold or nearly-out %, or link the product to a
-    catalog color by hand (null clears that link). Fields left out are not changed."""
+    """Set the display name, low-stock threshold, nearly-out % or almost-gone %, or link the
+    product to a catalog color by hand (null clears that link). Fields left out are not
+    changed. The almost-gone % is checked against the nearly-out % the change leaves."""
     product = _product(session, product_id)
     for name in body.model_fields_set - {"catalog_color"}:
         value = getattr(body, name)
         if value is None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"{name} cannot be null")
         setattr(product, name, value)
+    _check_pcts(product)
     if "catalog_color" in body.model_fields_set:
         try:
             set_manual(
