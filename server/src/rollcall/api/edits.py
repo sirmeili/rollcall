@@ -70,14 +70,16 @@ def _detail(
 
 
 GRAMS_FIELDS = frozenset({"net_weight_g", "grams_left_g"})
+CLEARABLE_PRODUCT_FIELDS = frozenset({"default_price_minor"})
 
 
 @router.patch("/spools/{spool_id}", response_model=SpoolDetail)
 def update_spool(
     spool_id: int, body: SpoolUpdate, caller: Editor, session: DbSession, holding: Holding
 ) -> SpoolDetail:
-    """Edit location and notes, and (Admins only) net weight and grams left. Fields left out
-    of the body are not changed. Grams are changed in place: no event, no undo (ADR-0019)."""
+    """Edit location, notes and the spool price (null clears it), and (Admins only) net
+    weight and grams left. Fields left out of the body are not changed. Grams and the price
+    are changed in place: no event, no undo (ADR-0019)."""
     sent = body.model_fields_set
     if sent & GRAMS_FIELDS and caller.role is not Role.ADMIN:
         raise forbidden("only Admins can edit net weight and grams left")
@@ -170,13 +172,14 @@ def add_product(body: ProductCreate, _: Editor, session: DbSession) -> ProductDe
 def update_product(
     product_id: int, body: ProductUpdate, caller: Editor, session: DbSession
 ) -> ProductDetail:
-    """Set the display name, low-stock threshold, nearly-out % or almost-gone %, or link the
-    product to a catalog color by hand (null clears that link). Fields left out are not
-    changed. The almost-gone % is checked against the nearly-out % the change leaves."""
+    """Set the display name, low-stock threshold, nearly-out %, almost-gone % or default
+    price (null clears the price), or link the product to a catalog color by hand (null
+    clears that link). Fields left out are not changed. The almost-gone % is checked against
+    the nearly-out % the change leaves. The price is changed in place, with no history."""
     product = _product(session, product_id)
     for name in body.model_fields_set - {"catalog_color"}:
         value = getattr(body, name)
-        if value is None:
+        if value is None and name not in CLEARABLE_PRODUCT_FIELDS:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"{name} cannot be null")
         setattr(product, name, value)
     _check_pcts(product)

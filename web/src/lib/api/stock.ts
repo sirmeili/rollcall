@@ -51,6 +51,8 @@ export interface SpoolChanges {
   notes?: string | null;
   net_weight_g?: number | null;
   grams_left_g?: number;
+  /** The spool's own price in minor units; null clears it, so it takes the default. */
+  spool_price_minor?: number | null;
 }
 
 export function updateSpool(id: number, changes: SpoolChanges): Promise<SpoolDetail> {
@@ -73,7 +75,14 @@ export function undoEvent(eventId: string): Promise<unknown> {
 }
 
 export type ProductChanges = Partial<
-  Pick<Product, "display_name" | "low_stock_threshold" | "nearly_out_pct" | "almost_gone_pct">
+  Pick<
+    Product,
+    | "display_name"
+    | "low_stock_threshold"
+    | "nearly_out_pct"
+    | "almost_gone_pct"
+    | "default_price_minor"
+  >
 > & {
   /** A catalog color's UUID links the product by hand; null clears the manual link. */
   catalog_color?: string | null;
