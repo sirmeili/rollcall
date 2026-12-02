@@ -45,7 +45,7 @@ From the top:
 1. **Search** ("Search name or color") and a **Filter** button on one row. The Filter button turns dark and shows a count while any filter is on.
 2. **Quick filters:** "Low stock" and "Nearly out" chips, each with its count in an orange badge. Tapping one shows only those products; tapping again turns it off. When types are picked in the filter sheet, one chip summarises them (see below) with an ✕ to clear it, followed by **Clear**.
 3. **The list** (the only layout on a phone, no Cards / List switch):
-   - Header row: the count ("All 11" or "5 of 11"), then **Sealed**, **Open** and **Used** with their totals under each heading.
+   - Header row: the count ("All 11" or "5 of 11"), then **Sealed**, **Open** and **Empty** with their totals under each heading.
    - Each row: the color ring, the name (up to two lines), then a LOW tag when it applies and the type and color in mono ("PLA · #000000"), then the three counts in fixed columns, and a chevron.
    - **Tapping a row expands it** in place (only one at a time): one bar per open spool with its % left (orange when nearly out, "Not seen by the AMS" when unknown, "None open"), the low-stock rule ("At 2 sealed or fewer" or Off), the status (LOW · ≤2, OK or Alert off), the source (From tag or Added by hand), and **View spools** and **Edit product** buttons.
    - **Only products on hand are listed:** a product with no sealed or open spools does not appear. Its empty spools stay on Spools, and the product stays on Products.

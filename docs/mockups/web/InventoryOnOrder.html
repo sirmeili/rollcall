@@ -262,7 +262,7 @@ function table(list) {
 
 function phone(list) {
   var t = sums(PRODUCTS);
-  var h = '<div class="phone"><div class="clist"><div class="crow header"><span></span><span>' + countText(list) + '</span><span class="n">Seal</span><span class="n">Open</span><span class="n used">Used</span><span class="n oo">Order</span></div>';
+  var h = '<div class="phone"><div class="clist"><div class="crow header"><span></span><span>' + countText(list) + '</span><span class="n">Seal</span><span class="n">Open</span><span class="n used">Empty</span><span class="n oo">Order</span></div>';
   h += '<div class="crow header"><span></span><span>Total</span><span class="n">' + t.sealed + '</span><span class="n">' + t.open + '</span><span class="n used">' + t.empty + '</span><span class="n oo">' + t.oo + '</span></div>';
   list.forEach(function (p) {
     h += '<a href="#" class="crow">' + ring(p, 26, 7) + '<span><span class="nm" style="display:block">' + esc(p.name) + '</span><span class="sub">' + (low(p) ? '<span class="low">LOW</span> · ' : '') + p.type + '</span></span>';
