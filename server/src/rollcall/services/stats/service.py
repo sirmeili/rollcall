@@ -15,6 +15,12 @@ from rollcall.db.models import Spool
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.domain.enums import SpoolState
 from rollcall.services.grams_used import reconcile
+from rollcall.services.stats.open_durations import (
+    OpenNow,
+    ProductOpenDays,
+    open_days_by_product,
+    open_now,
+)
 from rollcall.services.stats.periods import (
     Grouping,
     local_day,
@@ -51,6 +57,9 @@ class Stats:
     periods: list[Period]
     grams_used: Tally
     spools_emptied: int
+    # How long spools stay open (#384).
+    open_durations: list[ProductOpenDays] = field(default_factory=list)
+    open_now: list[OpenNow] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -98,6 +107,8 @@ def stats(session: Session, span: StatsRange) -> Stats:
         list(periods.values()),
         total,
         sum(counts.values()),
+        open_durations=open_days_by_product(emptied, span.zone),
+        open_now=open_now(session, span.zone, datetime.now(span.zone).date()),
     )
 
 
