@@ -112,7 +112,7 @@ Low stock first
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 10px; overflow: hidden">
 <div style="padding: 10px 12px; border-right: 1px solid var(--line)"><div style="font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 700">{{p.sealed}}</div><div style="font-size: 12px; color: var(--muted); font-weight: 500">Sealed</div></div>
 <div style="padding: 10px 12px; border-right: 1px solid var(--line)"><div style="font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 700">{{p.open}}</div><div style="font-size: 12px; color: var(--muted); font-weight: 500">Open</div></div>
-<div style="padding: 10px 12px"><div style="font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 700; color: var(--muted)">{{p.empty}}</div><div style="font-size: 12px; color: var(--muted); font-weight: 500">Used up</div></div>
+<div style="padding: 10px 12px"><div style="font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 700; color: var(--muted)">{{p.empty}}</div><div style="font-size: 12px; color: var(--muted); font-weight: 500">Empty</div></div>
 </div>
 <sc-if value="{{p.hasOpen}}" hint-placeholder-val="{{true}}">
 <div style="display: flex; flex-direction: column; gap: 8px">
@@ -137,7 +137,7 @@ Low stock first
 <sc-if value="{{isList}}" hint-placeholder-val="{{false}}">
 <div style="background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow-x: auto">
 <table style="min-width: 860px">
-<thead><tr><th scope="col">Product</th><th scope="col">Type</th><th scope="col" style="text-align: right">Sealed</th><th scope="col" style="text-align: right">Open</th><th scope="col" style="text-align: right">Used up</th><th scope="col" style="width: 230px">Open spools · left</th><th scope="col">Status</th></tr></thead>
+<thead><tr><th scope="col">Product</th><th scope="col">Type</th><th scope="col" style="text-align: right">Sealed</th><th scope="col" style="text-align: right">Open</th><th scope="col" style="text-align: right">Empty</th><th scope="col" style="width: 230px">Open spools · left</th><th scope="col">Status</th></tr></thead>
 <tbody>
 <sc-for list="{{items}}" as="p" hint-placeholder-count="8">
 <tr>

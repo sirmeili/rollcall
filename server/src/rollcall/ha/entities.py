@@ -4,7 +4,7 @@ Everything is published retained, so Home Assistant finds the entities and their
 state whenever it (re)connects. One device, "RollCall", holds five entities, and one more
 per printer:
 
-- Total spools (sealed and open, not used up), Total open, Total sealed;
+- Total spools (sealed and open, not empty), Total open, Total sealed;
 - Low filament, on while any product is low on stock, listing those products;
 - Items in review (the Review page's count: flagged events, unidentified tags, likely-empty
   suggestions and possible duplicates);

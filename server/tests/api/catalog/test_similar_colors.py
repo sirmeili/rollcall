@@ -49,7 +49,7 @@ def set_cutoff(client: TestClient, value: str) -> Any:
 @pytest.fixture
 def shelf(client: TestClient, token: str) -> None:
     """Black PLA (1 sealed, 1 open), black PETG (open), near-black PLA-CF (sealed), white
-    PLA that is used up, and red PLA far from everything."""
+    PLA that is empty, and red PLA far from everything."""
     stock(client, token, "000000FF", "PLA", "received")
     stock(client, token, "000000FF", "PLA", "received", "opened")
     stock(client, token, "000000FF", "PETG", "received", "opened")
@@ -78,7 +78,9 @@ def test_each_match_names_its_product(client: TestClient, shelf: None) -> None:
         assert match["hex"] == product["color_rgba"][:6]
 
 
-def test_a_used_up_product_is_not_similar_in_stock(client: TestClient, shelf: None) -> None:
+def test_a_product_with_only_empty_spools_is_not_similar_in_stock(
+    client: TestClient, shelf: None
+) -> None:
     assert matches(client, "Jade White") == []
 
 

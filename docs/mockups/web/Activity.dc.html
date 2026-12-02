@@ -102,12 +102,12 @@ RollCall
 var EVENTS = [
   { id: 1, day: 'Today', time: '9:30 AM', product: 'Blue TPU for AMS', hex: '5E9BD8', spool: 19, type: 'received', label: 'Tag linked', src: 'scanner', by: 'Workbench scanner', flagged: true, undoable: true },
   { id: 2, day: 'Today', time: '8:12 AM', product: 'Jade White PLA Basic', hex: 'FFFFFF', spool: 6, type: 'received', label: 'Received', src: 'scanner', by: 'Workbench scanner', undoable: true },
-  { id: 3, day: 'Yesterday', time: '7:12 PM', product: 'Bambu Green PLA Basic', hex: '00AE42', spool: 10, type: 'empty', label: 'Used up', src: 'scanner', by: 'Workbench scanner', flagged: true, undoable: true },
+  { id: 3, day: 'Yesterday', time: '7:12 PM', product: 'Bambu Green PLA Basic', hex: '00AE42', spool: 10, type: 'empty', label: 'Empty', src: 'scanner', by: 'Workbench scanner', flagged: true, undoable: true },
   { id: 4, day: 'Yesterday', time: '6:50 PM', product: 'Blue TPU for AMS', hex: '5E9BD8', spool: 19, type: 'received', label: 'Received', src: 'web', by: 'frank (web)', undoable: true },
-  { id: 5, day: 'Yesterday', time: '2:18 PM', product: 'Black PLA Basic', hex: '000000', spool: 3, type: 'empty', label: 'Used up', src: 'web', by: 'jordan (web)', undoable: true },
+  { id: 5, day: 'Yesterday', time: '2:18 PM', product: 'Black PLA Basic', hex: '000000', spool: 3, type: 'empty', label: 'Empty', src: 'web', by: 'jordan (web)', undoable: true },
   { id: 6, day: 'Nov 3', time: '9:05 PM', product: 'Red PLA Basic', hex: 'C12E1F', spool: 17, type: 'opened', label: 'Opened', src: 'ams', by: 'P1S (AMS slot 3)', undoable: true },
   { id: 7, day: 'Nov 3', time: '8:41 PM', product: 'Cyan PLA Basic', hex: '0086D6', spool: 26, type: 'revert', label: 'Undo', src: 'scanner', by: 'Garage scanner' },
-  { id: 8, day: 'Nov 3', time: '8:40 PM', product: 'Cyan PLA Basic', hex: '0086D6', spool: 26, type: 'empty', label: 'Used up', src: 'scanner', by: 'Garage scanner', reverted: true },
+  { id: 8, day: 'Nov 3', time: '8:40 PM', product: 'Cyan PLA Basic', hex: '0086D6', spool: 26, type: 'empty', label: 'Empty', src: 'scanner', by: 'Garage scanner', reverted: true },
   { id: 9, day: 'Nov 3', time: '11:02 AM', product: 'Black PLA Basic', hex: '000000', spool: 2, type: 'received', label: 'Received', src: 'scanner', by: 'Workbench scanner', undoable: true }
 ];
 class Component extends DCLogic {
