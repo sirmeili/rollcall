@@ -45,6 +45,8 @@ class JobUse:
     grams: float
     # The spool isn't Empty yet, so the figure may still change.
     provisional: bool
+    # The person set on the job by hand, if any (a linked job is its requester's instead).
+    person_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -98,7 +100,14 @@ def _reconcile_spool(spool: Spool, slots: list[PrintJobSlot], found: GramsUsed) 
     for slot, grams in zip(ended, figures, strict=True):
         assert slot.job.ended_at is not None  # noqa: S101 - only ended jobs
         found.jobs.append(
-            JobUse(slot.job.id, spool.id, slot.job.ended_at, grams, provisional=not is_empty)
+            JobUse(
+                slot.job.id,
+                spool.id,
+                slot.job.ended_at,
+                grams,
+                provisional=not is_empty,
+                person_id=slot.job.person_id,
+            )
         )
 
 

@@ -88,7 +88,7 @@ def stats(session: Session, span: StatsRange, *, requesters: JobRequesters) -> S
         for tally in (periods[span.period_of(use.at)].grams_used, total):
             tally.add_spool(use.used)
         by_product.add(use.used)
-        by_person.add(use.job_id, use.used)
+        by_person.add(use.job_id, use.person_id, use.used)
     counts: dict[date, int] = defaultdict(int)
     for spool in emptied:
         assert spool.emptied_at is not None  # noqa: S101 - selected for it
@@ -117,12 +117,19 @@ class _Use:
     at: datetime
     # The job's ID; None for Unassigned use from reconciliation.
     job_id: int | None = None
+    # The person set on the job by hand, if any.
+    person_id: int | None = None
 
 
 def _uses(session: Session, used: GramsUsed, span: StatsRange) -> list[_Use]:
     """Every use in the range, with its spool (already loaded by `reconcile`)."""
     found = [
-        _Use(SpoolUse(_spool(session, u.spool_id), u.grams, u.provisional), u.ended_at, u.job_id)
+        _Use(
+            SpoolUse(_spool(session, u.spool_id), u.grams, u.provisional),
+            u.ended_at,
+            u.job_id,
+            u.person_id,
+        )
         for u in used.jobs
     ]
     found += [

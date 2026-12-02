@@ -16,7 +16,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from rollcall.db.models import User
-from rollcall.db.print_job_models import PrintJob
 from rollcall.services.filament_cost import SpoolUse, Tally
 from rollcall.services.job_requests import JobRequesters
 
@@ -36,9 +35,15 @@ class ByPerson:
         self._session = session
         self._requesters = requesters
         self._jobs: dict[int | None, Tally] = defaultdict(Tally)
+        # The person set on each job by hand, by job ID.
+        self._set_by_hand: dict[int, int | None] = {}
 
-    def add(self, job_id: int | None, use: SpoolUse) -> None:
+    def add(self, job_id: int | None, person_id: int | None, use: SpoolUse) -> None:
+        """Add a use on job `job_id` (None: Unassigned use), whose person set by hand is
+        `person_id`."""
         self._jobs[job_id].add_spool(use)
+        if job_id is not None:
+            self._set_by_hand[job_id] = person_id
 
     def result(self) -> list[PersonUse]:
         job_ids = [i for i in self._jobs if i is not None]
@@ -67,6 +72,4 @@ class ByPerson:
             return None
         if job_id in linked:
             return linked[job_id]
-        job = self._session.get(PrintJob, job_id)
-        assert job is not None  # noqa: S101 - reconciled from it
-        return job.person_id
+        return self._set_by_hand[job_id]
