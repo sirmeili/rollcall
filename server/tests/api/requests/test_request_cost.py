@@ -182,6 +182,24 @@ def test_a_cost_stops_being_provisional_once_every_spool_it_used_is_empty(
     assert shown["filament_cost"] == cost(2000, provisional=False)
 
 
+def test_other_jobs_on_the_same_spool_dont_count_toward_the_request(
+    app: FastAPI, sam: TestClient, frank: TestClient, pla: int
+) -> None:
+    default_price(frank, pla, 2000)
+    spool = spool_of(app, pla)
+    request_id = queued(sam, frank, pla, grams=100)
+    other = printed(app, [spool], hours_ago=5)
+    used(frank, other, spool, 300)
+    job = printed(app, [spool])
+    linked(frank, request_id, job)
+    used(frank, job, spool, 50)
+
+    shown = read(frank, request_id)
+
+    assert job_costs(shown) == {job: cost(100)}
+    assert shown["filament_cost"] == cost(100)
+
+
 def test_a_running_job_has_no_cost_yet_nor_a_request_with_no_ended_job(
     app: FastAPI, sam: TestClient, frank: TestClient, pla: int
 ) -> None:
