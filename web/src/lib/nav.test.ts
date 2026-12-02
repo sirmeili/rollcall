@@ -19,6 +19,7 @@ describe("visibleNav", () => {
       "Catalog",
       "Review",
       "Shopping list",
+      "Stats",
       "Activity",
     ]);
     expect(labels("editor")).toEqual([
@@ -30,6 +31,7 @@ describe("visibleNav", () => {
       "Printer",
       "Review",
       "Shopping list",
+      "Stats",
       "Activity",
     ]);
   });

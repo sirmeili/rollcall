@@ -42,6 +42,7 @@ ROUTES = [
     ("get", "/api/v1/catalog/sync", Role.ADMIN),
     ("post", "/api/v1/catalog/sync", Role.ADMIN),
     ("get", "/api/v1/shopping-list", Role.VIEWER),
+    ("get", "/api/v1/stats", Role.VIEWER),
     ("post", "/api/v1/shopping-list/hand-reasons", Role.EDITOR),
     ("delete", "/api/v1/shopping-list/hand-reasons/99", Role.EDITOR),
     ("post", "/api/v1/shopping-list/items/99/ordered", Role.EDITOR),
