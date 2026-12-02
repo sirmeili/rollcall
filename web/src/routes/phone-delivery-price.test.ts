@@ -174,6 +174,18 @@ describe("Delivery asks for a New spool's price", () => {
     expect(deliveryRows()[0]).not.toHaveTextContent("$");
   });
 
+  it("takes an emptied field as no price", async () => {
+    await openScan();
+    await deliveryOn();
+    await chooseNew(0);
+
+    await userEvent.clear(await screen.findByRole("textbox", { name: /^Price/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save price" }));
+
+    await screen.findByText("Recorded New");
+    expect(sent[0]).not.toHaveProperty("price_minor");
+  });
+
   it("refuses an amount it cannot read", async () => {
     await openScan();
     await deliveryOn();
