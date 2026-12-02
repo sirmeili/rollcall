@@ -3,15 +3,19 @@ edits, and resolving Review items. Callers own the transaction; nothing here com
 """
 
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from rollcall.db.models import Event, Product, Spool, Tag
 from rollcall.domain.enums import EventSource, EventType, SpoolState
+from rollcall.domain.state import replay
 from rollcall.services import grams
-from rollcall.services.events import AppendResult, append_event
+from rollcall.services.events import AppendResult, append_event, to_record
+
+# How long before the AMS's Opened Accept as new dates its Received.
+ACCEPTED_AS_NEW_BEFORE = timedelta(seconds=1)
 
 
 class EditError(ValueError):
@@ -101,6 +105,51 @@ def accept_event(
         event.reviewed_at = now
         event.reviewed_by = user_id
         event.reviewed_by_token_id = machine_token_id
+
+
+def can_accept_as_new(event: Event) -> bool:
+    """Whether the event is a flagged AMS Opened on a spool the AMS saw first: still in
+    effect, and the spool's first action (received and opened in one step)."""
+    if not (
+        event.flagged
+        and event.type is EventType.OPENED
+        and event.source is EventSource.AMS
+        and event.reverted_by is None
+    ):
+        return False
+    step = replay(to_record(e) for e in event.spool.events).steps.get(event.id)
+    return step is not None and step.implicit_receive
+
+
+def accept_as_new(
+    session: Session,
+    event: Event,
+    now: datetime,
+    *,
+    user_id: int | None,
+    machine_token_id: int | None = None,
+    spool_price_minor: int | None = None,
+) -> Event:
+    """Review, Accept as new: the spool the AMS saw first went in full. Record a Received
+    just before the AMS's Opened, so the spool counts as known full, and accept the flag.
+    Grams left keeps the AMS's figure, if it gave one. Returns the Received, whose undo
+    leaves the spool as plain Accept would."""
+    if not can_accept_as_new(event):
+        raise EditError("only an AMS Opened on a spool the AMS saw first can be accepted as new")
+    spool = event.spool
+    received = record_action(
+        session,
+        spool,
+        EventType.RECEIVED,
+        event.occurred_at - ACCEPTED_AS_NEW_BEFORE,
+        user_id=user_id,
+        machine_token_id=machine_token_id,
+    ).event
+    grams.from_remaining_pct(spool)
+    accept_event(event, now, user_id=user_id, machine_token_id=machine_token_id)
+    if spool_price_minor is not None:
+        spool.spool_price_minor = spool_price_minor
+    return received
 
 
 def unaccept_event(event: Event) -> None:

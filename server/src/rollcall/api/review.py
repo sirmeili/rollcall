@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Response, status
 
 from rollcall.api.read_schemas import EventOut
 from rollcall.api.views import event_out
-from rollcall.api.write_schemas import SameProductIn
+from rollcall.api.write_schemas import AcceptAsNewIn, SameProductIn
 from rollcall.auth import DbSession, Editor
 from rollcall.db.models import Event
 from rollcall.db.types import utcnow
@@ -39,6 +39,30 @@ def accept(event_id: UUID, caller: Editor, session: DbSession) -> EventOut:
     session.commit()
     session.refresh(event)
     return event_out(event)
+
+
+@router.post("/events/{event_id}/accept-as-new", response_model=EventOut)
+def accept_as_new(
+    event_id: UUID, body: AcceptAsNewIn, caller: Editor, session: DbSession
+) -> EventOut:
+    """A spool bought in a rush and put straight into the AMS: record a Received just before
+    the AMS's Opened, so it counts as known full, set its spool price if given, and accept
+    the flag. Returns the Received; undoing it leaves the spool as plain Accept would."""
+    event = _event(session, event_id)
+    try:
+        received = edits.accept_as_new(
+            session,
+            event,
+            utcnow(),
+            user_id=caller.user_id,
+            machine_token_id=caller.token_id,
+            spool_price_minor=body.spool_price_minor,
+        )
+    except edits.EditError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    session.commit()
+    session.refresh(received)
+    return event_out(received)
 
 
 @router.post("/events/{event_id}/unaccept", response_model=EventOut)

@@ -127,6 +127,12 @@ class SameProductIn(Strict):
     candidate_id: int = Field(description="The candidate product the scanned product is")
 
 
+class AcceptAsNewIn(Strict):
+    spool_price_minor: PriceMinor | None = Field(
+        default=None, description="The spool's own price; null or left out sets none"
+    )
+
+
 class ActionResult(BaseModel):
     outcome: str = Field(description="applied, already_in_state or flagged")
     event: EventOut

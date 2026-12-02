@@ -1,5 +1,6 @@
 <script lang="ts">
   import {
+    acceptAsNew,
     acceptEvent,
     dismissLikelyEmpty,
     dismissTag,
@@ -12,7 +13,7 @@
     unacceptEvent,
   } from "#lib/api/admin.ts";
   import { describeError } from "#lib/api/errors.ts";
-  import { recordAction, undoEvent, waitingIn } from "#lib/api/stock.ts";
+  import { getSpool, recordAction, undoEvent, waitingIn } from "#lib/api/stock.ts";
   import type {
     EventOut,
     PossibleDuplicate,
@@ -22,6 +23,7 @@
     UnidentifiedTag,
   } from "#lib/api/types.ts";
   import { session } from "#lib/auth/session.svelte.ts";
+  import AcceptAsNewDialog from "#lib/components/review/AcceptAsNewDialog.svelte";
   import ReviewItem from "#lib/components/review/ReviewItem.svelte";
   import ReviewSection from "#lib/components/review/ReviewSection.svelte";
   import UndoBanner from "#lib/components/ui/UndoBanner.svelte";
@@ -42,6 +44,15 @@
   let busy = $state(false);
 
   const canEdit = $derived(session.can("editor"));
+
+  interface AsNew {
+    event: EventOut;
+    /** The product's default price; undefined while it loads. */
+    defaultPrice: number | null | undefined;
+    failure: string | null;
+  }
+
+  let asNew = $state<AsNew | null>(null);
 
   async function load(): Promise<void> {
     try {
@@ -77,6 +88,45 @@
       message: `Accepted “${eventTitle(event.type)}” on ${spoolName(event)}.`,
       bringBack: () => unacceptEvent(event.id),
     });
+  }
+
+  function openAsNew(event: EventOut): void {
+    const opened: AsNew = { event, defaultPrice: undefined, failure: null };
+    asNew = opened;
+    // Without the default price the field starts empty; the price is optional.
+    getSpool(event.spool_id).then(
+      (spool) => {
+        if (asNew?.event.id === event.id) asNew.defaultPrice = spool.product.default_price_minor;
+      },
+      () => {
+        if (asNew?.event.id === event.id) asNew.defaultPrice = null;
+      },
+    );
+  }
+
+  async function confirmAsNew(price: number | null): Promise<void> {
+    const open = asNew;
+    if (!open) return;
+    const { event } = open;
+    busy = true;
+    open.failure = null;
+    try {
+      const received = await acceptAsNew(event.id, price);
+      asNew = null;
+      done = {
+        message: `Accepted ${spoolName(event)} as new.`,
+        // Undoing the Received leaves a plain Accept; Bring back returns it to Review too.
+        bringBack: async () => {
+          await undoEvent(received.id);
+          await unacceptEvent(event.id);
+        },
+      };
+      await load();
+    } catch (error) {
+      open.failure = describeError(error);
+    } finally {
+      busy = false;
+    }
   }
 
   function undo(event: EventOut): Promise<void> {
@@ -174,6 +224,14 @@
                 aria-label="Accept {eventTitle(event.type)} on {spoolName(event)}"
                 onclick={() => accept(event)}>Accept</button
               >
+              {#if event.can_accept_as_new}
+                <button
+                  type="button"
+                  disabled={busy}
+                  aria-label="Accept {spoolName(event)} as new"
+                  onclick={() => openAsNew(event)}>Accept as new</button
+                >
+              {/if}
               <button
                 type="button"
                 disabled={busy}
@@ -186,6 +244,17 @@
         </ReviewItem>
       {/each}
     </ReviewSection>
+
+    {#if asNew}
+      <AcceptAsNewDialog
+        name={spoolName(asNew.event)}
+        defaultPrice={asNew.defaultPrice}
+        {busy}
+        failure={asNew.failure}
+        onconfirm={confirmAsNew}
+        onclose={() => (asNew = null)}
+      />
+    {/if}
 
     <ReviewSection
       id="tags-h"

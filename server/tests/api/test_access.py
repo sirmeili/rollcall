@@ -62,6 +62,7 @@ ROUTES = [
     ("post", f"/api/v1/review/events/{uuid4()}/accept", Role.EDITOR),
     ("post", "/api/v1/review/tags/DEADBEEF/dismiss", Role.EDITOR),
     ("post", f"/api/v1/review/events/{uuid4()}/unaccept", Role.EDITOR),
+    ("post", f"/api/v1/review/events/{uuid4()}/accept-as-new", Role.EDITOR),
     ("post", "/api/v1/review/tags/DEADBEEF/restore", Role.EDITOR),
     ("post", "/api/v1/review/spools/99/dismiss", Role.EDITOR),
     ("post", "/api/v1/review/spools/99/restore", Role.EDITOR),
