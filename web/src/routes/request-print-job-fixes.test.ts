@@ -58,6 +58,7 @@ function job(id: number, result: RequestJob["result"]): RequestJob {
     result,
     result_corrected: false,
     usage: [],
+    filament_cost: null,
   };
 }
 

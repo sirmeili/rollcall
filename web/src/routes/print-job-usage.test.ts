@@ -85,6 +85,7 @@ function requestJob(used: SpoolUsage[] | null): RequestJob {
     result: "finished",
     result_corrected: false,
     usage: used,
+    filament_cost: null,
   };
 }
 

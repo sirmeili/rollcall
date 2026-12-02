@@ -56,6 +56,7 @@ function job(id: number, result: RequestJob["result"], printer = "P1S"): Request
     result,
     result_corrected: false,
     usage: [],
+    filament_cost: null,
   };
 }
 
