@@ -92,24 +92,30 @@ class StockWatch:
         low_before = self._low
         changes = Changes()
         if low_before is not None:
-            deeper = [s for s in almost_gone_now if s.id not in self._almost_gone]
-            skip = {s.id for s in deeper}
-            crossed = [
-                s for s in nearly_out_now if s.id not in self._nearly_out and s.id not in skip
+            crossed_almost_gone = [s for s in almost_gone_now if s.id not in self._almost_gone]
+            crossed_almost_gone_ids = {s.id for s in crossed_almost_gone}
+            crossed_nearly_out = [
+                s
+                for s in nearly_out_now
+                if s.id not in self._nearly_out and s.id not in crossed_almost_gone_ids
             ]
-            told_deeper = [s for s in deeper if _quiet(s.almost_gone_notified_at, now)]
-            told = [s for s in crossed if _quiet(s.nearly_out_notified_at, now)]
+            to_tell_almost_gone = [
+                s for s in crossed_almost_gone if _may_notify(s.almost_gone_notified_at, now)
+            ]
+            to_tell_nearly_out = [
+                s for s in crossed_nearly_out if _may_notify(s.nearly_out_notified_at, now)
+            ]
             changes = Changes(
                 became_low=tuple(p for p in low_now if p.id not in low_before),
-                became_nearly_out=tuple(AmsSpool.of(s) for s in told),
-                became_almost_gone=tuple(AmsSpool.of(s) for s in told_deeper),
+                became_nearly_out=tuple(AmsSpool.of(s) for s in to_tell_nearly_out),
+                became_almost_gone=tuple(AmsSpool.of(s) for s in to_tell_almost_gone),
             )
-            for spool in told_deeper:
+            for spool in to_tell_almost_gone:
                 spool.almost_gone_notified_at = now
                 spool.nearly_out_notified_at = now
-            for spool in told:
+            for spool in to_tell_nearly_out:
                 spool.nearly_out_notified_at = now
-            if told or told_deeper:
+            if to_tell_nearly_out or to_tell_almost_gone:
                 session.commit()
         self._low = {p.id for p in low_now}
         self._nearly_out = {s.id for s in nearly_out_now}
@@ -117,7 +123,7 @@ class StockWatch:
         return changes
 
 
-def _quiet(notified_at: datetime | None, now: datetime) -> bool:
+def _may_notify(notified_at: datetime | None, now: datetime) -> bool:
     """Whether a level last notified at `notified_at` may notify again."""
     return notified_at is None or now - notified_at > QUIET_FOR
 
