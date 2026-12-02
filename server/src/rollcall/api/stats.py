@@ -8,6 +8,8 @@ from fastapi import APIRouter, Query, Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field
 
+from rollcall.api.cost_schemas import FilamentCostOut
+from rollcall.api.cost_schemas import cost_out as _cost
 from rollcall.app_settings.store import SettingsStore
 from rollcall.auth import DbSession, Viewer
 from rollcall.db.models import Product
@@ -24,18 +26,6 @@ MAX_DAYS = 3660
 
 class GramsOut(BaseModel):
     grams: int = Field(description="Grams used, to the nearest gram")
-    provisional: bool = Field(
-        description='Some of it is on a spool not yet Empty, so it may change: shown as "about"'
-    )
-
-
-class FilamentCostOut(BaseModel):
-    known_minor: int = Field(
-        description="The cost of the grams on priced spools, in minor units of the currency"
-    )
-    unpriced_grams: int = Field(
-        description="Grams on spools with no price or no net weight: not counted as free"
-    )
     provisional: bool = Field(
         description='Some of it is on a spool not yet Empty, so it may change: shown as "about"'
     )
@@ -167,14 +157,6 @@ class StatsOut(BaseModel):
 
 def _grams(tally: Tally) -> GramsOut:
     return GramsOut(grams=round(tally.grams), provisional=tally.provisional)
-
-
-def _cost(tally: Tally) -> FilamentCostOut:
-    return FilamentCostOut(
-        known_minor=round(tally.known_minor),
-        unpriced_grams=round(tally.unpriced_grams),
-        provisional=tally.provisional,
-    )
 
 
 def _out(found: Stats) -> StatsOut:

@@ -4,6 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+from rollcall.api.cost_schemas import FilamentCostOut
 from rollcall.domain.enums import PrintJobResult, UsageSource
 
 
@@ -49,6 +50,8 @@ class RequestJobOut(BaseModel):
     result_corrected: bool
     # What it used on each spool (#356), by slot; null for a caller who doesn't run printing.
     usage: list[SpoolUsageOut] | None
+    # Its grams used priced as Stats prices them; null while it runs.
+    filament_cost: FilamentCostOut | None
 
 
 class AttemptJobsOut(BaseModel):

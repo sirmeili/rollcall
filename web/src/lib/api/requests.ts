@@ -12,6 +12,7 @@ import {
 import type { SimilarColor } from "#lib/api/catalog.ts";
 import type { SpoolUsage } from "#lib/api/job-usage.ts";
 import type { PrintJobResult } from "#lib/api/print-jobs.ts";
+import type { FilamentCost } from "#lib/api/stats.ts";
 
 export type Priority = "urgent" | "normal" | "no_rush";
 export type RequestStatus =
@@ -185,6 +186,8 @@ export interface RequestJob {
   /** What it used on each spool, by slot; empty while it runs. Null for a caller who
    * doesn't run printing, such as a Requester. */
   usage: SpoolUsage[] | null;
+  /** Its grams used priced as Stats prices them; null while it runs. */
+  filament_cost: FilamentCost | null;
 }
 
 export interface AttemptJobs {
@@ -312,6 +315,9 @@ export interface PrintRequest {
   progress: Progress | null;
   /** Every attempt's print jobs, the current attempt first. */
   print_jobs: AttemptJobs[];
+  /** Its print jobs' filament costs added up over every attempt, failed jobs and reprints
+   * included; null until one has ended. */
+  filament_cost: FilamentCost | null;
   /** The printers it is Next to print on: for Editors and Admins, empty for anyone else. */
   next_to_print: Mark[];
   /** A signed-in Editor or Admin, while it is Queued, or Waiting on Filament with a job in
