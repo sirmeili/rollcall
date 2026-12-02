@@ -274,6 +274,19 @@ def test_use_by_product_line_and_material(
     ]
 
 
+def test_a_product_made_by_hand_groups_under_its_material(editor: TestClient, db: Session) -> None:
+    body = {"display_name": "Spare TPU", "filament_type": "TPU", "color_rgba": "000000FF"}
+    made = editor.post("/api/v1/products", json=body, headers=CSRF)
+    assert made.status_code == 201, made.text
+    spool = editor.post("/api/v1/spools", json={"product_id": made.json()["id"]}, headers=CSRF)
+    assert spool.status_code == 201, spool.text
+    job(db, spool.json()["id"], at("2026-03-10"), estimate_g=30)
+
+    found = stats(editor)
+
+    assert used_by(found["by_line"]) == [("TPU", 30, cost(0, 30))]
+
+
 def test_use_by_product_counts_only_the_range_and_unassigned_use(
     client: TestClient, token: str, editor: TestClient, db: Session
 ) -> None:
