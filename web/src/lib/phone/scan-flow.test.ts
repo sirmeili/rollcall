@@ -11,6 +11,7 @@ import {
   REPEAT_WINDOW_MS,
   RESULT_MS,
   ScanFlow,
+  type FlowDeps,
 } from "#lib/phone/scan-flow.ts";
 import { PAIRING, tagRead } from "../../test/fake-bridge.ts";
 import tags from "../../test/tags.json";
@@ -51,7 +52,11 @@ const memory = () => {
 let clock = 0;
 let ids = 0;
 
-async function setup(scan: (event: ScanEvent) => Promise<ScanResult>, records = true) {
+async function setup(
+  scan: (event: ScanEvent) => Promise<ScanResult>,
+  records = true,
+  price?: FlowDeps["price"],
+) {
   const api = { scan: vi.fn(scan), revert: vi.fn().mockResolvedValue({}) };
   const queue = await OfflineQueue.open(memory());
   const flow = new ScanFlow({
@@ -62,6 +67,7 @@ async function setup(scan: (event: ScanEvent) => Promise<ScanResult>, records = 
     now: () => clock,
     newId: () => `event-${++ids}`,
     records: () => records,
+    price,
   });
   return { api, queue, flow };
 }
@@ -490,5 +496,92 @@ describe("scan flow, the last scan", () => {
       "this phone's account can look spools up but not record them",
     );
     expect(refusalText(refused)).toBe(LOOK_ONLY);
+  });
+});
+
+describe("scan flow, a delivery price", () => {
+  const withDefault = (price: number | null): ScanResult => {
+    const base = result({ spool: null, state: "unknown" });
+    return { ...base, product: { ...base.product!, default_price_minor: price } };
+  };
+  const answer = (event: ScanEvent): Promise<ScanResult> =>
+    Promise.resolve(event.action === "lookup" ? withDefault(1999) : result());
+  const card = (defaultPriceMinor: number | null) =>
+    expect.objectContaining({ defaultPriceMinor });
+
+  it("asks for a New spool's price, filled in with the default, and sends it", async () => {
+    const price = vi.fn().mockResolvedValue(2499);
+    const { api, flow } = await setup(answer, true, price);
+    await flow.tapped(blackTag());
+
+    await flow.choose("received");
+
+    expect(price).toHaveBeenCalledWith(blackTag(), card(1999));
+    expect(api.scan.mock.calls[1][0]).toMatchObject({ action: "received", price_minor: 2499 });
+    expect(flow.view.last).toMatchObject({ action: "received", priceMinor: 2499 });
+  });
+
+  it("sends no price when it is skipped", async () => {
+    const { api, flow } = await setup(answer, true, () => Promise.resolve(null));
+    await flow.tapped(blackTag());
+
+    await flow.choose("received");
+
+    expect(api.scan.mock.calls[1][0]).not.toHaveProperty("price_minor");
+    expect(flow.view.last?.priceMinor).toBeNull();
+  });
+
+  it("asks nothing for Opened or Empty", async () => {
+    const price = vi.fn().mockResolvedValue(2499);
+    const { api, flow } = await setup(answer, true, price);
+    await flow.tapped(blackTag());
+
+    await flow.choose("opened");
+
+    expect(price).not.toHaveBeenCalled();
+    expect(api.scan.mock.calls[1][0]).not.toHaveProperty("price_minor");
+  });
+
+  it("waits for the price without a timeout, and ignores taps meanwhile", async () => {
+    let give: (price: number) => void = () => {};
+    const price = () => new Promise<number>((resolve) => (give = resolve));
+    const { api, flow } = await setup(answer, true, price);
+    await flow.tapped(blackTag());
+
+    const choosing = flow.choose("received");
+    expect(flow.view).toMatchObject({ phase: "pricing", countdown: null });
+    vi.advanceTimersByTime(CHOICE_TIMEOUT_MS * 2);
+    await flow.tapped(blackTag());
+    expect(flow.view.phase).toBe("pricing");
+    give(2499);
+    await choosing;
+
+    expect(api.scan).toHaveBeenCalledTimes(2);
+    expect(flow.view.phase).toBe("result");
+  });
+
+  it("records nothing when the price prompt is cancelled", async () => {
+    const { api, flow } = await setup(answer, true, () => Promise.resolve(undefined));
+    await flow.tapped(blackTag());
+
+    await flow.choose("received");
+
+    expect(api.scan).toHaveBeenCalledTimes(1);
+    expect(flow.view.phase).toBe("idle");
+    expect(flow.view.last).toBeNull();
+  });
+
+  it("keeps the price with a queued scan until it is sent", async () => {
+    const down = () => Promise.reject(new ApiError(0, "down"));
+    const price = vi.fn().mockResolvedValue(2499);
+    const { queue, flow } = await setup(down, true, price);
+    await flow.tapped(blackTag());
+
+    await flow.choose("received");
+
+    expect(price).toHaveBeenCalledWith(blackTag(), card(null));
+    const sent: ScanEvent[] = [];
+    await queue.flush(async (event) => void sent.push(event), clock, true);
+    expect(sent).toMatchObject([{ action: "received", price_minor: 2499 }]);
   });
 });
