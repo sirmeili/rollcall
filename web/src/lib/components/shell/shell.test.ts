@@ -34,6 +34,7 @@ describe("page titles and menu groups", () => {
       "Printer",
       "Review",
       "Shopping list",
+      "Stats",
       "Activity",
     ]);
     expect(admin.admin.map((item) => item.label)).toEqual(["Devices", "Users", "Settings"]);
@@ -282,7 +283,7 @@ describe("the bottom bar", () => {
 
     const menu = screen.getByRole("dialog", { name: "Menu" });
     const pages = within(menu).getByRole("navigation", { name: "Pages" });
-    expect(within(pages).getAllByRole("link")).toHaveLength(9);
+    expect(within(pages).getAllByRole("link")).toHaveLength(10);
     expect(within(pages).getByRole("link", { name: "Shopping list" })).toHaveAttribute(
       "href",
       "/shopping-list",

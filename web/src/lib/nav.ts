@@ -44,6 +44,8 @@ export const NAV: readonly NavItem[] = [
   { href: "/review", label: "Review", role: "viewer", badgeWord: WAITING },
   // Counts the open suggestions.
   { href: "/shopping-list", label: "Shopping list", role: "viewer", badgeWord: "suggested" },
+  // Grams used and spools emptied over time.
+  { href: "/stats", label: "Stats", role: "viewer", badgeWord: WAITING },
   { href: "/activity", label: "Activity", role: "viewer", badgeWord: WAITING },
   { href: "/devices", label: "Devices", role: "admin", badgeWord: WAITING },
   { href: "/users", label: "Users", role: "admin", badgeWord: WAITING },
