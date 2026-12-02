@@ -70,7 +70,9 @@
   // A scan card (the spool with its keys, or what was recorded) is a layer for the phone's
   // Back button: Back closes it the way Next does, so before an action is chosen nothing is
   // recorded, and a recorded action is kept, never undone. While an action is sending, Back
-  // does nothing until the send finishes.
+  // does nothing until the send finishes. Back on a Delivery price prompt closes it and
+  // records nothing.
+  const delivery = phone.delivery;
   const cardShowing = $derived(
     view !== null && view.phase !== "idle" && view.phase !== "looking_up",
   );
@@ -78,10 +80,10 @@
     if (!cardShowing || !flow) return;
     const shown = flow;
     return openLayer(() => {
-      if (shown.view.phase !== "sending") shown.dismiss();
+      if (delivery.prompt) delivery.cancel();
+      else if (shown.view.phase !== "sending") shown.dismiss();
     });
   });
-  const delivery = phone.delivery;
 </script>
 
 <svelte:head><title>Scan · RollCall</title></svelte:head>
@@ -99,6 +101,8 @@
     <DeliveryList
       rows={delivery.rows}
       totals={delivery.totals}
+      remembered={delivery.remembered}
+      onchangeprice={(materialId, price) => delivery.changePrice(materialId, price)}
       undoable={view.phase !== "result" && view.last && !view.last.undone
         ? view.last.eventId
         : null}
@@ -108,10 +112,14 @@
     />
     <DeliveryPanel
       {view}
+      prompt={delivery.prompt}
       onchoose={(action) => void flow.choose(action)}
       onundo={() => void flow.undoLast()}
       onnext={() => flow.dismiss()}
       ontoggle={() => delivery.toggle()}
+      onenter={(price) => delivery.enter(price)}
+      onskip={() => delivery.skip()}
+      onrest={(yes) => delivery.useForRest(yes)}
     />
   {:else if view && flow}
     {#if view.phase === "idle" || view.phase === "looking_up"}

@@ -5,13 +5,22 @@ from enum import StrEnum
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictInt, StringConstraints
 
 from rollcall.decoder.blocks import DATA_BLOCK_COUNT
 from rollcall.domain.actions import ScreenAction
+from rollcall.services.prices import MAX_PRICE_MINOR
 
 HexBlock = Annotated[str, StringConstraints(pattern=r"^[0-9A-Fa-f]{32}$")]
 DeviceId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,63}$")]
+PriceMinor = Annotated[
+    StrictInt,
+    Field(
+        ge=0,
+        le=MAX_PRICE_MINOR,
+        description="Whole minor units of the currency (cents for USD), 0 to 10,000,000",
+    ),
+]
 
 
 class Strict(BaseModel):
@@ -45,6 +54,9 @@ class ScanEvent(Strict):
     read_ok: bool
     scanned_at: AwareDatetime | None = None
     fw_version: Annotated[str, StringConstraints(max_length=32)] | None = None
+    # The phone's Delivery price; it sets the spool price only when this scan receives the
+    # spool. The handheld scanner never sends one.
+    price_minor: PriceMinor | None = None
 
 
 class ProductOut(BaseModel):
@@ -54,6 +66,8 @@ class ProductOut(BaseModel):
     color_rgba: str
     material_id: str | None
     variant_id: str | None
+    # The phone fills its Delivery price field with it; None when unset or a new product.
+    default_price_minor: int | None = None
 
 
 class SpoolOut(BaseModel):

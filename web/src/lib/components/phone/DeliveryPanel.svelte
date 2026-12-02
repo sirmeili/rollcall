@@ -5,22 +5,30 @@
   import ScanIcon from "#lib/components/phone/ScanIcon.svelte";
   import Ring from "#lib/components/ui/Ring.svelte";
   import CardChip from "#lib/components/phone/CardChip.svelte";
+  import DeliveryPrice from "#lib/components/phone/DeliveryPrice.svelte";
   import { cardLine } from "#lib/phone/card-text.ts";
+  import type { PricePrompt } from "#lib/phone/delivery.svelte.ts";
   import type { ScreenAction } from "#lib/phone/device-api.ts";
   import { actionName, type FlowView } from "#lib/phone/scan-flow.ts";
 
-  /** The bottom panel while unpacking a delivery: Ready, then the spool with its keys, then
-   * what was recorded. The Delivery toggle shows only while waiting, so the mode cannot
-   * change halfway through a choice. */
+  /** The bottom panel while unpacking a delivery: Ready, then the spool with its keys (and,
+   * for New, its price), then what was recorded. The Delivery toggle shows only while
+   * waiting, so the mode cannot change halfway through a choice. */
   interface Props {
     view: FlowView;
+    /** The price prompt of a New scan, while the flow waits for it. */
+    prompt: PricePrompt | null;
     onchoose: (action: ScreenAction) => void;
     onundo: () => void;
     onnext: () => void;
     ontoggle: () => void;
+    onenter: (price: number) => void;
+    onskip: () => void;
+    onrest: (yes: boolean) => void;
   }
 
-  let { view, onchoose, onundo, onnext, ontoggle }: Props = $props();
+  let { view, prompt, onchoose, onundo, onnext, ontoggle, onenter, onskip, onrest }: Props =
+    $props();
 
   const recorded = $derived(
     (view.outcome === "recorded" || view.outcome === "queued") && view.last && !view.last.undone
@@ -50,7 +58,7 @@
         </span>
       </div>
     </div>
-  {:else if view.phase === "choosing" || view.phase === "sending"}
+  {:else if view.phase === "choosing" || view.phase === "sending" || view.phase === "pricing"}
     <section class="panel found" aria-label="Scanned spool">
       <div class="inner">
         {#if view.card}
@@ -63,13 +71,17 @@
             </div>
           </article>
         {/if}
-        {#if view.message}<p class="message {view.tone}" role="status">{view.message}</p>{/if}
-        <ActionKeys
-          actions={view.actions}
-          suggested={view.suggested}
-          busy={view.phase === "sending"}
-          {onchoose}
-        />
+        {#if view.phase === "pricing"}
+          {#if prompt}<DeliveryPrice {prompt} {onenter} {onskip} {onrest} />{/if}
+        {:else}
+          {#if view.message}<p class="message {view.tone}" role="status">{view.message}</p>{/if}
+          <ActionKeys
+            actions={view.actions}
+            suggested={view.suggested}
+            busy={view.phase === "sending"}
+            {onchoose}
+          />
+        {/if}
       </div>
       {#if view.phase === "choosing" && view.countdown}
         <CountdownBar countdown={view.countdown} />

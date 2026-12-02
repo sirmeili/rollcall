@@ -8,13 +8,11 @@ from pydantic import (
     AwareDatetime,
     BaseModel,
     Field,
-    StrictInt,
     StringConstraints,
 )
 
 from rollcall.api.read_schemas import EventOut, SpoolDetail
-from rollcall.api.schemas import Strict
-from rollcall.services.prices import MAX_PRICE_MINOR
+from rollcall.api.schemas import PriceMinor, Strict
 
 
 def _blank_is_none(value: str | None) -> str | None:
@@ -38,14 +36,6 @@ AlmostGone = Annotated[
         le=100,
         description="Open spools at or below this AMS % are almost gone; 0 is off, otherwise "
         "lower than the nearly-out %",
-    ),
-]
-PriceMinor = Annotated[
-    StrictInt,
-    Field(
-        ge=0,
-        le=MAX_PRICE_MINOR,
-        description="Whole minor units of the currency (cents for USD), 0 to 10,000,000",
     ),
 ]
 Rgba = Annotated[str, StringConstraints(pattern=r"^[0-9A-Fa-f]{8}$"), AfterValidator(str.upper)]
