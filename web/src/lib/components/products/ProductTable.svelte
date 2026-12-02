@@ -4,6 +4,7 @@
   import CatalogColorCell from "#lib/components/products/CatalogColorCell.svelte";
   import Ring from "#lib/components/ui/Ring.svelte";
   import { hexText } from "#lib/format.ts";
+  import { currencySymbol, formatPrice } from "#lib/money.ts";
   import { type Draft, draftProblem, onOrderCell, sourceText, spoolCount } from "#lib/products.ts";
 
   interface Props {
@@ -32,6 +33,7 @@
         <th scope="col">Low at ≤ (sealed)</th>
         <th scope="col">Nearly out at ≤</th>
         <th scope="col">Almost gone at ≤</th>
+        <th scope="col">Default price</th>
         <th scope="col">Source</th>
       </tr>
     </thead>
@@ -122,6 +124,26 @@
             {/if}
           </td>
           <td>
+            {#if draft}
+              <label class="inline">
+                <span class="sr-only"
+                  >Default price ({currencySymbol()}) for {product.display_name}</span
+                >
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="none"
+                  bind:value={draft.default_price}
+                />
+              </label>
+            {:else if product.default_price_minor === null}
+              <span class="muted">—</span>
+            {:else}
+              <span class="mono">{formatPrice(product.default_price_minor)}</span>
+            {/if}
+          </td>
+          <td>
             {#if product.provisional}
               <span class="badge-hand">{sourceText(product)}</span>
             {:else}
@@ -136,7 +158,7 @@
 
 <style>
   table {
-    min-width: 1390px;
+    min-width: 1520px;
   }
 
   .name {

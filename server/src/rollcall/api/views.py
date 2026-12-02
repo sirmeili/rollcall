@@ -21,6 +21,7 @@ from rollcall.domain.enums import BY_HAND, EventType
 from rollcall.services.catalog_links import CatalogLink, catalog_link
 from rollcall.services.holds import ProductGrams
 from rollcall.services.made_by import SOME_TOKEN, made_by
+from rollcall.services.prices import effective_price
 from rollcall.services.queries import UNKNOWN, ProductCounts, is_nearly_out
 
 
@@ -78,6 +79,7 @@ def ams_slot(spool: Spool) -> AmsSlotRef | None:
 
 
 def spool_row(spool: Spool) -> SpoolRow:
+    price = effective_price(spool)
     return SpoolRow(
         id=spool.id,
         state=spool.state.value if spool.state else UNKNOWN,
@@ -87,6 +89,9 @@ def spool_row(spool: Spool) -> SpoolRow:
         remaining_pct=spool.remaining_pct,
         net_weight_g=spool.net_weight_g,
         grams_left_g=spool.grams_left_g,
+        spool_price_minor=spool.spool_price_minor,
+        price_minor=price.minor if price else None,
+        price_source=price.source.value if price else None,
         received_at=spool.received_at,
         opened_at=spool.opened_at,
         emptied_at=spool.emptied_at,

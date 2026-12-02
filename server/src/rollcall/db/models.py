@@ -63,6 +63,9 @@ class Product(Base):
     # AMS remaining % at or below which an open spool is almost gone: 0 for off, otherwise
     # lower than nearly_out_pct (the API checks the pair).
     almost_gone_pct: Mapped[int] = mapped_column(Integer, default=5, server_default="5")
+    # The price of a spool of it, in minor units of the currency setting, for spools without
+    # their own; None when unknown. Edited in place (ADR-0019).
+    default_price_minor: Mapped[int | None]
     provisional: Mapped[bool] = mapped_column(Boolean, default=False)
     # Made from an AMS report rather than by hand ("From the AMS" while provisional).
     from_ams: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
@@ -111,6 +114,9 @@ class Spool(Base):
     # are edited in place, not events (ADR-0019); grams left is None when unknown.
     net_weight_g: Mapped[int | None]
     grams_left_g: Mapped[int | None]
+    # What this spool cost, in minor units of the currency setting; None to take its
+    # product's default price. Edited in place, with no history (ADR-0019).
+    spool_price_minor: Mapped[int | None]
     location: Mapped[str | None] = mapped_column(String(100))
     notes: Mapped[str | None] = mapped_column(String(2000))
     # Set when its "Likely empty" suggestion is dismissed; cleared when the AMS reports more.

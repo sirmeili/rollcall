@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     similarity_cutoff: float = Field(default=10.0, ge=0.5, le=50)
     # The Bambu Lab store that Find in store searches: https, with no path.
     store_address: str = "https://us.store.bambulab.com"
+    # The currency every price shows in: an ISO 4217 code, display only, never converted.
+    currency: str = "USD"
     # Only for local development over plain HTTP; production sits behind HTTPS.
     cookie_secure: bool = True
     # Where the nightly backups go (03:00 in TZ, 14 kept). Unset: no backups.
@@ -125,6 +127,13 @@ class Settings(BaseSettings):
         from rollcall.app_settings.registry import store_address
 
         return store_address(value.strip())
+
+    @field_validator("currency")
+    @classmethod
+    def _currency(cls, value: str) -> str:
+        from rollcall.app_settings.registry import currency
+
+        return currency(value.strip())
 
     @field_validator("public_url")
     @classmethod

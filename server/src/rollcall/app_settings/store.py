@@ -25,6 +25,7 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_SESSION_DAYS = 30
 DEFAULT_TIME_ZONE = "UTC"
+DEFAULT_CURRENCY = "USD"
 DEFAULT_CATALOG_SYNC = "daily"
 DEFAULT_SIMILARITY_CUTOFF = 10.0
 DEFAULT_STORE_ADDRESS = "https://us.store.bambulab.com"
@@ -120,6 +121,10 @@ class SettingsStore:
     def time_zone(self) -> str:
         """The time zone for every time the web app shows."""
         return self.text("tz") or DEFAULT_TIME_ZONE
+
+    def currency(self) -> str:
+        """The currency every price shows in, such as USD."""
+        return self.text("currency") or DEFAULT_CURRENCY
 
     def catalog_sync(self) -> str:
         """How often the catalog syncs: off, daily or weekly."""

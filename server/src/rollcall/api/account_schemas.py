@@ -54,6 +54,8 @@ class UserBase(BaseModel):
 class Me(UserBase):
     # The server's time zone, in which the web app shows every time.
     time_zone: str
+    # The currency every price shows in (ISO 4217, such as USD): display only.
+    currency: str
     # Has made a print request, so keeps the Requests page even when no longer a Requester.
     has_requests: bool
     # Notification settings for each kind the user may choose, in the order to list them.
