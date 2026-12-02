@@ -100,6 +100,7 @@ export function event(overrides: Partial<EventOut> = {}): EventOut {
     reverts: null,
     reverted_by: null,
     can_undo: true,
+    can_accept_as_new: false,
     reviewed_at: null,
     reviewed_by: null,
     ...overrides,

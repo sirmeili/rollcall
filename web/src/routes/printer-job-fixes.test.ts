@@ -39,6 +39,7 @@ function job(id: number, name: string, overrides: Partial<PrintJobOut> = {}): Pr
     result_corrected: false,
     slots: [],
     request: null,
+    person: null,
     ...overrides,
   };
 }

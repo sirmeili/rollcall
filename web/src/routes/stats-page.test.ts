@@ -10,7 +10,12 @@ import { fakeFetch, me } from "../test/fixtures.ts";
 const StatsPage = (await import("./stats/+page.svelte")).default;
 
 function period(start: string, grams: number, provisional = false, emptied = 0): StatsPeriod {
-  return { start, grams_used: { grams, provisional }, spools_emptied: emptied };
+  return {
+    start,
+    grams_used: { grams, provisional },
+    filament_cost: { known_minor: 0, unpriced_grams: grams, provisional },
+    spools_emptied: emptied,
+  };
 }
 
 function stats(fields: Partial<StatsOut> = {}): StatsOut {
@@ -19,12 +24,18 @@ function stats(fields: Partial<StatsOut> = {}): StatsOut {
     to: "2026-03-31",
     group: "month",
     grams_used: { grams: 1400, provisional: true },
+    filament_cost: { known_minor: 0, unpriced_grams: 1400, provisional: true },
     spools_emptied: 1,
     periods: [
       period("2026-01-01", 0),
       period("2026-02-01", 1000, false, 1),
       period("2026-03-01", 400, true),
     ],
+    by_product: [],
+    by_line: [],
+    by_material: [],
+    open_durations: [],
+    open_now: [],
     ...fields,
   };
 }
@@ -59,7 +70,7 @@ describe("the Stats page", () => {
 
     expect(await screen.findByText(STATS_NOTE)).toBeTruthy();
     expect(STATS_NOTE).toBe(
-      "Figures for spools still open are estimates. When a spool is used up, its print jobs " +
+      "Figures for spools still open are estimates. When a spool is Empty, its print jobs " +
         "are adjusted to match its full weight, and changing a spool's price changes past costs.",
     );
     const totals = await screen.findByRole("region", { name: "Totals" });
