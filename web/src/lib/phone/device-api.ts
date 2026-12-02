@@ -136,6 +136,8 @@ export interface Provisioning {
   records: boolean;
   /** Whether the device is a user's phone, which registers for phone notifications. */
   userPhone: boolean;
+  /** The currency every price shows in, such as USD; null from an older server. */
+  currency: string | null;
 }
 
 export class DeviceApi {
@@ -170,6 +172,7 @@ export class DeviceApi {
       access?: { client_id: string; client_secret: string } | null;
       records?: boolean;
       user_phone?: boolean;
+      currency?: string;
     }>("GET", "/devices/provisioning");
     const access = body.access
       ? { clientId: body.access.client_id, clientSecret: body.access.client_secret }
@@ -179,6 +182,7 @@ export class DeviceApi {
       access,
       records: body.records !== false,
       userPhone: body.user_phone === true,
+      currency: body.currency || null,
     };
   }
 

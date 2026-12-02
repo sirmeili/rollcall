@@ -129,6 +129,7 @@ describe("the Access token", () => {
       access: ACCESS,
       records: true,
       userPhone: false,
+      currency: null,
     });
   });
 

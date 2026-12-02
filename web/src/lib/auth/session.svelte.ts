@@ -12,6 +12,9 @@ export class Session {
   expired = $state(false);
   /** First-start setup, while it is open (no Admin yet); then null. */
   setup = $state<SetupStatus | null>(null);
+  /** The household currency a paired phone was handed with its device token, for when no
+   * one is signed in on it (a phone paired with a code); null in a browser. */
+  deviceCurrency = $state<string | null>(null);
 
   get user(): Me | null {
     return this.#user;

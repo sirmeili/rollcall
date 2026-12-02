@@ -155,6 +155,7 @@ describe("device API", () => {
       access: null,
       records: true,
       userPhone: false,
+      currency: null,
     });
     expect(fetch.calls[0].url).toMatch(/events\/a%2Fb\/revert$/);
     expect(JSON.parse(String(fetch.calls[1].init.body))).toEqual({
