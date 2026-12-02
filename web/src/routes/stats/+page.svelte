@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { describeError } from "#lib/api/errors.ts";
   import { getStats, type Grouping, type StatsOut } from "#lib/api/stats.ts";
+  import OpenDurations from "#lib/components/stats/OpenDurations.svelte";
   import { barHeights, GROUPINGS, gramsText, periodLabel, STATS_NOTE } from "#lib/stats.ts";
 
   let group = $state<Grouping>("month");
@@ -135,6 +136,8 @@
         </tbody>
       </table>
     </div>
+
+    <OpenDurations durations={found.open_durations} openNow={found.open_now} />
   {/if}
 </div>
 

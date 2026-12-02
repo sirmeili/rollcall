@@ -18,6 +18,30 @@ export interface StatsPeriod {
   spools_emptied: number;
 }
 
+// --- How long spools stay open (#384) ---
+
+export interface StatsProduct {
+  id: number;
+  display_name: string;
+  color_rgba: string;
+}
+
+/** A product's median days from Opened to Empty over its spools emptied in the range. */
+export interface OpenDuration {
+  product: StatsProduct;
+  median_days: number;
+  spools: number;
+}
+
+/** A spool Open now, with whole days since it was Opened in the server's time zone. */
+export interface OpenNowSpool {
+  spool_id: number;
+  product: StatsProduct;
+  location: string | null;
+  opened_at: string;
+  days_open: number;
+}
+
 export interface StatsOut {
   from: string;
   to: string;
@@ -25,6 +49,10 @@ export interface StatsOut {
   grams_used: GramsUsed;
   spools_emptied: number;
   periods: StatsPeriod[];
+  /** By product name. */
+  open_durations: OpenDuration[];
+  /** Oldest first, whatever the range. */
+  open_now: OpenNowSpool[];
 }
 
 export interface StatsQuery {

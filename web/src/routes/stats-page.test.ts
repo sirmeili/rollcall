@@ -25,6 +25,8 @@ function stats(fields: Partial<StatsOut> = {}): StatsOut {
       period("2026-02-01", 1000, false, 1),
       period("2026-03-01", 400, true),
     ],
+    open_durations: [],
+    open_now: [],
     ...fields,
   };
 }
