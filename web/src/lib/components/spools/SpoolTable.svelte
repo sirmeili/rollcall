@@ -28,7 +28,7 @@
         <th scope="col" class="left">Left</th>
         <th scope="col">Received</th>
         <th scope="col">Opened</th>
-        <th scope="col">Used up</th>
+        <th scope="col">Empty</th>
       </tr>
     </thead>
     <tbody>

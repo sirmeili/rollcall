@@ -46,8 +46,8 @@ describe("format", () => {
     expect(swatchColor("nope")).toBe("#808080");
   });
 
-  it("calls the empty state Used up", () => {
-    expect(STATE_LABELS.empty).toBe("Used up");
+  it("calls the empty state Empty", () => {
+    expect(STATE_LABELS.empty).toBe("Empty");
   });
 
   it("formats dates, with the year only when it differs", () => {
@@ -62,7 +62,7 @@ describe("format", () => {
   });
 
   it("names events and who recorded them", () => {
-    expect(eventTitle("empty")).toBe("Used up");
+    expect(eventTitle("empty")).toBe("Empty");
     expect(eventTitle("mystery")).toBe("mystery");
     expect(eventBy(event({ username: "frank", device_name: null }))).toBe("frank (web)");
     expect(eventBy(event({ username: "bob" }))).toBe("bob (Workbench scanner)");
@@ -106,12 +106,12 @@ describe("spoolQuery", () => {
 
 describe("spools", () => {
   it("counts spools by state", () => {
-    expect(countText([summary()])).toBe("5 spools · 1 sealed · 1 open · 3 used up");
+    expect(countText([summary()])).toBe("5 spools · 1 sealed · 1 open · 3 empty");
     expect(countText([summary({ counts: { sealed: 1, open: 0, empty: 0, unknown: 2 } })])).toBe(
-      "3 spools · 1 sealed · 0 open · 0 used up · 2 unknown",
+      "3 spools · 1 sealed · 0 open · 0 empty · 2 unknown",
     );
     expect(countText([summary({ counts: { sealed: 1, open: 0, empty: 0, unknown: 0 } })])).toBe(
-      "1 spool · 1 sealed · 0 open · 0 used up",
+      "1 spool · 1 sealed · 0 open · 0 empty",
     );
   });
 
@@ -162,13 +162,13 @@ describe("spools", () => {
     expect(filtersOn({ state: "open", type: "PLA" })).toBe(2);
     expect(filterSummary({ state: "open", type: "PLA" })).toBe("Open · PLA");
     expect(filterSummary({ state: "all", type: "PETG" })).toBe("PETG");
-    expect(filterSummary({ state: "empty", type: "All" })).toBe("Used up");
+    expect(filterSummary({ state: "empty", type: "All" })).toBe("Empty");
     expect(filterSummary({ state: "all", type: "All" })).toBe("");
   });
 
   it("offers the scanner's next step first", () => {
     expect(actionsFor("sealed").map((a) => a.action)).toEqual(["opened", "empty"]);
-    expect(actionsFor("open")).toEqual([{ action: "empty", label: "Mark used up", primary: true }]);
+    expect(actionsFor("open")).toEqual([{ action: "empty", label: "Mark empty", primary: true }]);
     expect(actionsFor("empty")[0].label).toBe("Reopen (correction)");
     expect(actionsFor("unknown").map((a) => a.action)).toEqual(["received", "opened"]);
   });
@@ -177,9 +177,9 @@ describe("spools", () => {
     expect(statusLine(spoolRow(), NOW)).toBe("Open since Oct 20 · received Oct 12");
     expect(statusLine(spoolRow({ received_at: null }), NOW)).toBe("Open since Oct 20");
     expect(statusLine(spoolRow({ state: "empty", emptied_at: "2026-11-01T12:00:00Z" }), NOW)).toBe(
-      "Used up Nov 1 · opened Oct 20",
+      "Empty Nov 1 · opened Oct 20",
     );
-    expect(statusLine(spoolRow({ state: "empty", opened_at: null }), NOW)).toBe("Used up —");
+    expect(statusLine(spoolRow({ state: "empty", opened_at: null }), NOW)).toBe("Empty —");
     expect(statusLine(spoolRow({ state: "sealed" }), NOW)).toBe("Sealed, received Oct 12");
     expect(statusLine(spoolRow({ state: "sealed", received_at: null }), NOW)).toBe("Sealed");
     expect(statusLine(spoolRow({ state: "unknown" }))).toMatch(/^No state/);
@@ -188,7 +188,7 @@ describe("spools", () => {
 
   it("explains the outcome of an action", () => {
     expect(outcomeText("applied", "open")).toBe("Recorded.");
-    expect(outcomeText("already_in_state", "empty")).toBe("Already used up; nothing changed.");
+    expect(outcomeText("already_in_state", "empty")).toBe("Already empty; nothing changed.");
     expect(outcomeText("flagged", "empty")).toMatch(/flagged for review/);
   });
 });

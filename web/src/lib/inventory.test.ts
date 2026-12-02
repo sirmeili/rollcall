@@ -66,7 +66,7 @@ const white = summary({
   low_stock: false,
   open_spools: [],
 });
-// ABS, all used up: not on hand.
+// ABS, all empty: not on hand.
 const gone = summary({
   product: product({ id: 4, display_name: "Red ABS", filament_type: "ABS" }),
   counts: { sealed: 0, open: 0, empty: 2, unknown: 0 },
@@ -82,7 +82,7 @@ const pink = summary({
   available_g: 0,
   on_order: 2,
 });
-// All used up, being restocked.
+// All empty, being restocked.
 const red = summary({
   product: product({ id: 7, display_name: "Red PLA" }),
   counts: { sealed: 0, open: 0, empty: 2, unknown: 0 },

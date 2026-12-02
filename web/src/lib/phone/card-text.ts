@@ -32,7 +32,7 @@ export function cardLine(card: Card, now: Date = new Date()): string {
     case "open":
       return `Opened ${shortDate(card.openedAt, now)}${number}`;
     case "empty":
-      return `Used up ${shortDate(card.emptiedAt, now)}${number}`;
+      return `Empty ${shortDate(card.emptiedAt, now)}${number}`;
     default:
       return `State unknown${number}`;
   }

@@ -23,7 +23,7 @@
         <th scope="col">Type</th>
         <th scope="col" class="num">Sealed</th>
         <th scope="col" class="num">Open</th>
-        <th scope="col" class="num">Used up</th>
+        <th scope="col" class="num">Empty</th>
         <th scope="col" class="num onorder">On order</th>
         <th scope="col" class="num">Available</th>
         <th scope="col" class="spools">Open spools · left</th>
@@ -34,7 +34,7 @@
         <td></td>
         <td class="num" aria-label="{totals.sealed} sealed in all">{totals.sealed}</td>
         <td class="num" aria-label="{totals.open} open in all">{totals.open}</td>
-        <td class="num muted" aria-label="{totals.empty} used up in all">{totals.empty}</td>
+        <td class="num muted" aria-label="{totals.empty} empty in all">{totals.empty}</td>
         <td class="num onorder" aria-label="{totals.onOrder} on order in all">{totals.onOrder}</td>
         <td></td>
         <td></td>

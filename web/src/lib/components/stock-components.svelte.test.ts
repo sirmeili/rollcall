@@ -44,7 +44,7 @@ describe("ui pieces", () => {
   it("labels states", () => {
     render(StateChip, { state: "empty" });
 
-    expect(screen.getByText("Used up")).toHaveClass("empty");
+    expect(screen.getByText("Empty")).toHaveClass("empty");
   });
 
   it("shows a bar, or a note when the AMS has not reported", () => {
@@ -181,7 +181,7 @@ describe("inventory", () => {
     expect(screen.getByText("LOW")).toBeInTheDocument();
   });
 
-  it("shows on order in the table, after Used up, with its total", () => {
+  it("shows on order in the table, after Empty, with its total", () => {
     render(InventoryTable, {
       items: [
         summary(),
@@ -199,7 +199,7 @@ describe("inventory", () => {
     });
 
     const headings = screen.getAllByRole("columnheader").map((th) => th.textContent);
-    expect(headings.slice(2, 6)).toEqual(["Sealed", "Open", "Used up", "On order"]);
+    expect(headings.slice(2, 6)).toEqual(["Sealed", "Open", "Empty", "On order"]);
     const rows = screen.getAllByRole("row");
     expect(within(rows[1]).getByLabelText("6 on order in all")).toHaveTextContent("6");
     expect(within(rows[2]).getByLabelText("0 on order")).toHaveTextContent("0");
@@ -221,7 +221,7 @@ describe("inventory", () => {
     expect(screen.getByRole("heading", { name: "Black PLA Basic" })).toBeInTheDocument();
     expect(screen.getByText("#000000")).toBeInTheDocument();
     expect(screen.getByText("LOW")).toBeInTheDocument();
-    expect(screen.getByText("Used up").nextElementSibling).toHaveTextContent("3");
+    expect(screen.getByText("Empty").nextElementSibling).toHaveTextContent("3");
     expect(screen.getByRole("link", { name: "Open spool, 12 percent left" })).toHaveAttribute(
       "href",
       "/spools/3",

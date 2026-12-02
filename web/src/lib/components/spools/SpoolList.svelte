@@ -97,7 +97,7 @@
               <dd class="date">{shortDate(spool.received_at)}</dd>
               <dt>Opened</dt>
               <dd class="date">{shortDate(spool.opened_at)}</dd>
-              <dt>Used up</dt>
+              <dt>Empty</dt>
               <dd class="date">{shortDate(spool.emptied_at)}</dd>
             </dl>
             <a class="button" href="/spools/{spool.id}">View spool</a>

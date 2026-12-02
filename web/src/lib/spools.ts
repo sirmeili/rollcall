@@ -17,14 +17,14 @@ export const STATE_FILTERS: { value: SpoolState | "all"; label: string }[] = [
   { value: "all", label: "All" },
   { value: "sealed", label: "Sealed" },
   { value: "open", label: "Open" },
-  { value: "empty", label: "Used up" },
+  { value: "empty", label: "Empty" },
 ];
 
 function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
-/** "34 spools · 14 sealed · 9 open · 11 used up", from the inventory counts. */
+/** "34 spools · 14 sealed · 9 open · 11 empty", from the inventory counts. */
 export function countText(items: ProductSummary[]): string {
   const sum = { sealed: 0, open: 0, empty: 0, unknown: 0 };
   for (const item of items) {
@@ -38,7 +38,7 @@ export function countText(items: ProductSummary[]): string {
     plural(total, "spool"),
     `${sum.sealed} sealed`,
     `${sum.open} open`,
-    `${sum.empty} used up`,
+    `${sum.empty} empty`,
   ];
   if (sum.unknown) parts.push(`${sum.unknown} unknown`);
   return parts.join(" · ");
@@ -127,7 +127,7 @@ export function statusLine(spool: SpoolRow, now: Date = new Date()): string {
         .filter(Boolean)
         .join(" · ");
     case "empty":
-      return [`Used up ${shortDate(spool.emptied_at, now)}`, opened].filter(Boolean).join(" · ");
+      return [`Empty ${shortDate(spool.emptied_at, now)}`, opened].filter(Boolean).join(" · ");
     case "sealed":
       return received ? `Sealed, ${received}` : "Sealed";
     default:
@@ -156,10 +156,10 @@ export function actionsFor(state: SpoolState): ActionButton[] {
     case "sealed":
       return [
         { action: "opened", label: "Mark opened", primary: true },
-        { action: "empty", label: "Mark used up", primary: false },
+        { action: "empty", label: "Mark empty", primary: false },
       ];
     case "open":
-      return [{ action: "empty", label: "Mark used up", primary: true }];
+      return [{ action: "empty", label: "Mark empty", primary: true }];
     case "empty":
       return [{ action: "opened", label: "Reopen (correction)", primary: false }];
     default:

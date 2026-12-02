@@ -60,7 +60,7 @@ describe("Inventory page", () => {
 
     expect(await screen.findByRole("heading", { name: "Black PLA Basic" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Gray PETG" })).toBeInTheDocument();
-    // Used up: not listed.
+    // Empty: not listed.
     expect(screen.queryByRole("heading", { name: "Red ABS" })).toBeNull();
     expect(screen.getByText("All 2")).toBeInTheDocument();
     expect(screen.getByText("4 sealed")).toBeInTheDocument();
@@ -374,13 +374,13 @@ describe("Spools page", () => {
     render(SpoolsPage);
 
     expect(await screen.findByText("Showing 1–2 of 2")).toBeInTheDocument();
-    expect(screen.getByText("8 spools · 4 sealed · 1 open · 3 used up")).toBeInTheDocument();
+    expect(screen.getByText("8 spools · 4 sealed · 1 open · 3 empty")).toBeInTheDocument();
     expect(stock.listSpools).toHaveBeenLastCalledWith(
       { states: [], type: undefined, q: "", limit: 50, offset: 0 },
       expect.any(AbortSignal),
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Used up" }));
+    await userEvent.click(screen.getByRole("button", { name: "Empty" }));
     await waitFor(() =>
       expect(stock.listSpools).toHaveBeenLastCalledWith(
         expect.objectContaining({ states: ["empty"] }),
@@ -638,7 +638,7 @@ describe("Spools page", () => {
 
       await userEvent.click(screen.getByRole("button", { name: "Filter" }));
       let sheet = screen.getByRole("dialog", { name: "Filter" });
-      await userEvent.click(within(sheet).getByRole("button", { name: "Used up" }));
+      await userEvent.click(within(sheet).getByRole("button", { name: "Empty" }));
       await userEvent.click(within(sheet).getByRole("button", { name: "Clear" }));
       const states = within(sheet).getByRole("group", { name: "State" });
       expect(within(states).getByRole("button", { name: "All" })).toHaveAttribute(
@@ -686,7 +686,7 @@ describe("Spool detail page", () => {
     });
     render(SpoolPage);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Mark used up" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Mark empty" }));
 
     expect(stock.recordAction).toHaveBeenCalledWith(1, "empty");
     expect(await screen.findByRole("status")).toHaveTextContent("Recorded.");
@@ -698,7 +698,7 @@ describe("Spool detail page", () => {
     stock.recordAction.mockRejectedValue(new ApiError(422, "not allowed"));
     render(SpoolPage);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Mark used up" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Mark empty" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent("not allowed.");
   });
