@@ -147,9 +147,9 @@ def test_a_choice_is_a_product_or_a_catalog_color_not_both(sam: TestClient) -> N
 def test_an_out_of_stock_product_cannot_be_chosen(
     sam: TestClient, client: TestClient, token: str
 ) -> None:
-    used_up = stock(client, token, "FF6A13FF", "PLA", "received", "opened", "empty")
+    emptied_product = stock(client, token, "FF6A13FF", "PLA", "received", "opened", "empty")
 
-    assert "choices" in problems(submit(sam, choices=[{"product_id": used_up}]))
+    assert "choices" in problems(submit(sam, choices=[{"product_id": emptied_product}]))
 
 
 def test_an_unknown_catalog_color_cannot_be_chosen(sam: TestClient) -> None:
@@ -197,7 +197,7 @@ def test_the_detail_carries_the_store_for_find_in_store(sam: TestClient) -> None
     assert submitted(sam)["store_address"] == "https://us.store.bambulab.com"
 
 
-def test_a_choice_keeps_its_product_after_the_stock_is_used_up(
+def test_a_choice_keeps_its_product_after_its_spools_are_empty(
     sam: TestClient, client: TestClient, token: str
 ) -> None:
     tag = SyntheticTag(color_rgba="C12E1FFF", material_id="GFRED", variant_id="RED-C1")

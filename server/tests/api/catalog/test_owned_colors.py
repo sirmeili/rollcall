@@ -41,7 +41,7 @@ def by_hand(client: TestClient, name: str, rgba: str, color: str, *actions: str)
 @pytest.fixture
 def shelf(client: TestClient, token: str) -> dict[str, int]:
     """Scanned PLA Basic Black (sealed, linked from its tag); a hand-added "Black PLA"
-    linked by hand to Black (open); "Jade PLA" linked to Jade White and used up; and an
+    linked by hand to Black (open); "Jade PLA" linked to Jade White and empty; and an
     unlinked black PETG (open). Black PLA is linked first: a color another product has is
     refused by hand, but a scan's automatic link can still share it."""
     refresh(client)
