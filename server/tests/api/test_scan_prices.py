@@ -95,6 +95,20 @@ def test_a_price_on_a_lookup_writes_nothing(client: TestClient, token: str) -> N
     assert result["spool"] is None
 
 
+def test_a_lookup_gives_the_products_default_price(
+    client: TestClient, token: str, editor: TestClient
+) -> None:
+    tag = SyntheticTag()
+    assert scan(client, token, tag, "lookup")["product"]["default_price_minor"] is None
+    product_id = scan(client, token, SyntheticTag(), "received")["product"]["id"]
+    body = {"default_price_minor": 1999}
+    editor.patch(f"/api/v1/products/{product_id}", json=body, headers=CSRF)
+
+    result = scan(client, token, tag, "lookup")
+
+    assert result["product"]["default_price_minor"] == 1999
+
+
 @pytest.mark.parametrize("price", [-1, 10_000_001, 24.99, "2499", True])
 def test_an_invalid_price_is_rejected(client: TestClient, token: str, price: object) -> None:
     body = scan_body(SyntheticTag(), "received", price_minor=price)

@@ -66,6 +66,8 @@ class ProductOut(BaseModel):
     color_rgba: str
     material_id: str | None
     variant_id: str | None
+    # The phone fills its Delivery price field with it; None when unset or a new product.
+    default_price_minor: int | None = None
 
 
 class SpoolOut(BaseModel):
