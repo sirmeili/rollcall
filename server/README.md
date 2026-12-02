@@ -256,7 +256,7 @@ Each serial is added once, the first time the server sees it; after that the pri
 
 The server publishes Home Assistant entities through MQTT discovery, under one device, **RollCall**:
 
-- **Total spools** (sealed and open, not used up), **Total open** and **Total sealed**;
+- **Total spools** (sealed and open, not empty), **Total open** and **Total sealed**;
 - **Low filament**: on while any product's sealed count is at or below its low-stock threshold (set on the Products page; 0 turns it off). Its `products` attribute lists the low products with their name, type, color, sealed count, threshold and spools on order (`on_order`), and `count` says how many;
 - **Items in review**: the Review page's count: flagged events, unidentified tags, likely-empty suggestions and possible duplicates;
 - ***Printer name* request**, one per printer: the title of the request one of the printer's print jobs is printing, or `None`, with the requester, "*k* of *N* printed", the priority and a link to the request (when `PUBLIC_URL` is set) as attributes. A removed printer's sensor is removed. [docs/home-assistant/](../docs/home-assistant/README.md) lists every entity.

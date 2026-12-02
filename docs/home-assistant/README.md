@@ -4,7 +4,7 @@ RollCall publishes these entities through MQTT discovery, under one device, **Ro
 
 | Entity | State | Attributes |
 | --- | --- | --- |
-| **Total spools**, **Total open**, **Total sealed** | Spool counts (sealed and open, not used up) | |
+| **Total spools**, **Total open**, **Total sealed** | Spool counts (sealed and open, not empty) | |
 | **Low filament** | On while any product's sealed count is at or below its low-stock threshold | `products`, `count` |
 | **Items in review** | The Review page's count | |
 | ***Printer name* request**, one per printer | The title of the request one of the printer's print jobs is printing (paused included), or `None` | `requester`, `progress`, `priority`, `url` |
