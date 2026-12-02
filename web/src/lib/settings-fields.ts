@@ -58,6 +58,12 @@ export const GENERAL_FIELDS: readonly FieldInfo[] = [
     placeholder: "30",
     inputmode: "numeric",
   },
+  {
+    key: "currency",
+    label: "Currency",
+    help: "Every price shows in it: a three-letter code such as USD, EUR or GBP. Display only: changing it converts nothing.",
+    placeholder: "USD",
+  },
 ];
 
 export const SCANNER_FIELDS: readonly FieldInfo[] = [
