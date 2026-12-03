@@ -91,6 +91,16 @@ export const APPROVED = {
     severity: "high",
     reason: TAR_TEMPLATES,
   },
+  // tar, via @capacitor/cli: two more advisories published 2026-12-02, fixed only in
+  // tar 8.0.0 (under 7 days old, and outside Capacitor's ^7.5.3). Approved 2026-12-02.
+  "GHSA-xm6h-2993-3ch9": {
+    severity: "high",
+    reason: TAR_TEMPLATES,
+  },
+  "GHSA-9hmx-4f52-v64x": {
+    severity: "high",
+    reason: TAR_TEMPLATES,
+  },
 };
 
 /** @type {Record<string, number>} */
