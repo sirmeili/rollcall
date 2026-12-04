@@ -2,6 +2,7 @@
  * the server chosen before it is set up, and the screen it opens on. */
 
 import { ApiError, setAccessToken, setApiBase } from "#lib/api/client.ts";
+import { session as auth } from "#lib/auth/session.svelte.ts";
 import type { PairingFields } from "#lib/pairing.ts";
 import { bridge } from "#lib/phone/bridge.ts";
 import { DeviceApi, type Reach } from "#lib/phone/device-api.ts";
@@ -12,6 +13,7 @@ import {
   loadOpenOn,
   loadServer,
   saveAccess,
+  saveCurrency,
   saveOpenOn,
   savePairing,
   saveRecords,
@@ -99,6 +101,7 @@ class PhoneState {
     await saveAccess(fresh.access);
     await saveRecords(fresh.records);
     await saveUserPhone(fresh.userPhone);
+    await saveCurrency(fresh.currency);
     this.attach(await PhoneSession.open(bridge(), fetchFn));
   }
 
@@ -129,6 +132,7 @@ class PhoneState {
     this.openOn = null;
     this.server = null;
     this.attach(null);
+    this.delivery.cancel();
     this.delivery.clear();
     this.delivery.on = false;
   }
@@ -144,10 +148,15 @@ class PhoneState {
     this.session?.stop();
     this.session = session;
     setApiBase(session ? session.pairing.url : "");
-    if (!session) setAccessToken(null);
+    if (!session) {
+      setAccessToken(null);
+      auth.deviceCurrency = null;
+    }
     this.queueSize = session ? session.queue.size : 0;
     this.reach = null;
     if (session) {
+      session.pricing = (read, card) =>
+        this.delivery.ask(read.blocks, card.defaultPriceMinor ?? null);
       const queue = session.queue.subscribe((size) => {
         this.queueSize = size;
         this.delivery.sent((id) => session.queue.has(id));

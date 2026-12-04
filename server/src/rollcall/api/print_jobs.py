@@ -3,12 +3,18 @@ from its link, with the request it belongs to, each printer's Next to print requ
 and the recent print jobs, each with the request it belongs to (#355). Printer status
 (#345) gives each printer's current job beside its AMS slots, for scripts and MCP. A Viewer
 reads none of them (ADR-0017). The requests are read through the `JobRequestReader` wired
-in at start (ADR-0020)."""
+in at start (ADR-0020).
+
+An Editor or Admin sets or clears the person on a job linked to no request (#378). A
+change records who made it, so tokens are refused. It answers 404 for a job that isn't
+there, 409 for a job linked to a request (always its requester's: see Unassigned in
+GLOSSARY.md, and ADR-0029), and 422 for a user who isn't there or is disabled.
+"""
 
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -23,14 +29,15 @@ from rollcall.api.printers import (
     link_status,
     slot_out,
 )
-from rollcall.auth import DbSession, Editor
-from rollcall.db.models import Printer, PrinterSlot, Spool
+from rollcall.api.schemas import Strict
+from rollcall.auth import DbSession, Editor, SignedInEditor, problems
+from rollcall.db.models import Printer, PrinterSlot, Spool, User
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import JobState, PrintJobResult
 from rollcall.printer.job_report import AmsSlot, JobReport
 from rollcall.services.job_requests import JobRequest, JobRequestReader
-from rollcall.services.print_jobs import RECENT_LIMIT, recent_jobs, recorded_job
+from rollcall.services.print_jobs import RECENT_LIMIT, recent_jobs, recorded_job, set_person
 
 router = APIRouter(tags=["print jobs"])
 
@@ -98,6 +105,22 @@ class JobSlotOut(AmsSlotOut):
     usage: UsageOut | None = Field(description="What the job used on that spool (#356)")
 
 
+class JobPersonOut(BaseModel):
+    user_id: int
+    username: str
+    set_by: str | None = Field(description="Who set it; null once that account is gone")
+    set_at: datetime
+
+
+class PersonChoice(BaseModel):
+    id: int
+    username: str
+
+
+class JobPersonIn(Strict):
+    user_id: int | None = Field(description="The person; null clears it")
+
+
 class PrintJobOut(BaseModel):
     id: int
     printer_id: int | None = Field(description="Null once the printer is removed")
@@ -110,6 +133,10 @@ class PrintJobOut(BaseModel):
     slots: list[JobSlotOut] = Field(description="The AMS slots it used")
     request: JobRequestOut | None = Field(
         description="The print request the job belongs to, if any"
+    )
+    person: JobPersonOut | None = Field(
+        description="Whose use a job linked to no request is, set by hand; null when "
+        "Unassigned. A job linked to a request is its requester's, and has none"
     )
 
 
@@ -247,6 +274,18 @@ def _job(job: PrintJob, request: JobRequestOut | None) -> PrintJobOut:
         result_corrected=job.result_corrected,
         slots=[_job_slot(s) for s in job.slots],
         request=request,
+        person=_person(job),
+    )
+
+
+def _person(job: PrintJob) -> JobPersonOut | None:
+    if job.person is None or job.person_at is None:
+        return None
+    return JobPersonOut(
+        user_id=job.person.id,
+        username=job.person.username,
+        set_by=job.person_by.username if job.person_by is not None else None,
+        set_at=job.person_at,
     )
 
 
@@ -263,3 +302,39 @@ def list_print_jobs(
     jobs = recent_jobs(session, printer_id=printer_id, limit=limit)
     linked = _job_requests(request).linked(session, [j.id for j in jobs])
     return [_job(j, job_request_out(linked.get(j.id))) for j in jobs]
+
+
+@router.get("/print-jobs/people", response_model=list[PersonChoice])
+def people(_: Editor, session: DbSession) -> list[PersonChoice]:
+    """Who a print job's person can be: every account that isn't disabled, by username."""
+    users = session.scalars(select(User).where(User.disabled_at.is_(None)).order_by(User.username))
+    return [PersonChoice(id=u.id, username=u.username) for u in users]
+
+
+@router.put("/print-jobs/{job_id}/person", response_model=PrintJobOut)
+def set_job_person(
+    job_id: int,
+    body: JobPersonIn,
+    request: Request,
+    caller: SignedInEditor,
+    session: DbSession,
+) -> PrintJobOut:
+    """Set the person on a print job linked to no request, or clear it, recording who did
+    and when."""
+    job = session.get(PrintJob, job_id)
+    if job is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "no such print job")
+    if _job_requests(request).linked(session, [job.id]):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "the print job is linked to a print request, so it is its requester's",
+        )
+    person = None
+    if body.user_id is not None:
+        person = session.get(User, body.user_id)
+        if person is None or person.disabled_at is not None:
+            raise problems({"user_id": "Choose an account that isn't disabled."})
+    assert caller.user is not None  # noqa: S101 - SignedInEditor admits signed-in users only
+    set_person(job, person, caller.user, utcnow())
+    session.commit()
+    return _job(job, None)

@@ -49,7 +49,7 @@
       <label>Location<input type="text" maxlength="100" bind:value={location} /></label>
       <label>Notes<textarea maxlength="2000" bind:value={notes}></textarea></label>
       <div class="row">
-        <button type="submit" disabled={busy || !dirty}>Save</button>
+        <button type="submit" disabled={busy || !dirty}>Save notes</button>
         {#if message}<span role="status" class="muted">{message}</span>{/if}
       </div>
     </form>

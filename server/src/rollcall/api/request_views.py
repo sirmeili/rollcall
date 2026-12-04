@@ -1,7 +1,14 @@
 """Print requests as the API returns them: Print Requests' dataclasses mapped onto the
 response schemas."""
 
-from rollcall.api.request_job_schemas import AttemptJobsOut, MarkOut, ProgressOut, RequestJobOut
+from rollcall.api.cost_schemas import cost_out
+from rollcall.api.request_job_schemas import (
+    AttemptJobsOut,
+    MarkOut,
+    ProgressOut,
+    RequestJobOut,
+    SpoolUsageOut,
+)
 from rollcall.api.request_model_schemas import ModelDetailsOut, ModelFileOut, SimilarOut
 from rollcall.api.request_schemas import (
     ChoiceOut,
@@ -21,6 +28,7 @@ from rollcall.print_requests.interface import (
     Progress,
     RequestDetail,
     Requester,
+    RequestJob,
     RequestRow,
     SuggestedDetails,
 )
@@ -115,6 +123,22 @@ def _choice_out(choice: ChoiceDetail, sees_suggested_grams: bool) -> ChoiceOut:
     )
 
 
+def _job_out(job: RequestJob) -> RequestJobOut:
+    return RequestJobOut(
+        id=job.id,
+        name=job.name,
+        printer_name=job.printer_name,
+        started_at=job.started_at,
+        ended_at=job.ended_at,
+        result=job.result,
+        result_corrected=job.result_corrected,
+        usage=None
+        if job.usage is None
+        else [SpoolUsageOut.model_validate(u, from_attributes=True) for u in job.usage],
+        filament_cost=None if job.filament_cost is None else cost_out(job.filament_cost),
+    )
+
+
 def request_out(detail: RequestDetail) -> RequestOut:
     return RequestOut(
         id=detail.id,
@@ -148,10 +172,11 @@ def request_out(detail: RequestDetail) -> RequestOut:
         print_jobs=[
             AttemptJobsOut(
                 attempt=a.attempt,
-                jobs=[RequestJobOut.model_validate(j, from_attributes=True) for j in a.jobs],
+                jobs=[_job_out(j) for j in a.jobs],
             )
             for a in detail.print_jobs
         ],
+        filament_cost=None if detail.filament_cost is None else cost_out(detail.filament_cost),
         next_to_print=[
             MarkOut(printer_id=m.printer_id, printer_name=m.printer_name)
             for m in detail.next_to_print

@@ -488,7 +488,7 @@ describe("spool detail", () => {
     const onsave = vi.fn().mockResolvedValue(undefined);
     render(WhereNotes, { spool: spoolDetail(), canEdit: true, onsave });
 
-    const save = screen.getByRole("button", { name: "Save" });
+    const save = screen.getByRole("button", { name: "Save notes" });
     expect(save).toBeDisabled();
     await userEvent.clear(screen.getByLabelText("Location"));
     await userEvent.type(screen.getByLabelText("Location"), "Dry box ");
@@ -504,7 +504,7 @@ describe("spool detail", () => {
     render(WhereNotes, { spool: spoolDetail(), canEdit: true, onsave });
 
     await userEvent.type(screen.getByLabelText("Notes"), "!");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save notes" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent("Something went wrong");
   });

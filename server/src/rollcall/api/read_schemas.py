@@ -52,6 +52,10 @@ class ProductDetail(BaseModel):
         description="An open spool at or below this AMS % is almost gone; 0 is off, otherwise "
         "lower than the nearly-out %"
     )
+    default_price_minor: int | None = Field(
+        description="The price of a spool of it, in minor units of the currency (cents for "
+        "USD), for its spools without their own price; null when unknown"
+    )
     provisional: bool
     from_ams: bool = Field(description="Made from an AMS report rather than by hand")
     from_catalog: bool = Field(
@@ -109,6 +113,17 @@ class SpoolRow(BaseModel):
     remaining_pct: int | None
     net_weight_g: int | None = Field(description="Grams of filament when full")
     grams_left_g: int | None = Field(description="About how many grams are left; null if unknown")
+    spool_price_minor: int | None = Field(
+        description="The spool's own price, in minor units of the currency (cents for USD); "
+        "null when it takes its product's default price"
+    )
+    price_minor: int | None = Field(
+        description="The price in effect: its own, else its product's default; null when "
+        "neither is set, never 0 for an unknown price"
+    )
+    price_source: str | None = Field(
+        description="spool (its own price) or default (its product's); null with no price"
+    )
     received_at: datetime | None
     opened_at: datetime | None
     emptied_at: datetime | None
@@ -143,6 +158,10 @@ class EventOut(BaseModel):
     reverts: UUID | None = Field(description="For an undo: the event it undid")
     reverted_by: UUID | None
     can_undo: bool
+    can_accept_as_new: bool = Field(
+        description="A flagged Opened the AMS recorded on a spool it saw first: Review offers "
+        "Accept as new"
+    )
     reviewed_at: datetime | None = Field(description="When a flagged event was accepted")
     reviewed_by: str | None = Field(
         description="Who accepted it: a username, or the machine token's name, even once "

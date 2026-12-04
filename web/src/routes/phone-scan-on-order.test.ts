@@ -76,11 +76,12 @@ async function receive(n = 0): Promise<void> {
   await userEvent.click(await screen.findByRole("button", { name: "New" }));
 }
 
-/** Tap a new spool and choose New in the Delivery panel. */
+/** Tap a new spool and choose New in the Delivery panel, skipping its price. */
 async function receiveInDelivery(done: string, n = 0): Promise<void> {
   native.tap(spool(n));
   const panel = await screen.findByRole("region", { name: "Scanned spool" });
   await userEvent.click(within(panel).getByRole("button", { name: "New" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Skip" }));
   await screen.findByText(done);
 }
 

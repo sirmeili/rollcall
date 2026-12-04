@@ -64,6 +64,21 @@ export interface JobSlot {
   usage: SlotUsage | null;
 }
 
+/** Whose use a print job linked to no request is, set by hand (#378). */
+export interface JobPerson {
+  user_id: number;
+  username: string;
+  /** Who set it; null once that account is gone. */
+  set_by: string | null;
+  set_at: string;
+}
+
+/** An account a print job's person can be. */
+export interface PersonChoice {
+  id: number;
+  username: string;
+}
+
 export interface PrintJobOut {
   id: number;
   /** Null once the printer is removed. */
@@ -80,6 +95,8 @@ export interface PrintJobOut {
   slots: JobSlot[];
   /** The print request it belongs to, if any. */
   request: JobRequest | null;
+  /** Whose use it is, set by hand on a job linked to no request; null when Unassigned. */
+  person: JobPerson | null;
 }
 
 export function listCurrentJobs(): Promise<PrinterNow[]> {
@@ -97,4 +114,18 @@ export function listPrintJobs(printerId?: number): Promise<PrintJobOut[]> {
  * A job of an open request recounts it. */
 export function correctPrintJob(id: number, result: CorrectedResult): Promise<void> {
   return api<void>(`/print-jobs/${id}/result`, { method: "PUT", body: { result } });
+}
+
+/** Who a print job's person can be: every account that isn't disabled. */
+export function listPeople(): Promise<PersonChoice[]> {
+  return api<PersonChoice[]>("/print-jobs/people");
+}
+
+/** Set the person on a print job linked to no request, or clear it (null), for a signed-in
+ * Editor or Admin. A job linked to a request is refused: it is its requester's. */
+export function setJobPerson(id: number, userId: number | null): Promise<PrintJobOut> {
+  return api<PrintJobOut>(`/print-jobs/${id}/person`, {
+    method: "PUT",
+    body: { user_id: userId },
+  });
 }

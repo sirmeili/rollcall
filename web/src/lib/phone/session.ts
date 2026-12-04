@@ -7,22 +7,26 @@
  * but refuses scans, so they stay queued until the phone is home.
  *
  * At start and whenever the app comes back to the front, the first heartbeat that reaches
- * the server at home also fetches the tag key constant and the Access token again, so a
- * token replaced on the server reaches the phone without pairing again. A user's phone also
+ * the server at home also fetches the tag key constant, the Access token and the household
+ * currency again, so a token replaced on the server reaches the phone without pairing again.
+ * The currency is kept, so prices show in it offline too. A user's phone also
  * registers for phone notifications (push.ts), and asks once for Android's permission to show
  * them (permission.ts).
  */
 
 import { setAccessToken, type AccessToken } from "#lib/api/client.ts";
+import { session as auth } from "#lib/auth/session.svelte.ts";
 import { bridge, type PhoneBridge } from "#lib/phone/bridge.ts";
 import { DeviceApi, reachOf, type Reach, type ScanResult } from "#lib/phone/device-api.ts";
 import {
   loadAccess,
+  loadCurrency,
   loadPairing,
   loadRecords,
   loadSalt,
   loadUserPhone,
   saveAccess,
+  saveCurrency,
   saveRecords,
   saveSalt,
   saveUserPhone,
@@ -31,7 +35,7 @@ import {
 import { askPermissionOnce } from "#lib/phone/permission.ts";
 import { PhonePush } from "#lib/phone/push.ts";
 import { OfflineQueue, type QueueStore } from "#lib/phone/queue.ts";
-import { ScanFlow } from "#lib/phone/scan-flow.ts";
+import { ScanFlow, type FlowDeps } from "#lib/phone/scan-flow.ts";
 
 export const HEARTBEAT_MS = 5 * 60_000;
 const QUEUE_KEY = "queue";
@@ -55,6 +59,10 @@ export class PhoneSession {
   access: AccessToken | null = null;
   /** Whether this phone records actions: false for a Viewer's phone (it only looks up). */
   records = true;
+  /** The currency every price shows in, as the server last said; null until told. */
+  currency: string | null = null;
+  /** Where a New scan gets its price (the Delivery prompt); no price when unset. */
+  pricing: FlowDeps["price"] | null = null;
   private reachListeners = new Set<(reach: Reach) => void>();
   private answerListeners = new Set<(eventId: string, result: ScanResult) => void>();
   private refreshDue = true;
@@ -85,6 +93,7 @@ export class PhoneSession {
       appVersion: native.appVersion,
       onReach: (reach) => this.reached(reach),
       records: () => this.records,
+      price: (read, card) => (this.pricing ? this.pricing(read, card) : null),
     });
   }
 
@@ -123,11 +132,13 @@ export class PhoneSession {
     session.access = await loadAccess();
     session.records = await loadRecords();
     session.userPhone = await loadUserPhone();
+    session.currency = await loadCurrency();
     return session;
   }
 
   start(): void {
     setAccessToken(this.access);
+    auth.deviceCurrency = this.currency;
     this.unsubscribe = this.queue.subscribe(() => this.scheduleRetry());
     void this.beat();
     this.heartbeatTimer = setInterval(() => void this.beat(), HEARTBEAT_MS);
@@ -176,7 +187,9 @@ export class PhoneSession {
       await saveAccess(fresh.access);
       await saveRecords(fresh.records);
       await saveUserPhone(fresh.userPhone);
+      await saveCurrency(fresh.currency);
       this.records = fresh.records;
+      this.currency = auth.deviceCurrency = fresh.currency;
       const learned = fresh.userPhone && !this.userPhone;
       this.userPhone = fresh.userPhone;
       if (learned) {

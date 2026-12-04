@@ -2,6 +2,7 @@
 
 import type { ProductChanges } from "#lib/api/stock.ts";
 import type { Product, ProductSummary } from "#lib/api/types.ts";
+import { parsePrice, priceInput } from "#lib/money.ts";
 import { NAME_LENGTH } from "#lib/product-names.ts";
 
 /** Form values, as typed. Number inputs bind to numbers, or null when cleared. */
@@ -10,6 +11,8 @@ export interface Draft {
   low_stock_threshold: number | null;
   nearly_out_pct: number | null;
   almost_gone_pct: number | null;
+  /** The default price as typed, such as "24.99"; "" for none. */
+  default_price: string;
   /** A staged manual catalog link from the Catalog color dialog: a catalog color's UUID,
    * null to clear the manual link, or undefined for no change. */
   catalog_color?: string | null;
@@ -24,6 +27,7 @@ export function draftOf(product: Product): Draft {
     low_stock_threshold: product.low_stock_threshold,
     nearly_out_pct: product.nearly_out_pct,
     almost_gone_pct: product.almost_gone_pct,
+    default_price: priceInput(product.default_price_minor),
   };
 }
 
@@ -42,6 +46,9 @@ export function draftProblem(draft: Draft): string | null {
   if (draft.almost_gone_pct !== 0 && draft.almost_gone_pct >= draft.nearly_out_pct) {
     return "Almost gone: lower than Nearly out, or 0 for off.";
   }
+  if (parsePrice(draft.default_price) === undefined) {
+    return "Default price: an amount like 24.99.";
+  }
   return null;
 }
 
@@ -58,6 +65,10 @@ export function changesFor(product: Product, draft: Draft): ProductChanges | nul
   }
   if (draft.almost_gone_pct !== product.almost_gone_pct) {
     changes.almost_gone_pct = draft.almost_gone_pct ?? undefined;
+  }
+  const price = parsePrice(draft.default_price);
+  if (price !== undefined && price !== product.default_price_minor) {
+    changes.default_price_minor = price;
   }
   if (draft.catalog_color !== undefined) changes.catalog_color = draft.catalog_color;
   return Object.keys(changes).length ? changes : null;

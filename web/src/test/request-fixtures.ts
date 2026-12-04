@@ -192,6 +192,7 @@ export function request(fields: Partial<PrintRequest> = {}): PrintRequest {
     job_count: 1,
     progress: null,
     print_jobs: [{ attempt: 1, jobs: [] }],
+    filament_cost: null,
     next_to_print: [],
     can_mark_next_to_print: false,
     can_change_job_count: false,

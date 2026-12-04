@@ -51,6 +51,7 @@ function job(id: number, slotUsage: SlotUsage | null, fields: Partial<PrintJobOu
     result: "finished",
     result_corrected: false,
     request: null,
+    person: null,
     slots: [
       {
         ams_index: 0,
@@ -85,6 +86,7 @@ function requestJob(used: SpoolUsage[] | null): RequestJob {
     result: "finished",
     result_corrected: false,
     usage: used,
+    filament_cost: null,
   };
 }
 

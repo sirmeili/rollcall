@@ -155,6 +155,7 @@ describe("device API", () => {
       access: null,
       records: true,
       userPhone: false,
+      currency: null,
     });
     expect(fetch.calls[0].url).toMatch(/events\/a%2Fb\/revert$/);
     expect(JSON.parse(String(fetch.calls[1].init.body))).toEqual({
@@ -464,7 +465,16 @@ describe("scan screen parts", async () => {
 
   const DeliveryPanel = (await import("#lib/components/phone/DeliveryPanel.svelte")).default;
   const DeliveryList = (await import("#lib/components/phone/DeliveryList.svelte")).default;
-  const panel = { onchoose: vi.fn(), onundo: vi.fn(), onnext: vi.fn(), ontoggle: vi.fn() };
+  const panel = {
+    prompt: null,
+    onchoose: vi.fn(),
+    onundo: vi.fn(),
+    onnext: vi.fn(),
+    ontoggle: vi.fn(),
+    onenter: vi.fn(),
+    onskip: vi.fn(),
+    onrest: vi.fn(),
+  };
 
   it("shows Looking it up in the delivery panel, without the toggle", () => {
     render(DeliveryPanel, { view: view({ phase: "looking_up", card: null }), ...panel });
@@ -521,6 +531,7 @@ describe("scan screen parts", async () => {
           at: 0,
           queued: false,
           undone: false,
+          priceMinor: null,
         },
       ],
       totals: { received: 0, opened: 1, empty: 0 },
@@ -528,6 +539,8 @@ describe("scan screen parts", async () => {
       fresh: null,
       onundo: vi.fn(),
       onclear: vi.fn(),
+      remembered: [],
+      onchangeprice: vi.fn(),
     });
     expect(screen.getByRole("listitem")).not.toHaveTextContent(" · #");
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull(); // not the last scan
@@ -544,6 +557,7 @@ describe("scan screen parts", async () => {
           at,
           queued: false,
           undone: false,
+          priceMinor: null,
         },
       ],
       totals: { received: 1, opened: 0, empty: 0 },
@@ -551,6 +565,8 @@ describe("scan screen parts", async () => {
       fresh: null,
       onundo: vi.fn(),
       onclear: vi.fn(),
+      remembered: [],
+      onchangeprice: vi.fn(),
     });
     const row = screen.getByRole("listitem");
     expect(row).toHaveTextContent("PLA Basic #000000");

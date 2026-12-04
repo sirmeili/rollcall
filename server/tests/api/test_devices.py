@@ -376,6 +376,7 @@ def test_a_device_gets_the_kdf_salt(db_url: str) -> None:
         "access": None,
         "records": True,
         "user_phone": False,
+        "currency": "USD",
     }
     assert response.headers["cache-control"] == "no-store"
 

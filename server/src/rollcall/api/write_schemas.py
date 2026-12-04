@@ -3,10 +3,16 @@
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import AfterValidator, AwareDatetime, BaseModel, Field, StringConstraints
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    Field,
+    StringConstraints,
+)
 
 from rollcall.api.read_schemas import EventOut, SpoolDetail
-from rollcall.api.schemas import Strict
+from rollcall.api.schemas import PriceMinor, Strict
 
 
 def _blank_is_none(value: str | None) -> str | None:
@@ -51,6 +57,10 @@ class SpoolUpdate(Strict):
     grams_left_g: int | None = Field(
         default=None, description="Admins only: 0 to the net weight; can't be cleared"
     )
+    spool_price_minor: PriceMinor | None = Field(
+        default=None,
+        description="The spool's own price; null clears it, so it takes its product's default",
+    )
 
 
 class BulkLocation(Strict):
@@ -93,6 +103,9 @@ class ProductUpdate(Strict):
     low_stock_threshold: Threshold | None = None
     nearly_out_pct: NearlyOut | None = None
     almost_gone_pct: AlmostGone | None = None
+    default_price_minor: PriceMinor | None = Field(
+        default=None, description="The price of a spool of it; null clears it"
+    )
     catalog_color: CatalogColor | None = Field(
         default=None,
         description="A catalog color's UUID links the product by hand; null clears the manual "
@@ -102,6 +115,12 @@ class ProductUpdate(Strict):
 
 class SameProductIn(Strict):
     candidate_id: int = Field(description="The candidate product the scanned product is")
+
+
+class AcceptAsNewIn(Strict):
+    spool_price_minor: PriceMinor | None = Field(
+        default=None, description="The spool's own price; null or left out sets none"
+    )
 
 
 class ActionResult(BaseModel):

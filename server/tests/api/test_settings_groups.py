@@ -42,10 +42,48 @@ def test_general_defaults(client: TestClient) -> None:
     response = client.get("/api/v1/settings/general", headers=admin())
     assert response.status_code == 200
     settings = by_key(response.json())
-    assert list(settings) == ["tz", "session_days"]
+    assert list(settings) == ["tz", "session_days", "currency"]
     assert settings["tz"]["value"] == "UTC"
     assert settings["tz"]["source"] == "default"
     assert settings["session_days"]["value"] == "30"
+    assert settings["currency"]["value"] == "USD"
+    assert settings["currency"]["source"] == "default"
+
+
+def test_every_role_reads_the_currency_saved_by_an_admin(app: FastAPI, client: TestClient) -> None:
+    viewer = signed_in(app, Role.VIEWER, username="viewer")
+    assert viewer.get("/api/v1/auth/me").json()["currency"] == "USD"
+
+    response = client.put(
+        "/api/v1/settings/general", json={"values": {"currency": " eur "}}, headers=admin()
+    )
+
+    assert response.status_code == 200
+    assert by_key(response.json())["currency"]["value"] == "EUR"
+    assert viewer.get("/api/v1/auth/me").json()["currency"] == "EUR"
+
+
+def test_a_paired_phone_reads_the_currency_saved_by_an_admin(client: TestClient) -> None:
+    # A phone paired with a code acts for no user, so it has no /auth/me to read it from.
+    token = register(client)
+    _save_scanners(client, {"bambu_kdf_salt": SALT})
+    url = "/api/v1/devices/provisioning"
+    assert client.get(url, headers=bearer(token)).json()["currency"] == "USD"
+
+    client.put("/api/v1/settings/general", json={"values": {"currency": "EUR"}}, headers=admin())
+
+    assert client.get(url, headers=bearer(token)).json()["currency"] == "EUR"
+
+
+def test_only_admins_set_the_currency(app: FastAPI, client: TestClient) -> None:
+    editor = signed_in(app, Role.EDITOR, username="editor")
+
+    response = editor.put(
+        "/api/v1/settings/general", json={"values": {"currency": "EUR"}}, headers=CSRF
+    )
+
+    assert response.status_code == 403
+    assert editor.get("/api/v1/auth/me").json()["currency"] == "USD"
 
 
 def test_the_time_zone_reaches_the_web_app(app: FastAPI, client: TestClient) -> None:
@@ -77,7 +115,16 @@ def test_new_sign_ins_use_the_saved_length(app: FastAPI, client: TestClient) -> 
 
 
 @pytest.mark.parametrize(
-    "values", [{"tz": "Nowhere/Land"}, {"session_days": "0"}, {"session_days": "x"}]
+    "values",
+    [
+        {"tz": "Nowhere/Land"},
+        {"session_days": "0"},
+        {"session_days": "x"},
+        {"currency": "US"},
+        {"currency": "US$"},
+        {"currency": "DOLLARS"},
+        {"currency": ""},
+    ],
 )
 def test_bad_general_values_are_refused(client: TestClient, values: dict[str, str]) -> None:
     response = client.put("/api/v1/settings/general", json={"values": values}, headers=admin())
@@ -109,6 +156,7 @@ def test_a_salt_saved_in_the_app_is_served_to_devices_and_never_shown(
         "access": None,
         "records": True,
         "user_phone": False,
+        "currency": "USD",
     }
     assert SALT not in user.get("/api/v1/settings/scanners").text.upper()
     assert SALT not in caplog.text.upper()

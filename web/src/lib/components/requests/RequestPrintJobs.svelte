@@ -23,6 +23,7 @@
     type Option,
   } from "#lib/components/requests/NextToPrintDialog.svelte";
   import PrintJobsList from "#lib/components/requests/PrintJobsList.svelte";
+  import FilamentCost from "#lib/components/stats/FilamentCost.svelte";
   import { dateTime } from "#lib/format.ts";
   import { resultLabel } from "#lib/print-jobs.ts";
 
@@ -87,6 +88,9 @@
 
 <section class="card sect" aria-labelledby="h-jobs">
   <h2 id="h-jobs">Print jobs</h2>
+  {#if request.filament_cost}
+    <p class="total"><FilamentCost cost={request.filament_cost} /></p>
+  {/if}
   {#if request.can_fix_print_jobs}
     <PrintJobsList
       attempts={request.print_jobs}
@@ -137,7 +141,8 @@
 {/if}
 
 <style>
-  .error {
+  .error,
+  .total {
     margin: 0;
   }
 </style>

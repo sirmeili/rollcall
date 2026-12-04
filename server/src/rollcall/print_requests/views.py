@@ -46,6 +46,8 @@ from rollcall.print_requests.service import why_not_editable
 from rollcall.print_requests.suggestions import SuggestedDetails, suggested_details
 from rollcall.print_requests.usage_views import SpoolUsage, usage_of
 from rollcall.services import holds, shopping_list
+from rollcall.services.filament_cost import Tally
+from rollcall.services.job_costs import job_costs
 from rollcall.services.made_by import token_name
 from rollcall.services.shopping_list import ItemStage, Stage
 
@@ -174,6 +176,8 @@ class RequestJob:
     # What it used on each spool (#356); empty while it runs. None for a caller who doesn't
     # run printing: a Requester sees their request's print jobs, not their grams.
     usage: list[SpoolUsage] | None
+    # Its grams used priced as Stats prices them (#385); None while it runs.
+    filament_cost: Tally | None
 
 
 @dataclass(frozen=True)
@@ -240,6 +244,9 @@ class RequestDetail:
     progress: Progress | None
     # Every attempt's print jobs, the current attempt first.
     print_jobs: list[AttemptJobs]
+    # Its print jobs' filament costs added up, over every attempt (#385); None until one
+    # has ended.
+    filament_cost: Tally | None
     # For Editors and Admins only; empty for anyone else.
     next_to_print: list[Mark]
     may_mark_next_to_print: bool
@@ -354,7 +361,9 @@ def _history(request: PrintRequest) -> list[HistoryEntry]:
     ]
 
 
-def _print_jobs(request: PrintRequest, sees_grams: bool) -> list[AttemptJobs]:
+def _print_jobs(
+    request: PrintRequest, sees_grams: bool, costs: dict[int, Tally]
+) -> list[AttemptJobs]:
     return [
         AttemptJobs(
             attempt=number,
@@ -368,6 +377,7 @@ def _print_jobs(request: PrintRequest, sees_grams: bool) -> list[AttemptJobs]:
                     result=job.result,
                     result_corrected=job.result_corrected,
                     usage=usage_of(job) if sees_grams else None,
+                    filament_cost=costs.get(job.id),
                 )
                 for job in reversed(printing.attempt_jobs(request, number))
             ],
@@ -416,10 +426,20 @@ def _choices(
     return found
 
 
+def _total(costs: dict[int, Tally]) -> Tally | None:
+    if not costs:
+        return None
+    total = Tally()
+    for cost in costs.values():
+        total.merge(cost)
+    return total
+
+
 def detail_of(
     session: Session, parts: Parts, caller: Principal, request: PrintRequest
 ) -> RequestDetail:
     """The request as the caller sees it. Reads only: nothing is saved."""
+    costs = job_costs(session, [link.print_job_id for link in request.print_jobs])
     admin = is_admin(caller)
     details = ModelDetails.from_json(request.model_details)
     staff = sees_every_request(caller)
@@ -457,7 +477,8 @@ def detail_of(
         store_address=parts.settings.store_address(),
         job_count=request.job_count,
         progress=printing.progress(request),
-        print_jobs=_print_jobs(request, printer),
+        print_jobs=_print_jobs(request, printer, costs),
+        filament_cost=_total(costs),
         next_to_print=[
             Mark(printer_id=m.printer_id, printer_name=m.printer_name) for m in request.marks
         ]

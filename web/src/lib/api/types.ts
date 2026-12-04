@@ -14,6 +14,8 @@ export interface UserBase {
 export interface Me extends UserBase {
   /** The server's time zone: the web app shows every time in it. */
   time_zone: string;
+  /** The currency every price shows in, such as USD (ISO 4217): display only. */
+  currency: string;
   /** Has made a print request, so keeps the Requests page after Requester is turned off. */
   has_requests: boolean;
   /** Notification settings for each kind the user's role can see, in the order to list them. */
@@ -95,6 +97,9 @@ export interface Product {
   nearly_out_pct: number;
   /** Almost gone at or below this AMS %; 0 is off, otherwise lower than nearly_out_pct. */
   almost_gone_pct: number;
+  /** The price its spools without their own take, in minor units of the currency (cents
+   * for USD); null when unknown. */
+  default_price_minor: number | null;
   provisional: boolean;
   /** Made from an AMS report rather than by hand. */
   from_ams: boolean;
@@ -143,6 +148,9 @@ export interface AmsSlotRef {
   tray_index: number;
 }
 
+/** A spool's price: its own (spool), or its product's default price (default). */
+export type PriceSource = "spool" | "default";
+
 export interface SpoolRow {
   id: number;
   state: SpoolState;
@@ -154,6 +162,13 @@ export interface SpoolRow {
   net_weight_g: number | null;
   /** About how many grams are left; null when unknown */
   grams_left_g: number | null;
+  /** The spool's own price, in minor units of the currency; null when it takes its
+   * product's default price. */
+  spool_price_minor: number | null;
+  /** The price in effect: its own, else its product's default; null with neither. */
+  price_minor: number | null;
+  /** Where the price in effect comes from; null with no price. */
+  price_source: PriceSource | null;
   received_at: string | null;
   opened_at: string | null;
   emptied_at: string | null;
@@ -187,6 +202,8 @@ export interface EventOut {
   reverts: string | null;
   reverted_by: string | null;
   can_undo: boolean;
+  /** A flagged Opened the AMS recorded on a spool it saw first: Review offers Accept as new. */
+  can_accept_as_new: boolean;
   reviewed_at: string | null;
   /** Who accepted it: a username or a machine token's name, or "a token"; null when not. */
   reviewed_by: string | null;

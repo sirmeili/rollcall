@@ -70,7 +70,7 @@ test("editors move spools and edit notes", async ({ page }) => {
 
   await page.getByRole("link", { name: /Dark Gray PETG HF #3/ }).click();
   await page.getByLabel("Notes", { exact: true }).fill("Dried 8 h at 65 °C");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save notes" }).click();
   await expect(page.getByText("Saved")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Notes", { exact: true })).toHaveValue("Dried 8 h at 65 °C");

@@ -58,6 +58,7 @@ function job(id: number, result: RequestJob["result"]): RequestJob {
     result,
     result_corrected: false,
     usage: [],
+    filament_cost: null,
   };
 }
 
@@ -93,6 +94,7 @@ function stray(id: number, fields: Partial<PrintJobOut> = {}): PrintJobOut {
     result_corrected: false,
     slots: [],
     request: null,
+    person: null,
     ...fields,
   };
 }

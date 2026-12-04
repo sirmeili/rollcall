@@ -42,6 +42,7 @@ ROUTES = [
     ("get", "/api/v1/catalog/sync", Role.ADMIN),
     ("post", "/api/v1/catalog/sync", Role.ADMIN),
     ("get", "/api/v1/shopping-list", Role.VIEWER),
+    ("get", "/api/v1/stats", Role.VIEWER),
     ("post", "/api/v1/shopping-list/hand-reasons", Role.EDITOR),
     ("delete", "/api/v1/shopping-list/hand-reasons/99", Role.EDITOR),
     ("post", "/api/v1/shopping-list/items/99/ordered", Role.EDITOR),
@@ -61,6 +62,7 @@ ROUTES = [
     ("post", f"/api/v1/review/events/{uuid4()}/accept", Role.EDITOR),
     ("post", "/api/v1/review/tags/DEADBEEF/dismiss", Role.EDITOR),
     ("post", f"/api/v1/review/events/{uuid4()}/unaccept", Role.EDITOR),
+    ("post", f"/api/v1/review/events/{uuid4()}/accept-as-new", Role.EDITOR),
     ("post", "/api/v1/review/tags/DEADBEEF/restore", Role.EDITOR),
     ("post", "/api/v1/review/spools/99/dismiss", Role.EDITOR),
     ("post", "/api/v1/review/spools/99/restore", Role.EDITOR),
@@ -70,6 +72,7 @@ ROUTES = [
     ("get", "/api/v1/printers/current-jobs", Role.EDITOR),
     ("get", "/api/v1/printers/status", Role.EDITOR),
     ("get", "/api/v1/print-jobs", Role.EDITOR),
+    ("get", "/api/v1/print-jobs/people", Role.EDITOR),
     ("get", "/api/v1/printers", Role.ADMIN),
     ("post", "/api/v1/printers/99/unpin", Role.ADMIN),
     ("post", "/api/v1/printers", Role.ADMIN),
@@ -111,6 +114,7 @@ USER_ROUTES = [
     ("put", "/api/v1/push/devices/phone-9", Role.VIEWER),
     ("delete", "/api/v1/push/devices/phone-9", Role.VIEWER),
     ("post", "/api/v1/push/devices/phone-9/test", Role.VIEWER),
+    ("put", "/api/v1/print-jobs/1/person", Role.EDITOR),
 ]
 
 # A scanner's token reaches only the scanner routes and an undo of its own scan.

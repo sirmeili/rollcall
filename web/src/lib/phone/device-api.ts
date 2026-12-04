@@ -26,6 +26,9 @@ export interface ScanEvent {
   read_ok: boolean;
   scanned_at: string;
   fw_version: string;
+  /** A Delivery price in minor units; the server sets the spool price from it only when
+   * the scan receives the spool. Absent when there is none. */
+  price_minor?: number;
 }
 
 export interface ScanProduct {
@@ -35,6 +38,8 @@ export interface ScanProduct {
   color_rgba: string;
   material_id: string | null;
   variant_id: string | null;
+  /** The product's default price in minor units; absent from an older server. */
+  default_price_minor?: number | null;
 }
 
 export interface ScanSpool {
@@ -66,8 +71,9 @@ export function scanEvent(
   appVersion: string,
   now: Date = new Date(),
   eventId: string = crypto.randomUUID(),
+  priceMinor: number | null = null,
 ): ScanEvent {
-  return {
+  const event: ScanEvent = {
     event_id: eventId,
     device_id: pairing.deviceId,
     action,
@@ -77,6 +83,8 @@ export function scanEvent(
     scanned_at: now.toISOString(),
     fw_version: appVersion,
   };
+  if (priceMinor !== null) event.price_minor = priceMinor;
+  return event;
 }
 
 /** How long the phone waits for the server before treating it as offline. */
@@ -128,6 +136,8 @@ export interface Provisioning {
   records: boolean;
   /** Whether the device is a user's phone, which registers for phone notifications. */
   userPhone: boolean;
+  /** The currency every price shows in, such as USD; null from an older server. */
+  currency: string | null;
 }
 
 export class DeviceApi {
@@ -162,6 +172,7 @@ export class DeviceApi {
       access?: { client_id: string; client_secret: string } | null;
       records?: boolean;
       user_phone?: boolean;
+      currency?: string;
     }>("GET", "/devices/provisioning");
     const access = body.access
       ? { clientId: body.access.client_id, clientSecret: body.access.client_secret }
@@ -171,6 +182,7 @@ export class DeviceApi {
       access,
       records: body.records !== false,
       userPhone: body.user_phone === true,
+      currency: body.currency || null,
     };
   }
 

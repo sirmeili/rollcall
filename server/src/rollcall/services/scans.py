@@ -2,7 +2,8 @@
 
 A lookup only reads: it decodes the tag and reports the spool, its state and the menu.
 An action (received, opened, empty) creates whatever is missing (product, spool, tag),
-records the event and stores the response on it, so a retry with the same event ID gets
+records the event (with the scan's price as the spool price when the event receives the
+spool) and stores the response on it, so a retry with the same event ID gets
 the same answer without a second event. Unreadable tags are kept by UID with no spool.
 """
 
@@ -122,6 +123,8 @@ def handle_scan(
         payload={"tag_uid": scan.tag_uid.upper(), "linked_placeholder": linked},
         flag=linked,
     )
+    if scan.price_minor is not None and _receives(result):
+        spool.spool_price_minor = scan.price_minor
     response = _response(
         _feedback(result), _product_out(product, record), spool, event_id=scan.event_id
     )
@@ -272,6 +275,14 @@ def _keep_unidentified(session: Session, scan: ScanEvent) -> None:
     if session.scalar(select(Tag).where(Tag.uid == uid)) is None:
         blocks = [b.upper() for b in scan.blocks] if scan.read_ok and scan.blocks else None
         session.add(Tag(uid=uid, raw_blocks=blocks))
+
+
+def _receives(result: AppendResult) -> bool:
+    """Whether the scan's event received the spool: a Received, or an Opened or Empty that
+    implies Received on a spool never seen."""
+    if result.step.implicit_receive:
+        return True
+    return result.event.type is EventType.RECEIVED and result.step.outcome is Outcome.APPLIED
 
 
 def _feedback(result: AppendResult) -> Feedback:
