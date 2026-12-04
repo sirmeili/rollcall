@@ -277,7 +277,7 @@ describe("Leaving a changed inline form", () => {
     const location = await screen.findByLabelText("Location");
     await userEvent.clear(location);
     await userEvent.type(location, "Dry box 2");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save notes" }));
     await screen.findByText("Saved");
 
     expect(navigate("link", "/")).toBe(true);
@@ -288,7 +288,7 @@ describe("Leaving a changed inline form", () => {
     routes["PATCH /spools/1"] = () => new Response(null, { status: 500 });
     await openAt("/spools/1", me("editor"), SpoolPage);
     await userEvent.type(await screen.findByLabelText("Location"), " 2");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save notes" }));
     await screen.findByText(/failed/i);
 
     expect(navigate("link", "/")).toBe(false);
@@ -385,7 +385,7 @@ describe("Saving resets the comparison", () => {
     const location = await screen.findByLabelText("Location");
     await userEvent.clear(location);
     await userEvent.type(location, "dry box 2");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save notes" }));
     await vi.waitFor(() => expect(location).toHaveValue("Dry box 2"));
 
     expect(navigate("link", "/")).toBe(true);
@@ -398,7 +398,7 @@ describe("Saving resets the comparison", () => {
     const location = await screen.findByLabelText("Location");
     await userEvent.clear(location);
     await userEvent.type(location, "Dry box 2");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save notes" }));
     await screen.findByText("Saved");
 
     await userEvent.type(location, "b");

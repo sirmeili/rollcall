@@ -727,7 +727,7 @@ describe("Spool detail page", () => {
     const location = await screen.findByLabelText("Location");
     await userEvent.clear(location);
     await userEvent.type(location, "Dry box");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save notes" }));
 
     expect(stock.updateSpool).toHaveBeenCalledWith(1, { location: "Dry box", notes: "Dried 8 h" });
     expect(await screen.findByText("Saved")).toBeInTheDocument();
