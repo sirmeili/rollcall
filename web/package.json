@@ -20,6 +20,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:release": "playwright test --config playwright.release.config.ts",
     "audit": "node scripts/audit.mjs"
   },
   "devDependencies": {
