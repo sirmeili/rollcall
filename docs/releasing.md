@@ -56,7 +56,7 @@ git tag v1.4.0-rc.1
 git push origin v1.4.0-rc.1
 ```
 
-The **Release** workflow builds both flavors of the app at that version, signs and checks them, builds the image at that version and runs it end to end in the Compose test stack, including the upgrade test from the previous release's image. Only when all of that passes does it push the image as `1.4.0-rc.1` and publish a GitHub prerelease titled **RollCall app and server 1.4.0-rc.1**. It refuses a malformed version ([Versioning](#versioning)), a commit not in `main`, a release candidate for a version whose final tag already exists, and a version not newer than the newest final release: pick the next version instead. [Final release](#final-release) lists every refusal.
+The **Release** workflow builds both flavors of the app at that version, signs and checks them, builds the image at that version and runs it end to end in the Compose test stack, including the upgrade test from the previous release's image, then runs the emulator tests on each flavor's signed APK against that image ([ADR-0030](adr/0030-device-checks-run-on-an-emulator-in-the-release-workflow.md)) and the release specs against it in a browser, which take over the checklist's browser steps that a seeded stack can show ([docs/testing.md](testing.md#test-layers)). Only when all of that passes does it push the image as `1.4.0-rc.1` and publish a GitHub prerelease titled **RollCall app and server 1.4.0-rc.1**. It refuses a malformed version ([Versioning](#versioning)), a commit not in `main`, a release candidate for a version whose final tag already exists, and a version not newer than the newest final release: pick the next version instead. [Final release](#final-release) lists every refusal.
 
 Then, on the record:
 
@@ -146,13 +146,13 @@ Each release candidate starts from a fresh restore of the live data on the previ
    - `CANDIDATE_TAG` this release candidate's image, such as `1.4.0-rc.1`.
 
    Check Containers › rollcall-candidate-prepare-1 › Logs: it says `restored rollcall-<time>.db; removed …` (`filament-<time>.db` while the live server is on a release from before the RollCall names). rollcall-candidate then shows healthy.
-4. **Set up the test phone on the previous release.** On a test phone with the previous release of the app (Account shows it), sign out or unlink if it is still set up from an earlier candidate: the restore removed its pairing. Then, at home, set it up by signing in to the test server, at the test hostname (`https://rollcall-candidate.example.com`), or `http://<server>:8001` without the tunnel. Choose its start page, as in step 26, which step 48 checks. Don't update the app yet.
+4. **Set up the test phone on the previous release.** On a test phone with the previous release of the app (Account shows it), of the flavor the scope script prints for step 48 ([Checklist](#checklist)), sign out or unlink if it is still set up from an earlier candidate: the restore removed its pairing. Then, at home, set it up by signing in to the test server, at the test hostname (`https://rollcall-candidate.example.com`), or `http://<server>:8001` without the tunnel. Choose its start page, as in step 26, which step 48 checks. Don't update the app yet.
 5. **Upgrade the test server to the release candidate.** Update the stack with `RESTORE=0` and `ROLLCALL_TAG` set to the release candidate, the same as `CANDIDATE_TAG`. `RESTORE` must be back to 0, or the update restores again. `prepare` logs `RESTORE is not 1`, and the server upgrades the restored database as it starts. For the first release after the RollCall names, `prepare` restores into `filament.db`, the name the previous release reads, so the candidate's server also moves it to `rollcall.db` as it starts.
 6. **Check the upgrade.** `http://<server>:8001/api/v1/health` answers with the candidate's version, such as `"version": "1.4.0-rc.1"`, and the checklist's step 62 passes. Step 64's first half runs now, before the phone is updated.
 7. **Update the test phone.** In Obtainium, update RollCall to the release candidate: the checklist's step 48.
 8. **Run the checklist** ([Checklist](#checklist)) on the test phone and in a desktop browser at the test server's address, and post each result on the record. Step 65, when it is in scope, empties the test server, so it runs last.
 
-The next release candidate starts again from step 1. The test server can stay running between releases, or be stopped (Stacks › rollcall-candidate › Stop this stack); its data is replaced at the next restore either way.
+The next release candidate reruns only the steps the changes since the previous candidate trigger, the every-candidate steps and any step without a pass, and the other passes carry ([Checklist](#checklist)). The test server can stay running between releases, or be stopped (Stacks › rollcall-candidate › Stop this stack); its data is replaced at the next restore either way.
 
 ## Checklist
 
@@ -168,8 +168,17 @@ The checklist's steps and rules are in [docs/checklist.md](checklist.md), and it
   ```
 
   It prints the full-run triggers that fire, the two to check by hand (a changed release key, and a migration that restoring a backup can't undo, listed when a migration changed), the unmapped files, the sections triggered, and the record's step lines, in run order. Copy the step lines into the record's Steps, and the rest into its Changes. If one of the checks by hand applies, the release is a full run: list every live step of the checklist instead, in the run order in `docs/checklist.toml`.
+- Step 48, the Obtainium update, runs on one flavor per release, alternating, so the tester needs one phone on the previous release, not two. The script reads the previous release's record with `gh` (the `RollCall release <version>` issue of the previous tag's version) and prints 48 with the flavor it has no pass or fail on there, or `google` when it ran on both or on neither. When `gh` finds no record, or can't run, the script says so and prints `google`. On rc.2 and later, given the previous candidate's tag, the record is this release's own, and 48 keeps the flavor it ran on there. It runs on both flavors on a full run, or when a flavor's own code changed: the `google` or `foss` source set, `Flavor` or `AppFlavor` (`both` on step 48 in the data file).
 - Each step in scope goes in the record as `- [ ] <step id>: <step text> (<flavors>)`, its flavors from the step's mark, in the run order: grouped by the phone's pairing state (a shared phone, then a phone set up by signing in, then away from home, each group's unlinking steps last), so one pairing serves many steps. The browser steps sit where they fit, and 65, the fresh install, runs last. Run the steps in the record's order, not by id.
 - Results are posted per release candidate, as `Result:` lines on the record. A step marked `[both]` needs a result for each flavor, and a `[browser]` step one result, with `browser` as its flavor.
+- **Carried results** ([GLOSSARY.md](../GLOSSARY.md), Carried result). On rc.2 and later, a step's pass on an earlier candidate carries, unless the changes since the previous candidate trigger the step or it is on the every-candidate list in the data file (5, 6, 48, 62 and 64, which check the new APK and image themselves). A step whose latest result failed or was waived, or that has no pass yet (on each flavor, for a `[both]` step), never carries. A full run reruns every step and carries nothing. Save the record, its body and comments, and run the script with the previous candidate's tag, the candidate's and the record:
+
+  ```sh
+  gh issue view <record> --comments > record.txt
+  uv run scripts/checklist_scope.py v1.4.0-rc.1 v1.4.0-rc.2 --record record.txt
+  ```
+
+  In place of the step lines, it prints the step lines to rerun: add any not yet in the record's Steps. Then it prints a line for each pass that carries, `Result: <step id> carried from rc.N`, naming the candidate the pass is from; post them on the record as they are.
 
 ## Waivers
 
@@ -177,7 +186,7 @@ Only the owner, the repository's owner `sirmeili`, waives a step, with the reaso
 
 ## Final release
 
-When every step in scope has a pass or a waiver on the latest release candidate, the owner signs off: the `Signed off:` comment on the record, and the `release-approved` label.
+When every step in scope has a pass, a carried result or a waiver on the latest release candidate, the owner signs off: the `Signed off:` comment on the record, and the `release-approved` label.
 
 Then tag the final version on the latest release candidate's commit, not on `main`'s tip:
 

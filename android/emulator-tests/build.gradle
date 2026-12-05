@@ -1,0 +1,38 @@
+// The emulator tests (ADR-0030, docs/testing.md): UiAutomator tests that take over release
+// checklist steps. The test APK instruments itself, not the app, so it drives whichever RollCall
+// is installed, the release-signed APK of either flavor included, only through its screen, adb
+// and the server: the app carries nothing test-only. scripts/run-emulator-tests.sh installs an
+// app APK and this module's APK on a running emulator and runs them (android/README.md).
+apply plugin: 'com.android.test'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+android {
+    namespace = "io.github.sirmeili.rollcall.emulatortests"
+    compileSdk = rootProject.ext.compileSdkVersion
+    // The Android Gradle Plugin needs a target app, though a self-instrumenting test never
+    // installs it.
+    targetProjectPath = ':app'
+    experimentalProperties["android.experimental.self-instrumenting"] = true
+    defaultConfig {
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        missingDimensionStrategy 'distribution', 'google'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+}
+
+dependencies {
+    implementation "androidx.test:runner:$androidxTestRunnerVersion"
+    implementation "androidx.test.ext:junit:$androidxJunitVersion"
+    implementation "androidx.test.uiautomator:uiautomator:$uiautomatorVersion"
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
+    }
+}

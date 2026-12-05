@@ -33,6 +33,11 @@ def problems(data: str, checklist: str) -> list[str]:
             found.append(f"retired step {step} is on the Always list")
         elif step not in in_sections:
             found.append(f"Always step {step} is in no section")
+    for step in raw.get("every_candidate", []):
+        if step in retired:
+            found.append(f"retired step {step} is on the every-candidate list")
+        elif step not in in_sections:
+            found.append(f"every-candidate step {step} is in no section")
     for step in sorted(set(marks) - retired - set(in_sections)):
         found.append(f"live step {step} is in no section")
     run_order = raw.get("run_order", [])
@@ -67,9 +72,11 @@ CHECKLIST = """\
 """
 
 
-def data(steps: str, always: str = "[1]", run_order: str = "[2, 1]") -> str:
+def data(
+    steps: str, always: str = "[1]", every_candidate: str = "[]", run_order: str = "[2, 1]"
+) -> str:
     return (
-        f"always = {always}\nrun_order = {run_order}\n"
+        f"always = {always}\nevery_candidate = {every_candidate}\nrun_order = {run_order}\n"
         f'[[sections]]\nname = "Setup"\n[sections.steps]\n{steps}\n'
     )
 
@@ -94,6 +101,25 @@ def test_a_retired_step_on_the_always_list_is_a_problem() -> None:
     result = problems(data('1 = "either"\n2 = "both"', always="[1, 3]"), CHECKLIST)
 
     assert result == ["retired step 3 is on the Always list"]
+
+
+def test_a_retired_step_on_the_every_candidate_list_is_a_problem() -> None:
+    result = problems(data('1 = "either"\n2 = "both"', every_candidate="[1, 3]"), CHECKLIST)
+
+    assert result == ["retired step 3 is on the every-candidate list"]
+
+
+def test_an_every_candidate_step_in_no_section_is_a_problem() -> None:
+    result = problems(data('1 = "either"', always="[]", every_candidate="[2]"), CHECKLIST)
+
+    assert result == ["every-candidate step 2 is in no section", "live step 2 is in no section"]
+
+
+def test_the_real_data_file_has_an_every_candidate_list_on_the_always_list() -> None:
+    raw = tomllib.loads((DOCS / "checklist.toml").read_text())
+
+    assert raw["every_candidate"] == [5, 6, 48, 62, 64]
+    assert set(raw["every_candidate"]) <= set(raw["always"])
 
 
 def test_an_always_step_in_no_section_is_a_problem() -> None:

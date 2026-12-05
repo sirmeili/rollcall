@@ -21,7 +21,12 @@
 changes = ["android/", "web/", "server/", "deploy/", "Dockerfile", ".dockerignore"]
 
 # Run on every release candidate, whatever changed.
-always = [3, 5, 6, 14, 16, 18, 25, 42, 48, 49, 62]
+always = [3, 5, 6, 14, 16, 18, 25, 42, 48, 49, 62, 64]
+
+# Rerun on every release candidate after the first, whatever changed since the previous one,
+# because they check the new APK and image themselves: installing, scanning and seeing them. Every
+# other step's pass on the previous candidate carries, unless the changes since then trigger it.
+every_candidate = [5, 6, 48, 62, 64]
 
 # The run order: every live step once, in the order the record lists them. The steps are grouped
 # by the phone's pairing state, so one pairing serves many steps; a step's id doesn't change with
@@ -29,10 +34,10 @@ always = [3, 5, 6, 14, 16, 18, 25, 42, 48, 49, 62]
 run_order = [
     # The test server, in a desktop browser, and the second test phone, which updates from the
     # previous release.
-    62, 63, 57, 58, 59, 60, 61, 64, 48,
+    62, 70, 58, 59, 60, 61, 64, 48,
     # A shared phone: set up, paired with a code (56 on the foss phone), then scanning, offline,
     # the full app and the Back button, and last the steps that revoke and unlink it.
-    1, 2, 4, 3, 56, 66, 67, 5, 24, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
+    2, 3, 56, 66, 67, 5, 24, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
     18, 46, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41,
     19, 20, 21,
     # A phone set up by signing in: as a Viewer, unlinked, then as an Editor over the plain LAN
@@ -72,7 +77,11 @@ files = [
     "**/*.test.ts",
     "web/src/test/",
     "web/e2e/",
+    # The release specs' config (web/e2e/release/).
+    "web/playwright.release.config.ts",
     "android/app/src/test*/",
+    # The emulator tests, which drive the installed app from their own APK (ADR-0030).
+    "android/emulator-tests/",
     "server/tests/",
     # The end-to-end stack.
     "deploy/test/",
@@ -86,8 +95,13 @@ files = [
     "android/scripts/",
     "web/scripts/",
 ]
-# The androidComponents block only hands unit tests the merged manifest.
-parts = [{ file = "android/app/build.gradle", match = '^androidComponents\s*\{' }]
+# The androidComponents block only hands unit tests the merged manifest, and the emulator tests'
+# module and its libraries' versions are built into the tests' APK, not the app.
+parts = [
+    { file = "android/app/build.gradle", match = '^androidComponents\s*\{' },
+    { file = "android/settings.gradle", match = 'emulator-tests' },
+    { file = "android/variables.gradle", match = '^\s*(androidxTestRunnerVersion|uiautomatorVersion)\b' },
+]
 
 # The full-run triggers: any one that fires runs the whole checklist.
 
@@ -198,10 +212,8 @@ web = [
 ]
 
 [sections.steps]
-1 = "either"
 2 = "either"
 3 = "either"
-4 = "either"
 66 = { flavor = "either", kotlin = ["SecureStore", "AndroidStorage", "KeystoreKey", "PrefsValues"] }
 67 = "either"
 68 = "either"
@@ -395,7 +407,6 @@ files = ["server/src/rollcall/push/", "server/src/rollcall/api/push.py"]
 45 = "either"
 46 = "either"
 47 = "either"
-48 = "both"
 49 = "either"
 50 = "either"
 51 = "either"
@@ -404,6 +415,14 @@ files = ["server/src/rollcall/push/", "server/src/rollcall/api/push.py"]
 54 = "foss"
 55 = "google"
 56 = "foss"
+
+# The Obtainium update: one flavor per release, alternating, the one it didn't run on in the
+# previous release's record (google when the script finds none), read with gh. It runs on both
+# flavors on a full run, or when a trigger in `both` fires: a flavor's own code.
+[sections.steps.48]
+flavor = "either"
+alternate = true
+both = { kotlin = ["google/", "foss/", "Flavor", "AppFlavor"] }
 
 [[sections]]
 name = "Web app"
@@ -415,7 +434,6 @@ except = { web = ["lib/phone/", "lib/components/phone/", "routes/scan/", "routes
 files = ["server/src/rollcall/webapp.py"]
 
 [sections.steps]
-57 = "browser"
 58 = "browser"
 59 = "browser"
 60 = "browser"
@@ -441,8 +459,8 @@ web = ["lib/components/account/ReleaseVersions.svelte", "lib/release-versions.ts
 
 [sections.steps]
 62 = "browser"
-63 = "browser"
 64 = "either"
+70 = "browser"
 
 # Fresh install: first-start setup, or a migration.
 [sections.steps.65]

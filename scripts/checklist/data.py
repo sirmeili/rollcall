@@ -24,6 +24,10 @@ class Step:
     # Triggers of its own: the step is in scope only on a full run or when one of these fires,
     # whatever its section's triggers do. None means its section's triggers.
     only: dict | None = None
+    # One flavor per release, alternating (docs/releasing.md, Checklist): the one it didn't run on
+    # in the previous release's record, or both on a full run or when a trigger in `both` fires.
+    alternate: bool = False
+    both: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -37,6 +41,7 @@ class Section:
 class Checklist:
     changes: list[str]
     always: list[int]
+    every_candidate: list[int]
     # The live steps' ids in the order the record lists them.
     run_order: list[int]
     shared_web: dict
@@ -58,6 +63,7 @@ def load(path: Path) -> Checklist:
     return Checklist(
         changes=raw["changes"],
         always=raw["always"],
+        every_candidate=raw.get("every_candidate", []),
         run_order=raw["run_order"],
         shared_web=raw.get("shared_web", {}),
         trigger_nothing=raw.get("trigger_nothing", {}),
@@ -69,8 +75,11 @@ def load(path: Path) -> Checklist:
 def _step(step_id: int, value: str | dict) -> Step:
     if isinstance(value, str):
         return Step(step_id, value)
-    only = {key: patterns for key, patterns in value.items() if key != "flavor"}
-    return Step(step_id, value["flavor"], only)
+    own = ("flavor", "alternate", "both")
+    only = {key: patterns for key, patterns in value.items() if key not in own}
+    return Step(
+        step_id, value["flavor"], only or None, value.get("alternate", False), value.get("both")
+    )
 
 
 @dataclass(frozen=True)
