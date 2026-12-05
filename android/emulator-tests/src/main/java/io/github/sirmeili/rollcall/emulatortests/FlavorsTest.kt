@@ -25,16 +25,16 @@ class FlavorsTest {
         val thisApk = apk("thisApk")
         val otherApk = apk("otherApk")
         app.launchFresh()
-        app.pairByTyping(Stack(app.serverUrl).deviceToPair("emulator-step42"))
+        app.pairWith(StackServer(app.serverUrl).registerDevice("step42"))
 
         installOverTheTop(otherApk)
         app.launch()
-        app.waitFor(RollCallApp.SCAN_PAIRING)
+        app.waitFor(RollCallApp.PHONE_PAIRING)
         app.waitFor(ONLINE)
 
         installOverTheTop(thisApk)
         app.launch()
-        app.waitFor(RollCallApp.SCAN_PAIRING)
+        app.waitFor(RollCallApp.PHONE_PAIRING)
         app.waitFor(ONLINE)
     }
 
@@ -43,9 +43,11 @@ class FlavorsTest {
             "step 42 needs -e $name <APK on the emulator>: run it with scripts/run-emulator-tests.sh and both flavors' APKs"
         }
 
-    /** `adb install -r`: an update in place, keeping the app's data, never an uninstall. */
+    /**
+     * `adb install -r`: an update in place, keeping the app's data, never an uninstall. It closes
+     * the app, as an update does.
+     */
     private fun installOverTheTop(apk: String) {
-        app.close()
         val output = app.adb("pm install -r $apk")
         assertTrue("installing $apk over the top: $output", output.contains("Success"))
     }

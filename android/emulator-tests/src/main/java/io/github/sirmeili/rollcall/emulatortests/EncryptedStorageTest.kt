@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class EncryptedStorageTest {
     private val app = RollCallApp()
-    private val stack = Stack(app.serverUrl)
+    private val stack = StackServer(app.serverUrl)
 
     @After
     fun turnTheAccessTokenOff() {
@@ -30,16 +30,16 @@ class EncryptedStorageTest {
             app.adb("dumpsys package ${app.packageName}").contains("DEBUGGABLE"),
         )
         stack.saveScannerSettings(mapOf("cf_access_client_id" to ACCESS_ID, "cf_access_client_secret" to ACCESS_SECRET))
-        val device = stack.deviceToPair("emulator-step66")
+        val device = stack.registerDevice("step66")
         app.launchFresh()
-        app.pairByTyping(device)
+        app.pairWith(device)
 
         val store = secureStore()
         SAVED.forEach { assertTrue("the secure store holds no $it: $store", store.contains("name=\"$it\"")) }
         val values = VALUE.findAll(store).map { it.groupValues[1] }.toList()
         assertTrue("the secure store holds no values: $store", values.isNotEmpty())
         values.forEach { assertTrue("a value in the secure store isn't hex: $it", HEX.matches(it)) }
-        for (secret in listOf("rcd_", "ftd_", device.token, Stack.KDF_SALT, ACCESS_SECRET)) {
+        for (secret in listOf("rcd_", "ftd_", device.token, StackServer.KDF_SALT, ACCESS_SECRET)) {
             assertFalse("the secure store shows $secret", store.contains(secret, ignoreCase = true))
         }
     }
