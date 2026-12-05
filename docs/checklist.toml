@@ -50,6 +50,8 @@ files = [
     "**/*.test.ts",
     "web/src/test/",
     "web/e2e/",
+    # The release specs' config (web/e2e/release/).
+    "web/playwright.release.config.ts",
     "android/app/src/test*/",
     "server/tests/",
     # The end-to-end stack.
@@ -393,7 +395,6 @@ except = { web = ["lib/phone/", "lib/components/phone/", "routes/scan/", "routes
 files = ["server/src/rollcall/webapp.py"]
 
 [sections.steps]
-57 = "browser"
 58 = "browser"
 59 = "browser"
 60 = "browser"
@@ -419,8 +420,8 @@ web = ["lib/components/account/ReleaseVersions.svelte", "lib/release-versions.ts
 
 [sections.steps]
 62 = "browser"
-63 = "browser"
 64 = "either"
+70 = "browser"
 
 # Fresh install: first-start setup, or a migration.
 [sections.steps.65]
