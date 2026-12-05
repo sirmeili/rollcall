@@ -35,6 +35,23 @@ class RollCallApp {
         device.wait(Until.hasObject(By.pkg(packageName).depth(0)), TIMEOUT_MS)
     }
 
+    /** Closes the app fully, as swiping it away from the recent apps does. */
+    fun close() {
+        adb("am force-stop $packageName")
+    }
+
+    /**
+     * From the app's first screen, pairs it with the device by typing the details, as in the
+     * checklist's step 3, and waits for Scan, where a paired phone opens.
+     */
+    fun pairByTyping(device: Stack.Device) {
+        tap("Pair with a code instead")
+        tap("Type the details instead")
+        fill(serverUrl, device.id, device.token)
+        tap("Pair")
+        waitFor(SCAN_PAIRING)
+    }
+
     /** Runs an adb shell command on the emulator, and returns what it prints. */
     fun adb(command: String): String = device.executeShellCommand(command)
 
@@ -83,6 +100,9 @@ class RollCallApp {
         const val RELEASE_PACKAGE = "io.github.sirmeili.rollcall"
         const val STACK_URL = "http://10.0.2.2:18000"
         private const val ACTIVITY = "io.github.sirmeili.rollcall.MainActivity"
+
+        /** Scan's Pairing button, which shows only on Scan, so only on a set-up phone. */
+        const val SCAN_PAIRING = "Phone pairing"
 
         /** Long enough for a cold start of the app and its web view on the emulator. */
         const val TIMEOUT_MS = 30_000L
