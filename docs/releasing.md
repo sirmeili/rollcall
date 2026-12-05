@@ -83,7 +83,7 @@ A test phone is any phone set up with the release app from Obtainium, then chang
 
 Keep the title and flavor filters. Obtainium then offers each release candidate as an update over the current release, then each later release candidate, then the final release (`1.4.0` over `1.4.0-rc.2`). Each installs in place, so the app keeps its data, and the phone stays a test phone for the next release. Install a release candidate only when [Testing a release candidate](#testing-a-release-candidate) says to: the test phone has to be set up on the previous release first. Account shows the version installed, such as **RollCall app 1.4.0-rc.1**.
 
-A test phone is only ever set up with the test server, never the live one. To test the other flavor, download its APK from the release candidate's page and install it over the top, as the checklist's step 42 does.
+A test phone is only ever set up with the test server, never the live one. To test the other flavor, download its APK from the release candidate's page and install it over the top, as the emulator tests do for the retired step 42.
 
 ## The test server (once)
 
