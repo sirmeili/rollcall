@@ -30,13 +30,13 @@ class FullAppAndUnpairingTest {
     fun step18_theFullAppSignsInItsPagesWorkAndScanReturnsToScan() {
         app.pairWith(server.registerDevice("step18"))
 
-        app.tap(OPEN_THE_FULL_APP)
-        signIn(ADMIN)
+        app.tap(RollCallApp.OPEN_THE_FULL_APP)
+        app.signIn(ADMIN)
         app.waitFor("Inventory")
         loaded()
         app.tap("Menu")
         app.tap("Activity")
-        app.waitForContaining("Every event from scanners")
+        app.waitForContaining(RollCallApp.ACTIVITY)
         loaded()
         app.tap("Menu")
         app.tap("Inventory")
@@ -65,7 +65,7 @@ class FullAppAndUnpairingTest {
 
         server.stop()
         try {
-            app.tap(OPEN_THE_FULL_APP)
+            app.tap(RollCallApp.OPEN_THE_FULL_APP)
             app.waitFor("Cannot reach the server.")
             app.tap("Phone pairing")
             unlink()
@@ -79,10 +79,7 @@ class FullAppAndUnpairingTest {
 
     @Test
     fun step30_unlinkingAPhoneSetUpBySigningInSignsItOutBackAtTheAddressStep() {
-        app.fill(app.serverUrl)
-        app.tap("Continue")
-        signIn(EDITOR)
-        app.tap("Scanning")
+        app.setUpBySigningIn(EDITOR, RollCallApp.SCANNING)
         app.tap(RollCallApp.PHONE_PAIRING)
 
         unlink()
@@ -93,13 +90,10 @@ class FullAppAndUnpairingTest {
         app.fill(app.serverUrl)
         app.tap("Continue")
         app.waitFor("Sign in")
-        assertFalse("the phone set itself up again, still signed in", showsWithin("This phone is set up"))
-    }
-
-    private fun signIn(username: String) {
-        app.waitFor("Sign in")
-        app.fill(username, StackServer.PASSWORD)
-        app.tapButton("Sign in")
+        assertFalse(
+            "the phone set itself up again, still signed in",
+            app.showsWithin("This phone is set up", SIGNED_OUT_MS),
+        )
     }
 
     /** Unlink this phone, on Pairing, and confirm it. */
@@ -115,13 +109,10 @@ class FullAppAndUnpairingTest {
         assertFalse("the page couldn't reach the server", app.shows("Cannot reach the server."))
     }
 
-    private fun showsWithin(part: String): Boolean =
-        app.device.wait(Until.hasObject(By.pkg(app.packageName).textContains(part)), SETTLE_MS) == true
-
     private companion object {
         const val ADMIN = "emu-admin"
         const val EDITOR = "emu-editor"
-        const val OPEN_THE_FULL_APP = "Open the full app"
-        const val SETTLE_MS = 5_000L
+        /** How long a signed-out phone is watched for setting itself up again. */
+        const val SIGNED_OUT_MS = 5_000L
     }
 }

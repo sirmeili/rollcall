@@ -34,7 +34,7 @@ class RollCallApp {
 
     /** Opens the app from its launcher activity, and waits until it is shown. */
     fun launch() {
-        adb("am start -W -n $packageName/$ACTIVITY")
+        adb("am start -W -n $packageName/$MAIN_ACTIVITY")
         device.wait(Until.hasObject(By.pkg(packageName).depth(0)), TIMEOUT_MS)
     }
 
@@ -67,10 +67,15 @@ class RollCallApp {
         waitFor("Server address")
         fill(serverUrl)
         tap("Continue")
+        signIn(username)
+        tap(mainlyFor)
+    }
+
+    /** Signs in as [username], with the stack's password, once the Sign in page shows. */
+    fun signIn(username: String) {
         waitFor("Sign in")
         fill(username, StackServer.PASSWORD)
         tapButton("Sign in")
-        tap(mainlyFor)
     }
 
     /** Presses the phone's Back the [way] given, the swipe-back gesture or the Back key. */
@@ -85,9 +90,43 @@ class RollCallApp {
         device.waitForIdle()
     }
 
-    /** Turns on gesture navigation, so the swipe-back gesture works. */
-    fun useGestureNavigation() {
-        adb("cmd overlay enable-exclusive --category $GESTURAL_NAVIGATION")
+    /**
+     * The system navigation overlay turned on now, such as [GESTURE_NAVIGATION], or null when
+     * none is and the emulator's default applies. The navigation mode is the emulator's, so a
+     * test that changes it puts this back afterwards.
+     */
+    fun navigation(): String? =
+        adb("cmd overlay list").lineSequence()
+            .map(String::trim)
+            .firstOrNull { it.startsWith("[x] $NAVIGATION_OVERLAY") }
+            ?.removePrefix("[x] ")
+
+    /**
+     * Turns on the navigation [overlay], such as [GESTURE_NAVIGATION] for the swipe-back gesture,
+     * or with null turns off the one that is on, back to the emulator's default.
+     */
+    fun useNavigation(overlay: String?) {
+        if (overlay != null) {
+            adb("cmd overlay enable-exclusive --category $overlay")
+        } else {
+            navigation()?.let { adb("cmd overlay disable $it") }
+        }
+        device.waitForIdle()
+    }
+
+    /**
+     * The dark theme setting now: `yes`, `no`, `auto` or `custom`. It is the emulator's, so a
+     * test that changes it with [useNightMode] puts this back afterwards.
+     */
+    fun nightMode(): String {
+        val shown = adb("cmd uimode night")
+        return NIGHT_MODE.find(shown)?.groupValues?.get(1)
+            ?: throw AssertionError("cmd uimode night showed no night mode: $shown")
+    }
+
+    /** Sets the dark theme: `yes`, `no`, `auto` or `custom`. */
+    fun useNightMode(mode: String) {
+        adb("cmd uimode night $mode")
         device.waitForIdle()
     }
 
@@ -101,6 +140,17 @@ class RollCallApp {
 
     /** Whether the app is in front. */
     fun inFront(): Boolean = device.hasObject(By.pkg(packageName).depth(0))
+
+    /** Whether the app stays in front for [settleMs]. */
+    fun stillInFront(settleMs: Long = SETTLE_MS): Boolean =
+        !device.wait(Until.gone(By.pkg(packageName).depth(0)), settleMs)
+
+    /** Whether text holding [part] shows within [settleMs]. */
+    fun showsWithin(part: String, settleMs: Long = SETTLE_MS): Boolean =
+        device.wait(Until.hasObject(By.pkg(packageName).textContains(part)), settleMs) == true
+
+    /** Whether text holding [part] stays away for [settleMs]. */
+    fun staysAway(part: String, settleMs: Long = SETTLE_MS): Boolean = !showsWithin(part, settleMs)
 
     /** Opens the app again from the recent apps, where it is the newest. */
     fun openFromRecents() {
@@ -235,8 +285,19 @@ class RollCallApp {
         /** What a phone set up by signing in is mainly for: it opens on Inventory or on Scan. */
         const val LOOKING_AT_STOCK = "Looking at stock"
         const val SCANNING = "Scanning"
-        private const val ACTIVITY = "io.github.sirmeili.rollcall.MainActivity"
-        private const val GESTURAL_NAVIGATION = "com.android.internal.systemui.navbar.gestural"
+        /** Scan's way to the full app, which only Scan shows. */
+        const val OPEN_THE_FULL_APP = "Open the full app"
+        /** Inventory's introduction. */
+        const val INVENTORY = "Every product on hand"
+        /** Activity's introduction. */
+        const val ACTIVITY = "Every event from scanners"
+        private const val MAIN_ACTIVITY = "io.github.sirmeili.rollcall.MainActivity"
+
+        /** The system navigation overlays, one for each navigation mode. */
+        private const val NAVIGATION_OVERLAY = "com.android.internal.systemui.navbar."
+        const val GESTURE_NAVIGATION = "${NAVIGATION_OVERLAY}gestural"
+        const val THREE_BUTTON_NAVIGATION = "${NAVIGATION_OVERLAY}threebutton"
+        private val NIGHT_MODE = Regex("Night mode: (\\w+)")
 
         /** Where the swipe-back gesture starts: at the screen's left edge. */
         private const val EDGE_PX = 2
@@ -245,6 +306,8 @@ class RollCallApp {
 
         /** Long enough for a cold start of the app and its web view on the emulator. */
         const val TIMEOUT_MS = 30_000L
+        /** How long a page is watched for something that mustn't happen. */
+        const val SETTLE_MS = 3_000L
         private const val POLL_MS = 250L
     }
 }

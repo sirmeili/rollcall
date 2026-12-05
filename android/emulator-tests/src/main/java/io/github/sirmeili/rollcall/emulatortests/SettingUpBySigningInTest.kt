@@ -19,17 +19,16 @@ class SettingUpBySigningInTest {
     @Before
     fun freshInstall() {
         server.ensureUser(EDITOR, "editor")
-        // Setting a phone up fetches the tag key constant, which the server must have.
-        server.saveScannerSettings(mapOf("bambu_kdf_salt" to StackServer.KDF_SALT))
+        server.saveKeyDerivationConstant()
         app.launchFresh()
     }
 
     @Test
     fun step26_lookingAtStockOpensOnInventoryAndScanningOnScan() {
         app.setUpBySigningIn(EDITOR, RollCallApp.LOOKING_AT_STOCK)
-        app.waitForContaining(INVENTORY)
+        app.waitForContaining(RollCallApp.INVENTORY)
         app.reopen()
-        app.waitForContaining(INVENTORY)
+        app.waitForContaining(RollCallApp.INVENTORY)
 
         // Pairing, from Account (the signed-in user in the bottom bar).
         app.tap(EDITOR)
@@ -39,15 +38,11 @@ class SettingUpBySigningInTest {
         SystemClock.sleep(SAVE_MS)
         app.reopen()
 
-        app.waitFor(OPEN_THE_FULL_APP)
+        app.waitFor(RollCallApp.OPEN_THE_FULL_APP)
     }
 
     private companion object {
         const val EDITOR = "emu-editor"
-        /** Inventory's introduction. */
-        const val INVENTORY = "Every product on hand"
-        /** Scan's way to the full app, which only Scan shows. */
-        const val OPEN_THE_FULL_APP = "Open the full app"
         const val SAVE_MS = 1_000L
     }
 }

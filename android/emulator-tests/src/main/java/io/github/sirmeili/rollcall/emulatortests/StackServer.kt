@@ -23,12 +23,20 @@ class StackServer(private val url: String) {
     private val apiUrl = "${url.trimEnd('/')}/api/v1"
 
     /**
+     * Saves the stack's key-derivation constant, which pairing a phone and setting one up by
+     * signing in fetch: the server refuses both without one, and only first-start setup or
+     * Settings sets it.
+     */
+    fun saveKeyDerivationConstant() {
+        saveScannerSettings(mapOf("bambu_kdf_salt" to KDF_SALT))
+    }
+
+    /**
      * Registers a scanner with a new id starting with [name], as on Devices, and returns it. It
-     * saves the stack's tag key constant first, which pairing fetches: the server refuses
-     * pairing without one, and only first-start setup or Settings sets it.
+     * saves the key-derivation constant first, which pairing fetches.
      */
     fun registerDevice(name: String): Device {
-        saveScannerSettings(mapOf("bambu_kdf_salt" to KDF_SALT))
+        saveKeyDerivationConstant()
         val id = "$name-${System.currentTimeMillis()}"
         val body = JSONObject().put("id", id).put("name", "Emulator $name")
         val created = JSONObject(api("POST", "/devices", body))
@@ -183,7 +191,7 @@ class StackServer(private val url: String) {
         const val STACK_CONTROL = "http://10.0.2.2:18001"
         const val PASSWORD = "correct horse battery"
 
-        /** The stack's tag key constant, as upper-case hex, the form the server keeps. */
+        /** The stack's key-derivation constant, as upper-case hex, the form the server keeps. */
         const val KDF_SALT = "5EC2E7C0FFEE5A17D00DFEED0BADCAFE"
         private const val SESSION_COOKIE = "rc_session"
         private const val TIMEOUT_MS = 30_000

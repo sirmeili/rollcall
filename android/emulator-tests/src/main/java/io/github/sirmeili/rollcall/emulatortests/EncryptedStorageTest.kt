@@ -60,7 +60,7 @@ class EncryptedStorageTest {
         const val ACCESS_ID = "emulatorstep66id.access"
         const val ACCESS_SECRET = "Emulator66AccessClientSecret0123456789ab"
 
-        /** The pairing with its token, the tag key constant and the Access token, by name. */
+        /** The pairing with its token, the key-derivation constant and the Access token, by name. */
         val SAVED = listOf("pairing", "kdf_salt", "cf_access")
         const val POLL_MS = 250L
         val VALUE = Regex("<string name=\"[^\"]*\">([^<]*)</string>")

@@ -2,11 +2,16 @@ package io.github.sirmeili.rollcall.emulatortests
 
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
+import io.github.sirmeili.rollcall.emulatortests.RollCallApp.Companion.ACTIVITY
+import io.github.sirmeili.rollcall.emulatortests.RollCallApp.Companion.INVENTORY
+import io.github.sirmeili.rollcall.emulatortests.RollCallApp.Companion.OPEN_THE_FULL_APP
 import org.junit.After
+import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
@@ -29,10 +34,16 @@ class BackButtonTest(private val way: Back) {
     fun freshInstall() {
         server.ensureUser(ADMIN, "admin", requester = true)
         server.ensureUser(REQUESTER, "viewer", requester = true)
-        // Setting a phone up fetches the tag key constant, which the server must have.
-        server.saveScannerSettings(mapOf("bambu_kdf_salt" to StackServer.KDF_SALT))
-        app.useGestureNavigation()
+        server.saveKeyDerivationConstant()
         app.launchFresh()
+    }
+
+    /** Puts back the animations step 33 turned on. */
+    @After
+    fun restoreAnimations() {
+        ANIMATION_SCALES.zip(animations).forEach { (scale, value) ->
+            app.adb(if (value == "null") "settings delete global $scale" else "settings put global $scale $value")
+        }
     }
 
     @Test
@@ -83,16 +94,9 @@ class BackButtonTest(private val way: Back) {
         app.waitFor(START_SCREEN)
         app.pressBack(way)
 
-        assertTrue("Back closed the app on the start screen", stillInFront())
+        assertTrue("Back closed the app on the start screen", app.stillInFront())
         app.waitForContaining(INVENTORY)
         assertTrue("the app left the front", app.inFront())
-    }
-
-    @After
-    fun restoreAnimations() {
-        ANIMATION_SCALES.zip(animations).forEach { (scale, value) ->
-            app.adb(if (value == "null") "settings delete global $scale" else "settings put global $scale $value")
-        }
     }
 
     @Test
@@ -227,7 +231,7 @@ class BackButtonTest(private val way: Back) {
         app.scrollTo("Save changes", button = true).click()
         app.waitForContaining(REQUESTED_BY)
         app.pressBack(way)
-        assertTrue("Back went to the form", staysAway("Edit request"))
+        assertTrue("Back went to the form", app.staysAway("Edit request"))
         app.waitForContaining(REQUESTED_BY)
         app.waitFor(edited)
         app.pressBack(way)
@@ -320,14 +324,6 @@ class BackButtonTest(private val way: Back) {
         )
     }
 
-    /** Whether the app stays in front for a while. */
-    private fun stillInFront(): Boolean =
-        !app.device.wait(Until.gone(By.pkg(app.packageName).depth(0)), SETTLE_MS)
-
-    /** Whether the text holding [part] stays away for a while. */
-    private fun staysAway(part: String): Boolean =
-        app.device.wait(Until.hasObject(By.pkg(app.packageName).textContains(part)), SETTLE_MS) != true
-
     /** The page's Filter button says no filter is on. */
     private fun assertFilterOff() {
         app.waitFor("Filter")
@@ -339,24 +335,38 @@ class BackButtonTest(private val way: Back) {
         @Parameterized.Parameters(name = "{0}")
         fun ways(): List<Back> = Back.entries
 
+        /** The emulator's navigation mode before the class turned on gesture navigation. */
+        private var navigation: String? = null
+
+        /** Turns on gesture navigation, so the swipe-back gesture works, for the whole class. */
+        @JvmStatic
+        @BeforeClass
+        fun gestureNavigation() {
+            val app = RollCallApp()
+            navigation = app.navigation()
+            app.useNavigation(RollCallApp.GESTURE_NAVIGATION)
+        }
+
+        /** Puts back the emulator's navigation mode, for the test classes that run after. */
+        @JvmStatic
+        @AfterClass
+        fun restoreNavigation() {
+            RollCallApp().useNavigation(navigation)
+        }
+
         const val ADMIN = "emu-back-admin"
         const val REQUESTER = "emu-requester"
-        const val INVENTORY = "Every product on hand"
-        const val ACTIVITY = "Every event from scanners"
         const val CATALOG = "Every Bambu Lab color"
         /** The Spools page's count, such as "Showing 1–3 of 3". */
         const val SHOWING = "Showing "
         /** A print request's page, not the Requests list. */
         const val REQUESTED_BY = "Requested by "
         const val NOT_SEEN_BY_THE_AMS = "Not seen by the AMS"
-        const val OPEN_THE_FULL_APP = "Open the full app"
         const val START_SCREEN = "Roll Call: every spool, accounted for"
         const val CLOSE_THE_MENU = "Close the menu"
         const val CLOSE_THE_FILTERS = "Close the filters"
         const val REJECT_DIALOG = "Reject this request?"
         const val LEAVE_WITHOUT_SAVING = "Leave without saving?"
-        /** How long a page is watched for something that mustn't happen. */
-        const val SETTLE_MS = 3_000L
         val ANIMATION_SCALES = listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
     }
 }

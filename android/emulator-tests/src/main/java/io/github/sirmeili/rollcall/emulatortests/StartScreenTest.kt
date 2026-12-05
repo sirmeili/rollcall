@@ -27,15 +27,27 @@ import org.junit.runner.RunWith
 class StartScreenTest {
     private val app = RollCallApp()
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private var nightMode: String? = null
+    private var navigation: String? = null
 
+    /**
+     * The dark theme, and three-button navigation, the mode the reference is taken in: the
+     * navigation bar's height, cropped off, and what it shows depend on the mode, and another
+     * test class may have left a different one.
+     */
     @Before
-    fun darkTheme() {
-        app.adb("cmd uimode night yes")
+    fun darkThemeAndThreeButtonNavigation() {
+        nightMode = app.nightMode()
+        navigation = app.navigation()
+        app.useNightMode("yes")
+        app.useNavigation(RollCallApp.THREE_BUTTON_NAVIGATION)
     }
 
+    /** Puts back the emulator's dark theme setting and navigation mode. */
     @After
-    fun lightTheme() {
-        app.adb("cmd uimode night no")
+    fun restoreTheEmulator() {
+        app.useNavigation(navigation)
+        nightMode?.let(app::useNightMode)
     }
 
     @Test
