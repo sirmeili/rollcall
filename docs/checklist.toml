@@ -51,6 +51,8 @@ files = [
     "web/src/test/",
     "web/e2e/",
     "android/app/src/test*/",
+    # The emulator tests, which drive the installed app from their own APK (ADR-0030).
+    "android/emulator-tests/",
     "server/tests/",
     # The end-to-end stack.
     "deploy/test/",
@@ -64,8 +66,13 @@ files = [
     "android/scripts/",
     "web/scripts/",
 ]
-# The androidComponents block only hands unit tests the merged manifest.
-parts = [{ file = "android/app/build.gradle", match = '^androidComponents\s*\{' }]
+# The androidComponents block only hands unit tests the merged manifest, and the emulator tests'
+# module and its libraries' versions are built into the tests' APK, not the app.
+parts = [
+    { file = "android/app/build.gradle", match = '^androidComponents\s*\{' },
+    { file = "android/settings.gradle", match = 'emulator-tests' },
+    { file = "android/variables.gradle", match = '^\s*(androidxTestRunnerVersion|uiautomatorVersion)\b' },
+]
 
 # The full-run triggers: any one that fires runs the whole checklist.
 
