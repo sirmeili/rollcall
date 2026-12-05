@@ -64,7 +64,7 @@ It also leaves out generated classes (`R`, `BuildConfig`, `Manifest`), which hol
 
 | Checklist | When it runs | Where it lives |
 | --- | --- | --- |
-| Release: the phone on hardware, the web app and the server | On each release candidate, on a test phone and the test server, scoped by its changes as [docs/releasing.md](releasing.md#checklist) says | [docs/checklist.md](checklist.md) |
+| Release: what no automated layer covers. The phone steps, on a test phone, each needing what the emulator lacks: an NFC tag, the camera, a notification distributor, Obtainium, the test server or a network away from home. The browser steps on the test server itself: its upgrade from the previous release and its version (62), the restored copy of the live data reaching nobody (70) and the fresh install (65). The web app and the server's own checks moved out: 57 to 61 and 63's checkable part are Release Playwright specs, and the steps the Phone on an emulator layer names are emulator tests | On each release candidate, on a test phone and the test server, scoped by its changes as [docs/releasing.md](releasing.md#checklist) says | [docs/checklist.md](checklist.md) |
 | Printer on hardware | Before a release that changes the printer link | [server/README.md, Check a real printer](../server/README.md#check-a-real-printer) |
 | Home Assistant on hardware | Before a release that changes the Home Assistant link | [server/README.md, Check against Home Assistant](../server/README.md#check-against-home-assistant) |
 | Firmware on hardware | Before each firmware release | Not written yet; it comes with the firmware on real hardware |
