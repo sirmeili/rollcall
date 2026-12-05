@@ -29,6 +29,10 @@ def check_tag(tag: str) -> None:
         raise GitError(f"no tag or commit named {tag}") from None
 
 
+def merge_base(base: str, head: str) -> str:
+    return git("merge-base", base, head).strip()
+
+
 def changed_files(previous: str, candidate: str, paths: list[str]) -> list[str]:
     """The files changed between the two tags under `paths`, a renamed one under both names."""
     out = git("diff", "--name-only", "--no-renames", previous, candidate, "--", *paths)
