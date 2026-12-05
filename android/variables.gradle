@@ -12,6 +12,8 @@ ext {
     junitVersion = '4.13.2'
     androidxJunitVersion = '1.3.0'
     androidxEspressoCoreVersion = '3.7.0'
+    androidxTestRunnerVersion = '1.7.0'
+    uiautomatorVersion = '2.4.1'
     codeScannerVersion = '16.1.0'
     unifiedPushConnectorVersion = '3.3.5'
     firebaseMessagingVersion = '26.0.2'

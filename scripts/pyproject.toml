@@ -1,0 +1,42 @@
+# The repository's own scripts, such as the checklist's scope script (docs/releasing.md,
+# Checklist). Each script is standard-library Python, run with `uv run scripts/<script>.py`;
+# this project only holds their tests' tools. It lints and tests the emulator tests' stack control,
+# android/scripts/stack-control.py, too, named on the ruff command line (scripts/README.md).
+[project]
+name = "rollcall-scripts"
+version = "0"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2,<10",
+    "pytest-cov>=7.1,<8",
+    "ruff>=0.17,<0.18",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# The scripts run git and gh, and the tests run the scripts, by design.
+"checklist/gitdiff.py" = ["S603", "S607"]
+"checklist/record.py" = ["S603", "S607"]
+"tests/**" = ["S101", "S603", "S607"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov --cov-branch --cov-report=term-missing --cov-fail-under=90"
+
+# The tests run each script in a subprocess, which coverage measures too.
+[tool.coverage.run]
+patch = ["subprocess"]
+source = ["."]
+omit = ["tests/*"]

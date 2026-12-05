@@ -59,6 +59,41 @@ jobs:
             exit 1
           fi
 
+  # The repository's own scripts, such as the checklist's scope script, and the emulator tests'
+  # stack control (android/scripts/stack-control.py), linted and tested here with the same tools.
+  # The scope script's tests also check docs/checklist.toml against docs/checklist.md, so it runs
+  # on every change.
+  scripts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: scripts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The checklist check diffs the pull request against its base.
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install uv
+        run: pip install uv==0.13.5
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check . ../android/scripts/stack-control.py
+      - name: Check formatting
+        run: uv run ruff format --check . ../android/scripts/stack-control.py
+      - name: Run tests with coverage gate
+        run: uv run pytest
+      # A file no checklist section names is mapped in the pull request that adds it, not found
+      # at release time, where it makes a full run (docs/releasing.md, Checklist).
+      - name: Check every changed file is mapped in the checklist
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: uv run checklist_scope.py --check "$BASE" HEAD
+
   server:
     needs: changes
     if: needs.changes.outputs.server == 'true'
@@ -231,7 +266,7 @@ jobs:
   # because its area did not change, so adding a job means adding it here, not to the ruleset.
   ci-ok:
     if: always()
-    needs: [changes, docs, server, web, e2e, android]
+    needs: [changes, docs, scripts, server, web, e2e, android]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any job failed or was cancelled
