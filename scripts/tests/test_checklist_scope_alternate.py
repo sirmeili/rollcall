@@ -77,7 +77,8 @@ def gh(tmp_path: Path) -> FakeGh:
 def alternating(repo: ScopeRepo) -> ScopeRepo:
     """The small checklist with step 7, an alternating step on the Always list."""
     repo.write("docs/checklist.md", CHECKLIST + "7. `[either]` Update from Obtainium.\n")
-    data = DATA.replace("always = [1]", "always = [1, 7]").replace(
+    data = DATA.replace("always = [1]", "always = [1, 7]")
+    data = data.replace("run_order = [1, 2, 3, 4, 5]", "run_order = [1, 2, 3, 4, 5, 7]").replace(
         'kotlin = ["MainActivity",', 'kotlin = ["MainActivity", "Flavor",'
     )
     setup_end = data.index("\n[[sections]]", data.index('name = "Setup"'))

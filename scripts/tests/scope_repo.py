@@ -45,6 +45,14 @@ class ScopeRepo:
             env=env,
         )
 
+    def check(self, base: str, head: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), "--check", base, head],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+        )
+
 
 def section(output: str, heading: str) -> list[str]:
     """The lines under `heading:` in the script's output, up to the next blank line."""

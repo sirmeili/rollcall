@@ -68,6 +68,9 @@ jobs:
         working-directory: scripts
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The checklist check diffs the pull request against its base.
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -81,6 +84,13 @@ jobs:
         run: uv run ruff format --check .
       - name: Run tests with coverage gate
         run: uv run pytest
+      # A file no checklist section names is mapped in the pull request that adds it, not found
+      # at release time, where it makes a full run (docs/releasing.md, Checklist).
+      - name: Check every changed file is mapped in the checklist
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: uv run checklist_scope.py --check "$BASE" HEAD
 
   server:
     needs: changes

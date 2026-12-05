@@ -156,10 +156,10 @@ The next release candidate starts again from step 1. The test server can stay ru
 
 ## Checklist
 
-The checklist's steps and rules are in [docs/checklist.md](checklist.md), and its Always list, each section's triggers, the shared web code, the files that trigger nothing and the full-run triggers are data in [docs/checklist.toml](checklist.toml); this page doesn't repeat them.
+The checklist's steps and rules are in [docs/checklist.md](checklist.md), and its Always list, each section's triggers, the shared web code, the files that trigger nothing, the full-run triggers and the run order are data in [docs/checklist.toml](checklist.toml); this page doesn't repeat them.
 
 - A release runs the Always steps, plus every section its changes since the previous release trigger, unless a full-run trigger fires.
-- A changed non-test file in the app, web or server source, or under `server/` or `deploy/`, that no section names makes it a full run, and the record lists the file, so the checklist can name it next time. Test files trigger nothing, nor do docs and the checks in `android/scripts/` and `web/scripts/`, which aren't app or web source.
+- A changed non-test file in the app, web or server source, or under `server/` or `deploy/`, that no section names makes it a full run, and the record lists the file, so the checklist can name it next time. Such a file is now caught in its pull request: CI runs the scope script with `--check` and fails on it, so it gets named there. Test files trigger nothing, nor do docs and the checks in `android/scripts/` and `web/scripts/`, which aren't app or web source.
 - To fill in the record's steps in scope, run the scope script on the first release candidate, in the repository with its tags fetched, with the previous release's tag ([Previous release](#previous-release)) and the candidate's:
 
   ```sh
@@ -167,9 +167,9 @@ The checklist's steps and rules are in [docs/checklist.md](checklist.md), and it
   uv run scripts/checklist_scope.py app-v1.3.0 v1.4.0-rc.1
   ```
 
-  It prints the full-run triggers that fire, the two to check by hand (a changed release key, and a migration that restoring a backup can't undo, listed when a migration changed), the unmapped files, the sections triggered, and the record's step lines. Copy the step lines into the record's Steps, and the rest into its Changes. If one of the checks by hand applies, the release is a full run: list every live step of the checklist instead.
+  It prints the full-run triggers that fire, the two to check by hand (a changed release key, and a migration that restoring a backup can't undo, listed when a migration changed), the unmapped files, the sections triggered, and the record's step lines, in run order. Copy the step lines into the record's Steps, and the rest into its Changes. If one of the checks by hand applies, the release is a full run: list every live step of the checklist instead, in the run order in `docs/checklist.toml`.
 - Step 48, the Obtainium update, runs on one flavor per release, alternating, so the tester needs one phone on the previous release, not two. The script reads the previous release's record with `gh` (the `RollCall release <version>` issue of the previous tag's version) and prints 48 with the flavor it has no pass or fail on there, or `google` when it ran on both or on neither. When `gh` finds no record, or can't run, the script says so and prints `google`. On rc.2 and later, given the previous candidate's tag, the record is this release's own, and 48 keeps the flavor it ran on there. It runs on both flavors on a full run, or when a flavor's own code changed: the `google` or `foss` source set, `Flavor` or `AppFlavor` (`both` on step 48 in the data file).
-- Each step in scope goes in the record as `- [ ] <step id>: <step text> (<flavors>)`, its flavors from the step's mark.
+- Each step in scope goes in the record as `- [ ] <step id>: <step text> (<flavors>)`, its flavors from the step's mark, in the run order: grouped by the phone's pairing state (a shared phone, then a phone set up by signing in, then away from home, each group's unlinking steps last), so one pairing serves many steps. The browser steps sit where they fit, and 65, the fresh install, runs last. Run the steps in the record's order, not by id.
 - Results are posted per release candidate, as `Result:` lines on the record. A step marked `[both]` needs a result for each flavor, and a `[browser]` step one result, with `browser` as its flavor.
 
 ## Waivers
