@@ -1,5 +1,6 @@
 """Dependency files whose change touches only dev dependencies, which triggers no section.
 
+- `web/package.json`: only `devDependencies`;
 - `web/package-lock.json`: only packages marked `"dev": true`, which npm leaves unmarked when
   runtime code uses them too;
 - `server/uv.lock`: only packages outside what the server's runtime dependencies pull in.
@@ -22,6 +23,18 @@ def dev_only(path: str, old: str, new: str) -> bool:
         return check(old, new)
     except (ValueError, KeyError, TypeError):
         return False
+
+
+def _package_json(old: str, new: str) -> bool:
+    before, after = json.loads(old), json.loads(new)
+    if _without(before, "devDependencies") != _without(after, "devDependencies"):
+        return False
+    old_dev, new_dev = before.get("devDependencies", {}), after.get("devDependencies", {})
+    changed = {
+        name for name in old_dev.keys() | new_dev.keys() if old_dev.get(name) != new_dev.get(name)
+    }
+    runtime = before.get("dependencies", {}).keys() | after.get("dependencies", {}).keys()
+    return not changed & runtime
 
 
 def _package_lock(old: str, new: str) -> bool:
@@ -109,6 +122,7 @@ def _without(table: dict, *keys: str) -> dict:
 
 
 _CHECKS: dict[str, Callable[[str, str], bool]] = {
+    "web/package.json": _package_json,
     "web/package-lock.json": _package_lock,
     "server/uv.lock": _uv_lock,
 }
