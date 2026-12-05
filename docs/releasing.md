@@ -156,7 +156,7 @@ The next release candidate starts again from step 1. The test server can stay ru
 
 ## Checklist
 
-The checklist's steps and rules are in [docs/checklist.md](checklist.md), and its Always list, each section's triggers, the shared web code, the files that trigger nothing and the full-run triggers are data in [docs/checklist.toml](checklist.toml); this page doesn't repeat them.
+The checklist's steps and rules are in [docs/checklist.md](checklist.md), and its Always list, each section's triggers, the shared web code, the files that trigger nothing, the full-run triggers and the run order are data in [docs/checklist.toml](checklist.toml); this page doesn't repeat them.
 
 - A release runs the Always steps, plus every section its changes since the previous release trigger, unless a full-run trigger fires.
 - A changed non-test file in the app, web or server source, or under `server/` or `deploy/`, that no section names makes it a full run, and the record lists the file, so the checklist can name it next time. Such a file is now caught in its pull request: CI runs the scope script with `--check` and fails on it, so it gets named there. Test files trigger nothing, nor do docs and the checks in `android/scripts/` and `web/scripts/`, which aren't app or web source.
@@ -167,8 +167,8 @@ The checklist's steps and rules are in [docs/checklist.md](checklist.md), and it
   uv run scripts/checklist_scope.py app-v1.3.0 v1.4.0-rc.1
   ```
 
-  It prints the full-run triggers that fire, the two to check by hand (a changed release key, and a migration that restoring a backup can't undo, listed when a migration changed), the unmapped files, the sections triggered, and the record's step lines. Copy the step lines into the record's Steps, and the rest into its Changes. If one of the checks by hand applies, the release is a full run: list every live step of the checklist instead.
-- Each step in scope goes in the record as `- [ ] <step id>: <step text> (<flavors>)`, its flavors from the step's mark.
+  It prints the full-run triggers that fire, the two to check by hand (a changed release key, and a migration that restoring a backup can't undo, listed when a migration changed), the unmapped files, the sections triggered, and the record's step lines, in run order. Copy the step lines into the record's Steps, and the rest into its Changes. If one of the checks by hand applies, the release is a full run: list every live step of the checklist instead, in the run order in `docs/checklist.toml`.
+- Each step in scope goes in the record as `- [ ] <step id>: <step text> (<flavors>)`, its flavors from the step's mark, in the run order: grouped by the phone's pairing state (a shared phone, then a phone set up by signing in, then away from home, each group's unlinking steps last), so one pairing serves many steps. The browser steps sit where they fit, and 65, the fresh install, runs last. Run the steps in the record's order, not by id.
 - Results are posted per release candidate, as `Result:` lines on the record. A step marked `[both]` needs a result for each flavor, and a `[browser]` step one result, with `browser` as its flavor.
 
 ## Waivers
