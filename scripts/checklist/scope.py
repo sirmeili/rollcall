@@ -98,7 +98,8 @@ def in_run_order(steps: list[Step], run_order: list[int]) -> list[Step]:
 def _alternate(step: Step, previous: str, changed: list[str], full: bool, notes: list[str]) -> Step:
     """An alternating step on both flavors, on a full run or when a trigger in its `both` fires,
     or else on the one it didn't run on in the previous release's record. From an earlier release
-    candidate, the record is this release's, and the step keeps the flavor it ran on there."""
+    candidate, the record is this release's, and the step keeps the flavor, or both flavors, it
+    ran on there."""
     both = Triggers(step.both or {})
     if full or any(both.names(path) for path in changed):
         return replace(step, flavor="both")
@@ -107,10 +108,13 @@ def _alternate(step: Step, previous: str, changed: list[str], full: bool, notes:
     except record.NoRecord as error:
         notes.append(f"{error}, so step {step.id} runs on google")
         return replace(step, flavor="google")
+    candidate = record.is_candidate(previous)
+    if candidate and len(ran) == 2:
+        return replace(step, flavor="both")
     if len(ran) != 1:
         return replace(step, flavor="google")
     flavor = ran.pop()
-    if not record.is_candidate(previous):
+    if not candidate:
         flavor = "foss" if flavor == "google" else "google"
     return replace(step, flavor=flavor)
 

@@ -230,3 +230,23 @@ def test_on_an_every_candidate_list_it_reruns_on_the_flavor_it_ran_on_in_this_re
 
     assert result.returncode == 0, result.stderr
     assert section(result.stdout, "Rerun") == [f"{UPDATE} (foss)"]
+
+
+def test_from_an_earlier_candidate_it_reruns_on_both_flavors_when_it_ran_on_both_in_this_release(
+    alternating: ScopeRepo, gh: FakeGh
+) -> None:
+    data = alternating.root / "docs/checklist.toml"
+    data.write_text("every_candidate = [7]\n" + data.read_text())
+    alternating.write("web/README.md", "# Web, changed\n")
+    alternating.tag("v1.0.1-rc.1")
+    alternating.write("web/README.md", "# Web, changed again\n")
+    alternating.tag("v1.0.1-rc.2")
+    results = ("Result: 7 pass v1.0.1-rc.1 google: one", "Result: 7 pass v1.0.1-rc.1 foss: two")
+    gh.records([record("1.0.1", *results)])
+    path = alternating.root / "record.md"
+    path.write_text("## Steps\n\n- [x] 7: Update from Obtainium. (google, foss)\n")
+
+    result = alternating.scope("v1.0.1-rc.1", "v1.0.1-rc.2", "--record", str(path), env=gh.env)
+
+    assert result.returncode == 0, result.stderr
+    assert section(result.stdout, "Rerun") == [f"{UPDATE} (google, foss)"]
