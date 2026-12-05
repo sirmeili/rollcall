@@ -1,0 +1,360 @@
+package io.github.sirmeili.rollcall.emulatortests
+
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
+
+/**
+ * The checklist's Back button steps (docs/checklist.md) that need no tag, each named for its
+ * step id, and each run twice: with the swipe-back gesture and with the Back key. The scan card
+ * (37, 38) and Delivery (72) need a tag, so they stay manual steps.
+ *
+ * The phone is set up by signing in as an Admin who may submit print requests, and its data
+ * (spools, a print request submitted by a Requester) is put in through the server.
+ */
+@RunWith(Parameterized::class)
+class BackButtonTest(private val way: Back) {
+    private val app = RollCallApp()
+    private val server = StackServer(app.serverUrl)
+    private var animations: List<String> = emptyList()
+
+    @Before
+    fun freshInstall() {
+        server.ensureUser(ADMIN, "admin", requester = true)
+        server.ensureUser(REQUESTER, "viewer", requester = true)
+        app.useGestureNavigation()
+        app.launchFresh()
+    }
+
+    @Test
+    fun step31_backReturnsToTheSpoolThenToInventory() {
+        val spool = server.addSpool("Back a page", opened = true)
+        app.setUpBySigningIn(ADMIN, RollCallApp.LOOKING_AT_STOCK)
+        app.waitForContaining(INVENTORY)
+        app.fill(spool.productName) // Inventory's search
+        app.tap(spool.productName)
+        app.tap(NOT_SEEN_BY_THE_AMS) // the open spool's bar
+        app.waitForContaining("Spool #${spool.id} ")
+        app.tap("Menu")
+        app.tap("Activity")
+        app.waitForContaining(ACTIVITY)
+
+        app.pressBack(way)
+        app.waitForContaining("Spool #${spool.id} ")
+        app.pressBack(way)
+
+        app.waitForContaining(INVENTORY)
+        assertTrue("the app left the front", app.inFront())
+    }
+
+    @Test
+    fun step32_backOnTheOpeningScreenSendsTheAppToTheBackgroundKeepingScan() {
+        app.setUpBySigningIn(ADMIN, RollCallApp.SCANNING)
+        app.waitFor(OPEN_THE_FULL_APP)
+        app.reopen() // so Scan has nothing before it
+        app.waitFor(OPEN_THE_FULL_APP)
+
+        app.pressBack(way)
+        app.waitForBackground()
+        app.openFromRecents()
+
+        app.waitFor(OPEN_THE_FULL_APP)
+    }
+
+    @Test
+    fun step33_backOnTheStartScreenDoesNothing() {
+        // The start screen's animation sets how long it shows; the emulator may have animations
+        // off, which would cut it short.
+        animations = ANIMATION_SCALES.map { app.adb("settings get global $it").trim() }
+        ANIMATION_SCALES.forEach { app.adb("settings put global $it 1") }
+        app.setUpBySigningIn(ADMIN, RollCallApp.LOOKING_AT_STOCK)
+        app.waitForContaining(INVENTORY)
+
+        app.reopen()
+        app.waitFor(START_SCREEN)
+        app.pressBack(way)
+
+        assertTrue("Back closed the app on the start screen", stillInFront())
+        app.waitForContaining(INVENTORY)
+        assertTrue("the app left the front", app.inFront())
+    }
+
+    @After
+    fun restoreAnimations() {
+        ANIMATION_SCALES.zip(animations).forEach { (scale, value) ->
+            app.adb(if (value == "null") "settings delete global $scale" else "settings put global $scale $value")
+        }
+    }
+
+    @Test
+    fun step34_backClosesTheMenuFirstThenTheFilterSheet() {
+        server.addSpool("Menu sheet")
+        app.setUpBySigningIn(ADMIN, RollCallApp.LOOKING_AT_STOCK)
+        app.waitForContaining(INVENTORY)
+
+        app.tap("Menu")
+        app.waitFor(CLOSE_THE_MENU)
+        app.pressBack(way)
+        app.waitUntilGone(CLOSE_THE_MENU)
+        app.waitForContaining(INVENTORY)
+
+        app.tap("Filter")
+        app.waitFor(CLOSE_THE_FILTERS)
+        // The filter sheet dims the page and the bottom bar, so a finger on Menu would close the
+        // sheet: open the menu over it as a screen reader would.
+        app.clickAccessibly("Menu")
+        app.waitFor(CLOSE_THE_MENU)
+        app.pressBack(way)
+        app.waitUntilGone(CLOSE_THE_MENU)
+        assertTrue("Back closed the filter sheet with the menu", app.shows(CLOSE_THE_FILTERS))
+        app.pressBack(way)
+
+        app.waitUntilGone(CLOSE_THE_FILTERS)
+        app.waitForContaining(INVENTORY)
+        assertTrue("the app left the front", app.inFront())
+    }
+
+    @Test
+    fun step35_backClosesTheSpoolsFilterSheetLeavingTheFilters() {
+        server.addSpool("Spools filter")
+        app.setUpBySigningIn(ADMIN, RollCallApp.LOOKING_AT_STOCK)
+        app.waitForContaining(INVENTORY)
+        app.tap("Menu")
+        app.tap("Spools")
+        app.waitForContaining(SHOWING)
+
+        app.tap("Filter")
+        app.tapButton("Empty")
+        assertTrue("the filter sheet closed before Back", app.shows(CLOSE_THE_FILTERS))
+        app.pressBack(way)
+
+        app.waitUntilGone(CLOSE_THE_FILTERS)
+        app.waitForContaining(SHOWING)
+        assertFilterOff()
+    }
+
+    @Test
+    fun step35_backClosesTheCatalogFilterSheetLeavingTheFilters() {
+        server.ensureCatalog()
+        app.setUpBySigningIn(ADMIN, RollCallApp.LOOKING_AT_STOCK)
+        app.waitForContaining(INVENTORY)
+        app.tap("Menu")
+        app.tap("Catalog")
+        app.waitForContaining(CATALOG)
+
+        app.tap("Filter")
+        // Only the sheet offers this on a phone; the page's own chips include Owned.
+        app.tap("Show discontinued")
+        assertTrue("the filter sheet closed before Back", app.shows(CLOSE_THE_FILTERS))
+        app.pressBack(way)
+
+        app.waitUntilGone(CLOSE_THE_FILTERS)
+        app.waitForContaining(CATALOG)
+        assertFilterOff()
+    }
+
+    @Test
+    fun step36_backClosesTheRejectDialogLeavingTheRequestSubmitted() {
+        val request = submittedRequest("Dialog")
+        app.setUpBySigningIn(ADMIN, RollCallApp.LOOKING_AT_STOCK)
+        openRequest(request.title)
+
+        app.tapButton("Reject")
+        app.waitFor(REJECT_DIALOG)
+        app.pressBack(way)
+
+        app.waitUntilGone(REJECT_DIALOG)
+        app.waitFor("Reject")
+        assertEquals("submitted", server.requestStatus(request.id))
+        app.pressBack(way)
+        onRequests()
+    }
+
+    @Test
+    fun step39_backAfterTypedPairingSendsTheAppToTheBackground() {
+        app.pairWith(server.registerDevice("step39"))
+
+        app.pressBack(way)
+
+        app.waitForBackground()
+    }
+
+    @Test
+    fun step39_backAfterSettingUpBySigningInSendsTheAppToTheBackground() {
+        app.setUpBySigningIn(ADMIN, RollCallApp.LOOKING_AT_STOCK)
+        app.waitForContaining(INVENTORY)
+
+        app.pressBack(way)
+
+        app.waitForBackground()
+    }
+
+    @Test
+    fun step40_backAfterSavingARequestOrASpoolSkipsTheForm() {
+        val spool = server.addSpool("Saved form")
+        val title = "Saved form ${System.currentTimeMillis()}"
+        app.setUpBySigningIn(ADMIN, RollCallApp.LOOKING_AT_STOCK)
+        app.waitForContaining(INVENTORY)
+
+        // A new print request.
+        app.tap("Menu")
+        app.tap("Requests")
+        app.tap("New request")
+        app.fillField("Title", title)
+        app.fillField("Link", "https://example.com/models/saved-form")
+        app.fillField("Add filament", spool.productName)
+        app.scrollTo("Add ${spool.productName}").click()
+        app.scrollTo("Submit request", button = true).click()
+        app.waitForContaining(REQUESTED_BY)
+        app.pressBack(way)
+        onRequests()
+
+        // The same request, edited.
+        val edited = "$title, edited"
+        app.scrollTo(title).click()
+        app.waitForContaining(REQUESTED_BY)
+        app.tap("Edit")
+        app.fillField("Title", edited)
+        app.scrollTo("Save changes", button = true).click()
+        app.waitForContaining(REQUESTED_BY)
+        app.pressBack(way)
+        assertTrue("Back went to the form", staysAway("Edit request"))
+        app.waitForContaining(REQUESTED_BY)
+        app.waitFor(edited)
+        app.pressBack(way)
+        onRequests()
+
+        // A new spool.
+        app.tap("Menu")
+        app.tap("Spools")
+        app.tap("Add spool")
+        app.tap("A new product")
+        app.fillField("Name", "Saved form spool ${System.currentTimeMillis()}")
+        app.fillField("Filament type", "PLA")
+        app.scrollTo("Add spool", button = true).click()
+        app.waitForContaining("Spool #")
+        app.pressBack(way)
+        app.waitForContaining(SHOWING)
+        assertFalse("Back went to the form", app.shows("Add a spool by hand"))
+    }
+
+    @Test
+    fun step41_backOnAChangedFormAsksFirst() {
+        app.setUpBySigningIn(ADMIN, RollCallApp.LOOKING_AT_STOCK)
+        app.waitForContaining(INVENTORY)
+        app.tap("Menu")
+        app.tap("Requests")
+        app.tap("New request")
+        app.fillField("Title", "Unsaved")
+
+        // Back on the warning stays, as Stay does.
+        app.pressBack(way)
+        app.waitFor(LEAVE_WITHOUT_SAVING)
+        app.pressBack(way)
+        app.waitUntilGone(LEAVE_WITHOUT_SAVING)
+        assertTrue("the form lost the title", app.fieldHolds("Unsaved"))
+        app.pressBack(way)
+        app.tapButton("Stay")
+        app.waitUntilGone(LEAVE_WITHOUT_SAVING)
+        assertTrue("the form lost the title", app.fieldHolds("Unsaved"))
+
+        app.pressBack(way)
+        app.tapButton("Leave")
+        onRequests()
+        assertFalse("the form still shows", app.fieldHolds("Unsaved"))
+    }
+
+    @Test
+    fun step41_backOnTheRejectDialogWithAReasonAsksFirst() {
+        val request = submittedRequest("Leave warning")
+        app.setUpBySigningIn(ADMIN, RollCallApp.LOOKING_AT_STOCK)
+        openRequest(request.title)
+        app.tapButton("Reject")
+        app.fillField("Reason", "Out of PLA")
+
+        app.pressBack(way)
+        app.tapButton("Stay")
+        app.waitUntilGone(LEAVE_WITHOUT_SAVING)
+        assertTrue("the dialog closed", app.shows(REJECT_DIALOG))
+        assertTrue("the dialog lost the reason", app.fieldHolds("Out of PLA"))
+
+        app.pressBack(way)
+        app.tapButton("Leave")
+        app.waitUntilGone(REJECT_DIALOG)
+        app.waitForContaining(REQUESTED_BY)
+        assertEquals("submitted", server.requestStatus(request.id))
+    }
+
+    private data class Request(val id: Int, val title: String)
+
+    /** A print request a Requester submitted, with a spool of its filament in stock. */
+    private fun submittedRequest(name: String): Request {
+        val title = "$name ${System.currentTimeMillis()}"
+        return Request(server.submitRequest(REQUESTER, title, server.addSpool(name)), title)
+    }
+
+    /** Opens the print request's page from Requests. */
+    private fun openRequest(title: String) {
+        app.waitForContaining(INVENTORY)
+        app.tap("Menu")
+        app.tap("Requests")
+        app.scrollTo(title).click()
+        app.waitForContaining(REQUESTED_BY)
+    }
+
+    /** Waits for the Requests list, past any request's page. */
+    private fun onRequests() {
+        app.waitFor("Requests")
+        assertTrue(
+            "a request's page still shows",
+            app.device.wait(Until.gone(By.pkg(app.packageName).textContains(REQUESTED_BY)), RollCallApp.TIMEOUT_MS),
+        )
+    }
+
+    /** Whether the app stays in front for a while. */
+    private fun stillInFront(): Boolean =
+        !app.device.wait(Until.gone(By.pkg(app.packageName).depth(0)), SETTLE_MS)
+
+    /** Whether the text holding [part] stays away for a while. */
+    private fun staysAway(part: String): Boolean =
+        app.device.wait(Until.hasObject(By.pkg(app.packageName).textContains(part)), SETTLE_MS) != true
+
+    /** The page's Filter button says no filter is on. */
+    private fun assertFilterOff() {
+        app.waitFor("Filter")
+        assertFalse("the filters changed", app.device.hasObject(By.pkg(app.packageName).descStartsWith("Filter, ")))
+    }
+
+    companion object {
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0}")
+        fun ways(): List<Back> = Back.entries
+
+        const val ADMIN = "emu-back-admin"
+        const val REQUESTER = "emu-requester"
+        const val INVENTORY = "Every product on hand"
+        const val ACTIVITY = "Every event from scanners"
+        const val CATALOG = "Every Bambu Lab color"
+        /** The Spools page's count, such as "Showing 1–3 of 3". */
+        const val SHOWING = "Showing "
+        /** A print request's page, not the Requests list. */
+        const val REQUESTED_BY = "Requested by "
+        const val NOT_SEEN_BY_THE_AMS = "Not seen by the AMS"
+        const val OPEN_THE_FULL_APP = "Open the full app"
+        const val START_SCREEN = "Roll Call: every spool, accounted for"
+        const val CLOSE_THE_MENU = "Close the menu"
+        const val CLOSE_THE_FILTERS = "Close the filters"
+        const val REJECT_DIALOG = "Reject this request?"
+        const val LEAVE_WITHOUT_SAVING = "Leave without saving?"
+        /** How long a page is watched for something that mustn't happen. */
+        const val SETTLE_MS = 3_000L
+        val ANIMATION_SCALES = listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
+    }
+}
