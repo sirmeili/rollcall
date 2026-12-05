@@ -51,8 +51,17 @@ def scope(checklist: Checklist, previous: str, candidate: str) -> Scope:
         by_hand=triggers.by_hand,
         unmapped=unmapped,
         sections=[s.name for s in checklist.sections if s.name in fired],
-        steps=sorted(steps, key=lambda s: s.id),
+        steps=_in_run_order(steps, checklist.run_order),
     )
+
+
+def _in_run_order(steps: list[Step], run_order: list[int]) -> list[Step]:
+    for step in steps:
+        if step.id not in run_order:
+            raise full_run.DataError(
+                f"step {step.id} is not in the run order in docs/checklist.toml"
+            )
+    return sorted(steps, key=lambda s: run_order.index(s.id))
 
 
 def _section_triggers(section: Section, checklist: Checklist) -> Triggers:
