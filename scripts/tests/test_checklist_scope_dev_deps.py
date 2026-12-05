@@ -313,6 +313,32 @@ def test_a_dev_only_capacitor_upgrade_still_runs_the_whole_checklist(deps_repo: 
     assert section(result.stdout, "Sections") == ["- every section"]
 
 
+def test_a_dev_package_the_server_starts_to_use_triggers_its_sections(
+    deps_repo: ScopeRepo,
+) -> None:
+    lock = UV_LOCK.replace(
+        '    { name = "fastapi" },\n]', '    { name = "fastapi" },\n    { name = "pluggy" },\n]'
+    )
+    assert lock != UV_LOCK
+    deps_repo.write("server/uv.lock", lock)
+
+    assert scope_sections(deps_repo) == WEB_APP
+
+
+def test_a_uv_lock_change_outside_its_packages_triggers_its_sections(deps_repo: ScopeRepo) -> None:
+    deps_repo.write("server/uv.lock", UV_LOCK.replace('"==3.12.*"', '"==3.13.*"'))
+
+    assert scope_sections(deps_repo) == WEB_APP
+
+
+def test_a_package_lock_change_outside_its_packages_triggers_its_sections(
+    deps_repo: ScopeRepo,
+) -> None:
+    deps_repo.write("web/package-lock.json", PACKAGE_LOCK.replace('"web"', '"rollcall-web"'))
+
+    assert scope_sections(deps_repo) == WEB_APP
+
+
 def test_a_uv_lock_that_does_not_parse_triggers_its_sections(deps_repo: ScopeRepo) -> None:
     deps_repo.write("server/uv.lock", UV_LOCK + "[[package]\n")
 
