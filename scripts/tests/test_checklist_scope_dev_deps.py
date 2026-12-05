@@ -1,0 +1,165 @@
+"""The scope script on lockfile changes: a change touching only dev dependencies triggers no
+section, a runtime one still does, and a package both use counts as runtime."""
+
+from pathlib import Path
+
+import pytest
+from conftest import CHECKLIST, DATA
+from scope_repo import ScopeRepo, section
+
+UV_LOCK = """\
+version = 1
+revision = 3
+requires-python = "==3.12.*"
+
+[[package]]
+name = "anyio"
+version = "4.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "idna" },
+]
+
+[[package]]
+name = "fastapi"
+version = "0.162.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "anyio" },
+]
+
+[[package]]
+name = "idna"
+version = "3.10"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "pytest"
+version = "9.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "idna" },
+    { name = "pluggy" },
+]
+
+[[package]]
+name = "pluggy"
+version = "1.6.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "rollcall"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "fastapi" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "fastapi", specifier = ">=0.162,<1" }]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=9.2,<10" }]
+"""
+
+RUFF = """
+[[package]]
+name = "ruff"
+version = "0.17.0"
+source = { registry = "https://pypi.org/simple" }
+"""
+
+WEB_APP = ["- Web app"]
+
+
+@pytest.fixture
+def deps_repo(tmp_path: Path) -> ScopeRepo:
+    """A repository whose `v1.0.0` holds the lockfiles, each one naming the Web app section."""
+    repo = ScopeRepo(tmp_path)
+    repo.write("docs/checklist.md", CHECKLIST)
+    data = DATA.replace(
+        'files = ["server/src/rollcall/webapp.py"]',
+        'files = ["server/src/rollcall/webapp.py", "server/uv.lock"]',
+    )
+    assert data != DATA
+    repo.write("docs/checklist.toml", data)
+    repo.write("server/uv.lock", UV_LOCK)
+    repo.tag("v1.0.0")
+    return repo
+
+
+def scope_sections(repo: ScopeRepo) -> list[str]:
+    repo.tag("v1.0.1-rc.1")
+    result = repo.scope("v1.0.0", "v1.0.1-rc.1")
+    assert result.returncode == 0, result.stderr
+    assert section(result.stdout, "Unmapped files") == ["none"]
+    return section(result.stdout, "Sections")
+
+
+def test_a_uv_lock_change_to_dev_packages_only_triggers_nothing(deps_repo: ScopeRepo) -> None:
+    lock = UV_LOCK.replace('version = "9.2.0"', 'version = "9.2.1"')
+    deps_repo.write("server/uv.lock", lock.replace('version = "1.6.0"', 'version = "1.7.0"'))
+
+    assert scope_sections(deps_repo) == ["none"]
+
+
+def test_a_uv_lock_change_to_a_runtime_package_triggers_its_sections(deps_repo: ScopeRepo) -> None:
+    deps_repo.write("server/uv.lock", UV_LOCK.replace('version = "4.0.0"', 'version = "4.1.0"'))
+
+    assert scope_sections(deps_repo) == WEB_APP
+
+
+def test_a_uv_lock_package_both_runtime_and_dev_use_counts_as_runtime(deps_repo: ScopeRepo) -> None:
+    deps_repo.write("server/uv.lock", UV_LOCK.replace('version = "3.10"', 'version = "3.11"'))
+
+    assert scope_sections(deps_repo) == WEB_APP
+
+
+def test_a_new_dev_dependency_in_uv_lock_triggers_nothing(deps_repo: ScopeRepo) -> None:
+    lock = UV_LOCK.replace(
+        '    { name = "pytest" },\n]', '    { name = "pytest" },\n    { name = "ruff" },\n]'
+    )
+    lock += RUFF
+    deps_repo.write("server/uv.lock", lock)
+
+    assert scope_sections(deps_repo) == ["none"]
+
+
+def test_a_new_runtime_dependency_in_uv_lock_triggers_its_sections(deps_repo: ScopeRepo) -> None:
+    lock = UV_LOCK.replace(
+        '    { name = "fastapi" },\n]', '    { name = "fastapi" },\n    { name = "ruff" },\n]'
+    )
+    lock += RUFF
+    deps_repo.write("server/uv.lock", lock)
+
+    assert scope_sections(deps_repo) == WEB_APP
+
+
+def test_a_uv_lock_package_an_extra_pulls_in_counts_as_runtime(deps_repo: ScopeRepo) -> None:
+    lock = UV_LOCK.replace('    { name = "anyio" },\n]', '    { name = "anyio", extra = ["trio"] },\n]')
+    lock = lock.replace(
+        'dependencies = [\n    { name = "idna" },\n]\n',
+        'dependencies = [\n    { name = "idna" },\n]\n\n'
+        '[package.optional-dependencies]\ntrio = [\n    { name = "pluggy" },\n]\n',
+        1,
+    )
+    assert lock.count("trio") == 2
+    deps_repo.write("server/uv.lock", lock)
+    deps_repo.tag("v1.0.1")
+    deps_repo.write("server/uv.lock", lock.replace('version = "1.6.0"', 'version = "1.7.0"'))
+    deps_repo.tag("v1.0.2-rc.1")
+
+    result = deps_repo.scope("v1.0.1", "v1.0.2-rc.1")
+
+    assert section(result.stdout, "Sections") == WEB_APP
+
+
+def test_a_uv_lock_that_does_not_parse_triggers_its_sections(deps_repo: ScopeRepo) -> None:
+    deps_repo.write("server/uv.lock", UV_LOCK + "[[package]\n")
+
+    assert scope_sections(deps_repo) == WEB_APP

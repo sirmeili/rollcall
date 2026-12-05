@@ -3,7 +3,7 @@ full-run triggers that fire, and the steps in scope."""
 
 from dataclasses import dataclass
 
-from checklist import full_run, gitdiff
+from checklist import deps, full_run, gitdiff
 from checklist.data import Checklist, Section, Step
 from checklist.triggers import Triggers
 
@@ -32,6 +32,8 @@ def scope(checklist: Checklist, previous: str, candidate: str) -> Scope:
     fired_own: set[int] = set()
     unmapped = []
     for path in changed:
+        if _dev_only(path, previous, candidate):
+            continue
         if any(path in t.parts for t in every):
             hits, missed = _changed_parts(path, previous, candidate, every)
         else:
@@ -60,6 +62,11 @@ def _section_triggers(section: Section, checklist: Checklist) -> Triggers:
     if section.triggers.get("shared_web"):
         tables.append(checklist.shared_web)
     return Triggers(*tables)
+
+
+def _dev_only(path: str, previous: str, candidate: str) -> bool:
+    """Whether the file's change touches only dev dependencies, so it triggers no section."""
+    return deps.dev_only(path, gitdiff.show(previous, path), gitdiff.show(candidate, path))
 
 
 def _in_scope(step: Step, checklist: Checklist, fired: set[str], fired_own: set[int]) -> bool:
