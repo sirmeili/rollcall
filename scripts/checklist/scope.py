@@ -1,9 +1,9 @@
 """A release candidate's scope: which sections its changes trigger, the files no section names, the
 full-run triggers that fire, and the steps in scope."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
-from checklist import full_run, gitdiff
+from checklist import full_run, gitdiff, record
 from checklist.data import Checklist, Section, Step
 from checklist.triggers import Triggers
 
@@ -17,6 +17,8 @@ class Scope:
     steps: list[Step]
     # The steps the changes trigger, leaving out the Always steps they don't: on a full run, all.
     triggered: list[Step]
+    # What the tester should know about how the scope was worked out, such as a record not found.
+    notes: list[str] = field(default_factory=list)
 
     @property
     def is_full_run(self) -> bool:
@@ -32,6 +34,12 @@ def scope(checklist: Checklist, previous: str, candidate: str) -> Scope:
     if not reasons:
         steps = [s for s in steps if _in_scope(s, checklist, fired, fired_own)]
         triggered = [s for s in steps if _triggered(s, checklist, fired, fired_own)]
+    notes: list[str] = []
+    flavored = {
+        s.id: _alternate(s, previous, changed, bool(reasons), notes) for s in steps if s.alternate
+    }
+    steps = [flavored.get(s.id, s) for s in steps]
+    triggered = [flavored.get(s.id, s) for s in triggered]
     return Scope(
         full_run=reasons,
         by_hand=triggers.by_hand,
@@ -39,6 +47,7 @@ def scope(checklist: Checklist, previous: str, candidate: str) -> Scope:
         sections=[s.name for s in checklist.sections if s.name in fired],
         steps=in_run_order(steps, checklist.run_order),
         triggered=in_run_order(triggered, checklist.run_order),
+        notes=notes,
     )
 
 
@@ -82,6 +91,26 @@ def in_run_order(steps: list[Step], run_order: list[int]) -> list[Step]:
                 f"step {step.id} is not in the run order in docs/checklist.toml"
             )
     return sorted(steps, key=lambda s: run_order.index(s.id))
+
+
+def _alternate(step: Step, previous: str, changed: list[str], full: bool, notes: list[str]) -> Step:
+    """An alternating step on both flavors, on a full run or when a trigger in its `both` fires,
+    or else on the one it didn't run on in the previous release's record. From an earlier release
+    candidate, the record is this release's, and the step keeps the flavor it ran on there."""
+    both = Triggers(step.both or {})
+    if full or any(both.names(path) for path in changed):
+        return replace(step, flavor="both")
+    try:
+        ran = record.flavors_ran(step.id, previous)
+    except record.NoRecord as error:
+        notes.append(f"{error}, so step {step.id} runs on google")
+        return replace(step, flavor="google")
+    if len(ran) != 1:
+        return replace(step, flavor="google")
+    flavor = ran.pop()
+    if not record.is_candidate(previous):
+        flavor = "foss" if flavor == "google" else "google"
+    return replace(step, flavor=flavor)
 
 
 def _section_triggers(section: Section, checklist: Checklist) -> Triggers:

@@ -28,7 +28,8 @@ class Carry:
 def carry(checklist: Checklist, result: Scope, record: str) -> Carry:
     """Rerun the every-candidate steps, the steps the changes trigger and each step in the record
     without a pass, in run order; carry the record's other steps. On a full run, rerun them all."""
-    steps = {step.id: step for step in checklist.steps()}
+    # The scope's steps carry the flavor an alternating step runs on in this candidate.
+    steps = {step.id: step for step in [*checklist.steps(), *result.steps]}
     if result.is_full_run:
         return Carry(result.steps, [])
     rerun = {step.id for step in result.triggered}
