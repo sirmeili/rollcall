@@ -88,6 +88,7 @@ docs/configuration.md         Every setting, its default and where it is set
 docs/testing.md               Test layers, coverage exclusions and the manual checklists
 docs/releasing.md             Releasing RollCall, the app and the server together: versions, release candidates, the test server, the scoped checklist and the release record
 docs/checklist.md             The checklist run on each release candidate: phone, web app and server steps
+docs/checklist.toml           The checklist's scope as data: the Always list, each section's triggers, the full-run triggers
 docs/deploy.md                Running RollCall with Docker Compose or Portainer: setup, proxy, Cloudflare Tunnel, backups, updates, upgrading to the RollCall names
 docs/home-assistant/          Home Assistant entities, and an example automation
 docs/mockups/web/             Web app page mockups and design tokens
@@ -101,6 +102,7 @@ hardware/enclosure/           3D model of the scanner case
 server/                       FastAPI server: decoder, database, event log, API, MCP server, scan simulator
 web/                          SvelteKit web app (TypeScript), built to static files the server serves
 android/                      Android phone app: Capacitor around the web app, Kotlin NFC plugin
+scripts/                      The repository's own scripts, such as checklist_scope.py, which prints a release candidate's checklist scope
 Dockerfile                    The image: the web app built with Node, served by the Python server
 deploy/                       Compose file and example settings for the home server; deploy/candidate/ is the test server's, and deploy/test/ is the end-to-end test stack
 .github/workflows/            CI: lint, tests, 90% coverage gates, dependency audits, end-to-end tests, a check for links to retired docs; the image build, test and publish of `main`; the Release workflow, which builds, tests and publishes the phone app and the image together from `v` tags. On a pull request, jobs for areas it does not change are skipped; `ci-ok` and `image-ok` are the checks `main` requires

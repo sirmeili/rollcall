@@ -156,10 +156,18 @@ The next release candidate starts again from step 1. The test server can stay ru
 
 ## Checklist
 
-The checklist is in [docs/checklist.md](checklist.md). Its step ids, flavor marks, Always list, each section's triggers, the shared web code and unmapped-file rules and the full-run triggers are all there; this page doesn't repeat them.
+The checklist's steps and rules are in [docs/checklist.md](checklist.md), and its Always list, each section's triggers, the shared web code, the files that trigger nothing and the full-run triggers are data in [docs/checklist.toml](checklist.toml); this page doesn't repeat them.
 
 - A release runs the Always steps, plus every section its changes since the previous release trigger, unless a full-run trigger fires.
 - A changed non-test file in the app, web or server source, or under `server/` or `deploy/`, that no section names makes it a full run, and the record lists the file, so the checklist can name it next time. Test files trigger nothing, nor do docs and the checks in `android/scripts/` and `web/scripts/`, which aren't app or web source.
+- To fill in the record's steps in scope, run the scope script on the first release candidate, in the repository with its tags fetched, with the previous release's tag ([Previous release](#previous-release)) and the candidate's:
+
+  ```sh
+  git fetch --tags
+  uv run scripts/checklist_scope.py app-v1.3.0 v1.4.0-rc.1
+  ```
+
+  It prints the full-run triggers that fire, the two to check by hand (a changed release key, and a migration that restoring a backup can't undo, listed when a migration changed), the unmapped files, the sections triggered, and the record's step lines. Copy the step lines into the record's Steps, and the rest into its Changes. If one of the checks by hand applies, the release is a full run: list every live step of the checklist instead.
 - Each step in scope goes in the record as `- [ ] <step id>: <step text> (<flavors>)`, its flavors from the step's mark.
 - Results are posted per release candidate, as `Result:` lines on the record. A step marked `[both]` needs a result for each flavor, and a `[browser]` step one result, with `browser` as its flavor.
 

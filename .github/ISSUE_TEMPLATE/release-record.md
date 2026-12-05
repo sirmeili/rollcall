@@ -17,7 +17,7 @@ labels: release-check
 
 ## Steps
 
-<!-- The Always steps and every step of the triggered sections, from docs/checklist.md, one per line:
+<!-- The step lines the scope script prints (docs/releasing.md, Checklist): the Always steps and every step of the triggered sections, one per line:
 - [ ] <step id>: <step text> (<flavors>)
 -->
 
