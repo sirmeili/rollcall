@@ -34,7 +34,7 @@ every_candidate = [5, 6, 48, 62, 64]
 run_order = [
     # The test server, in a desktop browser, and the second test phone, which updates from the
     # previous release.
-    62, 70, 58, 59, 60, 61, 64, 48,
+    62, 70, 64, 48,
     # A shared phone: set up, paired with a code (56 on the foss phone), then scanning, offline,
     # the full app and the Back button, and last the steps that revoke and unlink it.
     2, 3, 56, 66, 67, 5, 24, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
@@ -433,11 +433,9 @@ web = ["**"]
 except = { web = ["lib/phone/", "lib/components/phone/", "routes/scan/", "routes/pair/"] }
 files = ["server/src/rollcall/webapp.py"]
 
+# Its steps are all release specs now (web/e2e/release/), so it runs none by hand. It stays, so
+# that the web app's files are still named by a section.
 [sections.steps]
-58 = "browser"
-59 = "browser"
-60 = "browser"
-61 = "browser"
 
 [[sections]]
 name = "Server"
