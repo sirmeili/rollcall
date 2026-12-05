@@ -23,4 +23,4 @@ Changed-file coverage, without the 90% gate: `npx vitest run <test files> --cove
 - **Live reload**: start the server on port 8000 (see [server/README.md](../server/README.md#development)), then `npm run dev`. Vite proxies `/api` to it.
 - **End-to-end tests**: `npx playwright install chromium` once, then `npm run build` and `npm run test:e2e`. They start the real server on a scratch database.
 - **Audit**: `npm run audit` fails on any advisory not approved in `scripts/audit-policy.js`.
-- **New packages**: add them with `npm install --save-dev --before=<a date at least 7 days ago> <package>@<version>`, so nothing brand new is pulled in, then run the audit. [CODING_STANDARDS.md](../CODING_STANDARDS.md#dependencies) has the rules.
+- **New packages**: add them with `npm install --save-dev --before=<a date at least 7 days ago> <package>@<version>`, so nothing brand new is pulled in, then run the audit. A package whose code ships in the built web app or the phone app goes in `dependencies` instead, with `--save-prod`; build and test tools stay in `devDependencies`. [CODING_STANDARDS.md](../CODING_STANDARDS.md#dependencies) has the rules.
