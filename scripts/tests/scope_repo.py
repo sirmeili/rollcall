@@ -34,12 +34,15 @@ class ScopeRepo:
         self.git("commit", "--quiet", "--allow-empty", "-m", name)
         self.git("tag", name)
 
-    def scope(self, previous: str, candidate: str) -> subprocess.CompletedProcess[str]:
+    def scope(
+        self, previous: str, candidate: str, env: dict[str, str] | None = None
+    ) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [sys.executable, str(SCRIPT), previous, candidate],
             cwd=self.root,
             capture_output=True,
             text=True,
+            env=env,
         )
 
 

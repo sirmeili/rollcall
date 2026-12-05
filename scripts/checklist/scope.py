@@ -1,9 +1,9 @@
 """A release candidate's scope: which sections its changes trigger, the files no section names, the
 full-run triggers that fire, and the steps in scope."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
-from checklist import full_run, gitdiff
+from checklist import full_run, gitdiff, record
 from checklist.data import Checklist, Section, Step
 from checklist.triggers import Triggers
 
@@ -15,6 +15,8 @@ class Scope:
     unmapped: list[str]
     sections: list[str]
     steps: list[Step]
+    # What the tester should know about how the scope was worked out, such as a record not found.
+    notes: list[str] = field(default_factory=list)
 
     @property
     def is_full_run(self) -> bool:
@@ -46,13 +48,38 @@ def scope(checklist: Checklist, previous: str, candidate: str) -> Scope:
     steps = checklist.steps()
     if not reasons:
         steps = [s for s in steps if _in_scope(s, checklist, fired, fired_own)]
+    notes: list[str] = []
+    steps = [
+        _alternate(s, previous, changed, bool(reasons), notes) if s.alternate else s for s in steps
+    ]
     return Scope(
         full_run=reasons,
         by_hand=triggers.by_hand,
         unmapped=unmapped,
         sections=[s.name for s in checklist.sections if s.name in fired],
         steps=sorted(steps, key=lambda s: s.id),
+        notes=notes,
     )
+
+
+def _alternate(step: Step, previous: str, changed: list[str], full: bool, notes: list[str]) -> Step:
+    """An alternating step on both flavors, on a full run or when a trigger in its `both` fires,
+    or else on the one it didn't run on in the previous release's record. From an earlier release
+    candidate, the record is this release's, and the step keeps the flavor it ran on there."""
+    both = Triggers(step.both or {})
+    if full or any(both.names(path) for path in changed):
+        return replace(step, flavor="both")
+    try:
+        ran = record.flavors_ran(step.id, previous)
+    except record.NoRecord as error:
+        notes.append(f"{error}, so step {step.id} runs on google")
+        return replace(step, flavor="google")
+    if len(ran) != 1:
+        return replace(step, flavor="google")
+    flavor = ran.pop()
+    if not record.is_candidate(previous):
+        flavor = "foss" if flavor == "google" else "google"
+    return replace(step, flavor=flavor)
 
 
 def _section_triggers(section: Section, checklist: Checklist) -> Triggers:

@@ -38,6 +38,8 @@ def main(argv: list[str]) -> int:
     except (gitdiff.GitError, DataError) as error:
         print(f"checklist_scope: {error}", file=sys.stderr)
         return 1
+    for note in result.notes:
+        print(f"checklist_scope: {note}", file=sys.stderr)
     print(f"Scope of {args.candidate}, from {args.previous}.")
     _print("Full run", result.full_run, "no")
     _print("Check by hand, each a full run if it applies", result.by_hand, "nothing")
