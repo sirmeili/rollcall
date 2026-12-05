@@ -16,10 +16,10 @@ Run on each release candidate: the phone steps on the release-signed APK install
 
 **Setup and pairing**
 
-1. `[either]` First launch opens "Set up this phone", asking for the server's address, with "Pair with a code instead".
+1. Retired: covered by `SetupAndPairingTest.step01_firstLaunchOpensSetUpThisPhone`.
 2. `[either]` With NFC turned off in Android settings, Scan says NFC is off. Turn NFC on and come back: within a few seconds it asks for a tap, without restarting the app.
 3. `[either]` Pair with a code instead: on the PC, register a device on Devices, set the test server's address and show the QR code. Scan it in the app: the app opens Scan, and within a minute Devices shows the phone Online with the release candidate's version, such as `app-1.3.0-rc.1`, and Account shows **RollCall app 1.3.0-rc.1**.
-4. `[either]` Typed pairing: an `http://` address that is not on the LAN, such as `http://example.com`, is refused with a message about the home network.
+4. Retired: covered by `SetupAndPairingTest.step04_typedPairingRefusesAnAddressOffTheLan` and `SetupAndPairingTest.step04_theServerAddressStepRefusesAnAddressOffTheLanButNotTheStack`.
 
 <!-- A new list, so Markdown keeps the step ids that follow: a step added later takes the next free number. -->
 

@@ -22,7 +22,7 @@ npx cap sync android
 ./gradlew lintGoogleDebug lintFossDebug   # Android Lint, with app/lint-baseline.xml holding the warnings it found when it was added
 ./gradlew checkFossHasNoGoogleServices   # foss holds no Google services (Flavors, below)
 ! grep -rnE 'Log\.[vdiwe]\("' app/src   # Log calls name a tag constant, such as PUSH_LOG_TAG, not a string
-./gradlew assembleDebug    # Writes app/build/outputs/apk/<flavor>/debug/app-<flavor>-debug.apk for google and foss
+./gradlew assembleDebug    # Writes app/build/outputs/apk/<flavor>/debug/app-<flavor>-debug.apk for google and foss, and the emulator tests' APK
 ```
 
 Inner loop, without the coverage check, from `android/`: `./gradlew testGoogleDebugUnitTest --tests <test class>`. For code in `app/src/foss/`, use `testFossDebugUnitTest`.
@@ -34,6 +34,22 @@ Run `npm run build` and `npx cap sync android` again after any web change, befor
 The coverage gate leaves out the Android glue that needs a phone; the list is `coverageExcludes` in `app/build.gradle`, and [docs/testing.md](../docs/testing.md#coverage-exclusions) says why each is excluded and which checklist covers it. New Android dependencies follow the same rules as npm ones: see [CODING_STANDARDS.md](../CODING_STANDARDS.md#dependencies).
 
 Debug builds are **RollCall (dev)** (`io.github.sirmeili.rollcall.debug`, version `dev`), in both flavors. They install next to the release app instead of replacing it, each with its own pairing.
+
+## Emulator tests
+
+`emulator-tests/` holds UiAutomator tests that take over release checklist steps ([ADR-0030](../docs/adr/0030-device-checks-run-on-an-emulator-in-the-release-workflow.md), [docs/testing.md](../docs/testing.md)). Each is named for the step it took over, such as `step01_firstLaunchOpensSetUpThisPhone`, and the step in [docs/checklist.md](../docs/checklist.md) names its test. The test APK instruments itself, not the app, so it drives whichever RollCall is installed only through its screen, `adb` and the server: the release APK carries nothing test-only. The Release workflow runs them on an API 36 `google_apis` emulator against each flavor's release-signed APK, with the image under test in the Compose end-to-end stack, which the emulator reaches at the host's `10.0.2.2`. A failure stops the release, and nothing retries.
+
+To run them locally, start an emulator (API 36, `google_apis`, from Android Studio's Device Manager) and the end-to-end stack, then build and run, from `android/`:
+
+```sh
+docker compose -f ../deploy/test/compose.yaml up -d --wait   # The image rollcall:test (docker build -t rollcall:test . from the root), or set ROLLCALL_IMAGE
+./gradlew assembleDebug    # The debug APKs of both flavors, and the emulator tests' APK
+scripts/run-emulator-tests.sh emulator-tests/build/outputs/apk/debug/emulator-tests-debug.apk \
+  app/build/outputs/apk/google/debug/app-google-debug.apk app/build/outputs/apk/foss/debug/app-foss-debug.apk
+docker compose -f ../deploy/test/compose.yaml down --volumes
+```
+
+The script reads each APK's package, so it runs a debug build (`io.github.sirmeili.rollcall.debug`) or a release APK alike. It uninstalls the app first, so it loses its pairing. To run one class or test, add `-- -e class io.github.sirmeili.rollcall.emulatortests.SetupAndPairingTest#step01_firstLaunchOpensSetUpThisPhone`; `-- -e serverUrl <address>` points the tests at another server.
 
 ## Flavors
 
@@ -88,7 +104,7 @@ A phone added in Obtainium before the flavors has the filter `^rollcall-.*\.apk$
 
 The app is released together with the server, as one release of RollCall at one version ([ADR-0025](../docs/adr/0025-one-release-for-the-app-and-the-server.md)). [docs/releasing.md](../docs/releasing.md) is the release procedure: versions, the publish commands, the checks after each, the test server and the release record. In short, every release goes through at least one release candidate, a tag such as `v1.4.0-rc.1` on a commit in `main`, published as a GitHub prerelease for test phones and tested on a test server. The final release is the tag `v1.4.0` on the newest release candidate's commit, and the workflow refuses it until the release record, the open issue `RollCall release 1.4.0`, carries the `release-approved` label. Releases up to 1.3.0 were the app alone, tagged `app-v<version>`.
 
-For either tag, the **Release** workflow (`.github/workflows/release.yml`) builds the web app and both flavors of the Android app at that version (version code `major·1000000 + minor·1000 + patch`, shared by a release candidate and its final release), runs the Kotlin tests, signs them with the release key, checks each with `scripts/verify-release.sh` (app ID, version, a v2 signature and, when set, the expected certificate) and that both have the same certificate, and attaches `rollcall-<version>-google.apk` and `rollcall-<version>-foss.apk` to a GitHub Release named **RollCall app and server <version>**, with their SHA-256s, the certificate's SHA-256, the server image's tags and digest, and the pull requests merged since the previous final release. It builds, tests and publishes the server image in the same run (docs/releasing.md). The title keeps starting with `RollCall app `, which everyday phones' Obtainium filter needs.
+For either tag, the **Release** workflow (`.github/workflows/release.yml`) builds the web app and both flavors of the Android app at that version (version code `major·1000000 + minor·1000 + patch`, shared by a release candidate and its final release), runs the Kotlin tests, signs them with the release key, checks each with `scripts/verify-release.sh` (app ID, version, a v2 signature and, when set, the expected certificate) and that both have the same certificate, runs the [emulator tests](#emulator-tests) on both against the image, and attaches `rollcall-<version>-google.apk` and `rollcall-<version>-foss.apk` to a GitHub Release named **RollCall app and server <version>**, with their SHA-256s, the certificate's SHA-256, the server image's tags and digest, and the pull requests merged since the previous final release. It builds, tests and publishes the server image in the same run (docs/releasing.md). The title keeps starting with `RollCall app `, which everyday phones' Obtainium filter needs.
 
 A dry run (**Run workflow** on the Actions page, see step 5 below) does the same with a version you give, such as `1.2.3` or `1.2.3-rc.1`, image included, and publishes nothing. It refuses a malformed version ([docs/releasing.md, Versioning](../docs/releasing.md#versioning)), but skips the release candidate and record rules.
 

@@ -56,7 +56,7 @@ git tag v1.4.0-rc.1
 git push origin v1.4.0-rc.1
 ```
 
-The **Release** workflow builds both flavors of the app at that version, signs and checks them, builds the image at that version and runs it end to end in the Compose test stack, including the upgrade test from the previous release's image. Only when all of that passes does it push the image as `1.4.0-rc.1` and publish a GitHub prerelease titled **RollCall app and server 1.4.0-rc.1**. It refuses a malformed version ([Versioning](#versioning)), a commit not in `main`, a release candidate for a version whose final tag already exists, and a version not newer than the newest final release: pick the next version instead. [Final release](#final-release) lists every refusal.
+The **Release** workflow builds both flavors of the app at that version, signs and checks them, builds the image at that version and runs it end to end in the Compose test stack, including the upgrade test from the previous release's image, then runs the emulator tests on each flavor's signed APK against that image ([ADR-0030](adr/0030-device-checks-run-on-an-emulator-in-the-release-workflow.md)). Only when all of that passes does it push the image as `1.4.0-rc.1` and publish a GitHub prerelease titled **RollCall app and server 1.4.0-rc.1**. It refuses a malformed version ([Versioning](#versioning)), a commit not in `main`, a release candidate for a version whose final tag already exists, and a version not newer than the newest final release: pick the next version instead. [Final release](#final-release) lists every refusal.
 
 Then, on the record:
 
