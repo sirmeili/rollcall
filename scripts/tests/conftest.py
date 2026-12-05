@@ -28,6 +28,8 @@ CHECKLIST = """\
 DATA = """\
 changes = ["android/", "web/", "server/", "deploy/", "Dockerfile"]
 always = [1]
+# The record lists the steps in this order.
+run_order = [1, 2, 3, 4, 5]
 
 [shared_web]
 web = ["lib/api/client.ts"]
