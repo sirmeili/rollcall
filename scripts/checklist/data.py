@@ -37,6 +37,7 @@ class Section:
 class Checklist:
     changes: list[str]
     always: list[int]
+    every_candidate: list[int]
     shared_web: dict
     trigger_nothing: dict
     full_run: list[dict]
@@ -56,6 +57,7 @@ def load(path: Path) -> Checklist:
     return Checklist(
         changes=raw["changes"],
         always=raw["always"],
+        every_candidate=raw.get("every_candidate", []),
         shared_web=raw.get("shared_web", {}),
         trigger_nothing=raw.get("trigger_nothing", {}),
         full_run=raw.get("full_run", []),

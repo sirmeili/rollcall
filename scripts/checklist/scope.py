@@ -15,6 +15,8 @@ class Scope:
     unmapped: list[str]
     sections: list[str]
     steps: list[Step]
+    # The steps the changes trigger, leaving out the Always steps they don't: on a full run, all.
+    triggered: list[Step]
 
     @property
     def is_full_run(self) -> bool:
@@ -43,15 +45,17 @@ def scope(checklist: Checklist, previous: str, candidate: str) -> Scope:
 
     triggers = full_run.check(checklist.full_run, previous, candidate, changed)
     reasons = triggers.full_run + (["unmapped files"] if unmapped else [])
-    steps = checklist.steps()
+    steps = triggered = checklist.steps()
     if not reasons:
         steps = [s for s in steps if _in_scope(s, checklist, fired, fired_own)]
+        triggered = [s for s in steps if _triggered(s, checklist, fired, fired_own)]
     return Scope(
         full_run=reasons,
         by_hand=triggers.by_hand,
         unmapped=unmapped,
         sections=[s.name for s in checklist.sections if s.name in fired],
         steps=sorted(steps, key=lambda s: s.id),
+        triggered=sorted(triggered, key=lambda s: s.id),
     )
 
 
@@ -63,8 +67,10 @@ def _section_triggers(section: Section, checklist: Checklist) -> Triggers:
 
 
 def _in_scope(step: Step, checklist: Checklist, fired: set[str], fired_own: set[int]) -> bool:
-    if step.id in checklist.always:
-        return True
+    return step.id in checklist.always or _triggered(step, checklist, fired, fired_own)
+
+
+def _triggered(step: Step, checklist: Checklist, fired: set[str], fired_own: set[int]) -> bool:
     if step.only is not None:
         return step.id in fired_own
     return any(step in s.steps for s in checklist.sections if s.name in fired)
