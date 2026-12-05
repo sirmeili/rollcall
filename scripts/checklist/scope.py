@@ -23,6 +23,34 @@ class Scope:
 
 def scope(checklist: Checklist, previous: str, candidate: str) -> Scope:
     changed = gitdiff.changed_files(previous, candidate, checklist.changes)
+    fired, fired_own, unmapped = _map(checklist, previous, candidate, changed)
+    triggers = full_run.check(checklist.full_run, previous, candidate, changed)
+    reasons = triggers.full_run + (["unmapped files"] if unmapped else [])
+    steps = checklist.steps()
+    if not reasons:
+        steps = [s for s in steps if _in_scope(s, checklist, fired, fired_own)]
+    return Scope(
+        full_run=reasons,
+        by_hand=triggers.by_hand,
+        unmapped=unmapped,
+        sections=[s.name for s in checklist.sections if s.name in fired],
+        steps=_in_run_order(steps, checklist.run_order),
+    )
+
+
+def unmapped(checklist: Checklist, base: str, head: str) -> list[str]:
+    """The files changed since `base`'s common ancestor with `head` that no section names and that
+    don't trigger nothing, a pull request's diff."""
+    base = gitdiff.merge_base(base, head)
+    changed = gitdiff.changed_files(base, head, checklist.changes)
+    return _map(checklist, base, head, changed)[2]
+
+
+def _map(
+    checklist: Checklist, previous: str, candidate: str, changed: list[str]
+) -> tuple[set[str], set[int], list[str]]:
+    """The sections and the steps with triggers of their own that the changed files fire, and the
+    files, or their lines, that no table of triggers covers."""
     sections = {s.name: _section_triggers(s, checklist) for s in checklist.sections}
     own = {step.id: Triggers(step.only) for step in checklist.steps() if step.only is not None}
     nothing = Triggers(checklist.trigger_nothing)
@@ -40,19 +68,16 @@ def scope(checklist: Checklist, previous: str, candidate: str) -> Scope:
         fired.update(name for i, name in enumerate(sections) if i in hits)
         fired_own.update(step for i, step in enumerate(own, len(sections)) if i in hits)
         unmapped += missed
+    return fired, fired_own, unmapped
 
-    triggers = full_run.check(checklist.full_run, previous, candidate, changed)
-    reasons = triggers.full_run + (["unmapped files"] if unmapped else [])
-    steps = checklist.steps()
-    if not reasons:
-        steps = [s for s in steps if _in_scope(s, checklist, fired, fired_own)]
-    return Scope(
-        full_run=reasons,
-        by_hand=triggers.by_hand,
-        unmapped=unmapped,
-        sections=[s.name for s in checklist.sections if s.name in fired],
-        steps=sorted(steps, key=lambda s: s.id),
-    )
+
+def _in_run_order(steps: list[Step], run_order: list[int]) -> list[Step]:
+    for step in steps:
+        if step.id not in run_order:
+            raise full_run.DataError(
+                f"step {step.id} is not in the run order in docs/checklist.toml"
+            )
+    return sorted(steps, key=lambda s: run_order.index(s.id))
 
 
 def _section_triggers(section: Section, checklist: Checklist) -> Triggers:

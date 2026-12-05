@@ -35,6 +35,15 @@ def problems(data: str, checklist: str) -> list[str]:
             found.append(f"Always step {step} is in no section")
     for step in sorted(set(marks) - retired - set(in_sections)):
         found.append(f"live step {step} is in no section")
+    run_order = raw.get("run_order", [])
+    for step in sorted({s for s in run_order if run_order.count(s) > 1}):
+        found.append(f"step {step} is in the run order twice")
+    for step in sorted(set(run_order) & retired):
+        found.append(f"retired step {step} is in the run order")
+    for step in sorted(set(run_order) - set(marks)):
+        found.append(f"run order step {step} is not in checklist.md")
+    for step in sorted(set(marks) - retired - set(run_order)):
+        found.append(f"live step {step} is not in the run order")
     return found
 
 
@@ -45,6 +54,12 @@ def test_the_data_file_agrees_with_the_checklist() -> None:
     assert problems(data, checklist) == []
 
 
+def test_the_fresh_install_runs_last() -> None:
+    raw = tomllib.loads((DOCS / "checklist.toml").read_text())
+
+    assert raw["run_order"][-1] == 65
+
+
 CHECKLIST = """\
 1. `[either]` Pair.
 2. `[both]` Swap flavors.
@@ -52,8 +67,11 @@ CHECKLIST = """\
 """
 
 
-def data(steps: str, always: str = "[1]") -> str:
-    return f'always = {always}\n[[sections]]\nname = "Setup"\n[sections.steps]\n{steps}\n'
+def data(steps: str, always: str = "[1]", run_order: str = "[2, 1]") -> str:
+    return (
+        f"always = {always}\nrun_order = {run_order}\n"
+        f'[[sections]]\nname = "Setup"\n[sections.steps]\n{steps}\n'
+    )
 
 
 def test_a_good_data_file_has_no_problems() -> None:
@@ -97,3 +115,24 @@ def test_a_flavor_that_differs_from_the_checklist_s_mark_is_a_problem() -> None:
     result = problems(data('1 = "either"\n2 = "google"'), CHECKLIST)
 
     assert result == ["step 2 is [google] here but [both] in checklist.md"]
+
+
+def test_a_live_step_missing_from_the_run_order_is_a_problem() -> None:
+    result = problems(data('1 = "either"\n2 = "both"', run_order="[1]"), CHECKLIST)
+
+    assert result == ["live step 2 is not in the run order"]
+
+
+def test_a_step_in_the_run_order_twice_is_a_problem() -> None:
+    result = problems(data('1 = "either"\n2 = "both"', run_order="[2, 1, 2]"), CHECKLIST)
+
+    assert result == ["step 2 is in the run order twice"]
+
+
+def test_a_retired_or_unknown_step_in_the_run_order_is_a_problem() -> None:
+    result = problems(data('1 = "either"\n2 = "both"', run_order="[2, 1, 3, 4]"), CHECKLIST)
+
+    assert result == [
+        "retired step 3 is in the run order",
+        "run order step 4 is not in checklist.md",
+    ]

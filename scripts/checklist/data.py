@@ -37,6 +37,8 @@ class Section:
 class Checklist:
     changes: list[str]
     always: list[int]
+    # The live steps' ids in the order the record lists them.
+    run_order: list[int]
     shared_web: dict
     trigger_nothing: dict
     full_run: list[dict]
@@ -56,6 +58,7 @@ def load(path: Path) -> Checklist:
     return Checklist(
         changes=raw["changes"],
         always=raw["always"],
+        run_order=raw["run_order"],
         shared_web=raw.get("shared_web", {}),
         trigger_nothing=raw.get("trigger_nothing", {}),
         full_run=raw.get("full_run", []),
