@@ -5,15 +5,13 @@ Run on each release candidate: the phone steps on the release-signed APK install
 - **Step ids.** A step's number is its id, and it never changes: a new step is added at the end, and a removed step stays as `Retired.`, so a `Result:` line and a reference such as "as in 3" keep meaning the same step.
 - **Flavors.** Each step names the flavor it needs: `[either]` runs once, on either flavor; `[both]` runs on `google` and on `foss`; `[google]` and `[foss]` run on that flavor only. `[browser]` runs once, in a desktop browser.
 - **The server** in every step is the test server ([GLOSSARY.md](../GLOSSARY.md), Test server), never the live one: its address, stopping and starting it, and pairing with it all mean the test server. It is restored on the previous release and upgraded to the candidate before the checklist starts ([docs/releasing.md](releasing.md)).
-- **Always**, on every release candidate, whatever changed: 3, 5, 6, 14, 16, 18, 25, 42, 48, 49, 62.
-- **Triggers.** Each section names the app's Kotlin code, the web app's code and the server's files that trigger it. Kotlin and web paths are under `android/app/src/` and `web/src/`, server paths under `server/src/rollcall/` unless they start at the repository's root, and a class's name covers its file in any source set (`main`, `google`, `foss`). A changed file runs every section that names it.
-- **Shared web code** runs Full web app and unpairing, Back button, and Web app: the API client and its errors (`lib/api/client.ts`, `lib/api/errors.ts`), the shared components (`lib/components/*.svelte`, `lib/components/shell/`, `lib/components/ui/`), the root layout (`routes/+layout.svelte`, `routes/+layout.ts`), the global styles and theme (`app.css`, `lib/theme.svelte.ts`, `lib/fonts.ts`, `lib/viewport.svelte.ts`), the HTML shell (`app.html`), and the web app's build and dependencies (`web/package.json`, `web/package-lock.json`, `web/vite.config.ts`, `web/tsconfig.json`).
-- **Unmapped files.** A changed non-test file in the app, web or server source (or a part of `android/app/build.gradle`), or a file under `server/` or `deploy/`, that no section names makes the release a full run, and the record lists it, so its section can be named here. Test files trigger nothing (`*.test.ts`, `web/src/test/`, `web/e2e/`, `android/app/src/test*/`, the `androidComponents` block in `android/app/build.gradle`, which only hands unit tests the merged manifest, `server/tests/`, the end-to-end stack `deploy/test/`, and the fake printer's broker `server/fakeprinter/`). Nor do files in `android/`, `web/` or `server/` that are not app, web or server source: docs (`*.md`), and the checks in `android/scripts/` and `web/scripts/`, which aren't built into the app.
-- **Full run**, the whole checklist: a major or minor version; a changed release key; a Capacitor, Gradle, Android Gradle Plugin, Kotlin or Android SDK upgrade; a `targetSdk` or `minSdk` change; a change to the permissions in an `AndroidManifest.xml`; a change to the image's base (the `python` image in `Dockerfile`'s `FROM` lines, other than a digest update) or to the server's Python version (`requires-python` in `server/pyproject.toml`); or a migration that restoring a backup can't undo, such as one that changes files outside the database.
+- **Scope as data.** Which steps a release candidate runs is kept in [checklist.toml](checklist.toml): the Always list, each section's steps with their flavor marks and triggers, the shared web code, the files that trigger nothing and the full-run triggers. This page holds the steps' text and the rules below, not the triggers. `uv run scripts/checklist_scope.py <previous release's tag> <candidate's tag>` prints a release candidate's scope from them ([docs/releasing.md](releasing.md#checklist)).
+- **Always** steps run on every release candidate, whatever changed.
+- **Triggers.** Each section names the app's Kotlin code, the web app's code and the server's files that trigger it. A class's name covers its file in any source set (`main`, `google`, `foss`). A changed file runs every section that names it. The shared web code, such as the API client, the shared components and the web app's dependencies, runs every section that uses it. A step with triggers of its own runs only on a full run or when one of them fires.
+- **Unmapped files.** A changed file in `android/`, `web/`, `server/` or `deploy/`, or `Dockerfile` or `.dockerignore`, that no section names (or a changed part of `android/app/build.gradle` that none names) makes the release a full run, and the record lists it, so its section can be named in the data file. Test files trigger nothing, nor do docs and the checks in `android/scripts/` and `web/scripts/`, which aren't built into the app.
+- **Full run**, the whole checklist, when a full-run trigger fires, such as a major or minor version. The script finds each one it can in the changes, and lists the two it can't, a changed release key and a migration that restoring a backup can't undo, to check by hand.
 
 **Setup and pairing**
-
-*Triggers.* Kotlin: `MainActivity`, `RollCallPlugin`, `SecureStore`, `AndroidStorage`, `KeystoreKey`, `PrefsValues`, `NfcState`, `Flavor` (its QR scanner), the main `AndroidManifest.xml` (`main/AndroidManifest.xml`), and the backup rules (`main/res/xml/data_extraction_rules.xml`). Web: the Pair route (`routes/pair/`), the phone's set-up and pairing screens (`lib/components/phone/` `SetUpPhone`, `ServerAddress`, `PairWithCode`, `PairedPhone`, `StartScreen`, and `lib/start-screen.ts`), pairing (`lib/pairing.ts`, `lib/phone/pairing-store.ts`), the phone bridge (`lib/phone/bridge.ts`, `lib/phone/native-bridge.ts`), the phone's session and state (`lib/phone/session.ts`, `lib/phone/phone-state.svelte.ts`), the device API (`lib/phone/device-api.ts`), and the Devices route (`routes/devices/`, `lib/components/devices/`, `lib/devices.ts`).
 
 1. `[either]` First launch opens "Set up this phone", asking for the server's address, with "Pair with a code instead".
 2. `[either]` With NFC turned off in Android settings, Scan says NFC is off. Turn NFC on and come back: within a few seconds it asks for a tap, without restarting the app.
@@ -22,13 +20,11 @@ Run on each release candidate: the phone steps on the release-signed APK install
 
 <!-- A new list, so Markdown keeps the step ids that follow: a step added later takes the next free number. -->
 
-66. `[either]` Encrypted storage, only on a full run or when `SecureStore`, `AndroidStorage`, `KeystoreKey` or `PrefsValues` changed: build the debug APK from the candidate's tag (`./gradlew assembleDebug`, as in [android/README.md](../android/README.md#build)). It uses the debug build because `run-as` needs a debuggable app, and it installs beside the release app as `io.github.sirmeili.rollcall.debug`. Pair it with the test server, then `adb shell run-as io.github.sirmeili.rollcall.debug cat shared_prefs/secure-store.xml` shows only hex values: no `rcd_` or `ftd_`, no tag key constant and no Access client secret. Uninstall the debug app afterwards. The code is `android/app/src/main/java/io/github/sirmeili/rollcall/storage/AndroidStorage.kt`; its only test, `SecureStoreTest.kt`, uses a software key.
+66. `[either]` Encrypted storage, only on a full run or when its own triggers fire, the app's encrypted storage: build the debug APK from the candidate's tag (`./gradlew assembleDebug`, as in [android/README.md](../android/README.md#build)). It uses the debug build because `run-as` needs a debuggable app, and it installs beside the release app as `io.github.sirmeili.rollcall.debug`. Pair it with the test server, then `adb shell run-as io.github.sirmeili.rollcall.debug cat shared_prefs/secure-store.xml` shows only hex values: no `rcd_` or `ftd_`, no tag key constant and no Access client secret. Uninstall the debug app afterwards. The code is `android/app/src/main/java/io/github/sirmeili/rollcall/storage/AndroidStorage.kt`; its only test, `SecureStoreTest.kt`, uses a software key.
 67. `[either]` Backup opt-out: with the release candidate installed, `adb shell dumpsys package io.github.sirmeili.rollcall` shows no `ALLOW_BACKUP` in the package flags (`android:allowBackup` in `android/app/src/main/AndroidManifest.xml`). The exclusion from device-to-device transfer is checked by the automated `BackupRulesTest.kt`, not here.
 68. `[either]` Plain HTTP ([ADR-0011](adr/0011-android-plain-http-lan-check-at-pairing.md)): at home, pair over the test server's plain LAN address (`http://<server>:8001`, not the tunnel) and record a scan: Activity shows it.
 
 **Scanning**
-
-*Triggers.* Kotlin: `TagReader`, `AndroidMifare`, `TagKeys`, `Hex`, `RollCallPlugin`. Web: the Scan route (`routes/scan/`), the scan flow (`lib/phone/scan-flow.ts`, `lib/phone/pause.ts`, `lib/phone/card-text.ts`), decoding a tag on the phone (`lib/phone/tag-decode.ts`), Delivery (`lib/phone/delivery.svelte.ts`), the scan screen's components (`lib/components/phone/` `ActionKeys`, `CardChip`, `CountdownBar`, `DeliveryList`, `DeliveryPanel`, `DeliveryToggle`, `LastScanBar`, `ScanCard`, `ScanHeader`, `ScanIcon`, `ScanResult`, `TapTarget`), and the phone bridge (`lib/phone/bridge.ts`, `lib/phone/native-bridge.ts`).
 
 5. `[either]` Tap a spool the server knows: once the whole tag is read the phone buzzes once and beeps (the beep follows the notification volume); the card then shows its name, color swatch and state with its date, and the suggested action is highlighted.
 6. `[either]` Choose an action: the app shows "Recorded …", and Activity shows the event from the phone.
@@ -42,16 +38,12 @@ Run on each release candidate: the phone steps on the release-signed APK install
 
 **Offline**
 
-*Triggers.* Kotlin: `AndroidStorage`. Web: the offline queue (`lib/phone/queue.ts`), decoding a tag on the phone (`lib/phone/tag-decode.ts`), and the phone's session and state (`lib/phone/session.ts`, `lib/phone/phone-state.svelte.ts`, `lib/phone/device-api.ts`), which say whether it is Online, Away or Offline.
-
 14. `[either]` Stop the server, then tap a spool: the card shows the product decoded on the phone with New, Opened and Empty. Choose one: Scan shows "1 queued". Tap the same spool within 30 seconds and choose the same action: the app says it was already recorded, and the queue still holds one scan (check 8).
 15. `[either]` Undo the queued scan: the queue is empty, and nothing reaches the server later.
 16. `[either]` Queue another scan, then start the server: within a few minutes the queue empties, and Activity shows the event with the time of the tap.
 17. `[either]` Close the app fully and reopen it: it opens on Scan, still paired, and a queued scan is still queued.
 
 **Full web app and unpairing**
-
-*Triggers.* Kotlin: none. Web: shared web code (above), sign-in and the session (`lib/auth/`, `routes/login/`, `lib/components/LoginForm.svelte`), the Devices route (`routes/devices/`, `lib/components/devices/`, `lib/devices.ts`), and unlinking (`lib/components/phone/PairedPhone.svelte`, `routes/pair/`). A page of the full web app that no section names is an unmapped file (above), so it makes a full run.
 
 18. `[either]` Open the full app and sign in: pages work, and **Scan** returns to Scan.
 19. `[either]` Revoke the phone's token on Devices: the next scan says to pair the phone again.
@@ -62,8 +54,6 @@ Run on each release candidate: the phone steps on the release-signed APK install
 24. `[either]` With the phone on USB, `adb logcat` captured during pairing and a scan shows no device token, tag key constant, tag UID or block data. Search it for `rcd_`, `ftd_` and for the UID's hex digits.
 
 **Setting up by signing in**
-
-*Triggers.* Kotlin: `SecureStore`. Web: the Login route (`routes/login/`, `lib/components/LoginForm.svelte`), setting the phone up as a user's own (`lib/phone/own-phone.ts`), the address step (`lib/components/phone/SetUpPhone.svelte`, `ServerAddress.svelte`), the screen it opens on (`lib/components/phone/OpensOn.svelte`), the start screen (`lib/components/phone/StartScreen.svelte`, `lib/start-screen.ts`), and roles (`lib/roles.ts`).
 
 25. `[either]` Unlink, then at home enter the test server's address and sign in as an Editor: the app sets itself up without a code and asks what the phone is mainly for. Devices lists the phone under its model name, belonging to that user.
 26. `[either]` Choose "Looking at stock": the app opens on Inventory, now and after closing and reopening it. Change it to "Scanning" on the Pairing page: it opens on Scan.
@@ -77,8 +67,6 @@ Run on each release candidate: the phone steps on the release-signed APK install
 69. `[either]` Start screen on the dark theme: with the phone on the dark theme, close the app fully and reopen it: the start screen's words are drawn light, and readable. It is CSS only (`lib/components/phone/StartScreen.svelte`), which neither jsdom nor Playwright can reach.
 
 **Back button**
-
-*Triggers.* Kotlin: `MainActivity` (Back itself is Capacitor's App plugin, so its upgrade is a full run). Web: shared web code (above), Back handling (`lib/phone/back.ts`, `lib/phone/back-layer.svelte.ts`, `lib/phone/bridge.ts`, `lib/phone/native-bridge.ts`), navigation (`lib/nav.ts`), the leave warning (`lib/leave-warning.svelte.ts`, `lib/components/LeaveWarning.svelte`), the focus trap (`lib/focus-trap.ts`), the start screen (`lib/components/phone/StartScreen.svelte`), Delivery and the scan card (`lib/phone/delivery.svelte.ts`, `lib/components/phone/ScanCard.svelte`), and every sheet and dialog: any `*Sheet.svelte` or `*Dialog.svelte` under `lib/components/` (the menu sheet, the filter sheets, the print request and catalog color dialogs).
 
 Run each step with the swipe-back gesture and, where the phone has one, the Back key.
 
@@ -96,13 +84,9 @@ Run each step with the swipe-back gesture and, where the phone has one, the Back
 
 **Flavors**
 
-*Triggers.* Kotlin: `AppFlavor`, `Flavor`, and the Gradle flavors: `productFlavors`, the `googleImplementation` and `fossImplementation` dependencies and `checkFossHasNoGoogleServices` in `android/app/build.gradle`, and the `google` and `foss` `AndroidManifest.xml`. Web: none.
-
 42. `[both]` On a phone set up with one flavor of this release candidate, install the other flavor's APK of the same release candidate over the top: it installs without uninstalling, opens still set up (Scan, or the page chosen in 26) and a scan records. Install the first flavor's APK back over it: still set up. Start once from each flavor.
 
 **Phone notifications**
-
-*Triggers.* Kotlin: `PushBridge`, `PushRoutes`, `PushEndpointStore`, `PushEvents`, `Notifier`, `PhoneNotification`, `NotificationChannels`, `Distributors`, `UnifiedPush*`, `Firebase*`, `FcmRoute`, `GoogleRoutes`, `Photo*`, `Flavor` (its push routes), `RollCallPlugin`. Web: the phone's notifications (`lib/phone/push.ts`, `lib/phone/permission.ts`, `lib/phone/notification-status.ts`, `lib/components/phone/PhoneNotifications.svelte`), the Account route and its Notifications list (`routes/account/`, `lib/components/account/NotificationSettings.svelte`, `lib/notifications.ts`), and the Firebase settings (`lib/components/settings/PhoneNotificationSettings.svelte`). Also the server's push sender (`server/src/rollcall/push/`, `server/src/rollcall/api/push.py`) when it changed since the last release, though it ships in the server image, not the app.
 
 43. `[either]` On a phone set up by signing in, with ntfy installed and RollCall's notifications allowed in Android's settings, close the app and turn Wi-Fi off (mobile data). From a PC, mark one of that user's print requests Done: the notification shows within a minute, and Android's settings for RollCall list a channel for each kind.
 44. `[either]` Tap it: the app opens on the request's page.
@@ -123,8 +107,6 @@ A phone without MIFARE Classic support should say so on Scan. A Pixel cannot sho
 
 **Web app**
 
-*Triggers.* Web: every file of the web app outside the phone's own code (`lib/phone/`, `lib/components/phone/`, `routes/scan/`, `routes/pair/`), shared web code (above) included: the pages, their components and their logic. Server: serving the web app (`webapp.py`).
-
 Run these in a desktop browser at the test server's address, signed in as an Admin unless a step says otherwise.
 
 57. `[browser]` Sign in: Inventory shows the restored stock, and Spools, Products, Catalog, Requests, Review, Shopping list, Activity, Devices, Users and Settings each open with their data. Account shows **RollCall server** with the candidate's version, and no app version. Sign out: the sign-in page shows.
@@ -135,11 +117,9 @@ Run these in a desktop browser at the test server's address, signed in as an Adm
 
 **Server**
 
-*Triggers.* Server: its source (everything under `server/src/rollcall/`), its migrations (`migrations/`), its dependencies and settings (`server/pyproject.toml`, `server/uv.lock`, `server/alembic.ini`, `server/.env.example`), the image's build files (`Dockerfile`, `.dockerignore`), and the deploy files (`deploy/compose.yaml`, `deploy/.env.example`, `deploy/candidate/`). Web: the versions on Account (`lib/components/account/ReleaseVersions.svelte`, `lib/release-versions.ts`, `lib/api/health.ts`).
-
-The test server has email, Home Assistant and printers off, so it can't check them. A change to the Home Assistant link (`ha/`) or the printer link (`printer/`) also runs that link's own checklist in [server/README.md](../server/README.md), as [docs/testing.md](testing.md#manual-checklists) says; email is covered by the server's tests.
+The test server has email, Home Assistant and printers off, so it can't check them. A change to the Home Assistant link (`server/src/rollcall/ha/`) or the printer link (`server/src/rollcall/printer/`) also runs that link's own checklist in [server/README.md](../server/README.md), as [docs/testing.md](testing.md#manual-checklists) says; email is covered by the server's tests.
 
 62. `[browser]` The test server, restored on the previous release and upgraded to this release candidate, answers `/api/v1/health` with the candidate's version, such as `"version": "1.4.0-rc.1"`. Signed in, Account shows **RollCall server 1.4.0-rc.1**, and the restored spools, print requests and users are there: Spools, Requests and Users list what the live server does.
 63. `[browser]` The restored copy reaches nobody: Settings shows email and Home Assistant not set up and no printers, while Firebase is still set up, and Devices shows each of the live server's phones and scanners revoked or not at all.
 64. `[either]` Before 48 updates the test phone, with the test server already on this release candidate: Account shows **RollCall app** with the previous release's version and **RollCall server** with the candidate's, with "This app is on an older release than the server. Update the app." when the previous release shows the server's version at all (1.4.0 and later). After 48, Account shows the candidate's version for both, and no note.
-65. `[browser]` Fresh install, run last because it empties the test server, and only on a full run or when first-start setup (`api/setup.py`, `services/setup.py`, and the web app's `routes/setup/` and `lib/components/SetupForm.svelte`) or a migration (`migrations/`) changed: stop the test server's stack, remove its data volume (`rollcall-candidate_data`), and update the stack with `RESTORE=0` and the candidate as `ROLLCALL_TAG` and `CANDIDATE_TAG`. At its address, **Set up RollCall** asks for the setup code from the server's log; finish setup with a new Admin account: Inventory opens, empty, and Account shows the candidate's version. The next release candidate starts from a fresh restore, so nothing needs putting back.
+65. `[browser]` Fresh install, run last because it empties the test server, and only on a full run or when its own triggers fire, first-start setup or a migration: stop the test server's stack, remove its data volume (`rollcall-candidate_data`), and update the stack with `RESTORE=0` and the candidate as `ROLLCALL_TAG` and `CANDIDATE_TAG`. At its address, **Set up RollCall** asks for the setup code from the server's log; finish setup with a new Admin account: Inventory opens, empty, and Account shows the candidate's version. The next release candidate starts from a fresh restore, so nothing needs putting back.

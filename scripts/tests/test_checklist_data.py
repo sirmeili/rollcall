@@ -1,0 +1,99 @@
+"""The real checklist data (docs/checklist.toml) agrees with the checklist (docs/checklist.md)."""
+
+import re
+import tomllib
+from pathlib import Path
+
+DOCS = Path(__file__).resolve().parents[2] / "docs"
+STEP = re.compile(r"^(\d+)\. (?:`\[(\w+)\]` )?(.*)$", re.MULTILINE)
+
+
+def problems(data: str, checklist: str) -> list[str]:
+    """What the data file gets wrong about the checklist, read independently of the script."""
+    raw = tomllib.loads(data)
+    marks = {int(n): mark for n, mark, _ in STEP.findall(checklist)}
+    retired = {int(n) for n, _, text in STEP.findall(checklist) if text.startswith("Retired")}
+    found = []
+    in_sections: dict[int, str] = {}
+    for section in raw["sections"]:
+        for key, value in section["steps"].items():
+            step = int(key)
+            flavor = value if isinstance(value, str) else value["flavor"]
+            if step in in_sections:
+                found.append(f"step {step} is in {in_sections[step]} and {section['name']}")
+            in_sections[step] = section["name"]
+            if step not in marks:
+                found.append(f"step {step} is not in checklist.md")
+            elif step in retired:
+                found.append(f"retired step {step} is in {section['name']}")
+            elif marks[step] != flavor:
+                found.append(f"step {step} is [{flavor}] here but [{marks[step]}] in checklist.md")
+    for step in raw["always"]:
+        if step in retired:
+            found.append(f"retired step {step} is on the Always list")
+        elif step not in in_sections:
+            found.append(f"Always step {step} is in no section")
+    for step in sorted(set(marks) - retired - set(in_sections)):
+        found.append(f"live step {step} is in no section")
+    return found
+
+
+def test_the_data_file_agrees_with_the_checklist() -> None:
+    data = (DOCS / "checklist.toml").read_text()
+    checklist = (DOCS / "checklist.md").read_text()
+
+    assert problems(data, checklist) == []
+
+
+CHECKLIST = """\
+1. `[either]` Pair.
+2. `[both]` Swap flavors.
+3. Retired: covered by `StepThreeTest`.
+"""
+
+
+def data(steps: str, always: str = "[1]") -> str:
+    return f'always = {always}\n[[sections]]\nname = "Setup"\n[sections.steps]\n{steps}\n'
+
+
+def test_a_good_data_file_has_no_problems() -> None:
+    assert problems(data('1 = "either"\n2 = "both"'), CHECKLIST) == []
+
+
+def test_a_step_missing_from_the_checklist_is_a_problem() -> None:
+    steps = '1 = "either"\n2 = "both"\n4 = { flavor = "either", web = ["x"] }'
+
+    assert problems(data(steps), CHECKLIST) == ["step 4 is not in checklist.md"]
+
+
+def test_a_retired_step_in_a_section_is_a_problem() -> None:
+    steps = '1 = "either"\n2 = "both"\n3 = "either"'
+
+    assert problems(data(steps), CHECKLIST) == ["retired step 3 is in Setup"]
+
+
+def test_a_retired_step_on_the_always_list_is_a_problem() -> None:
+    result = problems(data('1 = "either"\n2 = "both"', always="[1, 3]"), CHECKLIST)
+
+    assert result == ["retired step 3 is on the Always list"]
+
+
+def test_an_always_step_in_no_section_is_a_problem() -> None:
+    result = problems(data('2 = "both"', always="[1]"), CHECKLIST)
+
+    assert result == ["Always step 1 is in no section", "live step 1 is in no section"]
+
+
+def test_a_step_in_two_sections_is_a_problem() -> None:
+    two = (
+        data('1 = "either"\n2 = "both"')
+        + '[[sections]]\nname = "Again"\n[sections.steps]\n1 = "either"\n'
+    )
+
+    assert problems(two, CHECKLIST) == ["step 1 is in Setup and Again"]
+
+
+def test_a_flavor_that_differs_from_the_checklist_s_mark_is_a_problem() -> None:
+    result = problems(data('1 = "either"\n2 = "google"'), CHECKLIST)
+
+    assert result == ["step 2 is [google] here but [both] in checklist.md"]

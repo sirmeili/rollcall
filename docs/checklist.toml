@@ -1,0 +1,433 @@
+# The release checklist's scope as data: which steps a release candidate runs. The steps' text
+# and the rules are in checklist.md; scripts/checklist_scope.py reads both and prints a release
+# candidate's scope (docs/releasing.md, Checklist).
+#
+# A table of triggers (a section's, a step's own, the shared web code or the files that trigger
+# nothing) may hold:
+#
+# - kotlin: a class's name, which covers its file in the main, google and foss source sets
+#   (MainActivity, UnifiedPush*), or a path under android/app/src/ (main/AndroidManifest.xml);
+# - web: paths under web/src/;
+# - files: paths from the repository's root;
+# - parts: parts of a file, each { file, match }: the lines matching the regular expression
+#   `match`, and every line of a { ... } block that opens on one;
+# - except: a table of the same keys, naming files the table doesn't cover after all.
+#
+# In a path, * stands for any part of one name, ** for any number of folders, and a path ending
+# in / covers everything under it. A changed file runs every section that names it.
+
+# What counts as a change (docs/releasing.md, Target). A changed file here that no section
+# names and that isn't in trigger_nothing is an unmapped file, which makes a full run.
+changes = ["android/", "web/", "server/", "deploy/", "Dockerfile", ".dockerignore"]
+
+# Run on every release candidate, whatever changed.
+always = [3, 5, 6, 14, 16, 18, 25, 42, 48, 49, 62]
+
+# The shared web code, which runs every section with shared_web = true: the API client and its
+# errors, the shared components, the root layout, the global styles and theme, the HTML shell,
+# and the web app's build and dependencies.
+[shared_web]
+web = [
+    "lib/api/client.ts",
+    "lib/api/errors.ts",
+    "lib/components/*.svelte",
+    "lib/components/shell/",
+    "lib/components/ui/",
+    "routes/+layout.svelte",
+    "routes/+layout.ts",
+    "app.css",
+    "lib/theme.svelte.ts",
+    "lib/fonts.ts",
+    "lib/viewport.svelte.ts",
+    "app.html",
+]
+files = ["web/package.json", "web/package-lock.json", "web/vite.config.ts", "web/tsconfig.json"]
+
+# Files that trigger nothing: test files, and the files in android/, web/ or server/ that are
+# not app, web or server source.
+[trigger_nothing]
+files = [
+    "**/*.test.ts",
+    "web/src/test/",
+    "web/e2e/",
+    "android/app/src/test*/",
+    "server/tests/",
+    # The end-to-end stack.
+    "deploy/test/",
+    # The fake printer's broker.
+    "server/fakeprinter/",
+    # Docs.
+    "android/**/*.md",
+    "web/**/*.md",
+    "server/**/*.md",
+    # Checks that aren't built into the app.
+    "android/scripts/",
+    "web/scripts/",
+]
+# The androidComponents block only hands unit tests the merged manifest.
+parts = [{ file = "android/app/build.gradle", match = '^androidComponents\s*\{' }]
+
+# The full-run triggers: any one that fires runs the whole checklist.
+
+[[full_run]]
+name = "a major or minor version"
+kind = "version"
+
+[[full_run]]
+name = "a changed release key"
+kind = "manual"
+
+[[full_run]]
+name = "a Capacitor upgrade"
+kind = "lines"
+files = ["web/package.json"]
+match = '"@capacitor/'
+
+[[full_run]]
+name = "a Gradle upgrade"
+kind = "lines"
+files = ["android/gradle/wrapper/gradle-wrapper.properties"]
+match = '^distributionUrl='
+
+[[full_run]]
+name = "an Android Gradle Plugin upgrade"
+kind = "lines"
+files = ["android/build.gradle"]
+match = 'com\.android\.tools\.build:gradle:'
+
+[[full_run]]
+name = "a Kotlin upgrade"
+kind = "lines"
+files = ["android/build.gradle"]
+match = 'org\.jetbrains\.kotlin:kotlin-gradle-plugin:'
+
+[[full_run]]
+name = "an Android SDK upgrade"
+kind = "lines"
+files = ["android/variables.gradle", "android/app/build.gradle"]
+match = '\bcompileSdk'
+
+[[full_run]]
+name = "a targetSdk or minSdk change"
+kind = "lines"
+files = ["android/variables.gradle", "android/app/build.gradle"]
+match = '\b(targetSdk|minSdk)'
+
+[[full_run]]
+name = "a change to the permissions in an AndroidManifest.xml"
+kind = "lines"
+files = ["android/app/src/*/AndroidManifest.xml"]
+match = '<uses-permission'
+
+[[full_run]]
+name = "a change to the image's base, other than a digest update"
+kind = "lines"
+files = ["Dockerfile"]
+match = '^FROM\s+python:'
+ignore = '@sha256:[0-9a-f]+'
+
+[[full_run]]
+name = "a change to the server's Python version"
+kind = "lines"
+files = ["server/pyproject.toml"]
+match = '^requires-python\s*='
+
+[[full_run]]
+name = "a migration that restoring a backup can't undo, such as one that changes files outside the database"
+kind = "manual"
+files = ["server/src/rollcall/migrations/"]
+
+# The sections, in checklist.md's order, each with its triggers and its steps' flavors. A step
+# given as a table has triggers of its own: it runs only on a full run or when one of them
+# fires, whatever its section's triggers do.
+
+[[sections]]
+name = "Setup and pairing"
+kotlin = [
+    "MainActivity",
+    "RollCallPlugin",
+    "SecureStore",
+    "AndroidStorage",
+    "KeystoreKey",
+    "PrefsValues",
+    "NfcState",
+    "Flavor", # its QR scanner
+    "main/AndroidManifest.xml",
+    "main/res/xml/data_extraction_rules.xml", # the backup rules
+]
+web = [
+    "routes/pair/",
+    "lib/components/phone/SetUpPhone.svelte",
+    "lib/components/phone/ServerAddress.svelte",
+    "lib/components/phone/PairWithCode.svelte",
+    "lib/components/phone/PairedPhone.svelte",
+    "lib/components/phone/StartScreen.svelte",
+    "lib/start-screen.ts",
+    "lib/pairing.ts",
+    "lib/phone/pairing-store.ts",
+    "lib/phone/bridge.ts",
+    "lib/phone/native-bridge.ts",
+    "lib/phone/session.ts",
+    "lib/phone/phone-state.svelte.ts",
+    "lib/phone/device-api.ts",
+    "routes/devices/",
+    "lib/components/devices/",
+    "lib/devices.ts",
+]
+
+[sections.steps]
+1 = "either"
+2 = "either"
+3 = "either"
+4 = "either"
+66 = { flavor = "either", kotlin = ["SecureStore", "AndroidStorage", "KeystoreKey", "PrefsValues"] }
+67 = "either"
+68 = "either"
+
+[[sections]]
+name = "Scanning"
+kotlin = ["TagReader", "AndroidMifare", "TagKeys", "Hex", "RollCallPlugin"]
+web = [
+    "routes/scan/",
+    "lib/phone/scan-flow.ts",
+    "lib/phone/pause.ts",
+    "lib/phone/card-text.ts",
+    "lib/phone/tag-decode.ts",
+    "lib/phone/delivery.svelte.ts",
+    "lib/components/phone/ActionKeys.svelte",
+    "lib/components/phone/CardChip.svelte",
+    "lib/components/phone/CountdownBar.svelte",
+    "lib/components/phone/DeliveryList.svelte",
+    "lib/components/phone/DeliveryPanel.svelte",
+    "lib/components/phone/DeliveryToggle.svelte",
+    "lib/components/phone/LastScanBar.svelte",
+    "lib/components/phone/ScanCard.svelte",
+    "lib/components/phone/ScanHeader.svelte",
+    "lib/components/phone/ScanIcon.svelte",
+    "lib/components/phone/ScanResult.svelte",
+    "lib/components/phone/TapTarget.svelte",
+    "lib/phone/bridge.ts",
+    "lib/phone/native-bridge.ts",
+]
+
+[sections.steps]
+5 = "either"
+6 = "either"
+7 = "either"
+8 = "either"
+9 = "either"
+10 = "either"
+11 = "either"
+12 = "either"
+13 = "either"
+
+[[sections]]
+name = "Offline"
+kotlin = ["AndroidStorage"]
+web = [
+    "lib/phone/queue.ts",
+    "lib/phone/tag-decode.ts",
+    # Whether the phone is Online, Away or Offline.
+    "lib/phone/session.ts",
+    "lib/phone/phone-state.svelte.ts",
+    "lib/phone/device-api.ts",
+]
+
+[sections.steps]
+14 = "either"
+15 = "either"
+16 = "either"
+17 = "either"
+
+[[sections]]
+name = "Full web app and unpairing"
+shared_web = true
+web = [
+    "lib/auth/",
+    "routes/login/",
+    "lib/components/LoginForm.svelte",
+    "routes/devices/",
+    "lib/components/devices/",
+    "lib/devices.ts",
+    "lib/components/phone/PairedPhone.svelte",
+    "routes/pair/",
+]
+
+[sections.steps]
+18 = "either"
+19 = "either"
+20 = "either"
+21 = "either"
+22 = "either"
+23 = "either"
+24 = "either"
+
+[[sections]]
+name = "Setting up by signing in"
+kotlin = ["SecureStore"]
+web = [
+    "routes/login/",
+    "lib/components/LoginForm.svelte",
+    "lib/phone/own-phone.ts",
+    "lib/components/phone/SetUpPhone.svelte",
+    "lib/components/phone/ServerAddress.svelte",
+    "lib/components/phone/OpensOn.svelte",
+    "lib/components/phone/StartScreen.svelte",
+    "lib/start-screen.ts",
+    "lib/roles.ts",
+]
+
+[sections.steps]
+25 = "either"
+26 = "either"
+27 = "either"
+28 = "either"
+29 = "either"
+30 = "either"
+69 = "either"
+
+[[sections]]
+name = "Back button"
+shared_web = true
+# Back itself is Capacitor's App plugin, so its upgrade is a full run.
+kotlin = ["MainActivity"]
+web = [
+    "lib/phone/back.ts",
+    "lib/phone/back-layer.svelte.ts",
+    "lib/phone/bridge.ts",
+    "lib/phone/native-bridge.ts",
+    "lib/nav.ts",
+    "lib/leave-warning.svelte.ts",
+    "lib/components/LeaveWarning.svelte",
+    "lib/focus-trap.ts",
+    "lib/components/phone/StartScreen.svelte",
+    "lib/phone/delivery.svelte.ts",
+    "lib/components/phone/ScanCard.svelte",
+    # Every sheet and dialog: the menu sheet, the filter sheets, the print request and catalog
+    # color dialogs.
+    "lib/components/**/*Sheet.svelte",
+    "lib/components/**/*Dialog.svelte",
+]
+
+[sections.steps]
+31 = "either"
+32 = "either"
+33 = "either"
+34 = "either"
+35 = "either"
+36 = "either"
+37 = "either"
+38 = "either"
+39 = "either"
+40 = "either"
+41 = "either"
+
+[[sections]]
+name = "Flavors"
+kotlin = ["AppFlavor", "Flavor", "google/AndroidManifest.xml", "foss/AndroidManifest.xml"]
+# The Gradle flavors in android/app/build.gradle.
+parts = [
+    { file = "android/app/build.gradle", match = '^\s*productFlavors\s*\{' },
+    { file = "android/app/build.gradle", match = '^\s*(googleImplementation|fossImplementation)\b' },
+    { file = "android/app/build.gradle", match = 'checkFossHasNoGoogleServices' },
+]
+
+[sections.steps]
+42 = "both"
+
+[[sections]]
+name = "Phone notifications"
+kotlin = [
+    "PushBridge",
+    "PushRoutes",
+    "PushEndpointStore",
+    "PushEvents",
+    "Notifier",
+    "PhoneNotification",
+    "NotificationChannels",
+    "Distributors",
+    "UnifiedPush*",
+    "Firebase*",
+    "FcmRoute",
+    "GoogleRoutes",
+    "Photo*",
+    "Flavor", # its push routes
+    "RollCallPlugin",
+]
+web = [
+    "lib/phone/push.ts",
+    "lib/phone/permission.ts",
+    "lib/phone/notification-status.ts",
+    "lib/components/phone/PhoneNotifications.svelte",
+    "routes/account/",
+    "lib/components/account/NotificationSettings.svelte",
+    "lib/notifications.ts",
+    "lib/components/settings/PhoneNotificationSettings.svelte",
+]
+# The server's push sender, though it ships in the server image, not the app.
+files = ["server/src/rollcall/push/", "server/src/rollcall/api/push.py"]
+
+[sections.steps]
+43 = "either"
+44 = "either"
+45 = "either"
+46 = "either"
+47 = "either"
+48 = "both"
+49 = "either"
+50 = "either"
+51 = "either"
+52 = "google"
+53 = "google"
+54 = "foss"
+55 = "google"
+56 = "foss"
+
+[[sections]]
+name = "Web app"
+shared_web = true
+# Every file of the web app outside the phone's own code: the pages, their components and their
+# logic. A page of the full web app is named here, so it never makes an unmapped file.
+web = ["**"]
+except = { web = ["lib/phone/", "lib/components/phone/", "routes/scan/", "routes/pair/"] }
+files = ["server/src/rollcall/webapp.py"]
+
+[sections.steps]
+57 = "browser"
+58 = "browser"
+59 = "browser"
+60 = "browser"
+61 = "browser"
+
+[[sections]]
+name = "Server"
+# Its source, migrations, dependencies and settings, the image's build files and the deploy files.
+files = [
+    "server/src/rollcall/",
+    "server/pyproject.toml",
+    "server/uv.lock",
+    "server/alembic.ini",
+    "server/.env.example",
+    "Dockerfile",
+    ".dockerignore",
+    "deploy/compose.yaml",
+    "deploy/.env.example",
+    "deploy/candidate/",
+]
+# The versions on Account.
+web = ["lib/components/account/ReleaseVersions.svelte", "lib/release-versions.ts", "lib/api/health.ts"]
+
+[sections.steps]
+62 = "browser"
+63 = "browser"
+64 = "either"
+
+# Fresh install: first-start setup, or a migration.
+[sections.steps.65]
+flavor = "browser"
+files = [
+    "server/src/rollcall/api/setup.py",
+    "server/src/rollcall/services/setup.py",
+    "server/src/rollcall/migrations/",
+]
+web = ["routes/setup/", "lib/components/SetupForm.svelte"]
