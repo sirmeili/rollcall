@@ -2,7 +2,9 @@
 # Runs the emulator tests (android/emulator-tests, ADR-0030) on the running emulator or phone
 # adb is connected to, against each app APK in turn: it installs the app fresh, then the test
 # APK, and runs every test. It goes on to the next app APK after a failure, and fails at the
-# end if any test failed. Nothing is retried.
+# end if any test failed. Nothing is retried. While they run, it serves the stack control
+# (stack-control.py) on the host, which lets a test stop and start the end-to-end stack's
+# server (deploy/test/compose.yaml).
 #
 #   run-emulator-tests.sh <emulator-tests APK> <app APK>... [-- <am instrument options>]
 #
@@ -27,6 +29,11 @@ fi
 
 tools=$(ls -d "${ANDROID_HOME:?set ANDROID_HOME}"/build-tools/* | sort -V | tail -n 1)
 runner=io.github.sirmeili.rollcall.emulatortests/androidx.test.runner.AndroidJUnitRunner
+
+scripts=$(dirname "$0")
+python3 "$scripts/stack-control.py" "$scripts/../../deploy/test/compose.yaml" &
+control=$!
+trap 'kill "$control" 2> /dev/null || true' EXIT
 
 adb install -r "$tests_apk" > /dev/null
 failed=()

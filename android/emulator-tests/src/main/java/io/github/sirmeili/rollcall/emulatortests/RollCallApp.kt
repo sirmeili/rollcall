@@ -1,5 +1,6 @@
 package io.github.sirmeili.rollcall.emulatortests
 
+import android.widget.Button
 import android.widget.EditText
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -35,6 +36,24 @@ class RollCallApp {
         device.wait(Until.hasObject(By.pkg(packageName).depth(0)), TIMEOUT_MS)
     }
 
+    /** Closes the app fully, as from the recent apps, and opens it again. */
+    fun reopen() {
+        adb("am force-stop $packageName")
+        launch()
+    }
+
+    /**
+     * Pairs the app, on a fresh install, with the scanner registered on the server, typing its
+     * details as on Pair with a code instead, and waits for Scan.
+     */
+    fun pairWith(device: StackServer.Device) {
+        tap("Pair with a code instead")
+        tap("Type the details instead")
+        fill(serverUrl, device.id, device.token)
+        tapButton("Pair")
+        waitFor(PHONE_PAIRING)
+    }
+
     /** Runs an adb shell command on the emulator, and returns what it prints. */
     fun adb(command: String): String = device.executeShellCommand(command)
 
@@ -48,12 +67,23 @@ class RollCallApp {
         throw AssertionError("\"$text\" did not show within ${timeoutMs / 1000} s; the screen shows: ${screenText()}")
     }
 
+    /** Waits for text that holds [part] to show, such as a long message, and returns it. */
+    fun waitForContaining(part: String, timeoutMs: Long = TIMEOUT_MS): UiObject2 =
+        device.wait(Until.findObject(By.pkg(packageName).textContains(part)), timeoutMs)
+            ?: throw AssertionError("no text holding \"$part\" showed; the screen shows: ${screenText()}")
+
     /** Whether the text (or a control labelled with it) shows now. */
     fun shows(text: String): Boolean = find(text) != null
 
     /** Taps the control labelled with the text, once it shows. */
     fun tap(label: String) {
         waitFor(label).click()
+    }
+
+    /** Taps the button labelled with the text, once it shows, where a heading has it too. */
+    fun tapButton(label: String) {
+        val shown = waitFor(label)
+        (device.findObject(By.pkg(packageName).clazz(Button::class.java).text(label)) ?: shown).click()
     }
 
     /**
@@ -82,6 +112,8 @@ class RollCallApp {
     companion object {
         const val RELEASE_PACKAGE = "io.github.sirmeili.rollcall"
         const val STACK_URL = "http://10.0.2.2:18000"
+        /** Scan's way to Pairing, which only Scan shows. */
+        const val PHONE_PAIRING = "Phone pairing"
         private const val ACTIVITY = "io.github.sirmeili.rollcall.MainActivity"
 
         /** Long enough for a cold start of the app and its web view on the emulator. */
