@@ -176,10 +176,8 @@ web = [
 ]
 
 [sections.steps]
-1 = "either"
 2 = "either"
 3 = "either"
-4 = "either"
 66 = { flavor = "either", kotlin = ["SecureStore", "AndroidStorage", "KeystoreKey", "PrefsValues"] }
 67 = "either"
 68 = "either"
