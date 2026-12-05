@@ -4,6 +4,7 @@ a fake `gh`; `google` when there's no record; both on a full run or a flavor's o
 
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -137,10 +138,12 @@ def test_it_runs_on_google_when_gh_fails(alternating: ScopeRepo, gh: FakeGh) -> 
     gh.records([record("1.0.0", "Result: 7 pass v1.0.0-rc.1 google: unread")], exit_code=1)
 
     failed = alternating.scope("v1.0.0", "v1.0.1-rc.1", gh.env)
-    (gh.root / "bin" / "gh").chmod(0o644)
-    cannot_run = alternating.scope("v1.0.0", "v1.0.1-rc.1", gh.env)
+    git_only = gh.root / "git-only"
+    git_only.mkdir()
+    (git_only / "git").symlink_to(shutil.which("git") or "git")
+    missing = alternating.scope("v1.0.0", "v1.0.1-rc.1", {**gh.env, "PATH": str(git_only)})
 
-    for result in (failed, cannot_run):
+    for result in (failed, missing):
         assert step_7(result) == [f"{UPDATE} (google)"]
         assert "so step 7 runs on google" in result.stderr
 
