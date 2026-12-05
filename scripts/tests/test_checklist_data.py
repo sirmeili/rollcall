@@ -16,7 +16,7 @@ def problems(data: str, checklist: str) -> list[str]:
     found = []
     in_sections: dict[int, str] = {}
     for section in raw["sections"]:
-        for key, value in section["steps"].items():
+        for key, value in section.get("steps", {}).items():
             step = int(key)
             flavor = value if isinstance(value, str) else value["flavor"]
             if step in in_sections:
