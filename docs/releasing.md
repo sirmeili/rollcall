@@ -44,7 +44,7 @@ Pick the next version from the previous release:
 - **Minor** for a new feature or screen a user can see, in any part.
 - **Patch** for fixes and wording only.
 
-A major or minor version runs the whole checklist (see [Checklist](#checklist)).
+A major or minor version runs the whole checklist on its first release candidate (see [Checklist](#checklist)).
 
 ## Release candidate
 
@@ -179,6 +179,7 @@ The checklist's steps and rules are in [docs/checklist.md](checklist.md), and it
   ```
 
   In place of the step lines, it prints the step lines to rerun: add any not yet in the record's Steps. Then it prints a line for each pass that carries, `Result: <step id> carried from rc.N`, naming the candidate the pass is from; post them on the record as they are.
+- **A major or minor version makes rc.1 a full run, not rc.2.** On rc.2 and later the script compares the two candidates' tags, whose version is the same, so the version trigger never fires there: a full run on rc.1 because of the version doesn't make rc.2 a full run. Whether rc.2 is one depends only on what changed between the candidates. Its other steps carry rc.1's passes as usual.
 
 ## Waivers
 
