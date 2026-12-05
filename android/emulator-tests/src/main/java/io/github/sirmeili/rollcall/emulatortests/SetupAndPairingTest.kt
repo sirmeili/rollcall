@@ -2,6 +2,7 @@ package io.github.sirmeili.rollcall.emulatortests
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,6 +46,16 @@ class SetupAndPairingTest {
         app.tap("Continue")
         app.waitFor("Sign in")
         assertFalse("the stack's address was refused", app.shows(OFF_LAN))
+    }
+
+    @Test
+    fun step67_theAppOptsOutOfBackup() {
+        val flags = app.adb("dumpsys package ${app.packageName}")
+            .lines()
+            .filter { it.trim().startsWith("pkgFlags=") }
+
+        assertTrue("dumpsys package shows no pkgFlags for ${app.packageName}", flags.isNotEmpty())
+        flags.forEach { assertFalse("the app allows backup: $it", it.contains("ALLOW_BACKUP")) }
     }
 
     private companion object {
