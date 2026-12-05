@@ -1,4 +1,6 @@
 include ':app'
+// The emulator tests (ADR-0030): they drive the installed release app, not a build of it.
+include ':emulator-tests'
 include ':capacitor-cordova-android-plugins'
 project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
 
