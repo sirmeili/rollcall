@@ -49,7 +49,7 @@ scripts/run-emulator-tests.sh emulator-tests/build/outputs/apk/debug/emulator-te
 docker compose -f ../deploy/test/compose.yaml down --volumes
 ```
 
-The script reads each APK's package, so it runs a debug build (`io.github.sirmeili.rollcall.debug`) or a release APK alike. It uninstalls the app first, so it loses its pairing. To run one class or test, add `-- -e class io.github.sirmeili.rollcall.emulatortests.SetupAndPairingTest#step01_firstLaunchOpensSetUpThisPhone`; `-- -e serverUrl <address>` points the tests at another server.
+The tests set the stack up through its API with its admin token (`ADMIN_TOKEN` in `deploy/test/compose.yaml`), and a test that needs the server stopped (step 21) asks the script's stack control, `scripts/stack-control.py`, which the script serves on the host at port 18001 while the tests run, to stop and start the stack's server container; so the script needs `python3` and `docker` on the host. The script reads each APK's package, so it runs a debug build (`io.github.sirmeili.rollcall.debug`) or a release APK alike. It uninstalls the app first, so it loses its pairing. To run one class or test, add `-- -e class io.github.sirmeili.rollcall.emulatortests.SetupAndPairingTest#step01_firstLaunchOpensSetUpThisPhone`; `-- -e serverUrl <address>` points the tests at another server, with `-e adminToken <token>` for its admin token.
 
 ## Flavors
 
