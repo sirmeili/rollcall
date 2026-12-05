@@ -1,0 +1,69 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = []
+# ///
+"""Print a release candidate's checklist scope for its record (docs/releasing.md, Checklist).
+
+    uv run scripts/checklist_scope.py <previous release's tag> <candidate's tag>
+
+Run it in the repository, with both tags fetched. It reads the checklist's triggers from
+docs/checklist.toml and the steps' text from docs/checklist.md, as they are in the working tree,
+and prints the full-run triggers that fire, the ones to check by hand, the files no section names,
+the sections triggered and the record's step lines.
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+from checklist import gitdiff
+from checklist.data import FLAVORS, load, step_texts
+from checklist.full_run import DataError
+from checklist.scope import Scope, scope
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("previous", help="the previous final release's tag, such as v1.3.0")
+    parser.add_argument("candidate", help="the release candidate's tag, such as v1.4.0-rc.1")
+    args = parser.parse_args(argv)
+    try:
+        for tag in (args.previous, args.candidate):
+            gitdiff.check_tag(tag)
+        docs = Path(gitdiff.top_level()) / "docs"
+        checklist = load(docs / "checklist.toml")
+        texts = step_texts(docs / "checklist.md")
+        result = scope(checklist, args.previous, args.candidate)
+        lines = _step_lines(result, texts)
+    except (gitdiff.GitError, DataError) as error:
+        print(f"checklist_scope: {error}", file=sys.stderr)
+        return 1
+    print(f"Scope of {args.candidate}, from {args.previous}.")
+    _print("Full run", result.full_run, "no")
+    _print("Check by hand, each a full run if it applies", result.by_hand, "nothing")
+    _print("Unmapped files", result.unmapped, "none")
+    sections = ["every section"] if result.is_full_run else result.sections
+    _print("Sections", sections, "none")
+    _print("Steps", lines, "none")
+    return 0
+
+
+def _step_lines(result: Scope, texts: dict) -> list[str]:
+    lines = []
+    for step in result.steps:
+        if step.id not in texts:
+            raise DataError(f"step {step.id} is in docs/checklist.toml but not docs/checklist.md")
+        lines.append(f"- [ ] {step.id}: {texts[step.id].text} ({FLAVORS[step.flavor]})")
+    return lines
+
+
+def _print(heading: str, items: list[str], empty: str) -> None:
+    print(f"\n{heading}:")
+    if not items:
+        print(empty)
+    for item in items:
+        print(item if item.startswith("- ") else f"- {item}")
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

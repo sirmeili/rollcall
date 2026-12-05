@@ -1,0 +1,86 @@
+"""The checklist's data (docs/checklist.toml) and its step text (docs/checklist.md)."""
+
+import re
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+FLAVORS = {
+    "either": "either",
+    "both": "google, foss",
+    "google": "google",
+    "foss": "foss",
+    "browser": "browser",
+}
+
+# A step in checklist.md: its id, its flavor mark (none on a retired step), then its text.
+STEP_LINE = re.compile(r"^(\d+)\. (?:`\[(\w+)\]` )?(.*)$")
+
+
+@dataclass(frozen=True)
+class Step:
+    id: int
+    flavor: str
+    # Triggers of its own: the step is in scope only on a full run or when one of these fires,
+    # whatever its section's triggers do. None means its section's triggers.
+    only: dict | None = None
+
+
+@dataclass(frozen=True)
+class Section:
+    name: str
+    triggers: dict
+    steps: list[Step] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Checklist:
+    changes: list[str]
+    always: list[int]
+    shared_web: dict
+    trigger_nothing: dict
+    full_run: list[dict]
+    sections: list[Section]
+
+    def steps(self) -> list[Step]:
+        return [step for section in self.sections for step in section.steps]
+
+
+def load(path: Path) -> Checklist:
+    raw = tomllib.loads(path.read_text())
+    sections = []
+    for entry in raw["sections"]:
+        steps = [_step(int(key), value) for key, value in entry["steps"].items()]
+        triggers = {key: value for key, value in entry.items() if key not in ("name", "steps")}
+        sections.append(Section(entry["name"], triggers, steps))
+    return Checklist(
+        changes=raw["changes"],
+        always=raw["always"],
+        shared_web=raw.get("shared_web", {}),
+        trigger_nothing=raw.get("trigger_nothing", {}),
+        full_run=raw.get("full_run", []),
+        sections=sections,
+    )
+
+
+def _step(step_id: int, value: str | dict) -> Step:
+    if isinstance(value, str):
+        return Step(step_id, value)
+    only = {key: patterns for key, patterns in value.items() if key != "flavor"}
+    return Step(step_id, value["flavor"], only)
+
+
+@dataclass(frozen=True)
+class StepText:
+    flavor: str | None
+    text: str
+
+
+def step_texts(path: Path) -> dict[int, StepText]:
+    """Each step in checklist.md by its id: its flavor mark and its text without the mark."""
+    texts = {}
+    for line in path.read_text().splitlines():
+        match = STEP_LINE.match(line)
+        if match:
+            texts[int(match[1])] = StepText(match[2], match[3])
+    return texts

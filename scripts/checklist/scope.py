@@ -1,0 +1,105 @@
+"""A release candidate's scope: which sections its changes trigger, the files no section names, the
+full-run triggers that fire, and the steps in scope."""
+
+from dataclasses import dataclass
+
+from checklist import full_run, gitdiff
+from checklist.data import Checklist, Section, Step
+from checklist.triggers import Triggers
+
+
+@dataclass
+class Scope:
+    full_run: list[str]
+    by_hand: list[str]
+    unmapped: list[str]
+    sections: list[str]
+    steps: list[Step]
+
+    @property
+    def is_full_run(self) -> bool:
+        return bool(self.full_run)
+
+
+def scope(checklist: Checklist, previous: str, candidate: str) -> Scope:
+    changed = gitdiff.changed_files(previous, candidate, checklist.changes)
+    sections = {s.name: _section_triggers(s, checklist) for s in checklist.sections}
+    own = {step.id: Triggers(step.only) for step in checklist.steps() if step.only is not None}
+    nothing = Triggers(checklist.trigger_nothing)
+    every = [*sections.values(), *own.values(), nothing]
+
+    fired: set[str] = set()
+    fired_own: set[int] = set()
+    unmapped = []
+    for path in changed:
+        if any(path in t.parts for t in every):
+            hits, missed = _changed_parts(path, previous, candidate, every)
+        else:
+            hits = {i for i, t in enumerate(every) if t.names(path)}
+            missed = [] if hits else [path]
+        fired.update(name for i, name in enumerate(sections) if i in hits)
+        fired_own.update(step for i, step in enumerate(own, len(sections)) if i in hits)
+        unmapped += missed
+
+    triggers = full_run.check(checklist.full_run, previous, candidate, changed)
+    reasons = triggers.full_run + (["unmapped files"] if unmapped else [])
+    steps = checklist.steps()
+    if not reasons:
+        steps = [s for s in steps if _in_scope(s, checklist, fired, fired_own)]
+    return Scope(
+        full_run=reasons,
+        by_hand=triggers.by_hand,
+        unmapped=unmapped,
+        sections=[s.name for s in checklist.sections if s.name in fired],
+        steps=sorted(steps, key=lambda s: s.id),
+    )
+
+
+def _section_triggers(section: Section, checklist: Checklist) -> Triggers:
+    tables = [section.triggers]
+    if section.triggers.get("shared_web"):
+        tables.append(checklist.shared_web)
+    return Triggers(*tables)
+
+
+def _in_scope(step: Step, checklist: Checklist, fired: set[str], fired_own: set[int]) -> bool:
+    if step.id in checklist.always:
+        return True
+    if step.only is not None:
+        return step.id in fired_own
+    return any(step in s.steps for s in checklist.sections if s.name in fired)
+
+
+def _changed_parts(
+    path: str, previous: str, candidate: str, every: list[Triggers]
+) -> tuple[set[int], list[str]]:
+    """The triggers a file's changed lines fire, and the file with its lines that none covers."""
+    diff = gitdiff.file_diff(previous, candidate, path)
+    old, new = gitdiff.show(previous, path), gitdiff.show(candidate, path)
+    covered_old = [t.part_lines(path, old) for t in every]
+    covered_new = [t.part_lines(path, new) for t in every]
+    hits: set[int] = set()
+    missed: dict[str, list[int]] = {"line": [], "removed line": []}
+    for kind, side, covered in (
+        ("line", diff.added, covered_new),
+        ("removed line", diff.removed, covered_old),
+    ):
+        for number, _ in side:
+            found = {i for i, lines in enumerate(covered) if number in lines}
+            hits |= found
+            if not found:
+                missed[kind].append(number)
+    where = [_lines(kind, numbers) for kind, numbers in missed.items() if numbers]
+    return hits, [f"{path} ({', '.join(where)})"] if where else []
+
+
+def _lines(kind: str, numbers: list[int]) -> str:
+    """Line numbers as ranges: `line 4`, `lines 1-4, 10-11`."""
+    ranges: list[list[int]] = []
+    for number in numbers:
+        if ranges and number == ranges[-1][-1] + 1:
+            ranges[-1].append(number)
+        else:
+            ranges.append([number])
+    text = ", ".join(f"{r[0]}-{r[-1]}" if len(r) > 1 else str(r[0]) for r in ranges)
+    return f"{kind}s {text}" if len(numbers) > 1 else f"{kind} {text}"
