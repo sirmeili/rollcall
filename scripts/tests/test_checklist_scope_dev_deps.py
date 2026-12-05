@@ -74,6 +74,47 @@ version = "0.17.0"
 source = { registry = "https://pypi.org/simple" }
 """
 
+# `svelte` is runtime, `vitest` and `tinypool` dev, and `picocolors` used by both.
+PACKAGE_LOCK = """\
+{
+  "name": "web",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "web",
+      "dependencies": {
+        "svelte": "5.0.0"
+      },
+      "devDependencies": {
+        "vitest": "4.1.0"
+      }
+    },
+    "node_modules/picocolors": {
+      "version": "1.1.0"
+    },
+    "node_modules/svelte": {
+      "version": "5.0.0",
+      "dependencies": {
+        "picocolors": "^1.1.0"
+      }
+    },
+    "node_modules/tinypool": {
+      "version": "1.0.0",
+      "dev": true
+    },
+    "node_modules/vitest": {
+      "version": "4.1.0",
+      "dev": true,
+      "dependencies": {
+        "picocolors": "^1.1.0",
+        "tinypool": "^1.0.0"
+      }
+    }
+  }
+}
+"""
+
 WEB_APP = ["- Web app"]
 
 
@@ -86,9 +127,13 @@ def deps_repo(tmp_path: Path) -> ScopeRepo:
         'files = ["server/src/rollcall/webapp.py"]',
         'files = ["server/src/rollcall/webapp.py", "server/uv.lock"]',
     )
-    assert data != DATA
+    data = data.replace(
+        'files = ["web/package.json"]', 'files = ["web/package.json", "web/package-lock.json"]'
+    )
+    assert data.count("uv.lock") == data.count("package-lock.json") == 1
     repo.write("docs/checklist.toml", data)
     repo.write("server/uv.lock", UV_LOCK)
+    repo.write("web/package-lock.json", PACKAGE_LOCK)
     repo.tag("v1.0.0")
     return repo
 
@@ -157,6 +202,43 @@ def test_a_uv_lock_package_an_extra_pulls_in_counts_as_runtime(deps_repo: ScopeR
     result = deps_repo.scope("v1.0.1", "v1.0.2-rc.1")
 
     assert section(result.stdout, "Sections") == WEB_APP
+
+
+def test_a_package_lock_change_to_dev_packages_only_triggers_nothing(deps_repo: ScopeRepo) -> None:
+    lock = PACKAGE_LOCK.replace('"vitest": "4.1.0"', '"vitest": "4.1.1"')
+    lock = lock.replace('"version": "4.1.0"', '"version": "4.1.1"')
+    lock = lock.replace('"version": "1.0.0"', '"version": "1.0.1"')
+    assert lock.count("4.1.1") == 2
+    deps_repo.write("web/package-lock.json", lock)
+
+    assert scope_sections(deps_repo) == ["none"]
+
+
+def test_a_package_lock_change_to_a_runtime_package_triggers_its_sections(
+    deps_repo: ScopeRepo,
+) -> None:
+    lock = PACKAGE_LOCK.replace('"svelte": "5.0.0"', '"svelte": "5.0.1"')
+    deps_repo.write("web/package-lock.json", lock.replace('"5.0.0"', '"5.0.1"'))
+
+    assert scope_sections(deps_repo) == WEB_APP
+
+
+def test_a_package_lock_package_both_runtime_and_dev_use_counts_as_runtime(
+    deps_repo: ScopeRepo,
+) -> None:
+    deps_repo.write("web/package-lock.json", PACKAGE_LOCK.replace('"1.1.0"', '"1.1.1"'))
+
+    assert scope_sections(deps_repo) == WEB_APP
+
+
+def test_a_package_lock_package_that_turns_runtime_triggers_its_sections(
+    deps_repo: ScopeRepo,
+) -> None:
+    lock = PACKAGE_LOCK.replace('"version": "1.0.0",\n      "dev": true', '"version": "1.0.0"')
+    assert lock != PACKAGE_LOCK
+    deps_repo.write("web/package-lock.json", lock)
+
+    assert scope_sections(deps_repo) == WEB_APP
 
 
 def test_a_uv_lock_that_does_not_parse_triggers_its_sections(deps_repo: ScopeRepo) -> None:

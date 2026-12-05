@@ -1,11 +1,14 @@
 """Dependency files whose change touches only dev dependencies, which triggers no section.
 
+- `web/package-lock.json`: only packages marked `"dev": true`, which npm leaves unmarked when
+  runtime code uses them too;
 - `server/uv.lock`: only packages outside what the server's runtime dependencies pull in.
 
 A package that both runtime and dev code use counts as runtime. A file that doesn't parse counts as
 a runtime change.
 """
 
+import json
 import tomllib
 from collections.abc import Callable
 
@@ -19,6 +22,22 @@ def dev_only(path: str, old: str, new: str) -> bool:
         return check(old, new)
     except (ValueError, KeyError, TypeError):
         return False
+
+
+def _package_lock(old: str, new: str) -> bool:
+    before, after = json.loads(old), json.loads(new)
+    if _without(before, "packages") != _without(after, "packages"):
+        return False
+    old_packages, new_packages = before["packages"], after["packages"]
+    for key in old_packages.keys() | new_packages.keys():
+        old_entry, new_entry = old_packages.get(key), new_packages.get(key)
+        if key == "":  # The project itself.
+            if _without(old_entry, "devDependencies") != _without(new_entry, "devDependencies"):
+                return False
+        elif old_entry != new_entry:
+            if not all(e.get("dev") is True for e in (old_entry, new_entry) if e is not None):
+                return False
+    return True
 
 
 def _uv_lock(old: str, new: str) -> bool:
@@ -90,5 +109,6 @@ def _without(table: dict, *keys: str) -> dict:
 
 
 _CHECKS: dict[str, Callable[[str, str], bool]] = {
+    "web/package-lock.json": _package_lock,
     "server/uv.lock": _uv_lock,
 }
