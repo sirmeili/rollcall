@@ -159,7 +159,7 @@ The next release candidate starts again from step 1. The test server can stay ru
 The checklist's steps and rules are in [docs/checklist.md](checklist.md), and its Always list, each section's triggers, the shared web code, the files that trigger nothing and the full-run triggers are data in [docs/checklist.toml](checklist.toml); this page doesn't repeat them.
 
 - A release runs the Always steps, plus every section its changes since the previous release trigger, unless a full-run trigger fires.
-- A changed non-test file in the app, web or server source, or under `server/` or `deploy/`, that no section names makes it a full run, and the record lists the file, so the checklist can name it next time. Test files trigger nothing, nor do docs and the checks in `android/scripts/` and `web/scripts/`, which aren't app or web source.
+- A changed non-test file in the app, web or server source, or under `server/` or `deploy/`, that no section names makes it a full run, and the record lists the file, so the checklist can name it next time. Such a file is now caught in its pull request: CI runs the scope script with `--check` and fails on it, so it gets named there. Test files trigger nothing, nor do docs and the checks in `android/scripts/` and `web/scripts/`, which aren't app or web source.
 - To fill in the record's steps in scope, run the scope script on the first release candidate, in the repository with its tags fetched, with the previous release's tag ([Previous release](#previous-release)) and the candidate's:
 
   ```sh
