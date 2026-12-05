@@ -373,7 +373,6 @@ files = ["server/src/rollcall/push/", "server/src/rollcall/api/push.py"]
 45 = "either"
 46 = "either"
 47 = "either"
-48 = "both"
 49 = "either"
 50 = "either"
 51 = "either"
@@ -382,6 +381,14 @@ files = ["server/src/rollcall/push/", "server/src/rollcall/api/push.py"]
 54 = "foss"
 55 = "google"
 56 = "foss"
+
+# The Obtainium update: one flavor per release, alternating, the one it didn't run on in the
+# previous release's record (google when the script finds none), read with gh. It runs on both
+# flavors on a full run, or when a trigger in `both` fires: a flavor's own code.
+[sections.steps.48]
+flavor = "either"
+alternate = true
+both = { kotlin = ["google/", "foss/", "Flavor", "AppFlavor"] }
 
 [[sections]]
 name = "Web app"
