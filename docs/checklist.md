@@ -44,14 +44,18 @@ Run on each release candidate: the phone steps on the release-signed APK install
 14. `[either]` Stop the server, then tap a spool: the card shows the product decoded on the phone with New, Opened and Empty. Choose one: Scan shows "1 queued". Tap the same spool within 30 seconds and choose the same action: the app says it was already recorded, and the queue still holds one scan (check 8).
 15. `[either]` Undo the queued scan: the queue is empty, and nothing reaches the server later.
 16. `[either]` Queue another scan, then start the server: within a few minutes the queue empties, and Activity shows the event with the time of the tap.
-17. `[either]` Close the app fully and reopen it: it opens on Scan, still paired, and a queued scan is still queued.
+17. Retired: covered by `OfflineTest.step17_reopeningTheAppKeepsItPairedAndOnScan`, and by 71.
+
+<!-- A new list, so Markdown keeps the step ids that follow: a step added later takes the next free number. -->
+
+71. `[either]` A queued scan survives closing the app, the part of the retired 17 that needs a tag: with the server still stopped after 15, queue a scan as in 14, then close the app fully and reopen it: Scan still shows "1 queued".
 
 **Full web app and unpairing**
 
-18. `[either]` Open the full app and sign in: pages work, and **Scan** returns to Scan.
+18. Retired: covered by `FullAppAndUnpairingTest.step18_theFullAppSignsInItsPagesWorkAndScanReturnsToScan`.
 19. `[either]` Revoke the phone's token on Devices: the next scan says to pair the phone again.
-20. `[either]` Unlink this phone (from Scan's Pairing button): it returns to Pairing, says the token was revoked, and Devices lists the phone as revoked.
-21. `[either]` Pair again, stop the server, then open the full app: "Cannot reach the server" offers Phone pairing. Unlink there: the app says the server could not be reached and the phone is still listed; Devices still shows it active until revoked there.
+20. Retired: covered by `FullAppAndUnpairingTest.step20_unlinkRevokesTheTokenAndReturnsToPairing`.
+21. Retired: covered by `FullAppAndUnpairingTest.step21_unlinkWithTheServerStoppedKeepsThePhoneListed`.
 22. `[either]` Away from home (mobile data, with the Access service token saved in Settings and the app opened once at home): the pages load without an Access sign-in, Scan shows Away, and a scan is decoded on the phone and queued. Back home, the queue empties and Activity shows the scan.
 23. `[either]` Without the service token, away from home: Scan shows Offline (not Online), a queued scan stays queued, and sign-in says it cannot reach the server instead of waiting.
 24. `[either]` With the phone on USB, `adb logcat` captured during pairing and a scan shows no device token, tag key constant, tag UID or block data. Search it for `rcd_`, `ftd_` and for the UID's hex digits.
@@ -63,7 +67,7 @@ Run on each release candidate: the phone steps on the release-signed APK install
 27. `[either]` Scan a spool and record an action: Activity shows it as "user (phone model)".
 28. `[either]` Set up a phone as a Viewer: tapping a spool shows its card with Info and Cancel only and "Your account can look spools up but not record them", online and with the server stopped.
 29. `[either]` Try setting up away from home (mobile data): the app says to finish setting up at home. "Use a different server" goes back to the address.
-30. `[either]` Unlink a phone set up by signing in: it is signed out and back at the address step.
+30. Retired: covered by `FullAppAndUnpairingTest.step30_unlinkingAPhoneSetUpBySigningInSignsItOutBackAtTheAddressStep`.
 
 <!-- A new list, so Markdown keeps the step ids that follow: a step added later takes the next free number. -->
 
