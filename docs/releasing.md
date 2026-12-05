@@ -152,7 +152,7 @@ Each release candidate starts from a fresh restore of the live data on the previ
 7. **Update the test phone.** In Obtainium, update RollCall to the release candidate: the checklist's step 48.
 8. **Run the checklist** ([Checklist](#checklist)) on the test phone and in a desktop browser at the test server's address, and post each result on the record. Step 65, when it is in scope, empties the test server, so it runs last.
 
-The next release candidate starts again from step 1. The test server can stay running between releases, or be stopped (Stacks › rollcall-candidate › Stop this stack); its data is replaced at the next restore either way.
+The next release candidate reruns only the steps the changes since the previous candidate trigger, the every-candidate steps and any step without a pass, and the other passes carry ([Checklist](#checklist)). The test server can stay running between releases, or be stopped (Stacks › rollcall-candidate › Stop this stack); its data is replaced at the next restore either way.
 
 ## Checklist
 
@@ -170,6 +170,14 @@ The checklist's steps and rules are in [docs/checklist.md](checklist.md), and it
   It prints the full-run triggers that fire, the two to check by hand (a changed release key, and a migration that restoring a backup can't undo, listed when a migration changed), the unmapped files, the sections triggered, and the record's step lines. Copy the step lines into the record's Steps, and the rest into its Changes. If one of the checks by hand applies, the release is a full run: list every live step of the checklist instead.
 - Each step in scope goes in the record as `- [ ] <step id>: <step text> (<flavors>)`, its flavors from the step's mark.
 - Results are posted per release candidate, as `Result:` lines on the record. A step marked `[both]` needs a result for each flavor, and a `[browser]` step one result, with `browser` as its flavor.
+- **Carried results** ([GLOSSARY.md](../GLOSSARY.md), Carried result). On rc.2 and later, a step's pass on an earlier candidate carries, unless the changes since the previous candidate trigger the step or it is on the every-candidate list in the data file (5, 6, 48, 62 and 64, which check the new APK and image themselves). A step whose latest result failed or was waived, or that has no pass yet (on each flavor, for a `[both]` step), never carries. A full run reruns every step and carries nothing. Save the record, its body and comments, and run the script with the previous candidate's tag, the candidate's and the record:
+
+  ```sh
+  gh issue view <record> --comments > record.txt
+  uv run scripts/checklist_scope.py v1.4.0-rc.1 v1.4.0-rc.2 --record record.txt
+  ```
+
+  In place of the step lines, it prints the step lines to rerun: add any not yet in the record's Steps. Then it prints a line for each pass that carries, `Result: <step id> carried from rc.N`, naming the candidate the pass is from; post them on the record as they are.
 
 ## Waivers
 
@@ -177,7 +185,7 @@ Only the owner, the repository's owner `sirmeili`, waives a step, with the reaso
 
 ## Final release
 
-When every step in scope has a pass or a waiver on the latest release candidate, the owner signs off: the `Signed off:` comment on the record, and the `release-approved` label.
+When every step in scope has a pass, a carried result or a waiver on the latest release candidate, the owner signs off: the `Signed off:` comment on the record, and the `release-approved` label.
 
 Then tag the final version on the latest release candidate's commit, not on `main`'s tip:
 
