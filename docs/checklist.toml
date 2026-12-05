@@ -21,7 +21,12 @@
 changes = ["android/", "web/", "server/", "deploy/", "Dockerfile", ".dockerignore"]
 
 # Run on every release candidate, whatever changed.
-always = [3, 5, 6, 14, 16, 18, 25, 42, 48, 49, 62]
+always = [3, 5, 6, 14, 16, 18, 25, 42, 48, 49, 62, 64]
+
+# Rerun on every release candidate after the first, whatever changed since the previous one,
+# because they check the new APK and image themselves: installing, scanning and seeing them. Every
+# other step's pass on the previous candidate carries, unless the changes since then trigger it.
+every_candidate = [5, 6, 48, 62, 64]
 
 # The shared web code, which runs every section with shared_web = true: the API client and its
 # errors, the shared components, the root layout, the global styles and theme, the HTML shell,
