@@ -64,7 +64,7 @@ Run on each release candidate: the phone steps on the release-signed APK install
 **Setting up by signing in**
 
 25. `[either]` Unlink, then at home enter the test server's address and sign in as an Editor: the app sets itself up without a code and asks what the phone is mainly for. Devices lists the phone under its model name, belonging to that user.
-26. `[either]` Choose "Looking at stock": the app opens on Inventory, now and after closing and reopening it. Change it to "Scanning" on the Pairing page: it opens on Scan.
+26. Retired: covered by `SettingUpBySigningInTest.step26_lookingAtStockOpensOnInventoryAndScanningOnScan`.
 27. `[either]` Scan a spool and record an action: Activity shows it as "user (phone model)".
 28. `[either]` Set up a phone as a Viewer: tapping a spool shows its card with Info and Cancel only and "Your account can look spools up but not record them", online and with the server stopped.
 29. `[either]` Try setting up away from home (mobile data): the app says to finish setting up at home. "Use a different server" goes back to the address.
@@ -78,17 +78,21 @@ Run on each release candidate: the phone steps on the release-signed APK install
 
 Run each step with the swipe-back gesture and, where the phone has one, the Back key.
 
-31. `[either]` Back a page: from Inventory open a spool, then hop to Activity with the bottom nav. Back returns to the spool, and Back again to Inventory.
-32. `[either]` The opening screen to the background: close the app fully and reopen it, so Scan has nothing before it. Turn on Delivery and record a spool, then press Back: the app goes to the background without closing. Reopen it from the recent apps: Scan shows, with Delivery on and the spool in its list.
-33. `[either]` Nothing on the start screen: close the app fully, reopen it and press Back while the start screen shows. Nothing happens, and the app opens as usual.
-34. `[either]` The menu sheet closes first: on Inventory open the menu, then press Back. The menu closes and Inventory stays. Open the filter sheet, then the menu over it: Back closes the menu only, and Back again the filter sheet.
-35. `[either]` A filter sheet closes first: on Spools open the filter sheet and choose a state, then press Back. The sheet closes, Spools stays, and the filters are as they were. Do the same on Catalog.
-36. `[either]` A dialog closes first: as an Admin, open a submitted print request, tap Reject, then press Back. The dialog closes, the request stays Submitted, and Back again leaves the page.
+31. Retired: covered by `BackButtonTest.step31_backReturnsToTheSpoolThenToInventory`.
+32. Retired: covered by `BackButtonTest.step32_backOnTheOpeningScreenSendsTheAppToTheBackgroundKeepingScan`, and by 72.
+33. Retired: covered by `BackButtonTest.step33_backOnTheStartScreenDoesNothing`.
+34. Retired: covered by `BackButtonTest.step34_backClosesTheMenuFirstThenTheFilterSheet`.
+35. Retired: covered by `BackButtonTest.step35_backClosesTheSpoolsFilterSheetLeavingTheFilters` and `BackButtonTest.step35_backClosesTheCatalogFilterSheetLeavingTheFilters`.
+36. Retired: covered by `BackButtonTest.step36_backClosesTheRejectDialogLeavingTheRequestSubmitted`.
 37. `[either]` A scan card before choosing an action: on Scan tap a spool, then press Back. The card closes, Scan is back at Ready, and nothing is recorded: Activity has no new event. Do the same with Delivery on: Delivery stays on and its list is unchanged.
 38. `[either]` A scan card after choosing an action: on Scan tap a spool and choose an action, then press Back. The card closes and Scan is back at Ready, with the action kept, not undone: Activity shows it. Do the same with Delivery on: Delivery stays on and the spool stays in its list.
-39. `[either]` After pairing (QR code, typed code, or setting up by signing in), Back from the opened page sends the app to the background.
-40. `[either]` After saving a form (a new print request, an edited request, a new spool), Back from the page it opens skips the form.
-41. `[either]` The leave warning: start a new print request and type a title, then press Back. "Leave without saving?" shows: Back on it, or Stay, keeps the form with the title. Press Back again and choose Leave: the previous page shows. Open a submitted request as an Admin, tap Reject, type a reason and press Back: the warning shows, Stay keeps the dialog and the reason, and Leave closes it.
+39. Retired: covered by `BackButtonTest.step39_backAfterTypedPairingSendsTheAppToTheBackground` and `BackButtonTest.step39_backAfterSettingUpBySigningInSendsTheAppToTheBackground`.
+40. Retired: covered by `BackButtonTest.step40_backAfterSavingARequestOrASpoolSkipsTheForm`.
+41. Retired: covered by `BackButtonTest.step41_backOnAChangedFormAsksFirst` and `BackButtonTest.step41_backOnTheRejectDialogWithAReasonAsksFirst`.
+
+<!-- A new list, so Markdown keeps the step ids that follow: a step added later takes the next free number. -->
+
+72. `[either]` Delivery to the background, the part of the retired 32 that needs a tag: close the app fully and reopen it, so Scan has nothing before it. Turn on Delivery and record a spool, then press Back: the app goes to the background without closing. Reopen it from the recent apps: Scan shows, with Delivery on and the spool in its list.
 
 **Flavors**
 
