@@ -112,7 +112,7 @@ A phone without MIFARE Classic support should say so on Scan. A Pixel cannot sho
 
 Run these in a desktop browser at the test server's address, signed in as an Admin unless a step says otherwise.
 
-57. `[browser]` Sign in: Inventory shows the restored stock, and Spools, Products, Catalog, Requests, Review, Shopping list, Activity, Devices, Users and Settings each open with their data. Account shows **RollCall server** with the candidate's version, and no app version. Sign out: the sign-in page shows.
+57. Retired: covered by `step 57` in [web/e2e/release/web-app.release.ts](../web/e2e/release/web-app.release.ts).
 58. `[browser]` Add a spool by hand (Add spool), then record an action on its page: Activity shows the event. Undo it: Activity shows it undone, and the spool's page is as it was.
 59. `[browser]` In a private window, sign in as a Requester and submit a print request with a model file. As the Admin, approve it with a spool held for it, then move it through to Done with a photo: the Requester's page shows each stage and the photo, and the spool's page shows the hold while the request holds it.
 60. `[browser]` On Shopping list, a product below its low-stock threshold is listed with how many spools to buy. Mark it Ordered, then dismiss it and bring it back from Dismissed: its history lists each change.
@@ -123,6 +123,10 @@ Run these in a desktop browser at the test server's address, signed in as an Adm
 The test server has email, Home Assistant and printers off, so it can't check them. A change to the Home Assistant link (`server/src/rollcall/ha/`) or the printer link (`server/src/rollcall/printer/`) also runs that link's own checklist in [server/README.md](../server/README.md), as [docs/testing.md](testing.md#manual-checklists) says; email is covered by the server's tests.
 
 62. `[browser]` The test server, restored on the previous release and upgraded to this release candidate, answers `/api/v1/health` with the candidate's version, such as `"version": "1.4.0-rc.1"`. Signed in, Account shows **RollCall server 1.4.0-rc.1**, and the restored spools, print requests and users are there: Spools, Requests and Users list what the live server does.
-63. `[browser]` The restored copy reaches nobody: Settings shows email and Home Assistant not set up and no printers, while Firebase is still set up, and Devices shows each of the live server's phones and scanners revoked or not at all.
+63. Retired: covered by `step 63` in [web/e2e/release/server.release.ts](../web/e2e/release/server.release.ts), and by 70.
 64. `[either]` Before 48 updates the test phone, with the test server already on this release candidate: Account shows **RollCall app** with the previous release's version and **RollCall server** with the candidate's, with "This app is on an older release than the server. Update the app." when the previous release shows the server's version at all (1.4.0 and later). After 48, Account shows the candidate's version for both, and no note.
 65. `[browser]` Fresh install, run last because it empties the test server, and only on a full run or when its own triggers fire, first-start setup or a migration: stop the test server's stack, remove its data volume (`rollcall-candidate_data`), and update the stack with `RESTORE=0` and the candidate as `ROLLCALL_TAG` and `CANDIDATE_TAG`. At its address, **Set up RollCall** asks for the setup code from the server's log; finish setup with a new Admin account: Inventory opens, empty, and Account shows the candidate's version. The next release candidate starts from a fresh restore, so nothing needs putting back.
+
+<!-- A new list, so Markdown keeps the step ids that follow: a step added later takes the next free number. -->
+
+70. `[browser]` The restored copy reaches nobody, the part of the retired 63 that only the restored live data can show: Settings shows Firebase still set up, and Devices shows each of the live server's phones and scanners revoked or not at all.
