@@ -12,13 +12,10 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from checklist import gitdiff
+from checklist.data import DataError
 from checklist.triggers import glob
 
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)(?:-rc\.\d+)?$")
-
-
-class DataError(Exception):
-    pass
 
 
 @dataclass

@@ -30,8 +30,7 @@ from pathlib import Path
 
 from checklist import gitdiff
 from checklist.carry import carry
-from checklist.data import FLAVORS, Step, load, step_texts
-from checklist.full_run import DataError
+from checklist.data import FLAVORS, DataError, Step, load, step_texts
 from checklist.scope import scope, unmapped
 
 CHECK_FAILED = """
@@ -98,7 +97,7 @@ def _check(base: str, head: str) -> int:
             gitdiff.check_tag(rev)
         checklist = load(Path(gitdiff.top_level()) / "docs" / "checklist.toml")
         files = unmapped(checklist, base, head)
-    except gitdiff.GitError as error:
+    except (gitdiff.GitError, DataError, OSError) as error:
         print(f"checklist_scope: {error}", file=sys.stderr)
         return 1
     if not files:

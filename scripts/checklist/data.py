@@ -13,6 +13,11 @@ FLAVORS = {
     "browser": "browser",
 }
 
+
+class DataError(Exception):
+    """The checklist's data or its step text is wrong, or doesn't match the tags given."""
+
+
 # A step in checklist.md: its id, its flavor mark (none on a retired step), then its text.
 STEP_LINE = re.compile(r"^(\d+)\. (?:`\[(\w+)\]` )?(.*)$")
 
@@ -54,7 +59,18 @@ class Checklist:
 
 
 def load(path: Path) -> Checklist:
-    raw = tomllib.loads(path.read_text())
+    name = Path(*path.parts[-2:])
+    try:
+        raw = tomllib.loads(path.read_text())
+    except tomllib.TOMLDecodeError as error:
+        raise DataError(f"{name} is not valid TOML: {error}") from None
+    try:
+        return _checklist(raw)
+    except KeyError as error:
+        raise DataError(f"{name} has no {error.args[0]!r}") from None
+
+
+def _checklist(raw: dict) -> Checklist:
     sections = []
     for entry in raw["sections"]:
         steps = [_step(int(key), value) for key, value in entry.get("steps", {}).items()]

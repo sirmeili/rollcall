@@ -131,3 +131,14 @@ def test_a_step_missing_from_the_checklist_is_an_error(repo: ScopeRepo) -> None:
 
     assert result.returncode == 1
     assert "step 1 is in docs/checklist.toml but not docs/checklist.md" in result.stderr
+
+
+def test_a_data_file_that_isn_t_toml_is_an_error_without_a_traceback(repo: ScopeRepo) -> None:
+    repo.write("docs/checklist.toml", "always = [1\n")
+    repo.tag("v1.0.1-rc.1")
+
+    result = repo.scope("v1.0.0", "v1.0.1-rc.1")
+
+    assert result.returncode == 1
+    assert result.stderr.startswith("checklist_scope: docs/checklist.toml is not valid TOML: ")
+    assert "Traceback" not in result.stderr

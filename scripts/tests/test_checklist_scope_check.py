@@ -46,6 +46,28 @@ def test_an_unknown_commit_fails_with_its_name(repo: ScopeRepo) -> None:
     assert result.stderr == "checklist_scope: no tag or commit named no-such-branch\n"
 
 
+def test_a_data_file_that_isn_t_toml_fails_without_a_traceback(repo: ScopeRepo) -> None:
+    repo.write("docs/checklist.toml", "always = [1\n")
+    repo.tag("pr")
+
+    result = repo.check("v1.0.0", "pr")
+
+    assert result.returncode == 1
+    assert result.stderr.startswith("checklist_scope: docs/checklist.toml is not valid TOML: ")
+    assert "Traceback" not in result.stderr
+
+
+def test_a_data_file_missing_a_table_fails_with_its_name(repo: ScopeRepo) -> None:
+    data = (repo.root / "docs/checklist.toml").read_text()
+    repo.write("docs/checklist.toml", data.replace("changes = ", "renamed = "))
+    repo.tag("pr")
+
+    result = repo.check("v1.0.0", "pr")
+
+    assert result.returncode == 1
+    assert result.stderr == "checklist_scope: docs/checklist.toml has no 'changes'\n"
+
+
 def test_a_new_file_a_section_names_passes(repo: ScopeRepo) -> None:
     repo.write("android/app/src/main/java/io/example/TagWriter.kt", "class TagWriter\n")
     repo.write("server/src/rollcall/webapp.py", "APP = 1\n")

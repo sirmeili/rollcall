@@ -2,9 +2,10 @@
 full-run triggers that fire, and the steps in scope."""
 
 from dataclasses import dataclass, field, replace
+from typing import NamedTuple
 
 from checklist import deps, full_run, gitdiff, record
-from checklist.data import Checklist, Section, Step
+from checklist.data import Checklist, DataError, Section, Step
 from checklist.triggers import Triggers
 
 
@@ -23,6 +24,15 @@ class Scope:
     @property
     def is_full_run(self) -> bool:
         return bool(self.full_run)
+
+
+class Mapped(NamedTuple):
+    """What the changed files fire: the sections, the steps with triggers of their own, and the
+    files, or their lines, that no table of triggers covers."""
+
+    sections: set[str]
+    steps: set[int]
+    unmapped: list[str]
 
 
 def scope(checklist: Checklist, previous: str, candidate: str) -> Scope:
@@ -56,14 +66,11 @@ def unmapped(checklist: Checklist, base: str, head: str) -> list[str]:
     don't trigger nothing, a pull request's diff."""
     base = gitdiff.merge_base(base, head)
     changed = gitdiff.changed_files(base, head, checklist.changes)
-    return _map(checklist, base, head, changed)[2]
+    return _map(checklist, base, head, changed).unmapped
 
 
-def _map(
-    checklist: Checklist, previous: str, candidate: str, changed: list[str]
-) -> tuple[set[str], set[int], list[str]]:
-    """The sections and the steps with triggers of their own that the changed files fire, and the
-    files, or their lines, that no table of triggers covers."""
+def _map(checklist: Checklist, previous: str, candidate: str, changed: list[str]) -> Mapped:
+    """Map each changed file to the tables of triggers that cover it."""
     sections = {s.name: _section_triggers(s, checklist) for s in checklist.sections}
     own = {step.id: Triggers(step.only) for step in checklist.steps() if step.only is not None}
     nothing = Triggers(checklist.trigger_nothing)
@@ -83,15 +90,13 @@ def _map(
         fired.update(name for i, name in enumerate(sections) if i in hits)
         fired_own.update(step for i, step in enumerate(own, len(sections)) if i in hits)
         unmapped += missed
-    return fired, fired_own, unmapped
+    return Mapped(fired, fired_own, unmapped)
 
 
 def in_run_order(steps: list[Step], run_order: list[int]) -> list[Step]:
     for step in steps:
         if step.id not in run_order:
-            raise full_run.DataError(
-                f"step {step.id} is not in the run order in docs/checklist.toml"
-            )
+            raise DataError(f"step {step.id} is not in the run order in docs/checklist.toml")
     return sorted(steps, key=lambda s: run_order.index(s.id))
 
 
