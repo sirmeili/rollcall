@@ -117,13 +117,13 @@ A phone without MIFARE Classic support should say so on Scan. A Pixel cannot sho
 
 **Web app**
 
-Run these in a desktop browser at the test server's address, signed in as an Admin unless a step says otherwise.
+Every step here is now a release spec, run against the release candidate's image in the Release workflow ([web/README.md](../web/README.md)), so none is run by hand.
 
 57. Retired: covered by `step 57` in [web/e2e/release/web-app.release.ts](../web/e2e/release/web-app.release.ts).
-58. `[browser]` Add a spool by hand (Add spool), then record an action on its page: Activity shows the event. Undo it: Activity shows it undone, and the spool's page is as it was.
-59. `[browser]` In a private window, sign in as a Requester and submit a print request with a model file. As the Admin, approve it with a spool held for it, then move it through to Done with a photo: the Requester's page shows each stage and the photo, and the spool's page shows the hold while the request holds it.
-60. `[browser]` On Shopping list, a product below its low-stock threshold is listed with how many spools to buy. Mark it Ordered, then dismiss it and bring it back from Dismissed: its history lists each change.
-61. `[browser]` Narrow the window to a phone's width (600 pixels or less): the phone layout's bottom bar replaces the side navigation, and Inventory and a spool's page fit without scrolling sideways.
+58. Retired: covered by `step 58` in [web/e2e/release/web-app.release.ts](../web/e2e/release/web-app.release.ts).
+59. Retired: covered by `step 59` in [web/e2e/release/web-app.release.ts](../web/e2e/release/web-app.release.ts).
+60. Retired: covered by `step 60` in [web/e2e/release/web-app.release.ts](../web/e2e/release/web-app.release.ts).
+61. Retired: covered by `step 61` in [web/e2e/release/web-app.release.ts](../web/e2e/release/web-app.release.ts).
 
 **Server**
 
