@@ -413,3 +413,15 @@ _Avoid_: Beta phone
 **Release record**:
 The issue that records one release, from its first release candidate to its final release: the checklist steps in scope, their results and the sign-off.
 _Avoid_: Release check, release issue, release PR
+
+**Checklist step**:
+One check a person runs by hand on a release candidate, on a test phone or in a browser on the test server. Its id never changes: a step that stops being run by hand is retired, not renumbered.
+_Avoid_: Test case, manual test
+
+**Carried result**:
+A checklist step's pass on an earlier release candidate of the same release, kept for a later one because nothing that triggers the step changed between them.
+_Avoid_: Skipped step, reused result
+
+**Full run**:
+A release candidate that runs every checklist step not retired, whatever changed, because something changed that no narrower scope can vouch for.
+_Avoid_: Full regression, complete checklist
