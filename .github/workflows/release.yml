@@ -159,7 +159,8 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
   # Both flavors of the app, built with the web app, signed with the release key from the
-  # repository's secrets, and checked; and the emulator tests' APK, for the emulator job.
+  # repository's secrets, and checked; and, for the emulator job, the emulator tests' APK and the
+  # google flavor's debug APK, which step 66's test needs (run-as reads only a debuggable app).
   app:
     needs: check
     runs-on: ubuntu-latest
@@ -197,10 +198,11 @@ jobs:
           export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
           base64 -d <<<"$KEYSTORE_BASE64" > "$ANDROID_KEYSTORE_FILE"
           ./gradlew --no-daemon coverageCheck checkFossHasNoGoogleServices assembleRelease \
-            :emulator-tests:assembleDebug -PappVersion="$VERSION"
+            :emulator-tests:assembleDebug :app:assembleGoogleDebug -PappVersion="$VERSION"
           rm "$ANDROID_KEYSTORE_FILE"
           mkdir "$RUNNER_TEMP/emulator-tests"
           cp emulator-tests/build/outputs/apk/debug/emulator-tests-debug.apk "$RUNNER_TEMP/emulator-tests/"
+          cp app/build/outputs/apk/google/debug/app-google-debug.apk "$RUNNER_TEMP/emulator-tests/"
       # Both flavors must share the app ID and the certificate, so a phone can switch between
       # them by installing the other over the top.
       - name: Check the APKs
@@ -246,7 +248,7 @@ jobs:
           name: rollcall-app
           path: ${{ runner.temp }}/app
           retention-days: 1
-      - name: Keep the emulator tests' APK for the emulator job
+      - name: Keep the emulator tests' APK and the debug APK for the emulator job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: emulator-tests
@@ -337,6 +339,7 @@ jobs:
   # one API 36 google_apis emulator, run on each flavor's release-signed APK in turn, with the
   # image under test in the Compose end-to-end stack, which the emulator reaches at the host's
   # address, 10.0.2.2. Nothing retries: a flaky test fails the release, to be seen and reported.
+  # Step 66's test runs alone on the debug APK, which run-as can read.
   emulator:
     needs: [check, app, image]
     runs-on: ubuntu-latest
@@ -370,11 +373,25 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Run the emulator tests on both flavors
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          EMULATOR_TESTS_OUTPUT: ${{ runner.temp }}/emulator-screenshots
         with:
           api-level: 36
           target: google_apis
           arch: x86_64
-          script: android/scripts/run-emulator-tests.sh "$RUNNER_TEMP/emulator-tests/emulator-tests-debug.apk" "$RUNNER_TEMP/app/rollcall-$VERSION-google.apk" "$RUNNER_TEMP/app/rollcall-$VERSION-foss.apk"
+          script: |
+            android/scripts/run-emulator-tests.sh "$RUNNER_TEMP/emulator-tests/emulator-tests-debug.apk" "$RUNNER_TEMP/app/rollcall-$VERSION-google.apk" "$RUNNER_TEMP/app/rollcall-$VERSION-foss.apk" -- -e notClass io.github.sirmeili.rollcall.emulatortests.EncryptedStorageTest
+            android/scripts/run-emulator-tests.sh "$RUNNER_TEMP/emulator-tests/emulator-tests-debug.apk" "$RUNNER_TEMP/emulator-tests/app-google-debug.apk" -- -e class io.github.sirmeili.rollcall.emulatortests.EncryptedStorageTest
+      # Step 69's frame when it matched no reference: the reference to commit, once checked
+      # (android/README.md, Emulator tests).
+      - name: Keep the start screen's screenshot if it didn't match
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: emulator-screenshots
+          path: ${{ runner.temp }}/emulator-screenshots
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Show the stack's log if it failed
         if: failure()
         run: docker compose -f deploy/test/compose.yaml logs --no-color || true

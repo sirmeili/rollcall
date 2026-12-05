@@ -24,8 +24,8 @@ Run on each release candidate: the phone steps on the release-signed APK install
 
 <!-- A new list, so Markdown keeps the step ids that follow: a step added later takes the next free number. -->
 
-66. `[either]` Encrypted storage, only on a full run or when its own triggers fire, the app's encrypted storage: build the debug APK from the candidate's tag (`./gradlew assembleDebug`, as in [android/README.md](../android/README.md#build)). It uses the debug build because `run-as` needs a debuggable app, and it installs beside the release app as `io.github.sirmeili.rollcall.debug`. Pair it with the test server, then `adb shell run-as io.github.sirmeili.rollcall.debug cat shared_prefs/secure-store.xml` shows only hex values: no `rcd_` or `ftd_`, no tag key constant and no Access client secret. Uninstall the debug app afterwards. The code is `android/app/src/main/java/io/github/sirmeili/rollcall/storage/AndroidStorage.kt`; its only test, `SecureStoreTest.kt`, uses a software key.
-67. `[either]` Backup opt-out: with the release candidate installed, `adb shell dumpsys package io.github.sirmeili.rollcall` shows no `ALLOW_BACKUP` in the package flags (`android:allowBackup` in `android/app/src/main/AndroidManifest.xml`). The exclusion from device-to-device transfer is checked by the automated `BackupRulesTest.kt`, not here.
+66. Retired: covered by `EncryptedStorageTest.step66_theSecureStoreHoldsOnlyHexValues`, on the debug APK built from the candidate's commit.
+67. Retired: covered by `SetupAndPairingTest.step67_theAppOptsOutOfBackup`.
 68. `[either]` Plain HTTP ([ADR-0011](adr/0011-android-plain-http-lan-check-at-pairing.md)): at home, pair over the test server's plain LAN address (`http://<server>:8001`, not the tunnel) and record a scan: Activity shows it.
 
 **Scanning**
@@ -72,7 +72,7 @@ Run on each release candidate: the phone steps on the release-signed APK install
 
 <!-- A new list, so Markdown keeps the step ids that follow: a step added later takes the next free number. -->
 
-69. `[either]` Start screen on the dark theme: with the phone on the dark theme, close the app fully and reopen it: the start screen's words are drawn light, and readable. It is CSS only (`lib/components/phone/StartScreen.svelte`), which neither jsdom nor Playwright can reach.
+69. Retired: covered by `StartScreenTest.step69_theStartScreenOnTheDarkThemeMatchesItsReference`.
 
 **Back button**
 
@@ -92,7 +92,9 @@ Run each step with the swipe-back gesture and, where the phone has one, the Back
 
 **Flavors**
 
-42. `[both]` On a phone set up with one flavor of this release candidate, install the other flavor's APK of the same release candidate over the top: it installs without uninstalling, opens still set up (Scan, or the page chosen in 26) and a scan records. Install the first flavor's APK back over it: still set up. Start once from each flavor.
+The emulator tests swap the flavors (42) on every release candidate, whatever changed, so this section's triggers, the flavors' own code, name no step to run by hand. They stay in [checklist.toml](checklist.toml), so a change to a flavor's code is mapped, not an unmapped file, and 48 runs on both flavors when one fires.
+
+42. Retired: covered by `FlavorsTest.step42_theOtherFlavorInstallsOverTheTopAndBackStillSetUp`, starting from each flavor. The emulator has no NFC, so it doesn't record a scan: the every-candidate steps 5 and 6 scan on the installed flavor, and 48 on both flavors when a flavor's own code changes.
 
 **Phone notifications**
 
@@ -115,13 +117,13 @@ A phone without MIFARE Classic support should say so on Scan. A Pixel cannot sho
 
 **Web app**
 
-Run these in a desktop browser at the test server's address, signed in as an Admin unless a step says otherwise.
+Every step here is now a release spec, run against the release candidate's image in the Release workflow ([web/README.md](../web/README.md)), so none is run by hand.
 
 57. Retired: covered by `step 57` in [web/e2e/release/web-app.release.ts](../web/e2e/release/web-app.release.ts).
-58. `[browser]` Add a spool by hand (Add spool), then record an action on its page: Activity shows the event. Undo it: Activity shows it undone, and the spool's page is as it was.
-59. `[browser]` In a private window, sign in as a Requester and submit a print request with a model file. As the Admin, approve it with a spool held for it, then move it through to Done with a photo: the Requester's page shows each stage and the photo, and the spool's page shows the hold while the request holds it.
-60. `[browser]` On Shopping list, a product below its low-stock threshold is listed with how many spools to buy. Mark it Ordered, then dismiss it and bring it back from Dismissed: its history lists each change.
-61. `[browser]` Narrow the window to a phone's width (600 pixels or less): the phone layout's bottom bar replaces the side navigation, and Inventory and a spool's page fit without scrolling sideways.
+58. Retired: covered by `step 58` in [web/e2e/release/web-app.release.ts](../web/e2e/release/web-app.release.ts).
+59. Retired: covered by `step 59` in [web/e2e/release/web-app.release.ts](../web/e2e/release/web-app.release.ts).
+60. Retired: covered by `step 60` in [web/e2e/release/web-app.release.ts](../web/e2e/release/web-app.release.ts).
+61. Retired: covered by `step 61` in [web/e2e/release/web-app.release.ts](../web/e2e/release/web-app.release.ts).
 
 **Server**
 

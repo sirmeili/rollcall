@@ -49,7 +49,17 @@ scripts/run-emulator-tests.sh emulator-tests/build/outputs/apk/debug/emulator-te
 docker compose -f ../deploy/test/compose.yaml down --volumes
 ```
 
-The tests set the stack up through its API with its admin token (`ADMIN_TOKEN` in `deploy/test/compose.yaml`), and a test that needs the server stopped (step 21) asks the script's stack control, `scripts/stack-control.py`, which the script serves on the host at port 18001 while the tests run, to stop and start the stack's server container; so the script needs `python3` and `docker` on the host. The script reads each APK's package, so it runs a debug build (`io.github.sirmeili.rollcall.debug`) or a release APK alike. It uninstalls the app first, so it loses its pairing. To run one class or test, add `-- -e class io.github.sirmeili.rollcall.emulatortests.SetupAndPairingTest#step01_firstLaunchOpensSetUpThisPhone`; `-- -e serverUrl <address>` points the tests at another server, with `-e adminToken <token>` for its admin token.
+The tests set the stack up through its API with its admin token (`ADMIN_TOKEN` in `deploy/test/compose.yaml`), and a test that needs the server stopped (step 21) asks the script's stack control, `scripts/stack-control.py`, which the script serves on the host at port 18001 while the tests run, to stop and start the stack's server container; so the script needs `python3` and `docker` on the host. The script reads each APK's package, so it runs a debug build (`io.github.sirmeili.rollcall.debug`) or a release APK alike. It uninstalls the app first, so it loses its pairing. It also copies each app APK to the emulator and tells each run the next one's path, so step 42's test (`FlavorsTest`) installs the other flavor over the top and back: give it both flavors' APKs, or leave it out with `-- -e notClass io.github.sirmeili.rollcall.emulatortests.FlavorsTest`. Step 66's test (`EncryptedStorageTest`) reads the app's files with `run-as`, so it passes only on a debug build: the Release workflow runs it alone on the `google` debug APK, and leaves it out of the release APKs' run with `-e notClass`. To run one class or test, add `-- -e class io.github.sirmeili.rollcall.emulatortests.SetupAndPairingTest#step01_firstLaunchOpensSetUpThisPhone`; `-- -e serverUrl <address>` points the tests at another server, with `-e adminToken <token>` for its admin token.
+
+### The start screen's reference screenshot
+
+Step 69's test (`StartScreenTest`) compares the start screen on the dark theme, without the status and navigation bars, with `emulator-tests/src/main/assets/step69-dark-start-screen.png`. The screenshot depends on the emulator's screen, so the reference is the Release workflow's emulator's. When the test finds no reference, or none of its frames matches, it fails and saves the frame the intro stood still on as `step69-dark-start-screen.actual.png`; the Release workflow keeps it in the run's `emulator-screenshots` artifact, one folder per APK. To make the reference, the first time or after changing the start screen or its animation on purpose:
+
+1. Run the Release workflow by hand from the Actions page (a dry run, which publishes nothing), on the branch with the change.
+2. Download its `emulator-screenshots` artifact, open `step69-dark-start-screen.actual.png`, and check the start screen's words are drawn light and readable on the dark background.
+3. Copy it to `emulator-tests/src/main/assets/step69-dark-start-screen.png` and commit it in the same pull request.
+
+Locally, `EMULATOR_TESTS_OUTPUT=<folder> scripts/run-emulator-tests.sh …` copies the saved frame into `<folder>/<APK's name>/`, but a reference made on another emulator's screen fails in the Release workflow.
 
 ## Flavors
 

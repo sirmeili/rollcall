@@ -57,7 +57,7 @@ def load(path: Path) -> Checklist:
     raw = tomllib.loads(path.read_text())
     sections = []
     for entry in raw["sections"]:
-        steps = [_step(int(key), value) for key, value in entry["steps"].items()]
+        steps = [_step(int(key), value) for key, value in entry.get("steps", {}).items()]
         triggers = {key: value for key, value in entry.items() if key not in ("name", "steps")}
         sections.append(Section(entry["name"], triggers, steps))
     return Checklist(

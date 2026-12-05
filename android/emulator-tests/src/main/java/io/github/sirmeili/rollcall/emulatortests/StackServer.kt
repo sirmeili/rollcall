@@ -22,12 +22,30 @@ class StackServer(private val url: String) {
     private val control: String = arguments.getString("stackControl") ?: STACK_CONTROL
     private val apiUrl = "${url.trimEnd('/')}/api/v1"
 
-    /** Registers a scanner with a new id starting with [name], as on Devices, and returns it. */
+    /**
+     * Registers a scanner with a new id starting with [name], as on Devices, and returns it. It
+     * saves the stack's tag key constant first, which pairing fetches: the server refuses
+     * pairing without one, and only first-start setup or Settings sets it.
+     */
     fun registerDevice(name: String): Device {
+        saveScannerSettings(mapOf("bambu_kdf_salt" to KDF_SALT))
         val id = "$name-${System.currentTimeMillis()}"
         val body = JSONObject().put("id", id).put("name", "Emulator $name")
         val created = JSONObject(api("POST", "/devices", body))
         return Device(id, created.getString("token"))
+    }
+
+    /** Saves the Scanners settings given, as on the Settings page. */
+    fun saveScannerSettings(values: Map<String, String>) {
+        api("PUT", "/settings/scanners", JSONObject().put("values", JSONObject(values)))
+    }
+
+    /** Turns the Cloudflare Access service token off, removing its secret. */
+    fun clearAccessToken() {
+        val body = JSONObject()
+            .put("values", JSONObject().put("cf_access_client_id", ""))
+            .put("clear", JSONArray().put("cf_access_client_secret"))
+        api("PUT", "/settings/scanners", body)
     }
 
     /** Whether Devices lists the device as revoked. */
@@ -164,6 +182,9 @@ class StackServer(private val url: String) {
         const val STACK_ADMIN_TOKEN = "compose-test-admin-token-0123456789"
         const val STACK_CONTROL = "http://10.0.2.2:18001"
         const val PASSWORD = "correct horse battery"
+
+        /** The stack's tag key constant, as upper-case hex, the form the server keeps. */
+        const val KDF_SALT = "5EC2E7C0FFEE5A17D00DFEED0BADCAFE"
         private const val SESSION_COOKIE = "rc_session"
         private const val TIMEOUT_MS = 30_000
     }

@@ -29,6 +29,8 @@ class BackButtonTest(private val way: Back) {
     fun freshInstall() {
         server.ensureUser(ADMIN, "admin", requester = true)
         server.ensureUser(REQUESTER, "viewer", requester = true)
+        // Setting a phone up fetches the tag key constant, which the server must have.
+        server.saveScannerSettings(mapOf("bambu_kdf_salt" to StackServer.KDF_SALT))
         app.useGestureNavigation()
         app.launchFresh()
     }
