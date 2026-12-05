@@ -72,6 +72,17 @@ def test_a_step_the_changes_since_the_previous_candidate_trigger_reruns(rc1: Sco
     assert section(result.stdout, "Carried") == ["Result: 1 carried from rc.1"]
 
 
+def test_the_steps_to_rerun_are_listed_in_run_order(rc1: ScopeRepo) -> None:
+    data = "every_candidate = [4]\n" + DATA.replace("[1, 2, 3, 4, 5]", "[5, 4, 3, 2, 1]")
+    rc1.write("docs/checklist.toml", data)
+    rc1.write("web/src/lib/phone/scan-flow.ts", "export {};\n")
+    rc1.tag("v1.0.1-rc.2")
+
+    result = carry(rc1, "v1.0.1-rc.2", STEPS + PASSES)
+
+    assert section(result.stdout, "Rerun") == [SIGN_IN, SCAN]
+
+
 def test_a_failed_step_reruns(rc1: ScopeRepo) -> None:
     rc1.tag("v1.0.1-rc.2")
     failed = PASSES.replace("2 pass", "2 fail")

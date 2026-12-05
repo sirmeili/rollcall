@@ -145,3 +145,26 @@ def test_a_file_outside_the_release_s_changes_is_ignored(repo: ScopeRepo) -> Non
 
     assert section(result.stdout, "Unmapped files") == ["none"]
     assert section(result.stdout, "Full run") == ["no"]
+
+
+def test_the_steps_are_listed_in_run_order(repo: ScopeRepo) -> None:
+    data = (repo.root / "docs/checklist.toml").read_text()
+    repo.write("docs/checklist.toml", data.replace("[1, 2, 3, 4, 5]", "[4, 2, 5, 1, 3]"))
+    repo.write("deploy/new.yaml", "x: 1\n")
+    repo.tag("v1.0.1-rc.1")
+
+    result = repo.scope("v1.0.0", "v1.0.1-rc.1")
+
+    assert section(result.stdout, "Steps") == [SIGN_IN, SCAN, STORAGE, PAIR, SWAP]
+
+
+def test_a_step_missing_from_the_run_order_is_an_error(repo: ScopeRepo) -> None:
+    data = (repo.root / "docs/checklist.toml").read_text()
+    repo.write("docs/checklist.toml", data.replace("[1, 2, 3, 4, 5]", "[1, 2, 3, 4]"))
+    repo.write("deploy/new.yaml", "x: 1\n")
+    repo.tag("v1.0.1-rc.1")
+
+    result = repo.scope("v1.0.0", "v1.0.1-rc.1")
+
+    assert result.returncode == 1
+    assert "step 5 is not in the run order in docs/checklist.toml" in result.stderr

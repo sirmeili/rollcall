@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass
 
 from checklist.data import Checklist, Step
-from checklist.scope import Scope
+from checklist.scope import Scope, in_run_order
 
 # A step line in the record's Steps, ticked or not.
 STEP_LINE = re.compile(r"^\s*- \[[ xX]\] (\d+):", re.MULTILINE)
@@ -27,10 +27,10 @@ class Carry:
 
 def carry(checklist: Checklist, result: Scope, record: str) -> Carry:
     """Rerun the every-candidate steps, the steps the changes trigger and each step in the record
-    without a pass; carry the record's other steps. On a full run, rerun every step."""
+    without a pass, in run order; carry the record's other steps. On a full run, rerun them all."""
     steps = {step.id: step for step in checklist.steps()}
     if result.is_full_run:
-        return Carry(sorted(steps.values(), key=lambda s: s.id), [])
+        return Carry(result.steps, [])
     rerun = {step.id for step in result.triggered}
     rerun |= {step for step in checklist.every_candidate if step in steps}
     results = _latest_results(record, steps)
@@ -41,7 +41,7 @@ def carry(checklist: Checklist, result: Scope, record: str) -> Carry:
             carried.append((steps[step], source))
         else:
             rerun.add(step)
-    return Carry([steps[s] for s in sorted(rerun)], carried)
+    return Carry(in_run_order([steps[s] for s in rerun], checklist.run_order), carried)
 
 
 def _latest_results(record: str, steps: dict[int, Step]) -> dict[int, dict[str, tuple[str, str]]]:
