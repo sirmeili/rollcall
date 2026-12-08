@@ -1,7 +1,7 @@
 """The Print Requests module's tables: print requests, their filament choices, their request
 history, photos of finished prints, model files uploaded but not yet saved with a request,
-Next to print marks, the print jobs that belong to a request, and the shares its finished
-jobs take off its holds.
+Next to print marks, the print jobs that belong to a request, the shares its finished
+jobs take off its holds, and collections (ADR-0031).
 
 Print Requests depends on Inventory and the catalog, never the reverse (ADR-0014): these
 tables refer to users and products, and nothing in Inventory refers to them. A catalog
@@ -18,10 +18,12 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     ForeignKey,
+    Index,
     Integer,
     String,
     Uuid,
     false,
+    func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -35,6 +37,8 @@ NOTES_MAX = 2000
 LINK_MAX = 2000
 CHOICE_NOTE_MAX = 80
 FILE_NAME_MAX = 255
+COLLECTION_NAME_MAX = 100
+COLLECTION_DESCRIPTION_MAX = 2000
 
 
 class PrintRequest(Base):
@@ -265,3 +269,35 @@ class TakenShare(Base):
 
     link: Mapped[RequestPrintJob] = relationship(back_populates="taken")
     hold: Mapped[SpoolHold] = relationship()
+
+
+class Collection(Base):
+    """A named group of print requests and print jobs that belong together (ADR-0031). Its
+    owner is who it belongs to, not who it is for; deleting the owner's account leaves it
+    with none. A name is unique per owner without regard to case."""
+
+    __tablename__ = "collection"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(COLLECTION_NAME_MAX))
+    description: Mapped[str] = mapped_column(
+        String(COLLECTION_DESCRIPTION_MAX), default="", server_default=""
+    )
+    owner_id: Mapped[int | None] = mapped_column(
+        ForeignKey("user.id", ondelete="SET NULL"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    # When it was last renamed; None until it is.
+    renamed_at: Mapped[datetime | None]
+
+    owner: Mapped[User | None] = relationship()
+
+
+# One owner's collection names never differ only in case. Collections with no owner aren't
+# held to it, since SQL counts no owner as different from every other.
+Index(
+    "uq_collection_owner_name",
+    Collection.owner_id,
+    func.lower(Collection.name),
+    unique=True,
+)
