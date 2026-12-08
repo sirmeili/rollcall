@@ -101,6 +101,8 @@ export const APPROVED = {
     severity: "high",
     reason: TAR_TEMPLATES,
   },
+  // tar, via @capacitor/cli: fixed only in tar 8 (outside Capacitor's ^7.5.3). Approved 2026-12-05.
+  "GHSA-9239-v992-p74f": { severity: "high", reason: TAR_TEMPLATES },
 };
 
 /** @type {Record<string, number>} */
