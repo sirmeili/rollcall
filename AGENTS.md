@@ -45,6 +45,7 @@ Keep `README.md` accurate. A change to what it describes (status, components, se
 - Working in `server/` or on the Docker image: its commands, including the checks CI runs and the inner-loop test command, are in `server/README.md`.
 - Working in `web/`: its commands, including the checks CI runs and the inner-loop test command, are in `web/README.md`.
 - Working in `android/`: its commands, including the checks CI runs and the inner-loop test command, are in `android/README.md`.
+- Working in `scripts/`, or on `android/scripts/stack-control.py`: its commands, including the checks CI runs and the inner-loop test command, are in `scripts/README.md`.
 
 ## Releases
 

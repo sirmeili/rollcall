@@ -25,7 +25,7 @@ The rules every change in this repo follows. `/code-review` checks a branch agai
 
 These apply to npm, Python, Android (Gradle) packages and base images alike.
 
-- Use a release at least 7 days old. For npm, install with `npm install --save-dev --before=<a date at least 7 days ago> <package>@<version>`.
+- Use a release at least 7 days old. For npm, install with `npm install --save-dev --before=<a date at least 7 days ago> <package>@<version>`, or `--save-prod` in place of `--save-dev` for a package whose code ships in the web app or the phone app: those are `dependencies`, so the release checklist counts their bumps as runtime changes (docs/checklist.md).
 - Before adding a dependency, check it for known advisories (for example GitHub Advisories, OSV, `npm run audit`, `pip-audit`, `docker scout cves`).
 - A dependency with a known advisory, or one younger than 7 days, is used only as an approved exception. Ask the owner first, giving:
   - why this package or version is needed;

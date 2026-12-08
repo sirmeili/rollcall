@@ -17,7 +17,7 @@ labels: release-check
 
 ## Steps
 
-<!-- The Always steps and every step of the triggered sections, from docs/checklist.md, one per line:
+<!-- The step lines the scope script prints (docs/releasing.md, Checklist): the Always steps and every step of the triggered sections, one per line:
 - [ ] <step id>: <step text> (<flavors>)
 -->
 
@@ -29,4 +29,4 @@ Test on the latest release candidate, on a test phone and the test server, as [d
 Result: <step id> <pass|fail|waived> <candidate tag> <flavor>: <what you saw>
 ```
 
-For example, `Result: 5 pass v1.4.0-rc.1 google: buzzed, beeped and showed the spool`. A step marked `[both]` needs one line per flavor, and a `[browser]` step one line with `browser` as its flavor. On a fail, open a bug, link it from the line, and leave the step unticked. Only the owner waives a step, with the reason after the colon.
+For example, `Result: 5 pass v1.4.0-rc.1 google: buzzed, beeped and showed the spool`. A step marked `[both]` needs one line per flavor, and a `[browser]` step one line with `browser` as its flavor. On a fail, open a bug, link it from the line, and leave the step unticked. On rc.2 and later, post the `Result: <step id> carried from rc.N` lines the scope script prints for the passes that carry. Only the owner waives a step, with the reason after the colon.
