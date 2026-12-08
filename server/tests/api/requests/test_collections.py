@@ -312,7 +312,8 @@ def test_deleting_the_owners_account_keeps_the_collection_with_no_owner(
     assert read.status_code == 200
     assert read.json()["owner"] is None
     assert [(c["name"], c["owner"]) for c in listed] == [("Sensor holders", None)]
-    # With no owner, it can still be handed to someone.
+    # With no owner, it can still be renamed, and handed to someone.
+    assert edit(dana, made["id"], "Sensor holders, old").status_code == 200
     person(app, "maya")
     handed = change_owner(dana, made["id"], user_id(app, "maya"))
     assert handed.json()["owner"]["username"] == "maya"
