@@ -370,6 +370,14 @@ _Avoid_: Image, attachment
 **Attempt**:
 One try at printing a print request, made of one or more print jobs. A reprint starts the next one; a failed print job retried in the same attempt does not.
 
+**Collection**:
+A named group of print requests and print jobs that belong together, such as the test prints and requests for a new sensor holder, or everything printed for one person. A request or print job is in at most one. A request's print jobs are in its collection; a print job put in a collection directly is one no request asked for, such as a test print.
+_Avoid_: Project (that word is for project files), build, group
+
+**Label**:
+A word put on a collection to group it with others, such as Winnie or Gifts. A collection can have several. A label is the same label whoever used it, so a label's collections can belong to different owners.
+_Avoid_: Tag (that word is for RFID tags), category
+
 ### Home Assistant
 
 **Home Assistant event**:
