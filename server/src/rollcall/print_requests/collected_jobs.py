@@ -63,3 +63,10 @@ def take_out(session: Session, collection: Collection, job_id: int) -> None:
     if found is None or found.collection_id != collection.id:
         raise Refused.not_found(NO_SUCH_JOB)
     collection.print_jobs.remove(found)
+
+
+def take_out_of_any(session: Session, job: PrintJob) -> None:
+    """Take the print job out of the collection it was put in, if any."""
+    found = link_of(session, job)
+    if found is not None:
+        found.collection.print_jobs.remove(found)

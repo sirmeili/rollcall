@@ -1,20 +1,25 @@
 """Each person's use on the stats endpoint (#383): a job linked to a print request is its
-requester's, an unlinked job its person set by hand, else Unassigned, which also takes what a
-spool held that no job accounts for (ADR-0029). Users with no use in the range are left out.
+requester's, a job put in a collection directly its owner's (#419), any other job its person
+set by hand, else Unassigned, which also takes what a spool held that no job accounts for
+(ADR-0029). Users with no use in the range are left out.
 
-The request link lives in Print Requests, which the app wires in at start (ADR-0020)."""
+The request and collection links live in Print Requests, which the app wires in at start
+(ADR-0020)."""
 
 from typing import Any
 
 import pytest
 from api_helpers import CSRF
+from collection_helpers import COLLECTIONS, created
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from printing_helpers import link, queued
 from request_helpers import person, stock
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 from test_stats import at, empty, job, received, stats
 
+from rollcall.db.models import User, UserSession
 from rollcall.domain.enums import Role
 
 BLACK_PLA = "000000FF"
@@ -151,3 +156,70 @@ def test_each_row_has_its_filament_cost(
 
     assert row["person"] == {"id": _ids(frank)["sam"], "username": "sam"}
     assert row["filament_cost"] == {"known_minor": 600, "unpriced_grams": 85, "provisional": True}
+
+
+# --- Print jobs put in a collection directly (#419) -----------------------------------------
+
+
+def _put_in(user: TestClient, collection_id: int, job_id: int) -> None:
+    response = user.put(f"{COLLECTIONS}/{collection_id}/print-jobs/{job_id}", headers=CSRF)
+    assert response.status_code == 200, response.text
+
+
+def test_a_job_put_in_a_collection_is_its_owners_use_not_unassigned(
+    client: TestClient, token: str, db: Session, sam: TestClient, eve: TestClient
+) -> None:
+    spool = received(client, token)
+    tested = job(db, spool, at("2026-03-10"), ams_g=30)
+    assert per_person(stats(sam)) == {None: (30, True)}
+
+    _put_in(eve, created(sam, "Sensor holders")["id"], tested)
+
+    assert per_person(stats(sam)) == {"sam": (30, True)}
+
+
+def test_putting_it_in_replaces_the_person_set_by_hand_with_the_owner(
+    client: TestClient, token: str, db: Session, sam: TestClient, frank: TestClient
+) -> None:
+    spool = received(client, token)
+    tested = job(db, spool, at("2026-03-10"), ams_g=30)
+    set_person(frank, tested, "frank")
+
+    _put_in(frank, created(sam, "Sensor holders")["id"], tested)
+
+    assert per_person(stats(sam)) == {"sam": (30, True)}
+
+
+def test_taken_out_it_goes_back_to_unassigned(
+    client: TestClient, token: str, db: Session, sam: TestClient, frank: TestClient
+) -> None:
+    spool = received(client, token)
+    tested = job(db, spool, at("2026-03-10"), ams_g=30)
+    holders = created(sam, "Sensor holders")["id"]
+    _put_in(frank, holders, tested)
+
+    response = frank.delete(f"{COLLECTIONS}/{holders}/print-jobs/{tested}", headers=CSRF)
+
+    assert response.status_code == 200, response.text
+    assert per_person(stats(sam)) == {None: (30, True)}
+
+
+def test_a_job_in_a_collection_with_no_owner_is_unassigned(
+    client: TestClient,
+    token: str,
+    db: Session,
+    sam: TestClient,
+    ann: TestClient,
+    frank: TestClient,
+) -> None:
+    spool = received(client, token)
+    tested = job(db, spool, at("2026-03-10"), ams_g=30)
+    _put_in(frank, created(ann, "Gifts")["id"], tested)
+    ann_id = _ids(frank)["ann"]
+    # Accounts aren't deleted through the app yet; the database's own rule keeps the
+    # collection, with no owner.
+    db.execute(delete(UserSession).where(UserSession.user_id == ann_id))
+    db.execute(delete(User).where(User.id == ann_id))
+    db.commit()
+
+    assert per_person(stats(sam)) == {None: (30, True)}
