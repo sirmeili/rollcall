@@ -24,9 +24,11 @@ from rollcall.services import stock_changes
 _TO_NOTIFY = "printer_moves_to_notify"
 
 
-def wire(sessions: sessionmaker[Session], notifier: Callable[[], Notifier | None]) -> None:
+def wire(
+    sessions: sessionmaker[Session], notifier: Callable[[], Notifier | None]
+) -> Callable[[], None]:
     """React to print jobs on these sessions, and send what the moves notify with the
-    notifier, once there is one."""
+    notifier, once there is one. Returns what unwires it all."""
 
     def react(session: Session, job_ids: list[int]) -> None:
         moved = printing.print_jobs_changed(session, job_ids, utcnow())
@@ -34,7 +36,7 @@ def wire(sessions: sessionmaker[Session], notifier: Callable[[], Notifier | None
             pending = session.info.setdefault(_TO_NOTIFY, [])
             pending.extend((m.request.id, m.move) for m in moved)
 
-    stock_changes.on_print_jobs(sessions, react)
+    unwire_react = stock_changes.on_print_jobs(sessions, react)
 
     @event.listens_for(sessions, "after_commit")
     def _send(session: Session) -> None:
@@ -48,6 +50,13 @@ def wire(sessions: sessionmaker[Session], notifier: Callable[[], Notifier | None
     @event.listens_for(sessions, "after_rollback")
     def _drop(session: Session) -> None:
         session.info.pop(_TO_NOTIFY, None)
+
+    def unwire() -> None:
+        unwire_react()
+        event.remove(sessions, "after_commit", _send)
+        event.remove(sessions, "after_rollback", _drop)
+
+    return unwire
 
 
 def _build(session: Session, pending: list[tuple[int, Move]]) -> list[Notification]:
