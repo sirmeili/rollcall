@@ -1,24 +1,54 @@
 /** Each Products row's save, and the status line under the row: "Saving…", then "Saved"
- * for a few seconds, or why it was not saved. Rows save independently. */
+ * for a few seconds, or why it was not saved. Rows save independently; a row has at most
+ * one save in flight. */
 
 import { describeError } from "#lib/api/errors.ts";
 
 /** How long a row shows "Saved". */
 export const SAVED_MS = 3000;
 
+/** Makes a row's save from its latest values, or null when there is nothing to send. */
+export type Prepare = () => (() => Promise<void>) | null;
+
 export type RowStatus = { kind: "saving" } | { kind: "saved" } | { kind: "failed"; error: string };
 
 export class RowSaves {
   #status = $state<Record<number, RowStatus>>({});
   #timers = new Map<number, ReturnType<typeof setTimeout>>();
+  #running = new Set<number>();
+  /** Rows asked to save again while their save was in flight, and how. */
+  #again = new Map<number, Prepare>();
 
   /** A row's save status; undefined once "Saved" has gone, or before its first save. */
   status(id: number): RowStatus | undefined {
     return this.#status[id];
   }
 
-  /** Runs a row's save, showing its status while it runs and after. */
-  async run(id: number, save: () => Promise<void>): Promise<void> {
+  /** Asks for a row's save. While the row's save is in flight nothing is sent: when it
+   * ends, the row is prepared once more, from its values then. */
+  request(id: number, prepare: Prepare): void {
+    if (this.#running.has(id)) {
+      this.#again.set(id, prepare);
+      return;
+    }
+    const save = prepare();
+    if (save) void this.#run(id, save);
+  }
+
+  /** Runs a row's save, showing its status while it runs and after, then any follow-up. */
+  async #run(id: number, save: () => Promise<void>): Promise<void> {
+    this.#running.add(id);
+    try {
+      await this.#attempt(id, save);
+    } finally {
+      this.#running.delete(id);
+    }
+    const again = this.#again.get(id);
+    this.#again.delete(id);
+    if (again) this.request(id, again);
+  }
+
+  async #attempt(id: number, save: () => Promise<void>): Promise<void> {
     this.#clearTimer(id);
     this.#status[id] = { kind: "saving" };
     try {
