@@ -255,3 +255,112 @@ describe("Products page, saving a row when a field is left", () => {
     expect(screen.queryByText(/products? changed/)).toBeNull();
   });
 });
+
+describe("Products page, one save in flight per row", () => {
+  /** Holds the next save until `answer` is called; the server then saves what was sent. */
+  function holdNextSave(): { answer: () => void } {
+    const held = { answer: () => {} };
+    stock.updateProduct.mockImplementationOnce(
+      (id: number, changes: Partial<Product>) =>
+        new Promise<Product>((done) => {
+          held.answer = () => {
+            const item = saved.get(id) as ProductSummary;
+            const next = answers(item.product, changes);
+            saved.set(id, { ...item, product: next });
+            done(next);
+          };
+        }),
+    );
+    return held;
+  }
+
+  it("sends one follow-up with the latest values when the row is left again during a save", async () => {
+    const first = holdNextSave();
+    render(ProductsPage);
+
+    const name = await screen.findByDisplayValue("Gray PETG");
+    const low = screen.getByLabelText(/Low-stock threshold for Gray PETG/);
+    await userEvent.type(name, " HF{Enter}");
+    await userEvent.type(name, " spare{Enter}");
+    await userEvent.clear(low);
+    await userEvent.type(low, "0");
+    await userEvent.tab();
+    expect(stock.updateProduct).toHaveBeenCalledOnce();
+
+    first.answer();
+
+    await waitFor(() => expect(stock.updateProduct).toHaveBeenCalledTimes(2));
+    expect(stock.updateProduct).toHaveBeenLastCalledWith(2, {
+      display_name: "Gray PETG HF spare",
+      low_stock_threshold: 0,
+    });
+    expect(await row("Gray PETG HF spare").findByRole("status")).toHaveTextContent("Saved");
+    expect(stock.updateProduct).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends no follow-up when the latest values are what the save sent", async () => {
+    const first = holdNextSave();
+    render(ProductsPage);
+
+    const name = await screen.findByDisplayValue("Gray PETG");
+    await userEvent.type(name, " HF{Enter}");
+    await userEvent.type(name, "{Enter}");
+    await userEvent.tab();
+
+    first.answer();
+
+    await waitFor(() => expect(stock.getInventory).toHaveBeenCalledTimes(2));
+    expect(row("Gray PETG HF").getByRole("status")).toHaveTextContent("Saved");
+    expect(stock.updateProduct).toHaveBeenCalledOnce();
+  });
+
+  it("sends no follow-up while the row is invalid", async () => {
+    const first = holdNextSave();
+    render(ProductsPage);
+
+    const name = await screen.findByDisplayValue("Gray PETG");
+    const price = screen.getByLabelText(/Default price .* for Gray PETG/);
+    await userEvent.type(name, " HF{Enter}");
+    await userEvent.type(price, "abc");
+    await userEvent.tab();
+
+    first.answer();
+
+    await waitFor(() => expect(stock.getInventory).toHaveBeenCalledTimes(2));
+    expect(stock.updateProduct).toHaveBeenCalledOnce();
+    expect(price).toHaveValue("abc");
+    expect(row("Gray PETG HF").getByRole("status")).toHaveTextContent(
+      "Default price: an amount like 24.99.",
+    );
+  });
+
+  it("sends a value typed back to the old one during a save", async () => {
+    const first = holdNextSave();
+    render(ProductsPage);
+
+    const name = await screen.findByDisplayValue("Gray PETG");
+    await userEvent.type(name, " HF{Enter}");
+    await userEvent.type(name, "{Backspace}{Backspace}{Backspace}{Enter}");
+    expect(name).toHaveValue("Gray PETG");
+
+    first.answer();
+
+    await waitFor(() => expect(stock.updateProduct).toHaveBeenCalledTimes(2));
+    expect(stock.updateProduct).toHaveBeenLastCalledWith(2, { display_name: "Gray PETG" });
+  });
+
+  it("doesn't hold up another row's save", async () => {
+    holdNextSave();
+    render(ProductsPage);
+
+    const gray = await screen.findByDisplayValue("Gray PETG");
+    await userEvent.type(gray, " HF{Enter}");
+    const black = screen.getByDisplayValue("Black PLA Basic");
+    await userEvent.type(black, " v2{Enter}");
+
+    expect(stock.updateProduct).toHaveBeenCalledTimes(2);
+    expect(stock.updateProduct).toHaveBeenLastCalledWith(1, { display_name: "Black PLA Basic v2" });
+    expect(await row("Black PLA Basic v2").findByRole("status")).toHaveTextContent("Saved");
+    expect(row("Gray PETG HF").getByRole("status")).toHaveTextContent("Saving…");
+  });
+});

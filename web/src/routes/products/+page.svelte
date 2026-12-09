@@ -79,21 +79,24 @@
     }
   }
 
-  /** Saves a row's changed fields in one request, when the whole row is valid. */
+  /** Saves a row's changed fields in one request, when the whole row is valid. While the
+   * row's save is in flight, this waits for it and then checks the row again. */
   function saveRow(id: number): void {
-    const product = items?.find((item) => item.product.id === id)?.product;
-    const draft = drafts[id];
-    if (!product || !draft || draftProblem(draft)) return;
-    const changes = changesFor(product, draft);
-    if (!changes) return;
-    const sent = $state.snapshot(draft) as Draft;
-    void saves.run(id, async () => {
-      const saved = await updateProduct(id, changes);
-      drafts[id] = rebase(drafts[id], sent, draftOf(saved));
-      items = (items ?? []).map((item) =>
-        item.product.id === id ? { ...item, product: saved } : item,
-      );
-      void refresh();
+    saves.request(id, () => {
+      const product = items?.find((item) => item.product.id === id)?.product;
+      const draft = drafts[id];
+      if (!product || !draft || draftProblem(draft)) return null;
+      const changes = changesFor(product, draft);
+      if (!changes) return null;
+      const sent = $state.snapshot(draft) as Draft;
+      return async () => {
+        const saved = await updateProduct(id, changes);
+        drafts[id] = rebase(drafts[id], sent, draftOf(saved));
+        items = (items ?? []).map((item) =>
+          item.product.id === id ? { ...item, product: saved } : item,
+        );
+        void refresh();
+      };
     });
   }
 
