@@ -1,6 +1,6 @@
 """The requests in a collection, as its page lists them (ADR-0031): each one's title, status,
-requester and filament cost, for anyone who sees the collection, the owner included when the request is
-someone else's. Only those who may see the request itself open it."""
+requester and filament cost, for anyone who sees the collection, the owner included when the
+request is someone else's. Only those who may see the request itself open it."""
 
 from dataclasses import dataclass
 

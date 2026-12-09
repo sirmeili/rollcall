@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from rollcall.db.models import User
 from rollcall.db.request_models import LABEL_MAX, LABELS_MAX, Collection, CollectionLabel
+from rollcall.print_requests.collections import seen_by
 from rollcall.print_requests.refused import Refused
 
 LABELS = "labels"
@@ -54,8 +55,9 @@ def _distinct(labels: list[str]) -> list[str]:
 
 def _seen_by(query: Select, user: User, every: bool) -> Select:
     """The query limited to labels on collections the user can see."""
-    query = query.join(Collection, CollectionLabel.collection_id == Collection.id)
-    return query if every else query.where(Collection.owner_id == user.id)
+    return seen_by(
+        query.join(Collection, CollectionLabel.collection_id == Collection.id), user, every
+    )
 
 
 def _spelling(session: Session, label: str, user: User, every: bool) -> str:

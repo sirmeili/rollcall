@@ -329,11 +329,11 @@ def test_the_picker_offers_the_collections_a_request_may_go_in_by_last_activity(
     _created_days_ago(db, old["id"], 1)
     created(person(app, "maya"), "Maya's")
 
-    assert [c["name"] for c in sam.get(f"{COLLECTIONS}/choices").json()] == ["New", "Old"]
+    assert [c["name"] for c in sam.get(COLLECTIONS).json()] == ["New", "Old"]
 
     submitted(sam, collection_id=old["id"])
-    assert [c["name"] for c in sam.get(f"{COLLECTIONS}/choices").json()] == ["Old", "New"]
-    every = signed_in(app, Role.EDITOR).get(f"{COLLECTIONS}/choices").json()
+    assert [c["name"] for c in sam.get(COLLECTIONS).json()] == ["Old", "New"]
+    every = signed_in(app, Role.EDITOR).get(COLLECTIONS).json()
     assert {c["name"] for c in every} == {"Old", "New", "Maya's"}
     assert {c["owner"]["username"] for c in every} == {"sam", "maya"}
 

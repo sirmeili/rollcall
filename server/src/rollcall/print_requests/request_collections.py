@@ -16,12 +16,12 @@ from rollcall.db.models import User
 from rollcall.db.request_models import Collection, PrintRequest, RequestHistory
 from rollcall.domain.enums import HistoryKind
 from rollcall.print_requests.access import may_put_in, may_put_requests_in
+from rollcall.print_requests.collections import NOT_YOUR_COLLECTION
 from rollcall.print_requests.refused import Refused
 
 COLLECTION = "collection_id"
 
 NOT_YOURS_TO_COLLECT = "Only its requester, an Editor or an Admin puts a request in a collection."
-NO_SUCH_CHOICE = "Choose one of your collections."
 
 
 def _kind(before: Collection | None, after: Collection | None) -> HistoryKind:
@@ -68,7 +68,7 @@ def place(
     if collection_id is not None:
         after = session.get(Collection, collection_id)
         if after is None or not may_put_in(caller, request, after):
-            raise Refused.invalid({COLLECTION: NO_SUCH_CHOICE})
+            raise Refused.invalid({COLLECTION: NOT_YOUR_COLLECTION})
     _record(request, request.collection, after, caller.user, now)
     request.collection = after
     request.collection_put_in_at = now if after is not None else None

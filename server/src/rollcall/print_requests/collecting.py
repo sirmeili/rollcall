@@ -61,13 +61,6 @@ class Collecting(Core):
         found = matching(self._session, user, every, wanted)
         return filtered_totals(self._session, found, every, wanted)
 
-    def collection_choices(self, caller: Principal) -> list[CollectionRow]:
-        """The collections the caller may put a request in, for the picker: their own, or
-        every one for Editors and Admins, by last activity, newest first."""
-        user = self.check(caller, Gate.COLLECT)
-        found = collections.visible(self._session, user, every=manages_collections(caller))
-        return rows_of(self._session, found)
-
     def collection(self, caller: Principal, collection_id: int) -> CollectionDetail:
         self.check(caller, Gate.COLLECT)
         return detail_of(self._session, caller, self._collection(caller, collection_id))

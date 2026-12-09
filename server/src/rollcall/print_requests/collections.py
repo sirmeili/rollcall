@@ -10,7 +10,7 @@ change is checked by `Collecting`; these check what was sent.
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from rollcall.db.models import User
@@ -29,6 +29,8 @@ NO_NAME = "Give the collection a name."
 NAME_TOO_LONG = f"Keep the name to {COLLECTION_NAME_MAX} characters."
 DESCRIPTION_TOO_LONG = f"Keep the description to {COLLECTION_DESCRIPTION_MAX} characters."
 NO_SUCH_OWNER = "Choose an account that isn't disabled."
+# A collection the caller can't see, or one that isn't there, wherever one is chosen.
+NOT_YOUR_COLLECTION = "Choose one of your collections."
 
 
 @dataclass(frozen=True)
@@ -122,9 +124,6 @@ def delete(session: Session, collection: Collection) -> None:
     session.delete(collection)
 
 
-def visible(session: Session, user: User, every: bool) -> list[Collection]:
-    """Every collection, or the user's own."""
-    query = select(Collection)
-    if not every:
-        query = query.where(Collection.owner_id == user.id)
-    return list(session.scalars(query))
+def seen_by(query: Select, user: User, every: bool) -> Select:
+    """The query kept to the collections the user can see: every one, or their own."""
+    return query if every else query.where(Collection.owner_id == user.id)

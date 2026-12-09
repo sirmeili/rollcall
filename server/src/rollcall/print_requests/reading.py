@@ -6,6 +6,7 @@ from rollcall.db.request_models import Collection
 from rollcall.domain.enums import RequestStatus
 from rollcall.print_requests import service
 from rollcall.print_requests.access import may_see_collection
+from rollcall.print_requests.collections import NOT_YOUR_COLLECTION
 from rollcall.print_requests.core import Core
 from rollcall.print_requests.gates import Gate
 from rollcall.print_requests.read import ListFilter, Tab, visible_requests
@@ -13,7 +14,6 @@ from rollcall.print_requests.refused import Refused
 from rollcall.print_requests.views import RequestDetail, RequestRow, row_of
 
 NOT_OPEN = "Filter by open statuses only."
-NOT_YOUR_COLLECTION = "Choose one of your collections."
 
 
 class Reading(Core):
