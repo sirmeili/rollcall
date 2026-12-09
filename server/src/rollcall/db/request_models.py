@@ -39,6 +39,8 @@ CHOICE_NOTE_MAX = 80
 FILE_NAME_MAX = 255
 COLLECTION_NAME_MAX = 100
 COLLECTION_DESCRIPTION_MAX = 2000
+LABEL_MAX = 40
+LABELS_MAX = 20
 
 
 class PrintRequest(Base):
@@ -291,6 +293,10 @@ class Collection(Base):
     renamed_at: Mapped[datetime | None]
 
     owner: Mapped[User | None] = relationship()
+    # A label exists only while a collection has it, so its labels go with it.
+    labels: Mapped[list["CollectionLabel"]] = relationship(
+        back_populates="collection", cascade="all, delete-orphan"
+    )
 
 
 # One owner's collection names never differ only in case. Collections with no owner aren't
@@ -299,5 +305,28 @@ Index(
     "uq_collection_owner_name",
     Collection.owner_id,
     func.lower(Collection.name),
+    unique=True,
+)
+
+
+class CollectionLabel(Base):
+    """A label on a collection (#421), stored as typed for display and compared in lower
+    case: a collection has each label at most once, and at most `LABELS_MAX`."""
+
+    __tablename__ = "collection_label"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    collection_id: Mapped[int] = mapped_column(
+        ForeignKey("collection.id", ondelete="CASCADE"), index=True
+    )
+    label: Mapped[str] = mapped_column(String(LABEL_MAX))
+
+    collection: Mapped[Collection] = relationship(back_populates="labels")
+
+
+Index(
+    "uq_collection_label",
+    CollectionLabel.collection_id,
+    func.lower(CollectionLabel.label),
     unique=True,
 )
