@@ -105,7 +105,8 @@ def _fields(body: RequestIn) -> RequestFields:
         upload_id=body.upload_id,
         remove_file=isinstance(body, RequestEdit) and body.remove_file,
         collection_id=body.collection_id,
-        keeps_collection=isinstance(body, RequestEdit) and "collection_id" not in body.model_fields_set,
+        keeps_collection=isinstance(body, RequestEdit)
+        and "collection_id" not in body.model_fields_set,
     )
 
 

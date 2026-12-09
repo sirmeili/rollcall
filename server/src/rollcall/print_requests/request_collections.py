@@ -20,9 +20,7 @@ from rollcall.print_requests.refused import Refused
 
 COLLECTION = "collection_id"
 
-NOT_YOURS_TO_COLLECT = (
-    "Only its requester, an Editor or an Admin puts a request in a collection."
-)
+NOT_YOURS_TO_COLLECT = "Only its requester, an Editor or an Admin puts a request in a collection."
 NO_SUCH_CHOICE = "Choose one of your collections."
 
 
@@ -78,7 +76,9 @@ def place(
 
 def take_all_out(session: Session, collection: Collection, by: User, now: datetime) -> None:
     """Take every request out of the collection, as when it is deleted."""
-    inside = session.scalars(select(PrintRequest).where(PrintRequest.collection_id == collection.id))
+    inside = session.scalars(
+        select(PrintRequest).where(PrintRequest.collection_id == collection.id)
+    )
     for request in inside:
         _record(request, collection, None, by, now)
         request.collection = None

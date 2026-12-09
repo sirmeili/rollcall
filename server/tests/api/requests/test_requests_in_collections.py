@@ -102,7 +102,9 @@ def test_request_edit_moves_a_request_and_takes_it_out(app: FastAPI, client: Tes
     taken_out = edit(sam, made["id"], collection_id=None)
     assert taken_out.json()["collection"] is None
 
-    kinds = [(e["kind"], e["from_collection"], e["to_collection"]) for e in _history(sam, made["id"])]
+    kinds = [
+        (e["kind"], e["from_collection"], e["to_collection"]) for e in _history(sam, made["id"])
+    ]
     assert kinds == [
         ("collection_added", None, "First"),
         ("collection_moved", "First", "Second"),
@@ -164,9 +166,7 @@ def test_editors_and_admins_put_any_request_in_any_collection(
     assert entry["username"] == "editor-user"
 
 
-def test_a_requester_may_not_place_someone_elses_request(
-    app: FastAPI, client: TestClient
-) -> None:
+def test_a_requester_may_not_place_someone_elses_request(app: FastAPI, client: TestClient) -> None:
     maya = person(app, "maya")
     theirs = submitted(maya)
     sam = person(app, "sam")
@@ -197,9 +197,10 @@ def test_who_may_change_a_requests_collection_is_on_the_request(
     viewer = signed_in(app, Role.VIEWER)
 
     assert sam.get(f"{REQUESTS}/{made['id']}").json()["can_change_collection"] is True
-    assert signed_in(app, Role.EDITOR).get(f"{REQUESTS}/{made['id']}").json()[
-        "can_change_collection"
-    ] is True
+    assert (
+        signed_in(app, Role.EDITOR).get(f"{REQUESTS}/{made['id']}").json()["can_change_collection"]
+        is True
+    )
     assert viewer.get(f"{REQUESTS}/{made['id']}").status_code in (403, 404)
 
 
@@ -215,9 +216,12 @@ def test_a_machine_token_may_not_place_a_request(app: FastAPI, client: TestClien
     )
 
     assert refused.status_code == 403
-    assert client.get(f"{REQUESTS}/{made['id']}", headers=bearer(token)).json()[
-        "can_change_collection"
-    ] is False
+    assert (
+        client.get(f"{REQUESTS}/{made['id']}", headers=bearer(token)).json()[
+            "can_change_collection"
+        ]
+        is False
+    )
 
 
 # --- What each person sees -----------------------------------------------------------------

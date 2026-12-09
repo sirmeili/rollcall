@@ -12,7 +12,6 @@ from rollcall.print_requests.interface import (
     COLLECTION_DESCRIPTION_MAX,
     COLLECTION_NAME_MAX,
     CollectionDetail,
-    CollectionRequest,
     CollectionRow,
     Owner,
 )
