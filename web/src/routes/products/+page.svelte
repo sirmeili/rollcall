@@ -12,6 +12,7 @@
   } from "#lib/catalog-links.ts";
   import CatalogColorDialog from "#lib/components/products/CatalogColorDialog.svelte";
   import ProductTable from "#lib/components/products/ProductTable.svelte";
+  import { reportUnsaved } from "#lib/leave-warning.svelte.ts";
   import { RowSaves } from "#lib/product-saves.svelte.ts";
   import { changesFor, type Draft, draftOf, draftProblem, rebase } from "#lib/products.ts";
 
@@ -48,6 +49,21 @@
   $effect(() => {
     void load();
     return () => saves.stop();
+  });
+
+  let page = $state<HTMLDivElement>();
+
+  /** Whether a row has something unsaved: an invalid value, a failed save or one in flight. */
+  function unsaved(): boolean {
+    return Object.entries(drafts).some(([id, draft]) => {
+      const status = saves.status(Number(id));
+      return draftProblem(draft) !== null || (status !== undefined && status.kind !== "saved");
+    });
+  }
+
+  // Leaving the page asks while a row has something unsaved.
+  $effect(() => {
+    if (page) return reportUnsaved(page, unsaved);
   });
 
   // Re-reads after a save count in order, so an older read never replaces a newer one.
@@ -133,7 +149,7 @@
 
 <svelte:head><title>Products · RollCall</title></svelte:head>
 
-<div class="page">
+<div class="page" bind:this={page}>
   <div class="pagehead">
     <div>
       <h1>Products</h1>
