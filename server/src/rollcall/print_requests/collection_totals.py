@@ -61,16 +61,10 @@ class CollectionTotals:
         found.merge(self.requests)
         return found
 
-    def merge(self, other: "CollectionTotals") -> None:
-        self.direct.merge(other.direct)
-        self.requests.merge(other.requests)
-
 
 def totals_of(session: Session, collections: Many[Collection]) -> CollectionTotals:
     """The totals of the collections together."""
     ids = [c.id for c in collections]
-    if not ids:
-        return CollectionTotals()
     direct = session.scalars(
         select(CollectionPrintJob.print_job_id).where(CollectionPrintJob.collection_id.in_(ids))
     ).all()

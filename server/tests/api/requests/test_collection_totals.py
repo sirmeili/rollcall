@@ -171,3 +171,16 @@ def test_a_requester_with_a_request_in_anothers_collection_sees_no_totals(
         "can_open": False,
     }
     assert sam.get(f"{COLLECTIONS}/{holders}").status_code == 404
+
+
+def test_a_print_job_still_running_adds_nothing_yet(
+    app: FastAPI, sam: TestClient, frank: TestClient, pla: int
+) -> None:
+    default_price(frank, pla, 2000)
+    spool = spool_of(app, pla)
+    holders = created(sam, "Sensor holders")["id"]
+    request_id = queued(sam, frank, pla, grams=100)
+    put_request_in(sam, holders, request_id)
+    linked(frank, request_id, printed(app, [spool], result=None))
+
+    assert totals(sam, holders)["requests"] == part(0, 0, provisional=False)
