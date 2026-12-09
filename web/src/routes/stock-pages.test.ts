@@ -898,20 +898,17 @@ describe("Spool detail page", () => {
 
 describe("Products page", () => {
   it("saves only the changed products", async () => {
-    stock.updateProduct.mockResolvedValue(product());
+    stock.updateProduct.mockResolvedValue({ ...PETG.product, nearly_out_pct: 25 });
     render(ProductsPage);
 
-    const save = await screen.findByRole("button", { name: "Save changes" });
-    expect(save).toBeDisabled();
-    const [, petgPct] = screen.getAllByLabelText(/Nearly-out %/);
+    const [, petgPct] = await screen.findAllByLabelText(/Nearly-out %/);
     await userEvent.clear(petgPct);
     await userEvent.type(petgPct, "25");
-    expect(screen.getByText("1 product changed")).toBeInTheDocument();
 
-    await userEvent.click(save);
+    await userEvent.tab();
 
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(2, { nearly_out_pct: 25 });
-    expect(await screen.findByRole("status")).toHaveTextContent("Saved");
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
     expect(stock.getInventory).toHaveBeenCalledTimes(2);
   });
 
@@ -923,7 +920,7 @@ describe("Products page", () => {
     expect(blackPct).toHaveValue(5);
     await userEvent.clear(blackPct);
     await userEvent.type(blackPct, "0");
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.tab();
 
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(1, { almost_gone_pct: 0 });
   });
@@ -938,7 +935,8 @@ describe("Products page", () => {
     expect(
       screen.getByText("Almost gone: lower than Nearly out, or 0 for off."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    await userEvent.tab();
+    expect(stock.updateProduct).not.toHaveBeenCalled();
   });
 
   it("blocks saving bad values", async () => {
@@ -948,7 +946,8 @@ describe("Products page", () => {
     await userEvent.clear(name);
 
     expect(screen.getByText("Enter a name.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    await userEvent.tab();
+    expect(stock.updateProduct).not.toHaveBeenCalled();
   });
 
   it("keeps unsaved edits and says which failed", async () => {
@@ -957,11 +956,9 @@ describe("Products page", () => {
 
     const [name] = await screen.findAllByLabelText(/Display name for/);
     await userEvent.type(name, " v2");
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.tab();
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Not saved. Black PLA Basic: too long.",
-    );
+    expect(await screen.findByText("Not saved. too long.")).toBeInTheDocument();
     expect(screen.getAllByLabelText(/Display name for/)[0]).toHaveValue("Black PLA Basic v2");
   });
 
@@ -972,9 +969,9 @@ describe("Products page", () => {
     const [threshold] = await screen.findAllByLabelText(/Low-stock threshold/);
     await userEvent.type(threshold, "0");
     stock.getInventory.mockRejectedValueOnce(new ApiError(0, "down"));
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.tab();
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Cannot reach the server.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Cannot reach the server.");
   });
 
   it("is read-only for viewers", async () => {
@@ -983,6 +980,8 @@ describe("Products page", () => {
 
     const table = await screen.findByRole("table");
     expect(within(table).queryByRole("textbox")).toBeNull();
+    expect(within(table).queryByRole("spinbutton")).toBeNull();
+    expect(within(table).queryByRole("status")).toBeNull();
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
   });
 

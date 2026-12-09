@@ -12,14 +12,7 @@ import {
   STATE_LABELS,
   swatchColor,
 } from "#lib/format.ts";
-import {
-  changesFor,
-  draftOf,
-  draftProblem,
-  sourceText,
-  spoolCount,
-  unsavedText,
-} from "#lib/products.ts";
+import { changesFor, draftOf, draftProblem, sourceText, spoolCount } from "#lib/products.ts";
 import {
   actionsFor,
   countText,
@@ -256,10 +249,8 @@ describe("products", () => {
     expect(draftProblem({ ...draftOf(saved), ...change })).toBe(problem);
   });
 
-  it("counts spools and changes", () => {
+  it("counts spools", () => {
     expect(spoolCount(summary())).toBe(5);
-    expect(unsavedText(1)).toBe("1 product changed");
-    expect(unsavedText(2)).toBe("2 products changed");
   });
 });
 

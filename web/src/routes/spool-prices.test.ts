@@ -181,7 +181,7 @@ describe("Default price on Products", () => {
     const field = await screen.findByLabelText("Default price ($) for Black PLA Basic");
     expect(field).toHaveValue("");
     await userEvent.type(field, "24.99");
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.tab();
 
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(1, { default_price_minor: 2499 });
   });
@@ -194,7 +194,7 @@ describe("Default price on Products", () => {
     const field = await screen.findByLabelText("Default price ($) for Black PLA Basic");
     expect(field).toHaveValue("19.99");
     await userEvent.clear(field);
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.tab();
 
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(1, { default_price_minor: null });
   });
@@ -207,7 +207,8 @@ describe("Default price on Products", () => {
     const field = await screen.findByLabelText("Default price ($) for Black PLA Basic");
     await userEvent.clear(field);
     await userEvent.type(field, "19.99");
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    await userEvent.tab();
+    expect(stock.updateProduct).not.toHaveBeenCalled();
   });
 
   it("blocks saving a default price that is not an amount", async () => {
@@ -217,7 +218,8 @@ describe("Default price on Products", () => {
     await userEvent.type(await screen.findByLabelText(/Default price/), "abc");
 
     expect(screen.getByText("Default price: an amount like 24.99.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    await userEvent.tab();
+    expect(stock.updateProduct).not.toHaveBeenCalled();
   });
 
   it("shows Viewers the default price, read-only", async () => {

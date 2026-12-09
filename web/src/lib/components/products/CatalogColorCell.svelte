@@ -1,7 +1,7 @@
 <script lang="ts">
   /** A product's Catalog color cell: its linked color and how it was linked, "Not linked",
-   * or a warning for a color the catalog has dropped. A change staged in the Catalog color
-   * dialog shows as "Not saved yet". Editors press it to open the dialog. */
+   * or a warning for a color the catalog has dropped. A change from the Catalog color dialog
+   * shows as "Not saved yet" until its row saves. Editors press it to open the dialog. */
   import type { CatalogLink } from "#lib/api/types.ts";
   import { type CatalogEntry, cellLabel, linkName, type LinkPick } from "#lib/catalog-links.ts";
   import { howText } from "#lib/catalog.ts";

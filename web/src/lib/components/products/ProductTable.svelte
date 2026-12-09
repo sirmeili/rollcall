@@ -5,7 +5,8 @@
   import Ring from "#lib/components/ui/Ring.svelte";
   import { hexText } from "#lib/format.ts";
   import { currencySymbol, formatPrice } from "#lib/money.ts";
-  import { type Draft, draftProblem, onOrderCell, sourceText, spoolCount } from "#lib/products.ts";
+  import { type RowStatus, statusText } from "#lib/product-saves.svelte.ts";
+  import { type Draft, draftFault, onOrderCell, sourceText, spoolCount } from "#lib/products.ts";
 
   interface Props {
     items: ProductSummary[];
@@ -15,9 +16,23 @@
     entries?: Map<string, CatalogEntry>;
     /** Opens the Catalog color dialog; absent for Viewers. */
     onopen?: (productId: number, opener: HTMLElement) => void;
+    /** Saves a row: called when one of its fields is left, or Enter is pressed in one. */
+    onleave?: (productId: number) => void;
+    /** A row's save status, for its status line. */
+    status?: (productId: number) => RowStatus | undefined;
   }
 
-  let { items, drafts, entries = new Map(), onopen }: Props = $props();
+  let { items, drafts, entries = new Map(), onopen, onleave, status }: Props = $props();
+
+  /** A field's handlers: leaving it, or Enter in it, saves its row. Focus stays put. */
+  function saving(productId: number) {
+    return {
+      onblur: () => onleave?.(productId),
+      onkeydown: (event: KeyboardEvent) => {
+        if (event.key === "Enter") onleave?.(productId);
+      },
+    };
+  }
 </script>
 
 <div class="tablebox">
@@ -41,7 +56,7 @@
       {#each items as item (item.product.id)}
         {@const product = item.product}
         {@const draft = drafts?.[product.id]}
-        {@const problem = draft ? draftProblem(draft) : null}
+        {@const fault = draft ? draftFault(draft) : null}
         <tr>
           <td>
             <div class="named">
@@ -53,15 +68,26 @@
                     class="title"
                     type="text"
                     maxlength="100"
-                    aria-invalid={problem !== null}
+                    aria-invalid={fault?.field === "display_name"}
                     bind:value={draft.display_name}
+                    {...saving(product.id)}
                   />
                 </label>
               {:else}
                 <span class="title">{product.display_name}</span>
               {/if}
             </div>
-            {#if problem}<p class="error">{problem}</p>{/if}
+            {#if draft}
+              {@const text = statusText(fault?.text ?? null, status?.(product.id))}
+              <p
+                role="status"
+                class="rowstatus"
+                class:error={fault !== null || status?.(product.id)?.kind === "failed"}
+                class:muted={fault === null && status?.(product.id)?.kind !== "failed"}
+              >
+                {text}
+              </p>
+            {/if}
           </td>
           <td class="mono muted">{product.filament_type}</td>
           <td class="mono muted">#{hexText(product.color_rgba)}</td>
@@ -85,7 +111,9 @@
                   min="0"
                   max="1000"
                   step="1"
+                  aria-invalid={fault?.field === "low_stock_threshold"}
                   bind:value={draft.low_stock_threshold}
+                  {...saving(product.id)}
                 />
                 {#if draft.low_stock_threshold === 0}<span class="muted small">off</span>{/if}
               </label>
@@ -97,7 +125,15 @@
             {#if draft}
               <label class="inline">
                 <span class="sr-only">Nearly-out % for {product.display_name}</span>
-                <input type="number" min="0" max="100" step="1" bind:value={draft.nearly_out_pct} />
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  aria-invalid={fault?.field === "nearly_out_pct"}
+                  bind:value={draft.nearly_out_pct}
+                  {...saving(product.id)}
+                />
                 <span class="muted small">%</span>
               </label>
             {:else}
@@ -113,7 +149,9 @@
                   min="0"
                   max="100"
                   step="1"
+                  aria-invalid={fault?.field === "almost_gone_pct"}
                   bind:value={draft.almost_gone_pct}
+                  {...saving(product.id)}
                 />
                 <span class="muted small">{draft.almost_gone_pct === 0 ? "off" : "%"}</span>
               </label>
@@ -134,7 +172,9 @@
                   inputmode="decimal"
                   autocomplete="off"
                   placeholder="none"
+                  aria-invalid={fault?.field === "default_price"}
                   bind:value={draft.default_price}
+                  {...saving(product.id)}
                 />
               </label>
             {:else if product.default_price_minor === null}
@@ -217,8 +257,9 @@
     white-space: nowrap;
   }
 
-  .error {
+  .rowstatus {
     margin: 6px 0 0 42px;
     font-size: 13px;
+    min-height: 1lh;
   }
 </style>
