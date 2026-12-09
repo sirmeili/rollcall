@@ -27,13 +27,18 @@ def changed(session: Session) -> None:
     session.info[_CHANGED] = True
 
 
-def on_change(sessions: sessionmaker[Session], react: Callable[[Session], None]) -> None:
-    """Run `react` before each commit of these sessions that follows a stock change."""
+def on_change(
+    sessions: sessionmaker[Session], react: Callable[[Session], None]
+) -> Callable[[], None]:
+    """Run `react` before each commit of these sessions that follows a stock change. Returns
+    what unwires it."""
 
     @event.listens_for(sessions, "before_commit")
     def _react(session: Session) -> None:
         if session.info.pop(_CHANGED, False):
             react(session)
+
+    return lambda: event.remove(sessions, "before_commit", _react)
 
 
 def print_job_changed(session: Session, job_id: int) -> None:
@@ -43,13 +48,15 @@ def print_job_changed(session: Session, job_id: int) -> None:
 
 def on_print_jobs(
     sessions: sessionmaker[Session], react: Callable[[Session, list[int]], None]
-) -> None:
+) -> Callable[[], None]:
     """Run `react` with the print jobs that started or ended before each commit of these
     sessions that follows one. Wire it before `on_change`, so the stock changes it makes
-    are reacted to in the same commit."""
+    are reacted to in the same commit. Returns what unwires it."""
 
     @event.listens_for(sessions, "before_commit")
     def _react(session: Session) -> None:
         job_ids = session.info.pop(_PRINT_JOBS, None)
         if job_ids:
             react(session, job_ids)
+
+    return lambda: event.remove(sessions, "before_commit", _react)
