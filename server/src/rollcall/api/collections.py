@@ -28,10 +28,13 @@ from rollcall.api.collection_schemas import (
 from rollcall.api.requests import Requests, allowed
 from rollcall.auth import Principal
 from rollcall.print_requests.interface import (
+    EVERYONE,
     LABELS_MAX,
+    ME,
     CollectionFields,
     CollectionFilter,
     Gate,
+    owner_choice,
 )
 
 router = APIRouter(prefix="/collections", tags=["collections"])
@@ -57,15 +60,13 @@ def _filter(
     owner: Annotated[
         str,
         Query(
-            pattern=r"^(me|everyone|[1-9][0-9]*)$",
+            pattern=rf"^({ME}|{EVERYONE}|[1-9][0-9]*)$",
             description='"me", "everyone" (every collection the caller can see) or a user\'s '
             "ID. A Requester only ever gets their own collections.",
         ),
-    ] = "everyone",
+    ] = EVERYONE,
 ) -> CollectionFilter:
-    return CollectionFilter(
-        labels=tuple(label or ()), owner=owner if owner in ("me", "everyone") else int(owner)
-    )
+    return CollectionFilter(labels=tuple(label or ()), owner=owner_choice(owner))
 
 
 Filter = Annotated[CollectionFilter, Depends(_filter)]
@@ -76,7 +77,8 @@ def list_collections(
     caller: CollectingCaller, requests: Requests, wanted: Filter
 ) -> list[CollectionRowOut]:
     """The caller's own collections, or every collection with its owner for Editors and
-    Admins, that match the filters, by last activity, newest first."""
+    Admins, that match the filters, by last activity, newest first. With no filters, the
+    collections the caller may put a request in, for the request form's picker."""
     return [collection_row_out(row) for row in requests.collections(caller, wanted)]
 
 
@@ -96,13 +98,6 @@ def create_collection(
 ) -> CollectionOut:
     """A new collection, owned by the caller."""
     return collection_out(requests.create_collection(caller, _fields(body)))
-
-
-@router.get("/choices", response_model=list[CollectionRowOut])
-def collection_choices(caller: CollectingCaller, requests: Requests) -> list[CollectionRowOut]:
-    """The collections the caller may put a request in, for the request form's picker: their
-    own, or every collection for Editors and Admins, by last activity, newest first."""
-    return [collection_row_out(row) for row in requests.collection_choices(caller)]
 
 
 # Before `/{collection_id}`, which would otherwise take "labels" for an id.

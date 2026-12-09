@@ -4,7 +4,7 @@
 import { api } from "#lib/api/client.ts";
 import type { RequestStatus } from "#lib/api/requests.ts";
 import type { PrintJobResult } from "#lib/api/print-jobs.ts";
-import type { GramsUsed } from "#lib/api/stats.ts";
+import type { FilamentCost, GramsUsed } from "#lib/api/stats.ts";
 
 /** Who a collection belongs to. */
 export interface Owner {
@@ -31,6 +31,8 @@ export interface CollectionRequest {
   requester: string;
   /** May open the request: its requester, Editors and Admins. */
   can_open: boolean;
+  /** Its print jobs' filament costs over every attempt; null until one has ended. */
+  filament_cost: FilamentCost | null;
 }
 
 /** A print job put in the collection directly, such as a test print (#419). */
@@ -125,26 +127,21 @@ function collectionQuery(query: CollectionQuery): string {
 }
 
 /** The caller's own collections, or every one for Editors and Admins, that match the query,
- * most recently active first. */
+ * most recently active first. With no query, the collections the caller may put a request
+ * in, for the picker. */
 export function listCollections(
-  signal?: AbortSignal,
   query: CollectionQuery = {},
+  signal?: AbortSignal,
 ): Promise<CollectionRow[]> {
   return api<CollectionRow[]>(`/collections${collectionQuery(query)}`, { signal });
 }
 
 /** The totals of the collections `listCollections` gives for the same query. */
 export function listCollectionTotals(
-  query: CollectionQuery,
+  query: CollectionQuery = {},
   signal?: AbortSignal,
 ): Promise<FilteredTotals> {
   return api<FilteredTotals>(`/collections/totals${collectionQuery(query)}`, { signal });
-}
-
-/** The collections the caller may put a request in, for the picker: their own, or every one
- * for Editors and Admins, most recently active first. */
-export function listCollectionChoices(signal?: AbortSignal): Promise<CollectionRow[]> {
-  return api<CollectionRow[]>("/collections/choices", { signal });
 }
 
 export function getCollection(id: number): Promise<Collection> {

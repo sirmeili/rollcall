@@ -371,7 +371,7 @@ class RequestOut(BaseModel):
     can_fix_print_jobs: bool
     # Correct the grams its print jobs used: a signed-in Editor or Admin.
     can_correct_usage: bool
-    # The collection it is in, if any.
+    # The collection it is in, if any; null for every token, which reads no collection.
     collection: RequestCollectionOut | None
     # Put it in a collection, move it or take it out: its requester, Editors and Admins,
     # signed in.

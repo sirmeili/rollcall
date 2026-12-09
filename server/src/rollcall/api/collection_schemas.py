@@ -6,6 +6,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field, StringConstraints
 
+from rollcall.api.cost_schemas import FilamentCostOut, cost_out
 from rollcall.api.schemas import Strict
 from rollcall.domain.enums import PrintJobResult, RequestStatus
 from rollcall.print_requests.interface import (
@@ -13,6 +14,7 @@ from rollcall.print_requests.interface import (
     COLLECTION_NAME_MAX,
     CollectedJob,
     CollectionDetail,
+    CollectionRequest,
     CollectionRow,
     CollectionTotals,
     FilteredTotals,
@@ -69,6 +71,10 @@ class CollectionRequestOut(BaseModel):
     # The requester's username.
     requester: str
     can_open: bool = Field(description="May open the request: its requester, Editors and Admins")
+    filament_cost: FilamentCostOut | None = Field(
+        description="Its print jobs' filament costs added up over every attempt; null until "
+        "one has ended"
+    )
 
 
 class GramsUsedOut(BaseModel):
@@ -169,12 +175,21 @@ def collection_out(detail: CollectionDetail) -> CollectionOut:
         last_activity=detail.last_activity,
         can_edit=detail.can_edit,
         can_change_owner=detail.can_change_owner,
-        requests=[
-            CollectionRequestOut.model_validate(r, from_attributes=True) for r in detail.requests
-        ],
+        requests=[_collection_request_out(r) for r in detail.requests],
         print_jobs=[_collected_job_out(job) for job in detail.print_jobs],
         totals=collection_totals_out(detail.totals),
         labels=list(detail.labels),
+    )
+
+
+def _collection_request_out(request: CollectionRequest) -> CollectionRequestOut:
+    return CollectionRequestOut(
+        id=request.id,
+        title=request.title,
+        status=request.status,
+        requester=request.requester,
+        can_open=request.can_open,
+        filament_cost=None if request.filament_cost is None else cost_out(request.filament_cost),
     )
 
 

@@ -8,7 +8,7 @@ for everyone.
 """
 
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Final, Literal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -17,17 +17,29 @@ from rollcall.db.models import User
 from rollcall.db.request_models import Collection, CollectionLabel
 from rollcall.print_requests.collection_totals import CollectionTotals, totals_of
 from rollcall.print_requests.collection_views import Owner, owner_of
+from rollcall.print_requests.collections import seen_by
 
-ME = "me"
-EVERYONE = "everyone"
+ME: Final = "me"
+EVERYONE: Final = "everyone"
+
+# Whose collections: "me", "everyone" the caller can see, or one user's ID.
+OwnerChoice = int | Literal["me", "everyone"]
+
+
+def owner_choice(sent: str) -> OwnerChoice:
+    """The owner choice sent as text: "me", "everyone" or a user's ID."""
+    if sent == ME:
+        return ME
+    if sent == EVERYONE:
+        return EVERYONE
+    return int(sent)
 
 
 @dataclass(frozen=True)
 class CollectionFilter:
     # A collection matches when it has every one of them, without regard to case.
     labels: tuple[str, ...] = ()
-    # "me", "everyone" the caller can see, or one user's ID.
-    owner: int | Literal["me", "everyone"] = EVERYONE
+    owner: OwnerChoice = EVERYONE
 
 
 @dataclass(frozen=True)
@@ -51,9 +63,7 @@ def matching(
     session: Session, user: User, every: bool, wanted: CollectionFilter
 ) -> list[Collection]:
     """The collections the user can see (every one, or their own) that match the filter."""
-    query = select(Collection)
-    if not every:
-        query = query.where(Collection.owner_id == user.id)
+    query = seen_by(select(Collection), user, every)
     if wanted.owner == ME:
         query = query.where(Collection.owner_id == user.id)
     elif wanted.owner != EVERYONE:

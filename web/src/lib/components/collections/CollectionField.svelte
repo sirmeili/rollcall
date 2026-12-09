@@ -2,7 +2,7 @@
   /** The collection picker with the collections the signed-in person may put a request in,
    * loaded when it is shown: their own, or every one with its owner for Editors and Admins
    * (#417). Nothing shows for anyone who can't use collections. */
-  import { listCollectionChoices, type CollectionRow } from "#lib/api/collections.ts";
+  import { listCollections, type CollectionRow } from "#lib/api/collections.ts";
   import { session } from "#lib/auth/session.svelte.ts";
   import CollectionPicker from "#lib/components/collections/CollectionPicker.svelte";
   import { canCollect, seesEveryCollection } from "#lib/collections/access.ts";
@@ -17,7 +17,7 @@
   $effect(() => {
     if (!allowed) return;
     const stop = new AbortController();
-    listCollectionChoices(stop.signal).then(
+    listCollections({}, stop.signal).then(
       (found) => (choices = found),
       () => {
         if (!stop.signal.aborted) failed = true;

@@ -150,7 +150,7 @@ class PrintJobOut(BaseModel):
     collection: JobCollectionOut | None = Field(
         default=None,
         description="The collection it was put in directly (#419), whose owner's use it is; "
-        "it then has no person",
+        "it then has no person. Null for every token, which reads no collection",
     )
 
 
@@ -315,17 +315,18 @@ def _person(job: PrintJob) -> JobPersonOut | None:
 @router.get("/print-jobs", response_model=list[PrintJobOut])
 def list_print_jobs(
     request: Request,
-    _: Editor,
+    caller: Editor,
     session: DbSession,
     printer_id: int | None = None,
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = RECENT_LIMIT,
 ) -> list[PrintJobOut]:
     """Print jobs, newest first: every printer's, or one printer's, each with the request
-    it belongs to."""
+    it belongs to, and to a person the collection it was put in. Collections are for people
+    (#414): tokens read none."""
     jobs = recent_jobs(session, printer_id=printer_id, limit=limit)
     reader = _job_requests(request)
     linked = reader.linked(session, [j.id for j in jobs])
-    collected = reader.collected(session, [j.id for j in jobs])
+    collected = reader.collected(session, [j.id for j in jobs]) if caller.user else {}
     return [_job(j, job_request_out(linked.get(j.id)), collected.get(j.id)) for j in jobs]
 
 

@@ -1,9 +1,10 @@
 <script lang="ts">
-  /** A collection's requests with their status (#417), the last put in first. The owner
-   * sees other people's requests too, by title and status, linked only for those who may
-   * open them. */
+  /** A collection's requests with their status and filament cost (#417), the last put in
+   * first. The owner sees other people's requests too, linked only for those who may open
+   * them. */
   import type { CollectionRequest } from "#lib/api/collections.ts";
   import StatusChip from "#lib/components/requests/StatusChip.svelte";
+  import FilamentCost from "#lib/components/stats/FilamentCost.svelte";
 
   let { requests }: { requests: CollectionRequest[] } = $props();
 </script>
@@ -22,7 +23,10 @@
             {/if}
             <span class="muted">· {request.requester}</span>
           </span>
-          <StatusChip status={request.status} />
+          <span class="end">
+            {#if request.filament_cost}<FilamentCost cost={request.filament_cost} />{/if}
+            <StatusChip status={request.status} />
+          </span>
         </li>
       {/each}
     </ul>
@@ -48,6 +52,14 @@
 
   li + li {
     border-top: 1px solid var(--line);
+  }
+
+  .end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px 12px;
   }
 
   .title {

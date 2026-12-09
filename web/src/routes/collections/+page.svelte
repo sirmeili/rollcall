@@ -42,7 +42,7 @@
   $effect(() => {
     const controller = new AbortController();
     const wanted = query;
-    listCollections(controller.signal, wanted).then(
+    listCollections(wanted, controller.signal).then(
       (rows) => {
         collections = rows;
         failure = null;

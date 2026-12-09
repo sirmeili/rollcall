@@ -31,6 +31,7 @@ from rollcall.print_requests.access import (
     may_put_requests_in,
     may_see_collection,
     movers,
+    reads_collections,
     runs_printing,
     sees_every_request,
 )
@@ -48,7 +49,7 @@ from rollcall.print_requests.service import why_not_editable
 from rollcall.print_requests.suggestions import SuggestedDetails, suggested_details
 from rollcall.print_requests.usage_views import SpoolUsage, usage_of
 from rollcall.services import holds, shopping_list
-from rollcall.services.filament_cost import Tally
+from rollcall.services.filament_cost import Tally, added_up
 from rollcall.services.job_costs import job_costs
 from rollcall.services.made_by import token_name
 from rollcall.services.shopping_list import ItemStage, Stage
@@ -167,7 +168,8 @@ class HistoryEntry:
 
 @dataclass(frozen=True)
 class RequestCollection:
-    """The collection a request is in: its name for anyone who sees the request."""
+    """The collection a request is in: its name for any person who sees the request; tokens
+    read none."""
 
     id: int
     name: str
@@ -363,7 +365,8 @@ def _token_name(entry: RequestHistory) -> str | None:
     return token_name(entry.machine_token)
 
 
-def _history(request: PrintRequest) -> list[HistoryEntry]:
+def _history(caller: Principal, request: PrintRequest) -> list[HistoryEntry]:
+    names = reads_collections(caller)
     return [
         HistoryEntry(
             kind=entry.kind,
@@ -376,8 +379,8 @@ def _history(request: PrintRequest) -> list[HistoryEntry]:
             note=entry.note,
             automatic=entry.automatic,
             printer_name=entry.printer_name,
-            from_collection=entry.from_collection,
-            to_collection=entry.to_collection,
+            from_collection=entry.from_collection if names else None,
+            to_collection=entry.to_collection if names else None,
         )
         for entry in reversed(request.history)
     ]
@@ -448,18 +451,9 @@ def _choices(
     return found
 
 
-def _total(costs: dict[int, Tally]) -> Tally | None:
-    if not costs:
-        return None
-    total = Tally()
-    for cost in costs.values():
-        total.merge(cost)
-    return total
-
-
 def _collection(caller: Principal, request: PrintRequest) -> RequestCollection | None:
     found = request.collection
-    if found is None:
+    if found is None or not reads_collections(caller):
         return None
     return RequestCollection(found.id, found.name, may_see_collection(caller, found))
 
@@ -491,7 +485,7 @@ def detail_of(
         ],
         choices=_choices(session, parts, caller, request, details, admin),
         sees_suggested_grams=admin,
-        history=_history(request),
+        history=_history(caller, request),
         created_at=request.created_at,
         updated_at=request.updated_at,
         may_edit=_may_edit(caller, request),
@@ -507,7 +501,7 @@ def detail_of(
         job_count=request.job_count,
         progress=printing.progress(request),
         print_jobs=_print_jobs(request, printer, costs),
-        filament_cost=_total(costs),
+        filament_cost=added_up(costs.values()),
         next_to_print=[
             Mark(printer_id=m.printer_id, printer_name=m.printer_name) for m in request.marks
         ]
