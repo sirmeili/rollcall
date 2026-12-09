@@ -1,7 +1,7 @@
 <script lang="ts">
-  /** A collection's page (#416): its name, owner and description. Its owner, Editors and
-   * Admins edit and delete it, deleting after a second click; Editors and Admins change its
-   * owner. */
+  /** A collection's page (#416): its name, owner and description, and the print jobs put
+   * in it directly (#419). Its owner, Editors and Admins edit and delete it, deleting after a
+   * second click that counts what it holds; Editors and Admins change its owner. */
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { Action } from "#lib/action.svelte.ts";
@@ -13,8 +13,10 @@
     getCollection,
   } from "#lib/api/collections.ts";
   import { describeError } from "#lib/api/errors.ts";
+  import { deleteQuestion } from "#lib/collections/contents.ts";
   import CollectionForm from "#lib/components/collections/CollectionForm.svelte";
   import CollectionOwner from "#lib/components/collections/CollectionOwner.svelte";
+  import CollectionPrintJobs from "#lib/components/collections/CollectionPrintJobs.svelte";
   import "#lib/requests/requests.css";
 
   const id = $derived(Number(page.params.id));
@@ -91,7 +93,7 @@
 
     {#if confirmingDelete}
       <section class="card confirm">
-        <p>Delete {found.name}? What is in it is kept, just taken out of it.</p>
+        <p>{deleteQuestion(found)}</p>
         {#if deleting.failure}<p role="alert" class="error">{deleting.failure}</p>{/if}
         <div class="actions">
           <button
@@ -109,6 +111,10 @@
 
     <section class="card">
       <CollectionOwner collection={found} onchanged={(changed) => (collection = changed)} />
+    </section>
+
+    <section class="card">
+      <CollectionPrintJobs jobs={found.print_jobs} />
     </section>
   {/if}
 </div>

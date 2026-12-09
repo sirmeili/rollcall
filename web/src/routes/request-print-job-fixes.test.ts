@@ -95,6 +95,7 @@ function stray(id: number, fields: Partial<PrintJobOut> = {}): PrintJobOut {
     slots: [],
     request: null,
     person: null,
+    collection: null,
     ...fields,
   };
 }

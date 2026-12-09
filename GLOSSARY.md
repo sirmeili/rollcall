@@ -255,7 +255,7 @@ The filament a print job took from a spool. While the spool is Open it is the jo
 _Avoid_: Consumption, usage on its own
 
 **Unassigned**:
-Whose use a print job is when it is linked to no print request and nobody has set a person on it. A job linked to a request is always its requester's.
+Whose use a print job is when it is linked to no print request, is in no collection and nobody has set a person on it. A job linked to a request is always its requester's; a job put in a collection directly is its owner's, or Unassigned when the collection has no owner.
 
 **Job count**:
 How many finished print jobs a print request needs before it is Done, such as 6 for three copies of a two-plate model. Failed jobs don't count.

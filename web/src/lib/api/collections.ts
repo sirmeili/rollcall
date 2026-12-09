@@ -2,6 +2,8 @@
  * and print jobs (ADR-0031), for signed-in Requesters, Editors and Admins. */
 
 import { api } from "#lib/api/client.ts";
+import type { PrintJobResult } from "#lib/api/print-jobs.ts";
+import type { GramsUsed } from "#lib/api/stats.ts";
 
 /** Who a collection belongs to. */
 export interface Owner {
@@ -17,6 +19,19 @@ export interface CollectionRow {
   last_activity: string;
 }
 
+/** A print job put in the collection directly, such as a test print (#419). */
+export interface CollectedJob {
+  id: number;
+  /** The printer's name as it was. */
+  printer_name: string;
+  name: string | null;
+  started_at: string;
+  ended_at: string | null;
+  result: PrintJobResult | null;
+  /** Provisional ("about") while its spool isn't Empty; null while it runs. */
+  grams_used: GramsUsed | null;
+}
+
 export interface Collection {
   id: number;
   name: string;
@@ -28,6 +43,8 @@ export interface Collection {
   can_edit: boolean;
   /** May hand it to another owner: Editors and Admins. */
   can_change_owner: boolean;
+  /** The print jobs put in it directly, newest first. */
+  print_jobs: CollectedJob[];
 }
 
 /** A collection's name and description, when creating or editing it. */
@@ -65,4 +82,15 @@ export function changeCollectionOwner(id: number, ownerId: number): Promise<Coll
 /** Delete the collection; what is in it is kept. */
 export function deleteCollection(id: number): Promise<void> {
   return api<void>(`/collections/${id}`, { method: "DELETE" });
+}
+
+/** Put a print job that has ended and belongs to no request in the collection, moving it
+ * from any other: Editors and Admins. */
+export function putPrintJobIn(id: number, jobId: number): Promise<Collection> {
+  return api<Collection>(`/collections/${id}/print-jobs/${jobId}`, { method: "PUT" });
+}
+
+/** Take a print job put in the collection out of it: Editors and Admins. */
+export function takePrintJobOut(id: number, jobId: number): Promise<Collection> {
+  return api<Collection>(`/collections/${id}/print-jobs/${jobId}`, { method: "DELETE" });
 }

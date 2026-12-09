@@ -169,4 +169,6 @@ COLLECTION_ROUTES = [
     ("patch", f"{_COLLECTIONS}/1"),
     ("put", f"{_COLLECTIONS}/1/owner"),
     ("delete", f"{_COLLECTIONS}/1"),
+    ("put", f"{_COLLECTIONS}/1/print-jobs/1"),
+    ("delete", f"{_COLLECTIONS}/1/print-jobs/1"),
 ]
