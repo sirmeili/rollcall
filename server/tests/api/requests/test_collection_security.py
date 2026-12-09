@@ -6,22 +6,13 @@ another's collection is in test_collections.py."""
 from typing import Any
 
 import pytest
+from api_helpers import COLLECTION_ROUTES as ROUTES
 from api_helpers import admin, bearer
-from collection_helpers import COLLECTIONS
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import person
 
 from rollcall.domain.enums import Role
-
-ROUTES = [
-    ("get", COLLECTIONS),
-    ("post", COLLECTIONS),
-    ("get", f"{COLLECTIONS}/1"),
-    ("patch", f"{COLLECTIONS}/1"),
-    ("put", f"{COLLECTIONS}/1/owner"),
-    ("delete", f"{COLLECTIONS}/1"),
-]
 
 
 def _call(client: TestClient, method: str, path: str, headers: dict[str, str] | None = None) -> Any:
