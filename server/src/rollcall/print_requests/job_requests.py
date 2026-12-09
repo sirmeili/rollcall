@@ -8,13 +8,13 @@ Editors and Admins only, who see every request. Home Assistant's request sensors
 request a printer's running job belongs to through it too (#357).
 """
 
-from collections.abc import Collection
+from collections.abc import Collection as Many
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from rollcall.db.request_models import Collection as GroupOfWork
 from rollcall.db.request_models import (
+    Collection,
     CollectionPrintJob,
     NextToPrint,
     PrintRequest,
@@ -38,41 +38,37 @@ def _request(request: PrintRequest) -> JobRequest:
     )
 
 
+def _collection(collection: Collection) -> JobCollection:
+    owner = collection.owner
+    return JobCollection(collection.id, collection.name, owner.username if owner else None)
+
+
 class JobRequests:
-    def next_to_print(
-        self, session: Session, printer_ids: Collection[int]
-    ) -> dict[int, JobRequest]:
+    def next_to_print(self, session: Session, printer_ids: Many[int]) -> dict[int, JobRequest]:
         marks = session.scalars(select(NextToPrint).where(NextToPrint.printer_id.in_(printer_ids)))
         return {mark.printer_id: _request(mark.request) for mark in marks}
 
-    def linked(self, session: Session, job_ids: Collection[int]) -> dict[int, JobRequest]:
+    def linked(self, session: Session, job_ids: Many[int]) -> dict[int, JobRequest]:
         links = session.scalars(
             select(RequestPrintJob).where(RequestPrintJob.print_job_id.in_(job_ids))
         )
         return {link.print_job_id: _request(link.request) for link in links}
 
-    def collected(self, session: Session, job_ids: Collection[int]) -> dict[int, JobCollection]:
+    def collected(self, session: Session, job_ids: Many[int]) -> dict[int, JobCollection]:
         links = session.scalars(
             select(CollectionPrintJob).where(CollectionPrintJob.print_job_id.in_(job_ids))
         )
-        return {
-            link.print_job_id: JobCollection(
-                link.collection.id,
-                link.collection.name,
-                link.collection.owner.username if link.collection.owner else None,
-            )
-            for link in links
-        }
+        return {link.print_job_id: _collection(link.collection) for link in links}
 
 
 JOB_REQUESTS = JobRequests()
 
 
-def requesters(session: Session, job_ids: Collection[int]) -> dict[int, int | None]:
+def requesters(session: Session, job_ids: Many[int]) -> dict[int, int | None]:
     """The app's `JobRequesters`: each linked job's requester's user ID, and each job put in
     a collection directly its owner's (None: it has none), by job ID."""
     owners = session.execute(
-        select(CollectionPrintJob.print_job_id, GroupOfWork.owner_id)
+        select(CollectionPrintJob.print_job_id, Collection.owner_id)
         .join(CollectionPrintJob.collection)
         .where(CollectionPrintJob.print_job_id.in_(job_ids))
     )
