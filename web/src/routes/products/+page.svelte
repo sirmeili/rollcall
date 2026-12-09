@@ -61,8 +61,10 @@
 
   let page = $state<HTMLDivElement>();
 
-  /** Whether a row has something unsaved: an invalid value, a failed save or one in flight. */
+  /** Whether a row has something unsaved: an invalid value, a failed save or one in flight.
+   * Never for a Viewer, who edits nothing. */
   function unsaved(): boolean {
+    if (!canEdit) return false;
     return Object.entries(drafts).some(([id, draft]) => {
       const status = saves.status(Number(id));
       return draftProblem(draft) !== null || (status !== undefined && status.kind !== "saved");

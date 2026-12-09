@@ -460,6 +460,15 @@ describe("Leaving the Products page, whose rows save themselves", () => {
     expect(warning()).toBeNull();
   });
 
+  it("never asks a Viewer, even about a product whose saved values break the rules", async () => {
+    routes["GET /inventory"] = [summary({ product: product({ almost_gone_pct: 20 }) })];
+    await openAt("/products", me("viewer"), ProductsPage);
+    await screen.findByText("Black PLA Basic");
+
+    expect(navigate("link", "/")).toBe(true);
+    expect(warning()).toBeNull();
+  });
+
   it("asks while a row's save is in flight, and not once it lands", async () => {
     let land = () => {};
     routes["PATCH /products/2"] = () =>
