@@ -21,7 +21,7 @@
     type DraftField,
     draftOf,
     draftProblem,
-    rebase,
+    keepTyped,
   } from "#lib/products.ts";
 
   let items = $state<ProductSummary[] | null>(null);
@@ -43,12 +43,26 @@
 
   const canEdit = $derived(session.can("editor"));
 
+  /** Takes a read of the products. Each row's draft takes the values read, except a field
+   * holding typed text that is not saved, which keeps it. */
+  function take(next: ProductSummary[]): void {
+    const was = new Map((items ?? []).map((item) => [item.product.id, item.product]));
+    drafts = Object.fromEntries(
+      next.map((item) => {
+        const id = item.product.id;
+        const old = was.get(id);
+        const draft = drafts[id];
+        const fresh = draftOf(item.product);
+        return [id, old && draft ? keepTyped(draft, draftOf(old), fresh) : fresh];
+      }),
+    );
+    items = next;
+  }
+
   async function load(): Promise<void> {
     failure = null;
     try {
-      const next = await getInventory();
-      items = next;
-      drafts = Object.fromEntries(next.map((item) => [item.product.id, draftOf(item.product)]));
+      take(await getInventory());
     } catch (error) {
       failure = describeError(error);
     }
@@ -78,24 +92,14 @@
   // Re-reads after a save count in order, so an older read never replaces a newer one.
   let reads = 0;
 
-  /** Re-reads the products for the flags and figures a save changes. A field holding typed
-   * text that is not saved keeps it, on every row. */
+  /** Re-reads the products for the flags and figures a save changes, keeping typed text that
+   * is not saved, on every row. */
   async function refresh(): Promise<void> {
     const read = ++reads;
     try {
       const next = await getInventory();
       if (read !== reads) return;
-      const was = new Map((items ?? []).map((item) => [item.product.id, item.product]));
-      drafts = Object.fromEntries(
-        next.map((item) => {
-          const id = item.product.id;
-          const old = was.get(id);
-          const draft = drafts[id];
-          const fresh = draftOf(item.product);
-          return [id, old && draft ? rebase(draft, draftOf(old), fresh) : fresh];
-        }),
-      );
-      items = next;
+      take(next);
       refreshFailure = null;
     } catch (error) {
       if (read === reads) {
@@ -137,7 +141,7 @@
         } finally {
           sending.delete(id);
         }
-        drafts[id] = rebase(drafts[id], sent, draftOf(saved));
+        drafts[id] = keepTyped(drafts[id], sent, draftOf(saved));
         items = (items ?? []).map((item) =>
           item.product.id === id ? { ...item, product: saved } : item,
         );

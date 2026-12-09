@@ -102,12 +102,16 @@ export function changesFor(product: Product, draft: Draft): ProductChanges | nul
 /** A row's draft once its saved values move from `base` to `next`: a field still holding
  * its value in `base` takes the one in `next`, and a field holding anything else (typed text
  * not yet saved) keeps it. */
-export function rebase(draft: Draft, base: Draft, next: Draft): Draft {
-  const out: Record<string, unknown> = { ...next };
-  for (const [key, value] of Object.entries(draft)) {
-    if (value !== base[key as keyof Draft]) out[key] = value;
+export function keepTyped(draft: Draft, base: Draft, next: Draft): Draft {
+  const out: Draft = { ...next };
+  for (const key of Object.keys(draft) as (keyof Draft)[]) {
+    if (draft[key] !== base[key]) copyField(out, draft, key);
   }
-  return out as unknown as Draft;
+  return out;
+}
+
+function copyField<K extends keyof Draft>(to: Draft, from: Draft, key: K): void {
+  to[key] = from[key];
 }
 
 export function spoolCount(item: ProductSummary): number {
