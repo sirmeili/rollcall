@@ -3,6 +3,7 @@
  * one save in flight. */
 
 import { describeError } from "#lib/api/errors.ts";
+import type { DraftField } from "#lib/products.ts";
 
 /** How long a row shows "Saved". */
 export const SAVED_MS = 3000;
@@ -11,6 +12,16 @@ export const SAVED_MS = 3000;
 export type Prepare = () => (() => Promise<void>) | null;
 
 export type RowStatus = { kind: "saving" } | { kind: "saved" } | { kind: "failed"; error: string };
+
+/** What the Products table asks of the page about a row an Editor edits. */
+export interface RowEditing {
+  /** Saves the row: one of its fields was left, or Enter pressed in one. */
+  save(productId: number): void;
+  /** Puts back a field's value, on Escape. */
+  revert(productId: number, field: DraftField): void;
+  /** The row's save status, for its status line. */
+  status(productId: number): RowStatus | undefined;
+}
 
 export class RowSaves {
   #status = $state<Record<number, RowStatus>>({});

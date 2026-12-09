@@ -1,7 +1,7 @@
 <script lang="ts">
   import { describeError } from "#lib/api/errors.ts";
   import { getCatalog } from "#lib/api/catalog.ts";
-  import { getInventory, updateProduct } from "#lib/api/stock.ts";
+  import { getInventory, type ProductChanges, updateProduct } from "#lib/api/stock.ts";
   import type { ProductSummary } from "#lib/api/types.ts";
   import { session } from "#lib/auth/session.svelte.ts";
   import {
@@ -13,8 +13,7 @@
   import CatalogColorDialog from "#lib/components/products/CatalogColorDialog.svelte";
   import ProductTable from "#lib/components/products/ProductTable.svelte";
   import { reportUnsaved } from "#lib/leave-warning.svelte.ts";
-  import { RowSaves } from "#lib/product-saves.svelte.ts";
-  import type { ProductChanges } from "#lib/api/stock.ts";
+  import { type RowEditing, RowSaves } from "#lib/product-saves.svelte.ts";
   import {
     changesFor,
     type Draft,
@@ -167,6 +166,8 @@
     rowChanges(id);
   }
 
+  const editing: RowEditing = { save: saveRow, revert, status: (id) => saves.status(id) };
+
   async function loadCatalog(): Promise<void> {
     catalogFailure = null;
     try {
@@ -229,9 +230,7 @@
       drafts={canEdit ? drafts : null}
       entries={byUuid}
       onopen={canEdit ? openDialog : undefined}
-      onleave={saveRow}
-      onescape={revert}
-      status={(id) => saves.status(id)}
+      editing={canEdit ? editing : undefined}
     />
     <p class="muted foot">
       Low at: 0 turns the low-stock alert off. Nearly out: an open spool at or below this AMS % is
