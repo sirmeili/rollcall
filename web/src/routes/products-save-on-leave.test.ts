@@ -255,3 +255,53 @@ describe("Products page, saving a row when a field is left", () => {
     expect(screen.queryByText(/products? changed/)).toBeNull();
   });
 });
+
+describe("Products page, Escape in a field", () => {
+  it("puts back the field's saved value and sends nothing, then or on leaving", async () => {
+    render(ProductsPage);
+
+    const pct = await screen.findByLabelText(/Nearly-out % for Gray PETG/);
+    await userEvent.clear(pct);
+    await userEvent.type(pct, "25{Escape}");
+    expect(pct).toHaveValue(15);
+    await userEvent.tab();
+
+    expect(stock.updateProduct).not.toHaveBeenCalled();
+    expect(row("Gray PETG").getByRole("status")).toHaveTextContent("");
+  });
+
+  it("clears the row's error when it puts back the invalid field", async () => {
+    render(ProductsPage);
+
+    const price = await screen.findByLabelText(/Default price .* for Gray PETG/);
+    await userEvent.type(price, "abc");
+    await userEvent.tab();
+    expect(row("Gray PETG").getByRole("status")).toHaveTextContent(
+      "Default price: an amount like 24.99.",
+    );
+
+    await userEvent.type(price, "{Escape}");
+
+    expect(price).toHaveValue("");
+    expect(price).toHaveAttribute("aria-invalid", "false");
+    expect(row("Gray PETG").getByRole("status")).toHaveTextContent("");
+    expect(stock.updateProduct).not.toHaveBeenCalled();
+  });
+
+  it("leaves the row's other changed fields as typed", async () => {
+    render(ProductsPage);
+
+    const name = await screen.findByDisplayValue("Gray PETG");
+    const low = screen.getByLabelText(/Low-stock threshold for Gray PETG/);
+    await userEvent.type(name, " HF");
+    await userEvent.clear(low);
+    await userEvent.type(low, "7{Escape}");
+
+    expect(low).toHaveValue(2);
+    expect(name).toHaveValue("Gray PETG HF");
+    await userEvent.tab();
+    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(2, {
+      display_name: "Gray PETG HF",
+    });
+  });
+});
