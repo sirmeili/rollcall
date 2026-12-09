@@ -182,6 +182,34 @@ describe("The collection picker on the request form", () => {
 
     expect(screen.getByRole("button", { name: "Maya's · maya" })).toBeVisible();
   });
+
+  it("names a collection with no owner as such to Editors and Admins", async () => {
+    signIn({ ...DANA, requester: true });
+    serve({ "GET /collections": [{ ...choice(9, "Old gifts"), owner: null }] });
+    const user = userEvent.setup();
+    render(NewPage);
+
+    await user.click(await screen.findByLabelText("Find a collection"));
+
+    expect(screen.getByRole("button", { name: "Old gifts · No owner" })).toBeVisible();
+  });
+
+  it("closes the matches on Escape, and opens them again as the person types", async () => {
+    serve({ "GET /collections": CHOICES });
+    const user = userEvent.setup();
+    render(NewPage);
+
+    const find = await screen.findByLabelText("Find a collection");
+    await user.click(find);
+    expect(screen.getByRole("list", { name: "Matching collections" })).toBeVisible();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("list", { name: "Matching collections" })).toBeNull();
+    expect(find).toHaveAttribute("aria-expanded", "false");
+
+    await user.type(find, "Gi");
+    expect(screen.getByRole("list", { name: "Matching collections" })).toBeVisible();
+  });
 });
 
 describe("A request's collection on its page", () => {

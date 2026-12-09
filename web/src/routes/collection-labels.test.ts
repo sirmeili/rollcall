@@ -1,9 +1,9 @@
-import { render, screen, waitFor, within } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Collection, CollectionRow } from "#lib/api/collections.ts";
 import { session } from "#lib/auth/session.svelte.ts";
-import { NO_TOTALS } from "../test/collection-fixtures.ts";
+import { flush, later, NO_TOTALS, serverTrouble } from "../test/collection-fixtures.ts";
 import { fakeFetch, me } from "../test/fixtures.ts";
 
 const nav = vi.hoisted(() => ({
@@ -56,6 +56,13 @@ function labelsShown(): string[] {
   return within(list)
     .getAllByRole("listitem")
     .map((item) => item.firstChild?.textContent?.trim() ?? "");
+}
+
+/** The labels the type-ahead offers. */
+function offered(): string[] {
+  return [...document.querySelectorAll("#collection-labels option")].map(
+    (option) => (option as HTMLOptionElement).value,
+  );
 }
 
 beforeEach(() => {
@@ -153,6 +160,40 @@ describe("Labels on the Collection page", () => {
       path: "/collections/7/labels",
       body: { labels: ["Wo"] },
     });
+  });
+
+  it("keeps the latest look-up's labels when earlier ones answer late", async () => {
+    const first = later();
+    const second = later();
+    serve({
+      "GET /collections/7": collection(),
+      "GET /collections/labels?prefix=W": first.answer,
+      "GET /collections/labels?prefix=Wi": second.answer,
+      "GET /collections/labels?prefix=Win": ["Winnie"],
+    });
+    render(DetailPage);
+
+    await userEvent
+      .setup()
+      .type(await screen.findByRole("combobox", { name: "Add a label" }), "Win");
+    await waitFor(() => expect(offered()).toEqual(["Winnie"]));
+    first.settle(["Wardrobe"]);
+    second.settle(serverTrouble());
+    await flush();
+
+    expect(offered()).toEqual(["Winnie"]);
+  });
+
+  it("puts nothing on when only spaces are submitted", async () => {
+    const fetch = serve({ "GET /collections/7": collection({ labels: ["Gifts"] }) });
+    render(DetailPage);
+    const input = await screen.findByRole("combobox", { name: "Add a label" });
+    await userEvent.setup().type(input, "   ");
+
+    await fireEvent.submit(input.closest("form") as HTMLFormElement);
+
+    expect(fetch.calls.some((call) => call.method === "PUT")).toBe(false);
+    expect(labelsShown()).toEqual(["Gifts"]);
   });
 
   it("takes a label off", async () => {

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CollectedJob, Collection, CollectionRow } from "#lib/api/collections.ts";
@@ -153,6 +153,16 @@ describe("Collection page's print jobs", () => {
     expect(within(v1).getByText("12 g")).toBeTruthy();
   });
 
+  it("calls a print job without a name an Unnamed print job", async () => {
+    serve({
+      "GET /collections/7": collection({ print_jobs: [collected(3, "", { name: null })] }),
+    });
+    render(CollectionPage);
+
+    const list = await screen.findByRole("table", { name: "Print jobs" });
+    expect(within(list).getByText("Unnamed print job")).toBeTruthy();
+  });
+
   it("says when none were put in", async () => {
     serve({ "GET /collections/7": collection() });
     render(CollectionPage);
@@ -224,6 +234,22 @@ describe("Put in collection on the Printer page", () => {
       body: undefined,
     });
     expect(row.queryByRole("combobox", { name: "Collection" })).toBeNull();
+  });
+
+  it("puts it nowhere until a collection is chosen", async () => {
+    const fetch = serve();
+    render(PrinterPage);
+    const user = userEvent.setup();
+
+    await screen.findByText("Calibration cube");
+    const row = within(jobRow("Calibration cube"));
+    await user.click(row.getByRole("button", { name: "Put in collection" }));
+    const choose = await row.findByRole("combobox", { name: "Collection" });
+    expect(row.getByRole("button", { name: "Save" })).toBeDisabled();
+    await fireEvent.submit(choose.closest("form") as HTMLFormElement);
+
+    expect(fetch.calls.some((call) => call.method === "PUT")).toBe(false);
+    expect(row.getByRole("combobox", { name: "Collection" })).toBeTruthy();
   });
 
   it("says a job in a collection with no owner is Unassigned", async () => {

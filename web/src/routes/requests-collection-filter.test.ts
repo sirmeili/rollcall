@@ -160,6 +160,24 @@ describe("Requests collection filter", () => {
     ).toBeVisible();
   });
 
+  it("shows no failure from a load the collection filter has moved on from", async () => {
+    signIn(SAM);
+    let fail!: (error: Error) => void;
+    api.listRequests.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    render(ListPage);
+
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: "Collection" }),
+      "Gifts",
+    );
+    await screen.findByText(/^request · /);
+    fail(new Error("offline"));
+    await new Promise((settled) => setTimeout(settled, 20));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText(/^request · /)).toBeVisible();
+  });
+
   it("asks the API for the collection's requests only", () => {
     expect(requestQuery({ tab: "closed", statuses: [], mine: false, collection: 8 })).toBe(
       "?tab=closed&collection=8",

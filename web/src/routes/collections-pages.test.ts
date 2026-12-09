@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Collection, CollectionRow } from "#lib/api/collections.ts";
@@ -265,6 +265,27 @@ describe("Collection page", () => {
     expect(nav.goto).toHaveBeenCalledWith("/collections", { replaceState: true });
   });
 
+  it("says why it couldn't be deleted, and stays on it", async () => {
+    serve({
+      "GET /collections/7": collection(),
+      "DELETE /collections/7": new Response(
+        JSON.stringify({ detail: "This collection was already deleted." }),
+        { status: 409 },
+      ),
+    });
+    render(DetailPage);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Delete collection" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This collection was already deleted.",
+    );
+    expect(nav.goto).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Delete collection" })).toBeEnabled();
+  });
+
   it("keeps it when deleting is cancelled", async () => {
     const fetch = serve({ "GET /collections/7": collection() });
     render(DetailPage);
@@ -295,6 +316,37 @@ describe("Collection page", () => {
 
     await user.click(await screen.findByRole("button", { name: "Change owner" }));
     await user.selectOptions(await screen.findByRole("combobox", { name: "Owner" }), "winnie");
+    await user.click(screen.getByRole("button", { name: "Save owner" }));
+
+    expect(fetch.calls).toContainEqual({
+      method: "PUT",
+      path: "/collections/7/owner",
+      body: { owner_id: 5 },
+    });
+    expect(await screen.findByText("winnie")).toBeVisible();
+  });
+
+  it("hands a collection with no owner to someone, once one is chosen", async () => {
+    signIn(DANA);
+    const fetch = serve({
+      "GET /collections/7": collection({ owner: null, can_change_owner: true }),
+      "GET /print-jobs/people": [{ id: 5, username: "winnie" }],
+      "PUT /collections/7/owner": collection({
+        owner: { id: 5, username: "winnie" },
+        can_change_owner: true,
+      }),
+    });
+    render(DetailPage);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Change owner" }));
+    const owner = await screen.findByRole("combobox", { name: "Owner" });
+    expect(owner).toHaveDisplayValue("Choose an owner");
+    expect(screen.getByRole("button", { name: "Save owner" })).toBeDisabled();
+    await fireEvent.submit(owner.closest("form") as HTMLFormElement);
+    expect(fetch.calls.some((call) => call.method === "PUT")).toBe(false);
+
+    await user.selectOptions(owner, "winnie");
     await user.click(screen.getByRole("button", { name: "Save owner" }));
 
     expect(fetch.calls).toContainEqual({
