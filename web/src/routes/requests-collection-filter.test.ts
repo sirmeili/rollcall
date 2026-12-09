@@ -24,6 +24,7 @@ const ListPage = (await import("./requests/+page.svelte")).default;
 const SAM = me("viewer", { id: 2, username: "sam", requester: true, has_requests: true });
 const DANA = me("editor", { id: 3, username: "dana" });
 const VIC = me("viewer", { id: 4, username: "vic" });
+const FRANK = me("admin", { id: 1, username: "frank", requester: true });
 
 function collection(id: number, name: string, owner: string | null = "sam"): CollectionRow {
   return {
@@ -131,6 +132,32 @@ describe("Requests collection filter", () => {
 
     expect(await screen.findByRole("heading", { name: "No matching requests" })).toBeVisible();
     expect(screen.getByText("Pick another collection to see more.")).toBeVisible();
+  });
+
+  it("leaves the filter out when the collections can't be loaded", async () => {
+    signIn(SAM);
+    api.listCollections.mockRejectedValue(new Error("offline"));
+    render(ListPage);
+
+    await screen.findByText(/^request · /);
+    await waitFor(() => expect(api.listCollections).toHaveBeenCalled());
+    expect(screen.queryByRole("combobox", { name: "Collection" })).toBeNull();
+  });
+
+  it("points to the other filters too when they are on", async () => {
+    signIn(FRANK);
+    api.listRequests.mockResolvedValue([]);
+    render(ListPage);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Only mine" }));
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: "Collection" }),
+      "Gifts · sam",
+    );
+
+    expect(
+      await screen.findByText("Pick another collection or change the other filters to see more."),
+    ).toBeVisible();
   });
 
   it("asks the API for the collection's requests only", () => {
