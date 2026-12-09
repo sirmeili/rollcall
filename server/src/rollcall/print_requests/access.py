@@ -122,6 +122,12 @@ def may_collect(principal: Principal) -> bool:
     return user is not None and (user.requester or user.role.allows(Role.EDITOR))
 
 
+def reads_collections(principal: Principal) -> bool:
+    """Collections are for people (#414): a token of any kind, the admin token included,
+    reads no collection, not even the name of the one a request is in."""
+    return principal.user is not None
+
+
 def owns(principal: Principal, collection: Collection) -> bool:
     user = principal.user
     return user is not None and collection.owner_id == user.id

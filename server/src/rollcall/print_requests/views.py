@@ -31,6 +31,7 @@ from rollcall.print_requests.access import (
     may_put_requests_in,
     may_see_collection,
     movers,
+    reads_collections,
     runs_printing,
     sees_every_request,
 )
@@ -167,7 +168,8 @@ class HistoryEntry:
 
 @dataclass(frozen=True)
 class RequestCollection:
-    """The collection a request is in: its name for anyone who sees the request."""
+    """The collection a request is in: its name for any person who sees the request; tokens
+    read none."""
 
     id: int
     name: str
@@ -363,7 +365,8 @@ def _token_name(entry: RequestHistory) -> str | None:
     return token_name(entry.machine_token)
 
 
-def _history(request: PrintRequest) -> list[HistoryEntry]:
+def _history(caller: Principal, request: PrintRequest) -> list[HistoryEntry]:
+    names = reads_collections(caller)
     return [
         HistoryEntry(
             kind=entry.kind,
@@ -376,8 +379,8 @@ def _history(request: PrintRequest) -> list[HistoryEntry]:
             note=entry.note,
             automatic=entry.automatic,
             printer_name=entry.printer_name,
-            from_collection=entry.from_collection,
-            to_collection=entry.to_collection,
+            from_collection=entry.from_collection if names else None,
+            to_collection=entry.to_collection if names else None,
         )
         for entry in reversed(request.history)
     ]
@@ -450,7 +453,7 @@ def _choices(
 
 def _collection(caller: Principal, request: PrintRequest) -> RequestCollection | None:
     found = request.collection
-    if found is None:
+    if found is None or not reads_collections(caller):
         return None
     return RequestCollection(found.id, found.name, may_see_collection(caller, found))
 
@@ -482,7 +485,7 @@ def detail_of(
         ],
         choices=_choices(session, parts, caller, request, details, admin),
         sees_suggested_grams=admin,
-        history=_history(request),
+        history=_history(caller, request),
         created_at=request.created_at,
         updated_at=request.updated_at,
         may_edit=_may_edit(caller, request),
