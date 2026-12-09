@@ -184,6 +184,9 @@ const HISTORY_VERBS: Record<Exclude<HistoryEntry["kind"], "status_changed">, str
   job_linked: "Print job linked",
   job_unlinked: "Print job unlinked",
   result_corrected: "Print job result corrected",
+  collection_added: "Put in a collection",
+  collection_moved: "Moved to another collection",
+  collection_removed: "Taken out of a collection",
 };
 
 /** A print job's result, in a history entry. */
@@ -243,6 +246,11 @@ export function historyDetail(entry: HistoryEntry): string | null {
     const on = entry.printer_name ? `On ${entry.printer_name}: ` : "";
     return `${on}${words(entry.from_value)} → ${words(entry.to_value)}`;
   }
+  if (entry.kind === "collection_added" && entry.to_collection) return entry.to_collection;
+  if (entry.kind === "collection_moved" && entry.from_collection && entry.to_collection) {
+    return `${entry.from_collection} → ${entry.to_collection}`;
+  }
+  if (entry.kind === "collection_removed" && entry.from_collection) return entry.from_collection;
   return null;
 }
 

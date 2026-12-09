@@ -15,6 +15,8 @@
   import { describeError } from "#lib/api/errors.ts";
   import CollectionForm from "#lib/components/collections/CollectionForm.svelte";
   import CollectionOwner from "#lib/components/collections/CollectionOwner.svelte";
+  import CollectionRequests from "#lib/components/collections/CollectionRequests.svelte";
+  import { deleteQuestion } from "#lib/collections/delete.ts";
   import "#lib/requests/requests.css";
 
   const id = $derived(Number(page.params.id));
@@ -91,7 +93,7 @@
 
     {#if confirmingDelete}
       <section class="card confirm">
-        <p>Delete {found.name}? What is in it is kept, just taken out of it.</p>
+        <p>{deleteQuestion(found)}</p>
         {#if deleting.failure}<p role="alert" class="error">{deleting.failure}</p>{/if}
         <div class="actions">
           <button
@@ -110,6 +112,8 @@
     <section class="card">
       <CollectionOwner collection={found} onchanged={(changed) => (collection = changed)} />
     </section>
+
+    <CollectionRequests requests={found.requests} />
   {/if}
 </div>
 

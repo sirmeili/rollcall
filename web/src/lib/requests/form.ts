@@ -44,9 +44,18 @@ export interface RequestForm {
   notes: string;
   file: FileState;
   choices: Chosen[];
+  /** The collection to put it in; null for none. */
+  collection: CollectionChoice | null;
 }
 
-export type FormField = "title" | "quantity" | "needed_by" | "file" | "link" | "notes" | "choices";
+/** A collection on the form, by its id and name. */
+export interface CollectionChoice {
+  id: number;
+  name: string;
+}
+
+export type FormField =
+  "title" | "quantity" | "needed_by" | "file" | "link" | "notes" | "choices" | "collection_id";
 
 export interface FormProblem {
   field: FormField;
@@ -63,6 +72,7 @@ export function blankForm(): RequestForm {
     notes: "",
     file: { status: "none" },
     choices: [],
+    collection: null,
   };
 }
 
@@ -84,6 +94,9 @@ export function formFrom(request: PrintRequest): RequestForm {
         }
       : { status: "none" },
     choices: request.choices.map((choice) => chosenFrom(choice, request.store_address)),
+    collection: request.collection
+      ? { id: request.collection.id, name: request.collection.name }
+      : null,
   };
 }
 
@@ -161,12 +174,18 @@ export function requestBody(form: RequestForm): RequestIn {
     link: form.link.trim() || null,
     choices: form.choices.map(choiceIn),
     upload_id: form.file.status === "uploaded" ? form.file.upload.id : null,
+    ...(form.collection ? { collection_id: form.collection.id } : {}),
   };
 }
 
-/** The form as the API takes an edit: a request whose file was removed loses it. */
+/** The form as the API takes an edit: a request whose file was removed loses it, and one
+ * taken out of its collection leaves it. */
 export function editBody(form: RequestForm): RequestEdit {
-  return { ...requestBody(form), remove_file: form.file.status === "none" };
+  return {
+    ...requestBody(form),
+    remove_file: form.file.status === "none",
+    collection_id: form.collection?.id ?? null,
+  };
 }
 
 /** "Fix 2 things before submitting" */
