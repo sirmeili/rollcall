@@ -53,6 +53,13 @@ def create_collection(
     return collection_out(requests.create_collection(caller, _fields(body)))
 
 
+@router.get("/choices", response_model=list[CollectionRowOut])
+def collection_choices(caller: CollectingCaller, requests: Requests) -> list[CollectionRowOut]:
+    """The collections the caller may put a request in, for the request form's picker: their
+    own, or every collection for Editors and Admins, by last activity, newest first."""
+    return [collection_row_out(row) for row in requests.collection_choices(caller)]
+
+
 # Before `/{collection_id}`, which would otherwise take "labels" for an id.
 @router.get("/labels", response_model=list[str])
 def collection_labels(

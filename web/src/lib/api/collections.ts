@@ -2,6 +2,7 @@
  * and print jobs (ADR-0031), for signed-in Requesters, Editors and Admins. */
 
 import { api } from "#lib/api/client.ts";
+import type { RequestStatus } from "#lib/api/requests.ts";
 import type { PrintJobResult } from "#lib/api/print-jobs.ts";
 import type { GramsUsed } from "#lib/api/stats.ts";
 
@@ -19,6 +20,17 @@ export interface CollectionRow {
   last_activity: string;
   /** In alphabetical order. */
   labels: string[];
+}
+
+/** A request in a collection, as its page lists it. */
+export interface CollectionRequest {
+  id: number;
+  title: string;
+  status: RequestStatus;
+  /** The requester's username. */
+  requester: string;
+  /** May open the request: its requester, Editors and Admins. */
+  can_open: boolean;
 }
 
 /** A print job put in the collection directly, such as a test print (#419). */
@@ -45,6 +57,8 @@ export interface Collection {
   can_edit: boolean;
   /** May hand it to another owner: Editors and Admins. */
   can_change_owner: boolean;
+  /** Its requests, the last put in first. */
+  requests: CollectionRequest[];
   /** The print jobs put in it directly, newest first. */
   print_jobs: CollectedJob[];
   /** In alphabetical order; put on and taken off by whoever may edit it. */
@@ -61,6 +75,12 @@ export interface CollectionBody {
  * first. */
 export function listCollections(signal?: AbortSignal): Promise<CollectionRow[]> {
   return api<CollectionRow[]>("/collections", { signal });
+}
+
+/** The collections the caller may put a request in, for the picker: their own, or every one
+ * for Editors and Admins, most recently active first. */
+export function listCollectionChoices(signal?: AbortSignal): Promise<CollectionRow[]> {
+  return api<CollectionRow[]>("/collections/choices", { signal });
 }
 
 export function getCollection(id: number): Promise<Collection> {

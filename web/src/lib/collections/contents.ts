@@ -2,15 +2,23 @@
 
 import type { Collection } from "#lib/api/collections.ts";
 
-/** "Delete Sensor holders? Its 2 print jobs are kept, just taken out of it.", or "What is
- * in it is kept" for an empty one. */
+/** "1 request", "3 print jobs" */
+function count(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** "Delete Sensor holders? Its 2 requests and 1 print job are kept, just taken out of it.",
+ * or "What is in it is kept" for an empty one. */
 export function deleteQuestion(collection: Collection): string {
+  const requests = collection.requests.length;
   const jobs = collection.print_jobs.length;
+  const held = [
+    ...(requests ? [count(requests, "request", "requests")] : []),
+    ...(jobs ? [count(jobs, "print job", "print jobs")] : []),
+  ];
   const kept =
-    jobs === 0
+    held.length === 0
       ? "What is in it is kept"
-      : jobs === 1
-        ? "Its 1 print job is kept"
-        : `Its ${jobs} print jobs are kept`;
+      : `Its ${held.join(" and ")} ${requests + jobs === 1 ? "is" : "are"} kept`;
   return `Delete ${collection.name}? ${kept}, just taken out of it.`;
 }

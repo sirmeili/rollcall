@@ -16,6 +16,7 @@ from rollcall.api.request_schemas import (
     HoldOut,
     MoveOut,
     PhotoOut,
+    RequestCollectionOut,
     RequesterOut,
     RequestOut,
     RequestRowOut,
@@ -186,4 +187,8 @@ def request_out(detail: RequestDetail) -> RequestOut:
         can_link_print_job=detail.may_link_print_job,
         can_fix_print_jobs=detail.may_fix_print_jobs,
         can_correct_usage=detail.may_correct_usage,
+        collection=None
+        if detail.collection is None
+        else RequestCollectionOut.model_validate(detail.collection, from_attributes=True),
+        can_change_collection=detail.may_change_collection,
     )

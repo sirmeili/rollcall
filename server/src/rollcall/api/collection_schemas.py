@@ -7,7 +7,7 @@ from typing import Annotated
 from pydantic import BaseModel, Field, StringConstraints
 
 from rollcall.api.schemas import Strict
-from rollcall.domain.enums import PrintJobResult
+from rollcall.domain.enums import PrintJobResult, RequestStatus
 from rollcall.print_requests.interface import (
     COLLECTION_DESCRIPTION_MAX,
     COLLECTION_NAME_MAX,
@@ -59,6 +59,15 @@ class CollectionRowOut(BaseModel):
     labels: list[str]
 
 
+class CollectionRequestOut(BaseModel):
+    id: int
+    title: str
+    status: RequestStatus
+    # The requester's username.
+    requester: str
+    can_open: bool = Field(description="May open the request: its requester, Editors and Admins")
+
+
 class GramsUsedOut(BaseModel):
     grams: int
     provisional: bool = Field(
@@ -87,6 +96,8 @@ class CollectionOut(BaseModel):
     last_activity: datetime
     can_edit: bool = Field(description="May rename it, edit its description and delete it")
     can_change_owner: bool = Field(description="May hand it to another owner")
+    # Its requests, the last put in first.
+    requests: list[CollectionRequestOut]
     print_jobs: list[CollectedJobOut] = Field(
         description="The print jobs put in it directly, newest first"
     )
@@ -117,6 +128,9 @@ def collection_out(detail: CollectionDetail) -> CollectionOut:
         last_activity=detail.last_activity,
         can_edit=detail.can_edit,
         can_change_owner=detail.can_change_owner,
+        requests=[
+            CollectionRequestOut.model_validate(r, from_attributes=True) for r in detail.requests
+        ],
         print_jobs=[_collected_job_out(job) for job in detail.print_jobs],
         labels=list(detail.labels),
     )

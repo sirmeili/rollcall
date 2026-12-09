@@ -18,6 +18,7 @@
   import CollectionForm from "#lib/components/collections/CollectionForm.svelte";
   import CollectionLabels from "#lib/components/collections/CollectionLabels.svelte";
   import CollectionOwner from "#lib/components/collections/CollectionOwner.svelte";
+  import CollectionRequests from "#lib/components/collections/CollectionRequests.svelte";
   import CollectionPrintJobs from "#lib/components/collections/CollectionPrintJobs.svelte";
   import "#lib/requests/requests.css";
 
@@ -121,6 +122,7 @@
       <CollectionOwner collection={found} onchanged={(changed) => (collection = changed)} />
     </section>
 
+    <CollectionRequests requests={found.requests} />
     <section class="card">
       <CollectionPrintJobs jobs={found.print_jobs} />
     </section>

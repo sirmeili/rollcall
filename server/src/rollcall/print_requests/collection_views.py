@@ -14,6 +14,7 @@ from rollcall.domain.enums import PrintJobResult
 from rollcall.print_requests.access import manages_collections, may_see_collection
 from rollcall.print_requests.collection_activity import last_activity
 from rollcall.print_requests.collection_labels import shown
+from rollcall.print_requests.collection_requests import CollectionRequest, requests_in
 from rollcall.services.job_costs import job_costs
 
 
@@ -69,6 +70,8 @@ class CollectionDetail:
     can_edit: bool
     # Hand it to another owner: Editors and Admins.
     can_change_owner: bool
+    # Its requests, the last put in first.
+    requests: list[CollectionRequest]
     # The print jobs put in it directly, newest first.
     print_jobs: list[CollectedJob]
     # In alphabetical order, without regard to case. Put on and taken off by whoever may
@@ -100,6 +103,7 @@ def detail_of(session: Session, caller: Principal, collection: Collection) -> Co
         last_activity=last_activity(session, [collection])[collection.id],
         can_edit=may_see_collection(caller, collection),
         can_change_owner=manages_collections(caller),
+        requests=requests_in(session, caller, collection),
         print_jobs=_collected_jobs(session, collection),
         labels=shown(collection),
     )

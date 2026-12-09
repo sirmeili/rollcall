@@ -131,3 +131,20 @@ def may_see_collection(principal: Principal, collection: Collection) -> bool:
     """Its owner, Editors and Admins see a collection whole; to anyone else it reads as not
     found."""
     return manages_collections(principal) or owns(principal, collection)
+
+
+def may_put_requests_in(principal: Principal, request: PrintRequest) -> bool:
+    """Who puts a request in a collection, moves it or takes it out (ADR-0031): its requester,
+    into their own collections, and Editors and Admins, any request into any collection; all
+    signed in. Tokens act for no one."""
+    user = principal.user
+    if user is None or not may_collect(principal):
+        return False
+    return manages_collections(principal) or user.id == request.requester_id
+
+
+def may_put_in(principal: Principal, request: PrintRequest, collection: Collection) -> bool:
+    """Whether the caller may put the request in that collection."""
+    return may_put_requests_in(principal, request) and (
+        manages_collections(principal) or owns(principal, collection)
+    )

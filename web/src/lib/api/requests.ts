@@ -148,7 +148,10 @@ export type HistoryKind =
   | "job_count_changed"
   | "job_linked"
   | "job_unlinked"
-  | "result_corrected";
+  | "result_corrected"
+  | "collection_added"
+  | "collection_moved"
+  | "collection_removed";
 
 export interface HistoryEntry {
   kind: HistoryKind;
@@ -169,6 +172,18 @@ export interface HistoryEntry {
   automatic: boolean;
   /** The printer whose print job made an automatic move. A mark's printer is `to_value`. */
   printer_name: string | null;
+  /** The collection it was taken out of or moved from, and put or moved in, by their names
+   * then. */
+  from_collection?: string | null;
+  to_collection?: string | null;
+}
+
+/** The collection a request is in. */
+export interface RequestCollection {
+  id: number;
+  name: string;
+  /** May open the collection: its owner, Editors and Admins. */
+  can_open: boolean;
 }
 
 /** One of a request's print jobs. */
@@ -333,6 +348,10 @@ export interface PrintRequest {
   can_fix_print_jobs: boolean;
   /** A signed-in Editor or Admin: correct the grams its print jobs used. */
   can_correct_usage: boolean;
+  /** The collection it is in, if any. */
+  collection: RequestCollection | null;
+  /** Put it in a collection, move it or take it out: its requester, Editors and Admins. */
+  can_change_collection: boolean;
 }
 
 /** A filament choice as sent: a product or a catalog color (its UUID), and the model filament
@@ -352,6 +371,8 @@ export interface RequestIn {
   choices: ChoiceIn[];
   /** A finished upload to save as the model file, replacing any file it has. */
   upload_id: string | null;
+  /** The collection to put it in; null for none. */
+  collection_id?: number | null;
 }
 
 export interface RequestEdit extends RequestIn {
@@ -400,6 +421,17 @@ export function submitRequest(body: RequestIn): Promise<PrintRequest> {
 
 export function editRequest(id: number, body: RequestEdit): Promise<PrintRequest> {
   return api<PrintRequest>(`/requests/${id}`, { method: "PATCH", body });
+}
+
+/** Put the request in a collection, move it there, or with null take it out. */
+export function setRequestCollection(
+  id: number,
+  collectionId: number | null,
+): Promise<PrintRequest> {
+  return api<PrintRequest>(`/requests/${id}/collection`, {
+    method: "PUT",
+    body: { collection_id: collectionId },
+  });
 }
 
 export function changePriority(id: number, priority: Priority): Promise<PrintRequest> {

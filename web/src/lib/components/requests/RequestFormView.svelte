@@ -4,6 +4,9 @@
   import { tick, untrack } from "svelte";
   import { describeError } from "#lib/api/errors.ts";
   import { problemsOf } from "#lib/api/requests.ts";
+  import { session } from "#lib/auth/session.svelte.ts";
+  import CollectionField from "#lib/components/collections/CollectionField.svelte";
+  import { canCollect } from "#lib/collections/access.ts";
   import ModelFileDetails from "#lib/components/requests/ModelFileDetails.svelte";
   import ModelFileField from "#lib/components/requests/ModelFileField.svelte";
   import FilamentField from "#lib/components/requests/FilamentField.svelte";
@@ -84,6 +87,7 @@
     link: "req-link",
     notes: "req-notes",
     choices: "req-filament",
+    collection_id: "req-collection",
   };
 
   function jump(event: MouseEvent, field: string): void {
@@ -288,6 +292,15 @@
       <span class="counter">{form.notes.length.toLocaleString("en-US")} / 2,000</span>
     </div>
   </section>
+
+  {#if canCollect(session.user)}
+    <section class="card sect" aria-labelledby="req-s5">
+      <h2 id="req-s5">Collection <span class="opt">(optional)</span></h2>
+      <p class="lead">Put it with other work that belongs together.</p>
+      <CollectionField bind:value={form.collection} />
+      {#if byField.collection_id}<p class="ferr">{byField.collection_id}</p>{/if}
+    </section>
+  {/if}
 
   {#if failure}<p role="alert" class="error">{failure}</p>{/if}
 

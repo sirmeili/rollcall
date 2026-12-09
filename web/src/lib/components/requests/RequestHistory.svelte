@@ -24,6 +24,9 @@
     job_unlinked:
       "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7M4 4l16 16",
     result_corrected: "M20 6 9 17l-5-5",
+    collection_added: "M3 7h7l2 2h9v10H3zM12 12v5M9.5 14.5h5",
+    collection_moved: "M3 7h7l2 2h9v10H3zM9 14h6M13 12l2 2-2 2",
+    collection_removed: "M3 7h7l2 2h9v10H3zM9.5 14.5h5",
   };
 </script>
 
