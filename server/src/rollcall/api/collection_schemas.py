@@ -30,6 +30,21 @@ class CollectionOwnerIn(Strict):
     owner_id: int = Field(description="The account to hand the collection to")
 
 
+# Bounds on what is read at all: the label rules, with their messages, are Print Requests'.
+_LABEL_SENT_MAX = 200
+_LABELS_SENT_MAX = 100
+
+
+class CollectionLabelsIn(Strict):
+    """A collection's labels, replacing the ones it has: each trimmed, 1 to 40 characters with
+    no commas, at most 20 without regard to case."""
+
+    labels: Annotated[
+        list[Annotated[str, StringConstraints(max_length=_LABEL_SENT_MAX)]],
+        Field(max_length=_LABELS_SENT_MAX),
+    ]
+
+
 class OwnerOut(BaseModel):
     id: int
     username: str
@@ -41,6 +56,7 @@ class CollectionRowOut(BaseModel):
     # Null once the owner's account is deleted.
     owner: OwnerOut | None
     last_activity: datetime
+    labels: list[str]
 
 
 class CollectionRequestOut(BaseModel):
@@ -85,6 +101,7 @@ class CollectionOut(BaseModel):
     print_jobs: list[CollectedJobOut] = Field(
         description="The print jobs put in it directly, newest first"
     )
+    labels: list[str] = Field(description="Its labels, in alphabetical order")
 
 
 def _owner_out(owner: Owner | None) -> OwnerOut | None:
@@ -93,7 +110,11 @@ def _owner_out(owner: Owner | None) -> OwnerOut | None:
 
 def collection_row_out(row: CollectionRow) -> CollectionRowOut:
     return CollectionRowOut(
-        id=row.id, name=row.name, owner=_owner_out(row.owner), last_activity=row.last_activity
+        id=row.id,
+        name=row.name,
+        owner=_owner_out(row.owner),
+        last_activity=row.last_activity,
+        labels=list(row.labels),
     )
 
 
@@ -111,6 +132,7 @@ def collection_out(detail: CollectionDetail) -> CollectionOut:
             CollectionRequestOut.model_validate(r, from_attributes=True) for r in detail.requests
         ],
         print_jobs=[_collected_job_out(job) for job in detail.print_jobs],
+        labels=list(detail.labels),
     )
 
 

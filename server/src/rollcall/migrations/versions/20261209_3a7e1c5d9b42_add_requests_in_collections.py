@@ -5,7 +5,7 @@ for putting a request in a collection, moving it and taking it out, with the col
 names then (#417).
 
 Revision ID: 3a7e1c5d9b42
-Revises: 98683ebc655a
+Revises: 3e7a1c5d9b20
 Create Date: 2026-12-09 09:00:00.000000
 """
 
@@ -17,7 +17,7 @@ from alembic import op
 import rollcall.db.types
 
 revision: str = "3a7e1c5d9b42"
-down_revision: str | None = "98683ebc655a"
+down_revision: str | None = "3e7a1c5d9b20"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

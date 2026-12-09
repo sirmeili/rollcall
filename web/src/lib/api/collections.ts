@@ -18,6 +18,8 @@ export interface CollectionRow {
   /** Null once the owner's account is deleted. */
   owner: Owner | null;
   last_activity: string;
+  /** In alphabetical order. */
+  labels: string[];
 }
 
 /** A request in a collection, as its page lists it. */
@@ -59,6 +61,8 @@ export interface Collection {
   requests: CollectionRequest[];
   /** The print jobs put in it directly, newest first. */
   print_jobs: CollectedJob[];
+  /** In alphabetical order; put on and taken off by whoever may edit it. */
+  labels: string[];
 }
 
 /** A collection's name and description, when creating or editing it. */
@@ -102,6 +106,17 @@ export function changeCollectionOwner(id: number, ownerId: number): Promise<Coll
 /** Delete the collection; what is in it is kept. */
 export function deleteCollection(id: number): Promise<void> {
   return api<void>(`/collections/${id}`, { method: "DELETE" });
+}
+
+/** Replace the collection's labels: its owner, Editors and Admins. Each is matched without
+ * regard to case and kept as first typed. */
+export function labelCollection(id: number, labels: string[]): Promise<Collection> {
+  return api<Collection>(`/collections/${id}/labels`, { method: "PUT", body: { labels } });
+}
+
+/** Type-ahead: labels on collections the caller can see that start with `prefix`. */
+export function listCollectionLabels(prefix: string, signal?: AbortSignal): Promise<string[]> {
+  return api<string[]>(`/collections/labels?prefix=${encodeURIComponent(prefix)}`, { signal });
 }
 
 /** Put a print job that has ended and belongs to no request in the collection, moving it

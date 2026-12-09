@@ -26,7 +26,13 @@ const SAM = me("viewer", { id: 2, username: "sam", requester: true, has_requests
 const DANA = me("editor", { id: 3, username: "dana" });
 
 function choice(id: number, name: string, owner = "sam"): CollectionRow {
-  return { id, name, owner: { id: 2, username: owner }, last_activity: "2026-12-07T10:00:00Z" };
+  return {
+    id,
+    name,
+    owner: { id: 2, username: owner },
+    last_activity: "2026-12-07T10:00:00Z",
+    labels: [],
+  };
 }
 
 const CHOICES = [choice(7, "Sensor holders"), choice(8, "Gifts")];
@@ -332,6 +338,7 @@ describe("A collection's requests on its page", () => {
       can_change_owner: false,
       requests: [],
       print_jobs: [],
+      labels: [],
       ...fields,
     };
   }
@@ -405,8 +412,16 @@ describe("A collection's requests on its page", () => {
       grams_used: null,
     };
     for (const [requests, jobs, said] of [
-      [1, 1, "Delete Sensor holders? Its 1 request and 1 print job are kept, just taken out of it."],
-      [3, 2, "Delete Sensor holders? Its 3 requests and 2 print jobs are kept, just taken out of it."],
+      [
+        1,
+        1,
+        "Delete Sensor holders? Its 1 request and 1 print job are kept, just taken out of it.",
+      ],
+      [
+        3,
+        2,
+        "Delete Sensor holders? Its 3 requests and 2 print jobs are kept, just taken out of it.",
+      ],
     ] as const) {
       serve({
         "GET /collections/7": collection({

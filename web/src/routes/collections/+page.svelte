@@ -1,6 +1,7 @@
 <script lang="ts">
   /** The Collections page (#416): a Requester's own collections, or every collection with
-   * its owner for Editors and Admins, most recently active first, and New collection. */
+   * its owner for Editors and Admins, most recently active first, with their labels, and New
+   * collection. */
   import { goto } from "$app/navigation";
   import {
     type CollectionBody,
@@ -73,7 +74,14 @@
     <ul class="card rows" aria-label="Collections">
       {#each collections as collection (collection.id)}
         <li>
-          <a href="/collections/{collection.id}">{collection.name}</a>
+          <div class="named">
+            <a href="/collections/{collection.id}">{collection.name}</a>
+            {#if collection.labels.length > 0}
+              <ul class="labels" aria-label="Labels">
+                {#each collection.labels as label (label)}<li>{label}</li>{/each}
+              </ul>
+            {/if}
+          </div>
           <span class="muted meta">
             {#if seesAll}
               {#if collection.owner}<span>{collection.owner.username}</span>{:else}<span
@@ -112,6 +120,31 @@
 
   .rows a {
     font-weight: 600;
+  }
+
+  .named {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+  }
+
+  .labels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rows .labels li {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 1px 8px;
+    border: none;
+    border-radius: 999px;
+    background: var(--chip);
   }
 
   .meta {

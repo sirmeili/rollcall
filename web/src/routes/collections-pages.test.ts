@@ -27,6 +27,7 @@ function row(overrides: Partial<CollectionRow> = {}): CollectionRow {
     name: "Sensor holders",
     owner: { id: 2, username: "sam" },
     last_activity: "2026-12-07T10:00:00Z",
+    labels: [],
     ...overrides,
   };
 }
@@ -43,6 +44,7 @@ function collection(overrides: Partial<Collection> = {}): Collection {
     can_change_owner: false,
     requests: [],
     print_jobs: [],
+    labels: [],
     ...overrides,
   };
 }
