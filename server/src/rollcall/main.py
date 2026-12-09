@@ -1,5 +1,5 @@
 from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
+from contextlib import ExitStack, asynccontextmanager
 from datetime import datetime
 from functools import partial
 
@@ -124,89 +124,94 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         upgrade(settings.database_url)
         engine = create_db_engine(settings.database_url)
-        app.state.session_factory = create_session_factory(engine)
-        # Print jobs move the requests marked Next to print on their printers, then waiting
-        # print requests take filament as soon as stock changes (ADR-0020). What the moves
-        # notify goes to the notifier, made below.
-        printer_moves.wire(app.state.session_factory, lambda: getattr(app.state, "notifier", None))
-        on_change(app.state.session_factory, filament_retry.retry)
-        box = SecretBox(load_key(settings.settings_key, settings.database_url))
-        app.state.secret_box = box
-        with app.state.session_factory() as session:
-            seed_printers(session, box, settings.printers)
-        printer_links = PrinterManager(app.state.session_factory, box)
-        app.state.printers = printer_links
-        printer_links.start()
-        store = SettingsStore(settings, app.state.session_factory, box)
-        app.state.settings_store = store
-        # Its request sensors name the requests printers are printing through this.
-        home_assistant = HomeAssistantLink(
-            store, app.state.session_factory, job_requests=JOB_REQUESTS
-        )
-        app.state.home_assistant = home_assistant
-        home_assistant.start()
-        app.state.setup_gate.start(app.state.session_factory)
-        mail = MailSender(mail_transport, lambda: smtp_server(store))
-        app.state.mail = mail
-        mail.start()
-        app.state.vapid_keys = vapid_keys(app.state.session_factory, box)
-        push_sender = PushSender(
-            push_transport,
-            app.state.session_factory,
-            app.state.vapid_keys,
-            firebase=lambda: firebase(store),
-        )
-        app.state.push = push_sender
-        push_sender.start()
-        stale_sweep = StaleSweep(app.state.session_factory)
-        stale_sweep.start()
-        # Where emails link to: PUBLIC_URL, read when each is built.
-        notifier = Notifier(mail, push_sender, partial(store.text, "public_url"))
-        app.state.notifier = notifier
-        # Each HTTP request's PrintRequests is made with these (ADR-0023).
-        app.state.print_requests = Parts(
-            notifier=notifier,
-            model_files=app.state.model_files,
-            photos=Photos(app.state.model_files),
-            settings=store,
-            clock=Clock(store.time_zone),
-        )
-        # Always running, Home Assistant or not (ADR-0009).
-        poll = Poll(
-            app.state.session_factory,
-            [
-                LowStockNotifications(notifier),
-                nearly_out_notifications(notifier),
-                almost_gone_notifications(notifier),
-                home_assistant.changed,
-            ],
-            clock=poll_clock,
-        )
-        app.state.poll = poll
-        poll.start()
-        catalog = CatalogSyncer(app.state.session_factory, transport=catalog_transport)
-        app.state.catalog = catalog
-        catalog_scheduler = CatalogScheduler(
-            catalog, schedule=store.catalog_sync, time_zone=store.time_zone
-        )
-        catalog_scheduler.start()
-        backup_failed = backup_failed_sender(app.state.session_factory, notifier)
-        backups = _backups(settings, store, backup_failed)
-        app.state.backups = backups
-        try:
+        # Whatever has started is stopped, and the hooks unwired, in reverse, when the app
+        # stops or fails to start: else the sessions' listeners keep the app in memory.
+        with ExitStack() as stack:
+            stack.callback(engine.dispose)
+            app.state.session_factory = create_session_factory(engine)
+            # Print jobs move the requests marked Next to print on their printers, then waiting
+            # print requests take filament as soon as stock changes (ADR-0020). What the moves
+            # notify goes to the notifier, made below.
+            stack.callback(
+                printer_moves.wire(
+                    app.state.session_factory, lambda: getattr(app.state, "notifier", None)
+                )
+            )
+            stack.callback(on_change(app.state.session_factory, filament_retry.retry))
+            box = SecretBox(load_key(settings.settings_key, settings.database_url))
+            app.state.secret_box = box
+            with app.state.session_factory() as session:
+                seed_printers(session, box, settings.printers)
+            printer_links = PrinterManager(app.state.session_factory, box)
+            app.state.printers = printer_links
+            printer_links.start()
+            stack.callback(printer_links.stop)
+            store = SettingsStore(settings, app.state.session_factory, box)
+            app.state.settings_store = store
+            # Its request sensors name the requests printers are printing through this.
+            home_assistant = HomeAssistantLink(
+                store, app.state.session_factory, job_requests=JOB_REQUESTS
+            )
+            app.state.home_assistant = home_assistant
+            home_assistant.start()
+            stack.callback(home_assistant.stop)
+            app.state.setup_gate.start(app.state.session_factory)
+            mail = MailSender(mail_transport, lambda: smtp_server(store))
+            app.state.mail = mail
+            mail.start()
+            stack.callback(mail.stop)
+            app.state.vapid_keys = vapid_keys(app.state.session_factory, box)
+            push_sender = PushSender(
+                push_transport,
+                app.state.session_factory,
+                app.state.vapid_keys,
+                firebase=lambda: firebase(store),
+            )
+            app.state.push = push_sender
+            push_sender.start()
+            stack.callback(push_sender.stop)
+            stale_sweep = StaleSweep(app.state.session_factory)
+            stale_sweep.start()
+            stack.callback(stale_sweep.stop)
+            # Where emails link to: PUBLIC_URL, read when each is built.
+            notifier = Notifier(mail, push_sender, partial(store.text, "public_url"))
+            app.state.notifier = notifier
+            # Each HTTP request's PrintRequests is made with these (ADR-0023).
+            app.state.print_requests = Parts(
+                notifier=notifier,
+                model_files=app.state.model_files,
+                photos=Photos(app.state.model_files),
+                settings=store,
+                clock=Clock(store.time_zone),
+            )
+            # Always running, Home Assistant or not (ADR-0009).
+            poll = Poll(
+                app.state.session_factory,
+                [
+                    LowStockNotifications(notifier),
+                    nearly_out_notifications(notifier),
+                    almost_gone_notifications(notifier),
+                    home_assistant.changed,
+                ],
+                clock=poll_clock,
+            )
+            app.state.poll = poll
+            poll.start()
+            stack.callback(poll.stop)
+            catalog = CatalogSyncer(app.state.session_factory, transport=catalog_transport)
+            app.state.catalog = catalog
+            catalog_scheduler = CatalogScheduler(
+                catalog, schedule=store.catalog_sync, time_zone=store.time_zone
+            )
+            catalog_scheduler.start()
+            stack.callback(catalog_scheduler.stop)
+            backup_failed = backup_failed_sender(app.state.session_factory, notifier)
+            backups = _backups(settings, store, backup_failed)
+            app.state.backups = backups
+            if backups is not None:
+                stack.callback(backups.stop)
             async with app.state.mcp.running():
                 yield
-        finally:
-            if backups is not None:
-                backups.stop()
-            catalog_scheduler.stop()
-            poll.stop()
-            stale_sweep.stop()
-            push_sender.stop()
-            mail.stop()
-            home_assistant.stop()
-            printer_links.stop()
-            engine.dispose()
 
     app = FastAPI(title="RollCall", lifespan=lifespan)
     app.state.settings = settings
