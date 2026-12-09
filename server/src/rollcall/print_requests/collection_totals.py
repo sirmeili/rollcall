@@ -34,11 +34,15 @@ class JobTotals:
     unpriced_jobs: int = 0
 
     def add_job(self, cost: Tally) -> None:
-        self.grams += cost.grams
-        self.provisional = self.provisional or cost.provisional
-        self.known_minor += cost.known_minor
-        if cost.unpriced_grams > 0:
-            self.unpriced_jobs += 1
+        """Add one print job's cost."""
+        self.merge(
+            JobTotals(
+                grams=cost.grams,
+                provisional=cost.provisional,
+                known_minor=cost.known_minor,
+                unpriced_jobs=1 if cost.unpriced_grams > 0 else 0,
+            )
+        )
 
     def merge(self, other: "JobTotals") -> None:
         self.grams += other.grams
