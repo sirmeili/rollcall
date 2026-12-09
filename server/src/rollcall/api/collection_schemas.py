@@ -15,6 +15,7 @@ from rollcall.print_requests.interface import (
     CollectionDetail,
     CollectionRow,
     CollectionTotals,
+    FilteredTotals,
     JobTotals,
     Owner,
 )
@@ -111,6 +112,21 @@ class CollectionTotalsOut(BaseModel):
     total: JobTotalsOut
 
 
+class OwnerTotalsOut(BaseModel):
+    owner: OwnerOut | None = Field(description="Null for collections with no owner")
+    totals: CollectionTotalsOut
+
+
+class FilteredTotalsOut(BaseModel):
+    """The Collections page's totals over the collections that match its filters."""
+
+    totals: CollectionTotalsOut
+    owners: list[OwnerTotalsOut] = Field(
+        description="For everyone, each owner's, by username, collections with no owner "
+        "last; otherwise empty"
+    )
+
+
 class CollectionOut(BaseModel):
     id: int
     name: str
@@ -189,4 +205,14 @@ def _job_totals_out(totals: JobTotals) -> JobTotalsOut:
         provisional=totals.provisional,
         known_minor=round(totals.known_minor),
         unpriced_jobs=totals.unpriced_jobs,
+    )
+
+
+def filtered_totals_out(found: FilteredTotals) -> FilteredTotalsOut:
+    return FilteredTotalsOut(
+        totals=collection_totals_out(found.totals),
+        owners=[
+            OwnerTotalsOut(owner=_owner_out(o.owner), totals=collection_totals_out(o.totals))
+            for o in found.owners
+        ],
     )

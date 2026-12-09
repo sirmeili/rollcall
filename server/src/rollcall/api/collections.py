@@ -12,6 +12,7 @@ route's do (`requests.refused`).
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response, status
+from pydantic import StringConstraints
 
 from rollcall.api.collection_schemas import (
     CollectionIn,
@@ -19,12 +20,19 @@ from rollcall.api.collection_schemas import (
     CollectionOut,
     CollectionOwnerIn,
     CollectionRowOut,
+    FilteredTotalsOut,
     collection_out,
     collection_row_out,
+    filtered_totals_out,
 )
 from rollcall.api.requests import Requests, allowed
 from rollcall.auth import Principal
-from rollcall.print_requests.interface import CollectionFields, Gate
+from rollcall.print_requests.interface import (
+    LABELS_MAX,
+    CollectionFields,
+    CollectionFilter,
+    Gate,
+)
 
 router = APIRouter(prefix="/collections", tags=["collections"])
 
@@ -38,11 +46,48 @@ def _fields(body: CollectionIn) -> CollectionFields:
     return CollectionFields(name=body.name, description=body.description)
 
 
+def _filter(
+    label: Annotated[
+        list[Annotated[str, StringConstraints(max_length=_PREFIX_MAX)]] | None,
+        Query(
+            max_length=LABELS_MAX,
+            description="Only collections with every one of these labels, without regard to case",
+        ),
+    ] = None,
+    owner: Annotated[
+        str,
+        Query(
+            pattern=r"^(me|everyone|[1-9][0-9]*)$",
+            description='"me", "everyone" (every collection the caller can see) or a user\'s '
+            "ID. A Requester only ever gets their own collections.",
+        ),
+    ] = "everyone",
+) -> CollectionFilter:
+    return CollectionFilter(
+        labels=tuple(label or ()), owner=owner if owner in ("me", "everyone") else int(owner)
+    )
+
+
+Filter = Annotated[CollectionFilter, Depends(_filter)]
+
+
 @router.get("", response_model=list[CollectionRowOut])
-def list_collections(caller: CollectingCaller, requests: Requests) -> list[CollectionRowOut]:
+def list_collections(
+    caller: CollectingCaller, requests: Requests, wanted: Filter
+) -> list[CollectionRowOut]:
     """The caller's own collections, or every collection with its owner for Editors and
-    Admins, by last activity, newest first."""
-    return [collection_row_out(row) for row in requests.collections(caller)]
+    Admins, that match the filters, by last activity, newest first."""
+    return [collection_row_out(row) for row in requests.collections(caller, wanted)]
+
+
+# Before `/{collection_id}`, which would otherwise take "totals" for an id.
+@router.get("/totals", response_model=FilteredTotalsOut)
+def collection_totals(
+    caller: CollectingCaller, requests: Requests, wanted: Filter
+) -> FilteredTotalsOut:
+    """Grams used and filament cost of the collections that match the filters, as listed;
+    for everyone, also each owner's."""
+    return filtered_totals_out(requests.collection_totals(caller, wanted))
 
 
 @router.post("", response_model=CollectionOut, status_code=status.HTTP_201_CREATED)
