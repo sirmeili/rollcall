@@ -1,8 +1,8 @@
 <script lang="ts">
   /** The Catalog color dialog (docs/mockups/web/Products.html): a product's link and how it
    * was made, a search to pick a catalog color, Clear for a manual link, and Find in store.
-   * Save stages the change into the Products page's pending edits; Cancel, Escape or the
-   * dimmed page drop it. */
+   * Save puts the change on the product's row, which saves it at once unless another of the
+   * row's fields is invalid; Cancel, Escape or the dimmed page drop it. */
   import type { Product } from "#lib/api/types.ts";
   import { type CatalogEntry, changeFor, clearHint, type LinkPick } from "#lib/catalog-links.ts";
   import { storeSearchUrl } from "#lib/catalog.ts";

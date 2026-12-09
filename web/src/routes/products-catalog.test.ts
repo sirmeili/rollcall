@@ -2,7 +2,8 @@ import { render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Catalog, CatalogColor } from "#lib/api/catalog.ts";
-import type { CatalogLink } from "#lib/api/types.ts";
+import type { CatalogLink, Product, ProductSummary } from "#lib/api/types.ts";
+import type { ProductChanges } from "#lib/api/stock.ts";
 import { setTimeZone } from "#lib/format.ts";
 import type { Role } from "#lib/roles.ts";
 import { me, product, summary } from "../test/fixtures.ts";
@@ -145,6 +146,50 @@ function cell(name: string) {
   return within(within(row!).getAllByRole("cell")[index]);
 }
 
+/** The server: a product update applies the changes, a catalog color linking the product by
+ * hand, and later inventory reads see them. */
+function saveLikeTheServer(): void {
+  stock.updateProduct.mockImplementation(async (id: number, changes: ProductChanges) => {
+    const items: ProductSummary[] = await stock.getInventory();
+    const { catalog_color: pick, ...fields } = changes;
+    const before = items.find((item) => item.product.id === id)!.product;
+    const next: Product = { ...before, ...fields };
+    if (pick === null) next.catalog_link = null;
+    if (typeof pick === "string") {
+      const line = CATALOG.lines.find((l) => l.colors.some((c) => c.uuid === pick))!;
+      const picked = line.colors.find((c) => c.uuid === pick)!;
+      next.catalog_link = link({
+        uuid: pick,
+        name: picked.name,
+        line: line.name,
+        hexes: picked.hexes,
+        bambu_code: picked.bambu_code,
+        how: "hand",
+        linked_by: "frank",
+        linked_at: "2026-11-17T15:00:00Z",
+        tag_link_exists: false,
+      });
+    }
+    stock.getInventory.mockResolvedValue(
+      items.map((item) => (item.product.id === id ? { ...item, product: next } : item)),
+    );
+    return next;
+  });
+}
+
+/** Makes a row invalid, with a default price that is not an amount, so its changes wait. */
+async function block(name: string): Promise<void> {
+  await userEvent.type(await screen.findByLabelText(`Default price ($) for ${name}`), "abc");
+}
+
+/** Fixes the blocked row's default price and leaves the field, which saves the row. */
+async function unblock(name: string): Promise<void> {
+  const price = screen.getByLabelText(`Default price ($) for ${name}`);
+  await userEvent.clear(price);
+  await userEvent.type(price, "20");
+  await userEvent.tab();
+}
+
 async function openDialog(name: string) {
   await userEvent.click(
     await screen.findByRole("button", { name: new RegExp(`^Catalog color for ${name}:`) }),
@@ -158,6 +203,7 @@ beforeEach(() => {
   signedInAs("editor");
   stock.getInventory.mockResolvedValue([BY_TAG, BY_HAND, NOT_LINKED, DROPPED]);
   catalogApi.getCatalog.mockResolvedValue(CATALOG);
+  saveLikeTheServer();
 });
 
 afterEach(() => {
@@ -286,41 +332,69 @@ describe("Products page, Catalog color dialog", () => {
     expect(dialog.getByText('No catalog colors match "mauve".')).toBeInTheDocument();
   });
 
-  it("stages a picked color, saved with the page's other edits in one update", async () => {
-    stock.updateProduct.mockResolvedValue(product());
+  it("saves a picked color as soon as the dialog's Save is pressed", async () => {
     render(ProductsPage);
 
     const dialog = await openDialog("Teal PETG");
     await userEvent.click(await dialog.findByRole("button", { name: /^Black, PETG HF/ }));
     expect(dialog.getByText("Linked by hand by frank when you save")).toBeInTheDocument();
     expect(dialog.getByText("Not saved yet")).toBeInTheDocument();
+    expect(stock.updateProduct).not.toHaveBeenCalled();
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(3, {
+      catalog_color: "var-petg-black",
+    });
+    const row = screen.getByDisplayValue("Teal PETG").closest("tr")!;
+    expect(await within(row).findByText("Saved")).toBeInTheDocument();
+    expect(cell("Teal PETG").getByText("PETG HF · Black")).toBeInTheDocument();
+    expect(cell("Teal PETG").queryByText("Not saved yet")).toBeNull();
+  });
+
+  it("waits to save a pick while another field on its row is invalid", async () => {
+    render(ProductsPage);
+
+    await block("Teal PETG");
+    const dialog = await openDialog("Teal PETG");
+    await userEvent.click(await dialog.findByRole("button", { name: /^Black, PETG HF/ }));
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+
+    expect(stock.updateProduct).not.toHaveBeenCalled();
     expect(cell("Teal PETG").getByText("PETG HF · Black")).toBeInTheDocument();
     expect(cell("Teal PETG").getByText("Not saved yet")).toBeInTheDocument();
-    expect(screen.getByText("1 product changed")).toBeInTheDocument();
-    expect(stock.updateProduct).not.toHaveBeenCalled();
+    const row = screen.getByDisplayValue("Teal PETG").closest("tr")!;
+    expect(within(row).getByRole("status")).toHaveTextContent(
+      "Default price: an amount like 24.99.",
+    );
 
-    const name = screen.getByDisplayValue("Teal PETG");
-    await userEvent.type(name, " HF");
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
-
+    await unblock("Teal PETG");
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(3, {
-      display_name: "Teal PETG HF",
+      default_price_minor: 2000,
       catalog_color: "var-petg-black",
     });
   });
 
+  it("shows a refused pick's error on its row", async () => {
+    stock.updateProduct.mockRejectedValueOnce(new Error("down"));
+    render(ProductsPage);
+
+    const dialog = await openDialog("Teal PETG");
+    await userEvent.click(await dialog.findByRole("button", { name: /^Black, PETG HF/ }));
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+
+    const row = screen.getByDisplayValue("Teal PETG").closest("tr")!;
+    expect(await within(row).findByText(/^Not saved\./)).toBeInTheDocument();
+    expect(cell("Teal PETG").getByText("Not saved yet")).toBeInTheDocument();
+  });
+
   it("clears a manual link back to none", async () => {
-    stock.updateProduct.mockResolvedValue(product());
     render(ProductsPage);
 
     const dialog = await openDialog("White PLA");
     await userEvent.click(dialog.getByRole("button", { name: "Clear" }));
     expect(dialog.getByText("Not linked")).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(2, { catalog_color: null });
   });
@@ -339,7 +413,7 @@ describe("Products page, Catalog color dialog", () => {
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(cell("Teal PETG").getByText("Not linked")).toBeInTheDocument();
-    expect(screen.queryByText("1 product changed")).toBeNull();
+    expect(stock.updateProduct).not.toHaveBeenCalled();
   });
 
   it("keeps Save off until something new is picked", async () => {
@@ -390,10 +464,6 @@ describe("Products page, staging the catalog name", () => {
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
   }
 
-  beforeEach(() => {
-    stock.updateProduct.mockResolvedValue(product());
-  });
-
   it("shows the catalog name for a product with its default name, saved with the link", async () => {
     stock.getInventory.mockResolvedValue([DEFAULT_NAMED]);
     render(ProductsPage);
@@ -401,7 +471,6 @@ describe("Products page, staging the catalog name", () => {
     await pick("PETG HF #008080", /^Black, PETG HF/);
 
     expect(screen.getByDisplayValue("Black PETG HF")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(5, {
       display_name: "Black PETG HF",
       catalog_color: "var-petg-black",
@@ -412,12 +481,14 @@ describe("Products page, staging the catalog name", () => {
     stock.getInventory.mockResolvedValue([DEFAULT_NAMED]);
     render(ProductsPage);
 
+    await block("PETG HF #008080");
     await pick("PETG HF #008080", /^Black, PETG HF/);
     await userEvent.type(screen.getByDisplayValue("Black PETG HF"), " spare");
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await unblock("PETG HF #008080");
 
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(5, {
       display_name: "Black PETG HF spare",
+      default_price_minor: 2000,
       catalog_color: "var-petg-black",
     });
   });
@@ -428,8 +499,39 @@ describe("Products page, staging the catalog name", () => {
     await pick("Teal PETG", /^Black, PETG HF/);
 
     expect(screen.getByDisplayValue("Teal PETG")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(3, {
+      catalog_color: "var-petg-black",
+    });
+  });
+
+  it("drops a waiting pick with the name it set when Escape puts the name back", async () => {
+    stock.getInventory.mockResolvedValue([DEFAULT_NAMED]);
+    render(ProductsPage);
+
+    await block("PETG HF #008080");
+    await pick("PETG HF #008080", /^Black, PETG HF/);
+    await userEvent.type(screen.getByDisplayValue("Black PETG HF"), "{Escape}");
+
+    expect(screen.getByDisplayValue("PETG HF #008080")).toBeInTheDocument();
+    expect(cell("PETG HF #008080").getByText("Not linked")).toBeInTheDocument();
+    await unblock("PETG HF #008080");
+    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(5, { default_price_minor: 2000 });
+  });
+
+  it("keeps a waiting pick when Escape puts back another field", async () => {
+    stock.getInventory.mockResolvedValue([DEFAULT_NAMED]);
+    render(ProductsPage);
+
+    await block("PETG HF #008080");
+    await pick("PETG HF #008080", /^Black, PETG HF/);
+    await userEvent.type(
+      screen.getByLabelText("Default price ($) for PETG HF #008080"),
+      "{Escape}",
+    );
+    await userEvent.tab();
+
+    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(5, {
+      display_name: "Black PETG HF",
       catalog_color: "var-petg-black",
     });
   });
@@ -438,15 +540,17 @@ describe("Products page, staging the catalog name", () => {
     stock.getInventory.mockResolvedValue([DEFAULT_NAMED]);
     render(ProductsPage);
 
-    const name = await screen.findByDisplayValue("PETG HF #008080");
+    await block("PETG HF #008080");
+    const name = screen.getByDisplayValue("PETG HF #008080");
     await userEvent.clear(name);
     await userEvent.type(name, "Spare teal");
     await pick("PETG HF #008080", /^Black, PETG HF/);
 
     expect(screen.getByDisplayValue("Spare teal")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await unblock("PETG HF #008080");
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(5, {
       display_name: "Spare teal",
+      default_price_minor: 2000,
       catalog_color: "var-petg-black",
     });
   });
@@ -461,7 +565,6 @@ describe("Products page, staging the catalog name", () => {
     await pick("PLA Basic #000000", /^Jade White, PLA Basic/);
 
     expect(screen.getByDisplayValue("PLA Basic #000000")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(1, { catalog_color: "var-jade" });
   });
 
@@ -474,7 +577,6 @@ describe("Products page, staging the catalog name", () => {
 
     await pick("PLA #7FFF00", /^Green, PLA Basic/);
 
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(4, {
       display_name: "Green PLA Basic",
       catalog_color: "var-green",
@@ -485,13 +587,15 @@ describe("Products page, staging the catalog name", () => {
     stock.getInventory.mockResolvedValue([DROPPED_DEFAULT]);
     render(ProductsPage);
 
+    await block("PLA #7FFF00");
     await pick("PLA #7FFF00", /^Green, PLA Basic/);
     await pick("PLA #7FFF00", /^Black, PLA Basic/);
 
     expect(screen.getByDisplayValue("Black PLA Basic")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await unblock("PLA #7FFF00");
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(4, {
       display_name: "Black PLA Basic",
+      default_price_minor: 2000,
       catalog_color: "var-black",
     });
   });
@@ -500,28 +604,34 @@ describe("Products page, staging the catalog name", () => {
     stock.getInventory.mockResolvedValue([DROPPED_DEFAULT]);
     render(ProductsPage);
 
+    await block("PLA #7FFF00");
     await pick("PLA #7FFF00", /^Green, PLA Basic/);
     const dialog = await openDialog("PLA #7FFF00");
     await userEvent.click(dialog.getByRole("button", { name: "Clear" }));
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
 
     expect(screen.getByDisplayValue("PLA #7FFF00")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(4, { catalog_color: null });
+    await unblock("PLA #7FFF00");
+    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(4, {
+      default_price_minor: 2000,
+      catalog_color: null,
+    });
   });
 
   it("keeps a staged name edited in the row when another color is picked", async () => {
     stock.getInventory.mockResolvedValue([DROPPED_DEFAULT]);
     render(ProductsPage);
 
+    await block("PLA #7FFF00");
     await pick("PLA #7FFF00", /^Green, PLA Basic/);
     await userEvent.type(screen.getByDisplayValue("Green PLA Basic"), " spare");
     await pick("PLA #7FFF00", /^Black, PLA Basic/);
 
     expect(screen.getByDisplayValue("Green PLA Basic spare")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await unblock("PLA #7FFF00");
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(4, {
       display_name: "Green PLA Basic spare",
+      default_price_minor: 2000,
       catalog_color: "var-black",
     });
   });
@@ -536,7 +646,6 @@ describe("Products page, staging the catalog name", () => {
     const dialog = await openDialog("PLA #7FFF00");
     await userEvent.click(dialog.getByRole("button", { name: "Clear" }));
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(4, { catalog_color: null });
   });

@@ -9,7 +9,7 @@ import type { Me } from "#lib/api/types.ts";
 import { browserBridge, setBridge } from "#lib/phone/bridge.ts";
 import { savePairing } from "#lib/phone/pairing-store.ts";
 import { fakeBridge, PAIRING, type FakeBridge } from "../test/fake-bridge.ts";
-import { fakeFetch, me, spoolDetail, spoolRow } from "../test/fixtures.ts";
+import { fakeFetch, me, product, spoolDetail, spoolRow, summary } from "../test/fixtures.ts";
 import { choice, request } from "../test/request-fixtures.ts";
 import DelayedSaveForm from "../test/DelayedSaveForm.svelte";
 
@@ -41,6 +41,7 @@ const SpoolPage = (await import("./spools/[id]/+page.svelte")).default;
 const AccountPage = (await import("./account/+page.svelte")).default;
 const RequestPage = (await import("./requests/[id]/+page.svelte")).default;
 const SettingsPage = (await import("./settings/+page.svelte")).default;
+const ProductsPage = (await import("./products/+page.svelte")).default;
 
 const SAM = me("viewer", { id: 2, username: "sam", requester: true, has_requests: true });
 const children = createRawSnippet(() => ({ render: () => "<p>page content</p>" }));
@@ -414,6 +415,106 @@ describe("Saving resets the comparison", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("status");
+
+    expect(navigate("link", "/")).toBe(true);
+    expect(warning()).toBeNull();
+  });
+});
+
+describe("Leaving the Products page, whose rows save themselves", () => {
+  const GRAY = product({ id: 2, display_name: "Gray PETG", filament_type: "PETG" });
+
+  beforeEach(() => {
+    routes["GET /inventory"] = [summary(), summary({ product: GRAY })];
+  });
+
+  it("asks while a row holds an invalid value", async () => {
+    await openAt("/products", me("editor"), ProductsPage);
+    await userEvent.type(await screen.findByLabelText(/Default price .* for Gray PETG/), "abc");
+    await userEvent.tab();
+
+    expect(navigate("link", "/")).toBe(false);
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("asks while a row's save has failed", async () => {
+    routes["PATCH /products/2"] = () => new Response(null, { status: 500 });
+    await openAt("/products", me("editor"), ProductsPage);
+    await userEvent.type(await screen.findByDisplayValue("Gray PETG"), " HF");
+    await userEvent.tab();
+    await screen.findByText(/Not saved/);
+
+    expect(navigate("link", "/")).toBe(false);
+  });
+
+  it("doesn't ask once a row whose save failed is put back with Escape", async () => {
+    routes["PATCH /products/2"] = () => new Response(null, { status: 500 });
+    await openAt("/products", me("editor"), ProductsPage);
+    const name = await screen.findByDisplayValue("Gray PETG");
+    await userEvent.type(name, " HF");
+    await userEvent.tab();
+    await screen.findByText(/Not saved/);
+    await userEvent.type(name, "{Escape}");
+
+    expect(navigate("link", "/")).toBe(true);
+    expect(warning()).toBeNull();
+  });
+
+  it("never asks a Viewer, even about a product whose saved values break the rules", async () => {
+    routes["GET /inventory"] = [summary({ product: product({ almost_gone_pct: 20 }) })];
+    await openAt("/products", me("viewer"), ProductsPage);
+    await screen.findByText("Black PLA Basic");
+
+    expect(navigate("link", "/")).toBe(true);
+    expect(warning()).toBeNull();
+  });
+
+  it("asks while a row's save is in flight, and not once it lands", async () => {
+    let land = () => {};
+    routes["PATCH /products/2"] = () =>
+      new Promise((done) => (land = () => done({ ...GRAY, display_name: "Gray PETG HF" })));
+    await openAt("/products", me("editor"), ProductsPage);
+    await userEvent.type(await screen.findByDisplayValue("Gray PETG"), " HF");
+    await userEvent.tab();
+    await screen.findByText("Saving…");
+
+    expect(navigate("link", "/")).toBe(false);
+    await answer("Stay");
+
+    land();
+    await screen.findByText("Saved");
+    expect(navigate("link", "/")).toBe(true);
+    expect(warning()).toBeNull();
+  });
+
+  it("doesn't ask once a save made by leaving a field lands", async () => {
+    routes["PATCH /products/2"] = { ...GRAY, nearly_out_pct: 25 };
+    await openAt("/products", me("editor"), ProductsPage);
+    const pct = await screen.findByLabelText(/Nearly-out % for Gray PETG/);
+    await userEvent.clear(pct);
+    await userEvent.type(pct, "25");
+    await userEvent.tab();
+    await screen.findByText("Saved");
+
+    expect(navigate("link", "/")).toBe(true);
+    expect(warning()).toBeNull();
+  });
+
+  it("doesn't ask after clicking from a changed row into another, which saves the first", async () => {
+    routes["PATCH /products/2"] = { ...GRAY, display_name: "Gray PETG HF" };
+    await openAt("/products", me("editor"), ProductsPage);
+    await userEvent.type(await screen.findByDisplayValue("Gray PETG"), " HF");
+    await userEvent.click(screen.getByDisplayValue("Black PLA Basic"));
+    await screen.findByText("Saved");
+
+    expect(navigate("link", "/")).toBe(true);
+    expect(warning()).toBeNull();
+  });
+
+  it("doesn't ask when the rows are unchanged", async () => {
+    await openAt("/products", me("editor"), ProductsPage);
+    await userEvent.click(await screen.findByDisplayValue("Gray PETG"));
+    await userEvent.tab();
 
     expect(navigate("link", "/")).toBe(true);
     expect(warning()).toBeNull();
