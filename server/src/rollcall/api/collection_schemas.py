@@ -14,6 +14,8 @@ from rollcall.print_requests.interface import (
     CollectedJob,
     CollectionDetail,
     CollectionRow,
+    CollectionTotals,
+    JobTotals,
     Owner,
 )
 
@@ -87,6 +89,28 @@ class CollectedJobOut(BaseModel):
     grams_used: GramsUsedOut | None = Field(description="Null while it runs")
 
 
+class JobTotalsOut(BaseModel):
+    grams: int = Field(description="Grams used")
+    provisional: bool = Field(
+        description='Some of it is on a spool not yet Empty, so it may change: shown as "about"'
+    )
+    known_minor: int = Field(
+        description="The cost of the grams on priced spools, in minor units of the currency"
+    )
+    unpriced_jobs: int = Field(
+        description='Print jobs with grams on a spool with no price: the cost is "at least"'
+    )
+
+
+class CollectionTotalsOut(BaseModel):
+    """Grams used and filament cost, every attempt of each request and failed print jobs
+    included."""
+
+    direct: JobTotalsOut = Field(description="The print jobs put in directly")
+    requests: JobTotalsOut = Field(description="Its requests' print jobs")
+    total: JobTotalsOut
+
+
 class CollectionOut(BaseModel):
     id: int
     name: str
@@ -101,6 +125,7 @@ class CollectionOut(BaseModel):
     print_jobs: list[CollectedJobOut] = Field(
         description="The print jobs put in it directly, newest first"
     )
+    totals: CollectionTotalsOut
     labels: list[str] = Field(description="Its labels, in alphabetical order")
 
 
@@ -132,6 +157,7 @@ def collection_out(detail: CollectionDetail) -> CollectionOut:
             CollectionRequestOut.model_validate(r, from_attributes=True) for r in detail.requests
         ],
         print_jobs=[_collected_job_out(job) for job in detail.print_jobs],
+        totals=collection_totals_out(detail.totals),
         labels=list(detail.labels),
     )
 
@@ -146,4 +172,21 @@ def _collected_job_out(job: CollectedJob) -> CollectedJobOut:
         ended_at=job.ended_at,
         result=job.result,
         grams_used=GramsUsedOut(grams=used.grams, provisional=used.provisional) if used else None,
+    )
+
+
+def collection_totals_out(totals: CollectionTotals) -> CollectionTotalsOut:
+    return CollectionTotalsOut(
+        direct=_job_totals_out(totals.direct),
+        requests=_job_totals_out(totals.requests),
+        total=_job_totals_out(totals.total),
+    )
+
+
+def _job_totals_out(totals: JobTotals) -> JobTotalsOut:
+    return JobTotalsOut(
+        grams=round(totals.grams),
+        provisional=totals.provisional,
+        known_minor=round(totals.known_minor),
+        unpriced_jobs=totals.unpriced_jobs,
     )

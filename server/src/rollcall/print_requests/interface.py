@@ -26,6 +26,7 @@ from rollcall.print_requests.changing_photos import ChangingPhotos, PhotoUpload,
 from rollcall.print_requests.choices import ChoiceInput
 from rollcall.print_requests.collecting import Collecting
 from rollcall.print_requests.collection_requests import CollectionRequest
+from rollcall.print_requests.collection_totals import CollectionTotals, JobTotals
 from rollcall.print_requests.collection_views import (
     CollectedJob,
     CollectionDetail,
@@ -105,8 +106,10 @@ __all__ = [
     "CollectionFields",
     "CollectionRequest",
     "CollectionRow",
+    "CollectionTotals",
     "Gate",
     "HistoryEntry",
+    "JobTotals",
     "Hold",
     "Kind",
     "Mark",
