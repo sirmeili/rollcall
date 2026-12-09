@@ -41,7 +41,7 @@ def _print_jobs(session: Session, ids: list[int]) -> Latest:
         .join(PrintJob, PrintJob.id == CollectionPrintJob.print_job_id)
         .where(CollectionPrintJob.collection_id.in_(ids))
         .group_by(CollectionPrintJob.collection_id)
-    ).tuples()
+    ).all()
 
 
 def _requests(session: Session, ids: list[int]) -> Latest:
@@ -50,7 +50,7 @@ def _requests(session: Session, ids: list[int]) -> Latest:
         select(PrintRequest.collection_id, func.max(PrintRequest.collection_put_in_at), null())
         .where(PrintRequest.collection_id.in_(ids))
         .group_by(PrintRequest.collection_id)
-    ).tuples()
+    ).all()
 
 
 def _request_jobs(session: Session, ids: list[int]) -> Latest:
@@ -61,7 +61,7 @@ def _request_jobs(session: Session, ids: list[int]) -> Latest:
         .join(PrintJob, PrintJob.id == RequestPrintJob.print_job_id)
         .where(PrintRequest.collection_id.in_(ids))
         .group_by(PrintRequest.collection_id)
-    ).tuples()
+    ).all()
 
 
 def last_activity(session: Session, collections: list[Collection]) -> dict[int, datetime]:
