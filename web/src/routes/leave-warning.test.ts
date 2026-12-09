@@ -447,6 +447,19 @@ describe("Leaving the Products page, whose rows save themselves", () => {
     expect(navigate("link", "/")).toBe(false);
   });
 
+  it("doesn't ask once a row whose save failed is put back with Escape", async () => {
+    routes["PATCH /products/2"] = () => new Response(null, { status: 500 });
+    await openAt("/products", me("editor"), ProductsPage);
+    const name = await screen.findByDisplayValue("Gray PETG");
+    await userEvent.type(name, " HF");
+    await userEvent.tab();
+    await screen.findByText(/Not saved/);
+    await userEvent.type(name, "{Escape}");
+
+    expect(navigate("link", "/")).toBe(true);
+    expect(warning()).toBeNull();
+  });
+
   it("asks while a row's save is in flight, and not once it lands", async () => {
     let land = () => {};
     routes["PATCH /products/2"] = () =>

@@ -14,7 +14,15 @@
   import ProductTable from "#lib/components/products/ProductTable.svelte";
   import { reportUnsaved } from "#lib/leave-warning.svelte.ts";
   import { RowSaves } from "#lib/product-saves.svelte.ts";
-  import { changesFor, type Draft, draftOf, draftProblem, rebase } from "#lib/products.ts";
+  import type { ProductChanges } from "#lib/api/stock.ts";
+  import {
+    changesFor,
+    type Draft,
+    type DraftField,
+    draftOf,
+    draftProblem,
+    rebase,
+  } from "#lib/products.ts";
 
   let items = $state<ProductSummary[] | null>(null);
   let drafts = $state<Record<number, Draft>>({});
@@ -95,18 +103,39 @@
     }
   }
 
+  /** Each row's values being sent, while its save is in flight. */
+  const sending = new Map<number, Draft>();
+
+  function productOf(id: number) {
+    return items?.find((item) => item.product.id === id)?.product;
+  }
+
+  /** A row's changes to send, or null when it is invalid or has none. A row left valid with
+   * nothing to send no longer shows a failed save. */
+  function rowChanges(id: number): ProductChanges | null {
+    const product = productOf(id);
+    const draft = drafts[id];
+    if (!product || !draft || draftProblem(draft)) return null;
+    const changes = changesFor(product, draft);
+    if (!changes) saves.clearFailure(id);
+    return changes;
+  }
+
   /** Saves a row's changed fields in one request, when the whole row is valid. While the
    * row's save is in flight, this waits for it and then checks the row again. */
   function saveRow(id: number): void {
     saves.request(id, () => {
-      const product = items?.find((item) => item.product.id === id)?.product;
-      const draft = drafts[id];
-      if (!product || !draft || draftProblem(draft)) return null;
-      const changes = changesFor(product, draft);
+      const changes = rowChanges(id);
       if (!changes) return null;
-      const sent = $state.snapshot(draft) as Draft;
+      const sent = $state.snapshot(drafts[id]) as Draft;
       return async () => {
-        const saved = await updateProduct(id, changes);
+        sending.set(id, sent);
+        let saved;
+        try {
+          saved = await updateProduct(id, changes);
+        } finally {
+          sending.delete(id);
+        }
         drafts[id] = rebase(drafts[id], sent, draftOf(saved));
         items = (items ?? []).map((item) =>
           item.product.id === id ? { ...item, product: saved } : item,
@@ -114,6 +143,23 @@
         void refresh();
       };
     });
+  }
+
+  /** Escape in a field: puts back the value being sent while the row's save is in flight,
+   * else the saved value, so a change already sent is never undone. Sends nothing. Escape
+   * on a name a waiting catalog pick set drops the pick too, so name and link agree. */
+  function revert<F extends DraftField>(id: number, field: F): void {
+    const product = productOf(id);
+    const draft = drafts[id];
+    if (!product || !draft) return;
+    const back = (sending.get(id) ?? draftOf(product))[field];
+    const pickedName = draft.picked_name;
+    if (field === "display_name" && pickedName === draft.display_name && back !== pickedName) {
+      draft.catalog_color = undefined;
+      draft.picked_name = undefined;
+    }
+    draft[field] = back;
+    rowChanges(id);
   }
 
   async function loadCatalog(): Promise<void> {
@@ -179,6 +225,7 @@
       entries={byUuid}
       onopen={canEdit ? openDialog : undefined}
       onleave={saveRow}
+      onescape={revert}
       status={(id) => saves.status(id)}
     />
     <p class="muted foot">

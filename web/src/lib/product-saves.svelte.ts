@@ -24,6 +24,11 @@ export class RowSaves {
     return this.#status[id];
   }
 
+  /** Drops a row's failed save, once the row is valid with nothing left to send. */
+  clearFailure(id: number): void {
+    if (this.#status[id]?.kind === "failed") delete this.#status[id];
+  }
+
   /** Asks for a row's save. While the row's save is in flight nothing is sent: when it
    * ends, the row is prepared once more, from its values then. */
   request(id: number, prepare: Prepare): void {
