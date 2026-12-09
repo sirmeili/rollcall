@@ -4,8 +4,11 @@
    * the request it belongs to, with its badge, and a corrected result says so. With `fixes`,
    * each job offers link or unlink, and result correction once it has ended (#355). Once a
    * job has ended, each spool it used shows its grams, which can be corrected (#356). A job
-   * linked to no request shows its person, or Unassigned, which `fixes` can set (#378). */
+   * linked to no request shows its person, or Unassigned, which `fixes` can set (#378), or
+   * the collection it was put in and its owner, whose use it is; with `fixes`, an ended job
+   * linked to no request can be put in a collection, moved or taken out (#419). */
   import type { CorrectedResult, PrintJobOut } from "#lib/api/print-jobs.ts";
+  import CollectJob from "#lib/components/printer/CollectJob.svelte";
   import JobFixes from "#lib/components/printer/JobFixes.svelte";
   import JobPerson from "#lib/components/printer/JobPerson.svelte";
   import JobUsage from "#lib/components/printer/JobUsage.svelte";
@@ -54,6 +57,11 @@
 {#snippet person(job: PrintJobOut)}
   {#if job.request}
     <span class="muted">The requester</span>
+  {:else if job.collection}
+    <span class="collected"
+      ><a href="/collections/{job.collection.id}">{job.collection.name}</a>
+      <span class="muted">{job.collection.owner ?? "No owner: Unassigned"}</span></span
+    >
   {:else}
     <JobPerson
       jobId={job.id}
@@ -75,6 +83,9 @@
       onunlink={job.request ? () => found.unlink(job) : undefined}
       oncorrect={(to) => found.correct(job, to)}
     />
+    {#if job.ended_at && !job.request}
+      <CollectJob jobId={job.id} collection={job.collection} onchanged={oncorrected} />
+    {/if}
   {/if}
 {/snippet}
 
@@ -202,6 +213,14 @@
     display: block;
     margin-top: 4px;
     font-size: 12px;
+  }
+
+  .collected {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    font-size: 13px;
   }
 
   .req {
