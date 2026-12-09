@@ -61,7 +61,7 @@ afterEach(() => {
 
 describe("The collection picker on the request form", () => {
   it("offers the person's collections on a new request, narrowed as they type", async () => {
-    serve({ "GET /collections/choices": CHOICES });
+    serve({ "GET /collections": CHOICES });
     const user = userEvent.setup();
     render(NewPage);
 
@@ -87,7 +87,7 @@ describe("The collection picker on the request form", () => {
 
     await screen.findByRole("heading", { name: "Edit request" });
     expect(screen.queryByLabelText("Find a collection")).toBeNull();
-    expect(fetch.calls.some((c) => c.path === "/collections/choices")).toBe(false);
+    expect(fetch.calls.some((c) => c.path === "/collections")).toBe(false);
   });
 
   it("sends the collection picked on a new request", () => {
@@ -104,7 +104,7 @@ describe("The collection picker on the request form", () => {
         needed_by: null,
         collection: { id: 7, name: "Sensor holders", can_open: true },
       }),
-      "GET /collections/choices": CHOICES,
+      "GET /collections": CHOICES,
       "PATCH /requests/41": request(),
     });
     const user = userEvent.setup();
@@ -127,7 +127,7 @@ describe("The collection picker on the request form", () => {
         needed_by: null,
         collection: { id: 7, name: "Sensor holders", can_open: true },
       }),
-      "GET /collections/choices": CHOICES,
+      "GET /collections": CHOICES,
       "PATCH /requests/41": request(),
     });
     const user = userEvent.setup();
@@ -145,7 +145,7 @@ describe("The collection picker on the request form", () => {
   it("shows why the server refused the collection", async () => {
     serve({
       "GET /requests/41": request({ can_edit: true, needed_by: null }),
-      "GET /collections/choices": CHOICES,
+      "GET /collections": CHOICES,
       "PATCH /requests/41": new Response(
         JSON.stringify({
           detail: { problems: { collection_id: "Choose one of your collections." } },
@@ -173,7 +173,7 @@ describe("The collection picker on the request form", () => {
   it("shows each collection's owner to Editors and Admins", async () => {
     signIn({ ...DANA, requester: true });
     serve({
-      "GET /collections/choices": [choice(7, "Sensor holders"), choice(9, "Maya's", "maya")],
+      "GET /collections": [choice(7, "Sensor holders"), choice(9, "Maya's", "maya")],
     });
     const user = userEvent.setup();
     render(NewPage);
@@ -224,7 +224,7 @@ describe("A request's collection on its page", () => {
     signIn(DANA);
     const fetch = serve({
       "GET /requests/41": request({ can_change_collection: true }),
-      "GET /collections/choices": CHOICES,
+      "GET /collections": CHOICES,
       "PUT /requests/41/collection": request({
         can_change_collection: true,
         collection: { id: 8, name: "Gifts", can_open: true },
@@ -250,7 +250,7 @@ describe("A request's collection on its page", () => {
         can_change_collection: true,
         collection: { id: 7, name: "Sensor holders", can_open: true },
       }),
-      "GET /collections/choices": CHOICES,
+      "GET /collections": CHOICES,
       "PUT /requests/41/collection": new Response(
         JSON.stringify({
           detail: { problems: { collection_id: "Choose one of your collections." } },

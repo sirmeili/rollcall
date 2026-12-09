@@ -17,7 +17,7 @@
   $effect(() => {
     if (!allowed) return;
     const stop = new AbortController();
-    listCollections(stop.signal).then(
+    listCollections({}, stop.signal).then(
       (found) => (collections = found),
       () => (collections = []),
     );
