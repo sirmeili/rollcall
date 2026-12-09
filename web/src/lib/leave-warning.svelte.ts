@@ -13,6 +13,10 @@
  * reaches into it, from what the page shows by then (the saved values, as the server sent
  * them back). A write the server refuses leaves the changes unsaved.
  *
+ * A page whose fields save themselves outside a `<form>` (the Products table, a row of which
+ * saves when one of its fields is left) reports its own unsaved state instead, with
+ * `reportUnsaved`: watching forms can't tell which row a write saves.
+ *
  * `askToLeave` shows the warning (`LeaveWarning.svelte`, in the layout) when there are unsaved
  * changes, and says whether the person chose Leave.
  */
@@ -42,10 +46,27 @@ function valueOf(field: Field): string {
   return field.value;
 }
 
-/** Whether a form inside `within` (the whole page unless given) has unsaved changes. */
+/** Each reporting page's own unsaved state, by the element it covers. */
+const reporters = new Map<Node, () => boolean>();
+
+/** Report the unsaved state of the fields inside `root`, which no `<form>` holds: `unsaved`
+ * is asked whenever leaving is, until the returned function is called. */
+export function reportUnsaved(root: Node, unsaved: () => boolean): () => void {
+  reporters.set(root, unsaved);
+  return () => {
+    if (reporters.get(root) === unsaved) reporters.delete(root);
+  };
+}
+
+/** Whether a form inside `within` (the whole page unless given), or a page reporting its own
+ * unsaved state there, has unsaved changes. */
 export function hasUnsavedChanges(within: ParentNode = document): boolean {
-  return fieldsIn(within).some(
-    (field) => started.has(field) && started.get(field) !== valueOf(field),
+  const reported = [...reporters].some(
+    ([root, unsaved]) => (within as Node).contains(root) && unsaved(),
+  );
+  return (
+    reported ||
+    fieldsIn(within).some((field) => started.has(field) && started.get(field) !== valueOf(field))
   );
 }
 
