@@ -255,7 +255,7 @@ The filament a print job took from a spool. While the spool is Open it is the jo
 _Avoid_: Consumption, usage on its own
 
 **Unassigned**:
-Whose use a print job is when it is linked to no print request and nobody has set a person on it. A job linked to a request is always its requester's.
+Whose use a print job is when it is linked to no print request, is in no collection and nobody has set a person on it. A job linked to a request is always its requester's; a job put in a collection directly is its owner's, or Unassigned when the collection has no owner.
 
 **Job count**:
 How many finished print jobs a print request needs before it is Done, such as 6 for three copies of a two-plate model. Failed jobs don't count.
@@ -369,6 +369,14 @@ _Avoid_: Image, attachment
 
 **Attempt**:
 One try at printing a print request, made of one or more print jobs. A reprint starts the next one; a failed print job retried in the same attempt does not.
+
+**Collection**:
+A named group of print requests and print jobs that belong together, such as the test prints and requests for a new sensor holder, or everything printed for one person. A request or print job is in at most one. A request's print jobs are in its collection; a print job put in a collection directly is one no request asked for, such as a test print.
+_Avoid_: Project (that word is for project files), build, group
+
+**Label**:
+A word put on a collection to group it with others, such as Winnie or Gifts. A collection can have several. A label is the same label whoever used it, so a label's collections can belong to different owners.
+_Avoid_: Tag (that word is for RFID tags), category
 
 ### Home Assistant
 

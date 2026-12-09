@@ -8,7 +8,8 @@ in at start (ADR-0020).
 An Editor or Admin sets or clears the person on a job linked to no request (#378). A
 change records who made it, so tokens are refused. It answers 404 for a job that isn't
 there, 409 for a job linked to a request (always its requester's: see Unassigned in
-GLOSSARY.md, and ADR-0029), and 422 for a user who isn't there or is disabled.
+GLOSSARY.md, and ADR-0029) or put in a collection (its owner's, #419), and 422 for a user
+who isn't there or is disabled.
 """
 
 from datetime import datetime
@@ -36,7 +37,7 @@ from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import JobState, PrintJobResult
 from rollcall.printer.job_report import AmsSlot, JobReport
-from rollcall.services.job_requests import JobRequest, JobRequestReader
+from rollcall.services.job_requests import JobCollection, JobRequest, JobRequestReader
 from rollcall.services.print_jobs import RECENT_LIMIT, recent_jobs, recorded_job, set_person
 
 router = APIRouter(tags=["print jobs"])
@@ -121,6 +122,14 @@ class JobPersonIn(Strict):
     user_id: int | None = Field(description="The person; null clears it")
 
 
+class JobCollectionOut(BaseModel):
+    id: int
+    name: str
+    owner: str | None = Field(
+        description="The owner's username, whose use the job is; null once their account is deleted"
+    )
+
+
 class PrintJobOut(BaseModel):
     id: int
     printer_id: int | None = Field(description="Null once the printer is removed")
@@ -137,6 +146,11 @@ class PrintJobOut(BaseModel):
     person: JobPersonOut | None = Field(
         description="Whose use a job linked to no request is, set by hand; null when "
         "Unassigned. A job linked to a request is its requester's, and has none"
+    )
+    collection: JobCollectionOut | None = Field(
+        default=None,
+        description="The collection it was put in directly (#419), whose owner's use it is; "
+        "it then has no person. Null for every token, which reads no collection",
     )
 
 
@@ -262,7 +276,15 @@ def _job_slot(slot: PrintJobSlot) -> JobSlotOut:
     )
 
 
-def _job(job: PrintJob, request: JobRequestOut | None) -> PrintJobOut:
+def _collection_out(found: JobCollection | None) -> JobCollectionOut | None:
+    if found is None:
+        return None
+    return JobCollectionOut(id=found.id, name=found.name, owner=found.owner)
+
+
+def _job(
+    job: PrintJob, request: JobRequestOut | None, collection: JobCollection | None = None
+) -> PrintJobOut:
     return PrintJobOut(
         id=job.id,
         printer_id=job.printer_id,
@@ -275,6 +297,7 @@ def _job(job: PrintJob, request: JobRequestOut | None) -> PrintJobOut:
         slots=[_job_slot(s) for s in job.slots],
         request=request,
         person=_person(job),
+        collection=_collection_out(collection),
     )
 
 
@@ -292,16 +315,19 @@ def _person(job: PrintJob) -> JobPersonOut | None:
 @router.get("/print-jobs", response_model=list[PrintJobOut])
 def list_print_jobs(
     request: Request,
-    _: Editor,
+    caller: Editor,
     session: DbSession,
     printer_id: int | None = None,
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = RECENT_LIMIT,
 ) -> list[PrintJobOut]:
     """Print jobs, newest first: every printer's, or one printer's, each with the request
-    it belongs to."""
+    it belongs to, and to a person the collection it was put in. Collections are for people
+    (#414): tokens read none."""
     jobs = recent_jobs(session, printer_id=printer_id, limit=limit)
-    linked = _job_requests(request).linked(session, [j.id for j in jobs])
-    return [_job(j, job_request_out(linked.get(j.id))) for j in jobs]
+    reader = _job_requests(request)
+    linked = reader.linked(session, [j.id for j in jobs])
+    collected = reader.collected(session, [j.id for j in jobs]) if caller.user else {}
+    return [_job(j, job_request_out(linked.get(j.id)), collected.get(j.id)) for j in jobs]
 
 
 @router.get("/print-jobs/people", response_model=list[PersonChoice])
@@ -328,6 +354,11 @@ def set_job_person(
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             "the print job is linked to a print request, so it is its requester's",
+        )
+    if _job_requests(request).collected(session, [job.id]):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "the print job is in a collection, so it is the collection owner's",
         )
     person = None
     if body.user_id is not None:

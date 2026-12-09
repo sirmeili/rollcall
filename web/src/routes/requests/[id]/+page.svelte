@@ -25,6 +25,7 @@
   import PriorityChip from "#lib/components/requests/PriorityChip.svelte";
   import ProgressBadge from "#lib/components/requests/ProgressBadge.svelte";
   import PriorityControl from "#lib/components/requests/PriorityControl.svelte";
+  import RequestCollection from "#lib/components/requests/RequestCollection.svelte";
   import RequestHistory from "#lib/components/requests/RequestHistory.svelte";
   import StatusChip from "#lib/components/requests/StatusChip.svelte";
   import { calendarDay, shortDate } from "#lib/format.ts";
@@ -407,6 +408,9 @@
             <PriorityControl priority={request.priority} onchange={setPriority} />
           {/if}
         </section>
+        {#if request.collection || request.can_change_collection}
+          <RequestCollection {request} onchange={(changed) => (request = changed)} />
+        {/if}
         {#if request.can_mark_next_to_print || request.can_change_job_count || request.next_to_print.length}
           <PrintingCard {request} onchange={(changed) => (request = changed)} />
         {/if}

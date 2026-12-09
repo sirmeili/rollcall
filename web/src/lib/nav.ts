@@ -1,4 +1,5 @@
 import type { Me } from "#lib/api/types.ts";
+import { canCollect } from "#lib/collections/access.ts";
 import { canOpenRequests, canSubmit } from "#lib/requests/access.ts";
 import { allows, type Role } from "#lib/roles.ts";
 
@@ -38,6 +39,14 @@ export const NAV: readonly NavItem[] = [
     role: "viewer",
     badgeWord: "submitted",
     allowed: canOpenRequests,
+  },
+  // Groups of requests and print jobs: Requesters, Editors and Admins.
+  {
+    href: "/collections",
+    label: "Collections",
+    role: "viewer",
+    badgeWord: WAITING,
+    allowed: canCollect,
   },
   // What each printer is doing and what it ran: Editors and Admins only.
   { href: "/printer", label: "Printer", role: "editor", badgeWord: WAITING },

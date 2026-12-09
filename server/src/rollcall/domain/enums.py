@@ -144,6 +144,11 @@ class HistoryKind(StrEnum):
     JOB_UNLINKED = "job_unlinked"
     # One of its print jobs' results was corrected by hand (`from_value` to `to_value`).
     RESULT_CORRECTED = "result_corrected"
+    # Put in a collection (`to_collection`), moved from one to another (`from_collection` to
+    # `to_collection`), or taken out of one (`from_collection`), deleting it included.
+    COLLECTION_ADDED = "collection_added"
+    COLLECTION_MOVED = "collection_moved"
+    COLLECTION_REMOVED = "collection_removed"
 
 
 class ModelFileKind(StrEnum):

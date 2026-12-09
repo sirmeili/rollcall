@@ -9,6 +9,7 @@ import pytest
 from api_helpers import (
     ADMIN_TOKEN,
     BASE_URL,
+    COLLECTION_ROUTES,
     CSRF,
     INTERNET_CLIENT,
     REQUEST_ROUTES,
@@ -122,7 +123,7 @@ NOT_SCANNER_ROUTES = [(m, path) for m, path, _ in ROUTES if not path.endswith("/
 
 
 # Every other route the app serves, as the app names it, and why it is not in the lists above
-# or REQUEST_ROUTES.
+# or REQUEST_ROUTES and COLLECTION_ROUTES.
 EXEMPT = [
     # Open to anyone.
     ("get", "/api/v1/health"),
@@ -166,6 +167,7 @@ def test_every_served_route_is_in_the_matrix_or_exempt(app: FastAPI) -> None:
     served = {(m, path) for path, ops in app.openapi()["paths"].items() for m in ops}
 
     listed = {_template_of(m, path, served) for m, path, _ in ROUTES + USER_ROUTES + REQUEST_ROUTES}
+    listed |= {_template_of(m, path, served) for m, path in COLLECTION_ROUTES}
 
     assert served - listed - set(EXEMPT) == set()  # a new route needs a row above
     assert set(EXEMPT) - served == set()  # and an exempt route the app no longer serves goes

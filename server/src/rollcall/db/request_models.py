@@ -1,7 +1,7 @@
 """The Print Requests module's tables: print requests, their filament choices, their request
 history, photos of finished prints, model files uploaded but not yet saved with a request,
-Next to print marks, the print jobs that belong to a request, and the shares its finished
-jobs take off its holds.
+Next to print marks, the print jobs that belong to a request, the shares its finished
+jobs take off its holds, and collections (ADR-0031) with the print jobs put in them.
 
 Print Requests depends on Inventory and the catalog, never the reverse (ADR-0014): these
 tables refer to users and products, and nothing in Inventory refers to them. A catalog
@@ -18,10 +18,12 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     ForeignKey,
+    Index,
     Integer,
     String,
     Uuid,
     false,
+    func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -35,6 +37,10 @@ NOTES_MAX = 2000
 LINK_MAX = 2000
 CHOICE_NOTE_MAX = 80
 FILE_NAME_MAX = 255
+COLLECTION_NAME_MAX = 100
+COLLECTION_DESCRIPTION_MAX = 2000
+LABEL_MAX = 40
+LABELS_MAX = 20
 
 
 class PrintRequest(Base):
@@ -69,8 +75,14 @@ class PrintRequest(Base):
     job_count: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+    # The collection it is in, if any (ADR-0031), and when it was put or moved in.
+    collection_id: Mapped[int | None] = mapped_column(
+        ForeignKey("collection.id", ondelete="SET NULL"), index=True
+    )
+    collection_put_in_at: Mapped[datetime | None]
 
     requester: Mapped[User] = relationship()
+    collection: Mapped["Collection | None"] = relationship()
     choices: Mapped[list["FilamentChoice"]] = relationship(
         back_populates="request",
         cascade="all, delete-orphan",
@@ -151,6 +163,10 @@ class RequestHistory(Base):
     automatic: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # The printer whose print job made an automatic move, by its name then.
     printer_name: Mapped[str | None] = mapped_column(String(100))
+    # The collection it was taken out of or moved from, and put or moved in, by their names
+    # then.
+    from_collection: Mapped[str | None] = mapped_column(String(COLLECTION_NAME_MAX))
+    to_collection: Mapped[str | None] = mapped_column(String(COLLECTION_NAME_MAX))
 
     request: Mapped[PrintRequest] = relationship(back_populates="history")
     user: Mapped[User | None] = relationship()
@@ -265,3 +281,87 @@ class TakenShare(Base):
 
     link: Mapped[RequestPrintJob] = relationship(back_populates="taken")
     hold: Mapped[SpoolHold] = relationship()
+
+
+class Collection(Base):
+    """A named group of print requests and print jobs that belong together (ADR-0031). Its
+    owner is who it belongs to, not who it is for; deleting the owner's account leaves it
+    with none. A name is unique per owner without regard to case."""
+
+    __tablename__ = "collection"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(COLLECTION_NAME_MAX))
+    description: Mapped[str] = mapped_column(
+        String(COLLECTION_DESCRIPTION_MAX), default="", server_default=""
+    )
+    owner_id: Mapped[int | None] = mapped_column(
+        ForeignKey("user.id", ondelete="SET NULL"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    # When it was last renamed; None until it is.
+    renamed_at: Mapped[datetime | None]
+
+    owner: Mapped[User | None] = relationship()
+    # The print jobs put in it directly (#419): deleting it takes them out.
+    print_jobs: Mapped[list["CollectionPrintJob"]] = relationship(
+        back_populates="collection", cascade="all, delete-orphan", passive_deletes=True
+    )
+    # A label exists only while a collection has it, so its labels go with it.
+    labels: Mapped[list["CollectionLabel"]] = relationship(
+        back_populates="collection", cascade="all, delete-orphan"
+    )
+
+
+# One owner's collection names never differ only in case. Collections with no owner aren't
+# held to it, since SQL counts no owner as different from every other.
+Index(
+    "uq_collection_owner_name",
+    Collection.owner_id,
+    func.lower(Collection.name),
+    unique=True,
+)
+
+
+class CollectionPrintJob(Base):
+    """A print job put in a collection directly, such as a test print (#419): one linked to
+    no request, in at most one collection. Print jobs name no collection (ADR-0031): this
+    link is Print Requests'."""
+
+    __tablename__ = "collection_print_job"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    print_job_id: Mapped[int] = mapped_column(
+        ForeignKey("print_job.id", ondelete="CASCADE"), unique=True
+    )
+    collection_id: Mapped[int] = mapped_column(
+        ForeignKey("collection.id", ondelete="CASCADE"), index=True
+    )
+    # When it was put in, or last moved: activity for the collection.
+    put_in_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    collection: Mapped[Collection] = relationship(back_populates="print_jobs")
+    job: Mapped[PrintJob] = relationship()
+
+
+class CollectionLabel(Base):
+    """A label on a collection (#421), stored as typed for display and compared in lower
+    case: a collection has each label at most once, and at most `LABELS_MAX`."""
+
+    __tablename__ = "collection_label"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    collection_id: Mapped[int] = mapped_column(
+        ForeignKey("collection.id", ondelete="CASCADE"), index=True
+    )
+    label: Mapped[str] = mapped_column(String(LABEL_MAX))
+
+    collection: Mapped[Collection] = relationship(back_populates="labels")
+
+
+Index(
+    "uq_collection_label",
+    CollectionLabel.collection_id,
+    func.lower(CollectionLabel.label),
+    unique=True,
+)

@@ -157,3 +157,22 @@ REQUEST_ROUTES = [
     ("put", "/api/v1/print-jobs/1/result", None),
     ("put", "/api/v1/print-jobs/1/usage/1", None),
 ]
+
+
+# Every collection route, checked by requests/test_collection_security.py: each is for
+# signed-in people only, so none has a role a token could hold.
+_COLLECTIONS = "/api/v1/collections"
+COLLECTION_ROUTES = [
+    ("get", _COLLECTIONS),
+    ("post", _COLLECTIONS),
+    ("get", f"{_COLLECTIONS}/1"),
+    ("patch", f"{_COLLECTIONS}/1"),
+    ("put", f"{_COLLECTIONS}/1/owner"),
+    ("get", f"{_COLLECTIONS}/labels"),
+    ("put", f"{_COLLECTIONS}/1/labels"),
+    ("delete", f"{_COLLECTIONS}/1"),
+    ("get", f"{_COLLECTIONS}/totals"),
+    ("put", "/api/v1/requests/1/collection"),
+    ("put", f"{_COLLECTIONS}/1/print-jobs/1"),
+    ("delete", f"{_COLLECTIONS}/1/print-jobs/1"),
+]

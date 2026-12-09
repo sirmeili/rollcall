@@ -46,6 +46,10 @@ class RequestFields:
     upload_id: UUID | None = None
     # On an edit: take the model file off the request.
     remove_file: bool = False
+    # The collection to put it in, or None for none (ADR-0031).
+    collection_id: int | None = None
+    # On an edit: leave its collection as it is, when none was sent.
+    keeps_collection: bool = False
 
     def cleaned(self) -> "RequestFields":
         link = (self.link or "").strip() or None
@@ -62,6 +66,8 @@ class RequestFields:
             ],
             upload_id=self.upload_id,
             remove_file=self.remove_file,
+            collection_id=self.collection_id,
+            keeps_collection=self.keeps_collection,
         )
 
 

@@ -199,6 +199,8 @@ export function request(fields: Partial<PrintRequest> = {}): PrintRequest {
     can_link_print_job: false,
     can_fix_print_jobs: false,
     can_correct_usage: false,
+    collection: null,
+    can_change_collection: false,
     ...fields,
   };
 }

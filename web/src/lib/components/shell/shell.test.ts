@@ -31,6 +31,7 @@ describe("page titles and menu groups", () => {
       "Products",
       "Catalog",
       "Requests",
+      "Collections",
       "Printer",
       "Review",
       "Shopping list",
@@ -283,7 +284,7 @@ describe("the bottom bar", () => {
 
     const menu = screen.getByRole("dialog", { name: "Menu" });
     const pages = within(menu).getByRole("navigation", { name: "Pages" });
-    expect(within(pages).getAllByRole("link")).toHaveLength(10);
+    expect(within(pages).getAllByRole("link")).toHaveLength(11);
     expect(within(pages).getByRole("link", { name: "Shopping list" })).toHaveAttribute(
       "href",
       "/shopping-list",

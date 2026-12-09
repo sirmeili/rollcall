@@ -6,7 +6,7 @@ permission itself and returns plain dataclasses already filtered for the caller.
 refusal is a `Refused`. The inputs' dataclasses and their limits are here too, for the
 routes to check a body against. Each group of actions lives in its own module: reading, requesting,
 moving, changing photos, changing holds, marking requests Next to print, fixing print
-jobs, and correcting what a print job used.
+jobs, correcting what a print job used, and collecting (collections, ADR-0031).
 
 The command line has no HTTP request or caller: access to the server's shell is its
 permission. It reads every stored 3MF again through `reparse_model_files`, which commits.
@@ -14,7 +14,10 @@ permission. It reads every stored 3MF again through `reparse_model_files`, which
 
 from rollcall.db.request_models import (
     CHOICE_NOTE_MAX,
+    COLLECTION_DESCRIPTION_MAX,
+    COLLECTION_NAME_MAX,
     FILE_NAME_MAX,
+    LABELS_MAX,
     LINK_MAX,
     NOTES_MAX,
     TITLE_MAX,
@@ -22,6 +25,24 @@ from rollcall.db.request_models import (
 from rollcall.print_requests.changing_holds import ChangingHolds
 from rollcall.print_requests.changing_photos import ChangingPhotos, PhotoUpload, StoredPhoto
 from rollcall.print_requests.choices import ChoiceInput
+from rollcall.print_requests.collecting import Collecting
+from rollcall.print_requests.collection_filter import (
+    EVERYONE,
+    ME,
+    CollectionFilter,
+    FilteredTotals,
+    OwnerTotals,
+    owner_choice,
+)
+from rollcall.print_requests.collection_requests import CollectionRequest
+from rollcall.print_requests.collection_totals import CollectionTotals, JobTotals
+from rollcall.print_requests.collection_views import (
+    CollectedJob,
+    CollectionDetail,
+    CollectionRow,
+    Owner,
+)
+from rollcall.print_requests.collections import CollectionFields
 from rollcall.print_requests.correcting_usage import CorrectingUsage
 from rollcall.print_requests.files import ModelFiles, files_dir
 from rollcall.print_requests.fixing_jobs import FixingJobs
@@ -68,17 +89,23 @@ class PrintRequests(
     Marking,
     FixingJobs,
     CorrectingUsage,
+    Collecting,
 ):
     """Everything a person can do to print requests, and reading them."""
 
 
 __all__ = [
     "CHOICE_NOTE_MAX",
+    "COLLECTION_DESCRIPTION_MAX",
+    "COLLECTION_NAME_MAX",
+    "EVERYONE",
     "FILE_NAME_MAX",
     "JOB_COUNT_MAX",
     "JOB_COUNT_MIN",
+    "LABELS_MAX",
     "LINK_MAX",
     "MAX_PHOTOS",
+    "ME",
     "NOTES_MAX",
     "TITLE_MAX",
     "AllowedMove",
@@ -86,14 +113,25 @@ __all__ = [
     "ChoiceDetail",
     "ChoiceInput",
     "Clock",
+    "CollectedJob",
+    "CollectionDetail",
+    "CollectionFields",
+    "CollectionFilter",
+    "CollectionRequest",
+    "CollectionRow",
+    "CollectionTotals",
+    "FilteredTotals",
     "Gate",
     "HistoryEntry",
+    "JobTotals",
     "Hold",
     "Kind",
     "Mark",
     "ModelFile",
     "ModelFiles",
     "ModelUpload",
+    "Owner",
+    "OwnerTotals",
     "Parts",
     "Photo",
     "PhotoUpload",
@@ -115,5 +153,6 @@ __all__ = [
     "Swatch",
     "Tab",
     "files_dir",
+    "owner_choice",
     "reparse_model_files",
 ]

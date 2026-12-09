@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from rollcall.auth import Principal
 from rollcall.db.models import User
-from rollcall.db.request_models import PrintRequest
+from rollcall.db.request_models import Collection, PrintRequest
 from rollcall.domain.enums import RequestStatus, Role
 from rollcall.print_requests.photos import PHOTO_STATUSES
 from rollcall.print_requests.pipeline import HOLDING, Mover
@@ -107,3 +107,50 @@ def may_change_photos(principal: Principal, request: PrintRequest) -> bool:
     """A signed-in Editor or Admin adds and removes photos while the request is Done or
     Picked Up. Tokens act for no one, and a photo records who uploaded it."""
     return runs_printing(principal) and request.status in PHOTO_STATUSES
+
+
+def manages_collections(principal: Principal) -> bool:
+    """A signed-in Editor or Admin sees, changes and hands over every collection
+    (ADR-0031). Tokens act for no one."""
+    return runs_printing(principal)
+
+
+def may_collect(principal: Principal) -> bool:
+    """Collections are for a signed-in Requester, Editor or Admin. Tokens of every kind are
+    refused, the admin token included."""
+    user = principal.user
+    return user is not None and (user.requester or user.role.allows(Role.EDITOR))
+
+
+def reads_collections(principal: Principal) -> bool:
+    """Collections are for people (#414): a token of any kind, the admin token included,
+    reads no collection, not even the name of the one a request is in."""
+    return principal.user is not None
+
+
+def owns(principal: Principal, collection: Collection) -> bool:
+    user = principal.user
+    return user is not None and collection.owner_id == user.id
+
+
+def may_see_collection(principal: Principal, collection: Collection) -> bool:
+    """Its owner, Editors and Admins see a collection whole; to anyone else it reads as not
+    found."""
+    return manages_collections(principal) or owns(principal, collection)
+
+
+def may_put_requests_in(principal: Principal, request: PrintRequest) -> bool:
+    """Who puts a request in a collection, moves it or takes it out (ADR-0031): its requester,
+    into their own collections, and Editors and Admins, any request into any collection; all
+    signed in. Tokens act for no one."""
+    user = principal.user
+    if user is None or not may_collect(principal):
+        return False
+    return manages_collections(principal) or user.id == request.requester_id
+
+
+def may_put_in(principal: Principal, request: PrintRequest, collection: Collection) -> bool:
+    """Whether the caller may put the request in that collection."""
+    return may_put_requests_in(principal, request) and (
+        manages_collections(principal) or owns(principal, collection)
+    )

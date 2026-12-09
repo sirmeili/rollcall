@@ -4,7 +4,7 @@ The list has two tabs. Active holds every open status, sorted by priority (Urgen
 No rush), then needed-by date, earliest first with no date last, then oldest first. Closed
 holds Picked Up, Rejected and Cancelled, the latest move first. Editors and Admins see every
 request, and may narrow the list to some open statuses or to their own requests; anyone else
-sees only their own.
+sees only their own. Anyone may narrow either tab to one collection's requests.
 """
 
 from dataclasses import dataclass, field
@@ -46,6 +46,8 @@ class ListFilter:
     statuses: list[RequestStatus] = field(default_factory=list)
     # Only the caller's own requests: what anyone but an Editor or Admin sees anyway.
     mine: bool = False
+    # Only the requests in this collection, on either tab.
+    collection_id: int | None = None
 
 
 def last_move_at(request: PrintRequest) -> datetime:
@@ -73,6 +75,8 @@ def visible_requests(
     if not staff or wanted.mine:
         user_id = principal.user.id if principal.user is not None else -1
         query = query.where(PrintRequest.requester_id == user_id)
+    if wanted.collection_id is not None:
+        query = query.where(PrintRequest.collection_id == wanted.collection_id)
     if wanted.tab is Tab.CLOSED:
         query = query.where(PrintRequest.status.in_(CLOSED_STATUSES))
         return sorted(session.scalars(query), key=closed_sort_key, reverse=True)
