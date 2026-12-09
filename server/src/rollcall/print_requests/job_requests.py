@@ -1,6 +1,6 @@
 """Print Requests' answer to the Printer page's questions: each printer's Next to print
-request, and the request a print job belongs to; and to stats' (#383): who requested each
-print job.
+request, the request a print job belongs to, and the collection one was put in directly
+(#419); and to stats' (#383): whose use each print job is.
 
 Wired in at start as the app's `JobRequestReader` (`services/job_requests.py`), so Inventory
 reads it without importing Print Requests (ADR-0014, ADR-0020). The Printer page is for
@@ -13,9 +13,15 @@ from collections.abc import Collection
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from rollcall.db.request_models import NextToPrint, PrintRequest, RequestPrintJob
+from rollcall.db.request_models import Collection as GroupOfWork
+from rollcall.db.request_models import (
+    CollectionPrintJob,
+    NextToPrint,
+    PrintRequest,
+    RequestPrintJob,
+)
 from rollcall.print_requests import printing
-from rollcall.services.job_requests import JobRequest, RequestProgress
+from rollcall.services.job_requests import JobCollection, JobRequest, RequestProgress
 
 
 def _request(request: PrintRequest) -> JobRequest:
@@ -45,15 +51,34 @@ class JobRequests:
         )
         return {link.print_job_id: _request(link.request) for link in links}
 
+    def collected(self, session: Session, job_ids: Collection[int]) -> dict[int, JobCollection]:
+        links = session.scalars(
+            select(CollectionPrintJob).where(CollectionPrintJob.print_job_id.in_(job_ids))
+        )
+        return {
+            link.print_job_id: JobCollection(
+                link.collection.id,
+                link.collection.name,
+                link.collection.owner.username if link.collection.owner else None,
+            )
+            for link in links
+        }
+
 
 JOB_REQUESTS = JobRequests()
 
 
-def requesters(session: Session, job_ids: Collection[int]) -> dict[int, int]:
-    """The app's `JobRequesters`: each linked job's requester's user ID, by job ID."""
+def requesters(session: Session, job_ids: Collection[int]) -> dict[int, int | None]:
+    """The app's `JobRequesters`: each linked job's requester's user ID, and each job put in
+    a collection directly its owner's (None: it has none), by job ID."""
+    owners = session.execute(
+        select(CollectionPrintJob.print_job_id, GroupOfWork.owner_id)
+        .join(CollectionPrintJob.collection)
+        .where(CollectionPrintJob.print_job_id.in_(job_ids))
+    )
     rows = session.execute(
         select(RequestPrintJob.print_job_id, PrintRequest.requester_id)
         .join(RequestPrintJob.request)
         .where(RequestPrintJob.print_job_id.in_(job_ids))
     )
-    return {job_id: requester_id for job_id, requester_id in rows}
+    return {job_id: user_id for job_id, user_id in [*owners, *rows]}

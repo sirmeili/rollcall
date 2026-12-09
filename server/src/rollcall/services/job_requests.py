@@ -1,6 +1,6 @@
 """The print requests the Printer page and Home Assistant name: each printer's Next to print
-request, and the request a print job belongs to; and, for each person's use in stats (#383),
-who requested each print job.
+request, the request a print job belongs to, and the collection a print job was put in
+directly (#419); and, for each person's use in stats (#383), whose use each print job is.
 
 Print jobs name no request, and Inventory never imports Print Requests (ADR-0014). So the
 app wires in a `JobRequestReader` and a `JobRequesters` at start
@@ -39,6 +39,16 @@ class JobRequest:
     status: RequestStatus
 
 
+@dataclass(frozen=True)
+class JobCollection:
+    """The collection a print job was put in directly (#419)."""
+
+    id: int
+    name: str
+    # The owner's username, whose use the job is; None once their account is deleted.
+    owner: str | None
+
+
 class JobRequestReader(Protocol):
     def next_to_print(
         self, session: Session, printer_ids: Collection[int]
@@ -51,9 +61,16 @@ class JobRequestReader(Protocol):
         """The request each print job belongs to, by job ID; jobs with none are left out."""
         ...
 
+    def collected(self, session: Session, job_ids: Collection[int]) -> dict[int, JobCollection]:
+        """The collection each print job was put in directly, by job ID; jobs in none are
+        left out."""
+        ...
+
 
 class JobRequesters(Protocol):
-    def __call__(self, session: Session, job_ids: Collection[int]) -> dict[int, int]:
-        """Who requested these print jobs: the user ID of the requester of the request each
-        job belongs to, by job ID; jobs linked to no request are left out."""
+    def __call__(self, session: Session, job_ids: Collection[int]) -> dict[int, int | None]:
+        """Whose use these print jobs are, by job ID: the user ID of the requester of the
+        request each job belongs to, or of the owner of the collection it was put in
+        directly (None when the collection has none: Unassigned). Jobs in neither are left
+        out."""
         ...

@@ -7,9 +7,11 @@ from typing import Annotated
 from pydantic import BaseModel, Field, StringConstraints
 
 from rollcall.api.schemas import Strict
+from rollcall.domain.enums import PrintJobResult
 from rollcall.print_requests.interface import (
     COLLECTION_DESCRIPTION_MAX,
     COLLECTION_NAME_MAX,
+    CollectedJob,
     CollectionDetail,
     CollectionRow,
     Owner,
@@ -41,6 +43,25 @@ class CollectionRowOut(BaseModel):
     last_activity: datetime
 
 
+class GramsUsedOut(BaseModel):
+    grams: int
+    provisional: bool = Field(
+        description='On a spool not yet Empty, so it may change: shown as "about"'
+    )
+
+
+class CollectedJobOut(BaseModel):
+    """A print job put in the collection directly, such as a test print."""
+
+    id: int
+    printer_name: str = Field(description="The printer's name as it was")
+    name: str | None
+    started_at: datetime
+    ended_at: datetime | None
+    result: PrintJobResult | None
+    grams_used: GramsUsedOut | None = Field(description="Null while it runs")
+
+
 class CollectionOut(BaseModel):
     id: int
     name: str
@@ -50,6 +71,9 @@ class CollectionOut(BaseModel):
     last_activity: datetime
     can_edit: bool = Field(description="May rename it, edit its description and delete it")
     can_change_owner: bool = Field(description="May hand it to another owner")
+    print_jobs: list[CollectedJobOut] = Field(
+        description="The print jobs put in it directly, newest first"
+    )
 
 
 def _owner_out(owner: Owner | None) -> OwnerOut | None:
@@ -72,4 +96,18 @@ def collection_out(detail: CollectionDetail) -> CollectionOut:
         last_activity=detail.last_activity,
         can_edit=detail.can_edit,
         can_change_owner=detail.can_change_owner,
+        print_jobs=[_collected_job_out(job) for job in detail.print_jobs],
+    )
+
+
+def _collected_job_out(job: CollectedJob) -> CollectedJobOut:
+    used = job.grams_used
+    return CollectedJobOut(
+        id=job.id,
+        printer_name=job.printer_name,
+        name=job.name,
+        started_at=job.started_at,
+        ended_at=job.ended_at,
+        result=job.result,
+        grams_used=GramsUsedOut(grams=used.grams, provisional=used.provisional) if used else None,
     )

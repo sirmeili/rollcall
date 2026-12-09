@@ -6,11 +6,15 @@ change every collection, and alone hand one to another owner. A collection the c
 not see reads as NOT_FOUND, so its existence isn't revealed. What was sent is checked by
 `collections`, refused INVALID. Each change is one transaction, as every Print Requests
 action is (ADR-0023).
+
+Editors and Admins alone put a print job in a collection directly, move it or take it out
+(#419); what the print job must be is checked by `collected_jobs`.
 """
 
 from rollcall.auth import Principal
+from rollcall.db.models import User
 from rollcall.db.request_models import Collection
-from rollcall.print_requests import collections
+from rollcall.print_requests import collected_jobs, collections
 from rollcall.print_requests.access import manages_collections, may_see_collection
 from rollcall.print_requests.collection_views import (
     CollectionDetail,
@@ -25,6 +29,7 @@ from rollcall.print_requests.refused import Refused
 
 NO_SUCH_COLLECTION = "no such collection"
 OWNER_EDITORS_ONLY = "Only an Editor or Admin hands a collection to another owner."
+PRINT_JOBS_EDITORS_ONLY = "Only an Editor or Admin puts print jobs in collections."
 
 
 class Collecting(Core):
@@ -70,6 +75,31 @@ class Collecting(Core):
         self.check(caller, Gate.COLLECT)
         collections.delete(self._session, self._collection(caller, collection_id))
         self._session.commit()
+
+    def put_print_job_in(
+        self, caller: Principal, collection_id: int, job_id: int
+    ) -> CollectionDetail:
+        """Put a print job that has ended and belongs to no request in the collection,
+        moving it from any other: Editors and Admins."""
+        user = self._collects_print_jobs(caller)
+        found = self._collection(caller, collection_id)
+        collected_jobs.put_in(self._session, found, job_id, by=user, now=self._parts.clock.now())
+        return self._saved_collection(caller, found)
+
+    def take_print_job_out(
+        self, caller: Principal, collection_id: int, job_id: int
+    ) -> CollectionDetail:
+        """Take a print job put in the collection out of it: Editors and Admins."""
+        self._collects_print_jobs(caller)
+        found = self._collection(caller, collection_id)
+        collected_jobs.take_out(self._session, found, job_id)
+        return self._saved_collection(caller, found)
+
+    def _collects_print_jobs(self, caller: Principal) -> User:
+        user = self.check(caller, Gate.COLLECT)
+        if not manages_collections(caller):
+            raise Refused.forbidden(PRINT_JOBS_EDITORS_ONLY)
+        return user
 
     def _collection(self, caller: Principal, collection_id: int) -> Collection:
         """The collection, or NOT_FOUND when there is none or the caller may not see it."""

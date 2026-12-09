@@ -3,7 +3,8 @@ Requests.
 
 For signed-in Requesters, Editors and Admins only: no credentials answer 401, and scanners,
 machine tokens and the admin token 403. A Requester sees and changes their own collections;
-Editors and Admins every collection, and alone change one's owner. Another's collection
+Editors and Admins every collection, and alone change one's owner and put print jobs in
+directly (#419). Another's collection
 answers 404 to a Requester, so its existence isn't revealed. Refusals answer as every request
 route's do (`requests.refused`).
 """
@@ -76,3 +77,22 @@ def delete_collection(collection_id: int, caller: CollectingCaller, requests: Re
     """Delete the collection: its owner, Editors and Admins. What is in it is kept."""
     requests.delete_collection(caller, collection_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/{collection_id}/print-jobs/{job_id}", response_model=CollectionOut)
+def put_print_job_in(
+    collection_id: int, job_id: int, caller: CollectingCaller, requests: Requests
+) -> CollectionOut:
+    """Put a print job that has ended and belongs to no request, such as a test print, in
+    the collection, moving it from any other: Editors and Admins. Its person set by hand is
+    cleared: it is the collection owner's use."""
+    return collection_out(requests.put_print_job_in(caller, collection_id, job_id))
+
+
+@router.delete("/{collection_id}/print-jobs/{job_id}", response_model=CollectionOut)
+def take_print_job_out(
+    collection_id: int, job_id: int, caller: CollectingCaller, requests: Requests
+) -> CollectionOut:
+    """Take a print job put in the collection out of it, back to Unassigned: Editors and
+    Admins."""
+    return collection_out(requests.take_print_job_out(caller, collection_id, job_id))
