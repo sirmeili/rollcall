@@ -12,7 +12,7 @@ from uuid import UUID
 
 from rollcall.auth import Principal
 from rollcall.domain.enums import ModelFileKind, Priority
-from rollcall.print_requests import notifications, service
+from rollcall.print_requests import notifications, request_collections, service
 from rollcall.print_requests.core import Core
 from rollcall.print_requests.gates import Gate
 from rollcall.print_requests.model_details import ModelDetails
@@ -71,17 +71,21 @@ class Requesting(Core):
         )
 
     def submit(self, caller: Principal, fields: RequestFields) -> RequestDetail:
-        """A Requester's new request, Submitted. Editors and Admins are told of it."""
+        """A Requester's new request, Submitted, in the collection sent, if any. Editors and
+        Admins are told of it."""
         user = self.check(caller, Gate.SUBMIT)
         clock = self._parts.clock
         created = service.submit(self._session, user, fields, today=clock.today(), now=clock.now())
+        self._session.flush()
+        request_collections.place(self._session, caller, created, fields.collection_id, clock.now())
         return self._saved(
             caller, created, self._notify(lambda: notifications.new_request(created))
         )
 
     def edit(self, caller: Principal, request_id: int, fields: RequestFields) -> RequestDetail:
-        """The requester sends every field again, while the request is Submitted. A model
-        file the edit replaced or removed is deleted once the edit is saved."""
+        """The requester sends every field again, while the request is Submitted; its
+        collection is left as it is when none is sent. A model file the edit replaced or
+        removed is deleted once the edit is saved."""
         user = self.check(caller, Gate.EDIT)
         found = self._find(caller, request_id)
         files = self._parts.model_files
@@ -95,6 +99,10 @@ class Requesting(Core):
             now=clock.now(),
             file_on_disk=files.exists(found.file_stored_name),
         )
+        if not fields.keeps_collection:
+            request_collections.place(
+                self._session, caller, found, fields.collection_id, clock.now()
+            )
         return self._saved(caller, found, lambda: files.delete(saved.old_file))
 
     def change_priority(

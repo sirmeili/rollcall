@@ -73,8 +73,14 @@ class PrintRequest(Base):
     job_count: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+    # The collection it is in, if any (ADR-0031), and when it was put or moved in.
+    collection_id: Mapped[int | None] = mapped_column(
+        ForeignKey("collection.id", ondelete="SET NULL"), index=True
+    )
+    collection_put_in_at: Mapped[datetime | None]
 
     requester: Mapped[User] = relationship()
+    collection: Mapped["Collection | None"] = relationship()
     choices: Mapped[list["FilamentChoice"]] = relationship(
         back_populates="request",
         cascade="all, delete-orphan",
@@ -155,6 +161,10 @@ class RequestHistory(Base):
     automatic: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # The printer whose print job made an automatic move, by its name then.
     printer_name: Mapped[str | None] = mapped_column(String(100))
+    # The collection it was taken out of or moved from, and put or moved in, by their names
+    # then.
+    from_collection: Mapped[str | None] = mapped_column(String(COLLECTION_NAME_MAX))
+    to_collection: Mapped[str | None] = mapped_column(String(COLLECTION_NAME_MAX))
 
     request: Mapped[PrintRequest] = relationship(back_populates="history")
     user: Mapped[User | None] = relationship()

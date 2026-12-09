@@ -68,6 +68,9 @@ class RequestIn(Strict):
     choices: Annotated[list[ChoiceIn], Field(max_length=MAX_CHOICES)]
     # A checked upload to save as the model file, replacing any it has.
     upload_id: UUID | None = None
+    # The collection to put it in, or null for none. On an edit, leaving it out keeps the
+    # collection it is in.
+    collection_id: int | None = None
 
 
 class RequestEdit(RequestIn):
@@ -276,6 +279,16 @@ class HistoryOut(BaseModel):
     automatic: bool
     # The printer whose print job made an automatic move; a mark's printer is `to_value`.
     printer_name: str | None
+    # The collection it was taken out of or moved from, and put or moved in, by their names
+    # then.
+    from_collection: str | None
+    to_collection: str | None
+
+
+class RequestCollectionOut(BaseModel):
+    id: int
+    name: str
+    can_open: bool = Field(description="May open the collection: its owner, Editors and Admins")
 
 
 class RequestRowOut(BaseModel):
@@ -352,6 +365,11 @@ class RequestOut(BaseModel):
     can_fix_print_jobs: bool
     # Correct the grams its print jobs used: a signed-in Editor or Admin.
     can_correct_usage: bool
+    # The collection it is in, if any.
+    collection: RequestCollectionOut | None
+    # Put it in a collection, move it or take it out: its requester, Editors and Admins,
+    # signed in.
+    can_change_collection: bool
 
 
 class SubmittedCountOut(BaseModel):

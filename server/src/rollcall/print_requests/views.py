@@ -28,6 +28,8 @@ from rollcall.print_requests.access import (
     is_admin,
     may_change_holds,
     may_change_photos,
+    may_put_requests_in,
+    may_see_collection,
     movers,
     runs_printing,
     sees_every_request,
@@ -157,6 +159,20 @@ class HistoryEntry:
     automatic: bool
     # The printer whose print job made an automatic move.
     printer_name: str | None
+    # The collection it was taken out of or moved from, and put or moved in, by their names
+    # then.
+    from_collection: str | None
+    to_collection: str | None
+
+
+@dataclass(frozen=True)
+class RequestCollection:
+    """The collection a request is in: its name for anyone who sees the request."""
+
+    id: int
+    name: str
+    # Open the collection's page: its owner, Editors and Admins.
+    can_open: bool
 
 
 @dataclass(frozen=True)
@@ -256,6 +272,10 @@ class RequestDetail:
     may_fix_print_jobs: bool
     # Correct what its print jobs used (#356): a signed-in Editor or Admin.
     may_correct_usage: bool
+    # The collection it is in, if any (ADR-0031).
+    collection: RequestCollection | None
+    # Put it in a collection, move it or take it out: its requester, Editors and Admins.
+    may_change_collection: bool
 
 
 def _requester(request: PrintRequest) -> Requester:
@@ -356,6 +376,8 @@ def _history(request: PrintRequest) -> list[HistoryEntry]:
             note=entry.note,
             automatic=entry.automatic,
             printer_name=entry.printer_name,
+            from_collection=entry.from_collection,
+            to_collection=entry.to_collection,
         )
         for entry in reversed(request.history)
     ]
@@ -435,6 +457,13 @@ def _total(costs: dict[int, Tally]) -> Tally | None:
     return total
 
 
+def _collection(caller: Principal, request: PrintRequest) -> RequestCollection | None:
+    found = request.collection
+    if found is None:
+        return None
+    return RequestCollection(found.id, found.name, may_see_collection(caller, found))
+
+
 def detail_of(
     session: Session, parts: Parts, caller: Principal, request: PrintRequest
 ) -> RequestDetail:
@@ -489,4 +518,6 @@ def detail_of(
         may_link_print_job=printer and request.status in fixing.LINKABLE,
         may_fix_print_jobs=printer and request.status in fixing.OPEN,
         may_correct_usage=printer,
+        collection=_collection(caller, request),
+        may_change_collection=may_put_requests_in(caller, request),
     )
