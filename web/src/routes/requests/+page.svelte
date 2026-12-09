@@ -7,6 +7,7 @@
     type RequestTab,
   } from "#lib/api/requests.ts";
   import { session } from "#lib/auth/session.svelte.ts";
+  import CollectionFilter from "#lib/components/requests/CollectionFilter.svelte";
   import RequestCards from "#lib/components/requests/RequestCards.svelte";
   import RequestTable from "#lib/components/requests/RequestTable.svelte";
   import { canSubmit, seesEveryRequest } from "#lib/requests/access.ts";
@@ -30,16 +31,19 @@
   let tab = $state<RequestTab>("active");
   let statuses = $state<RequestStatus[]>([]);
   let mine = $state(false);
+  let collection = $state<number | undefined>(undefined);
 
   let requests = $state<RequestRow[] | null>(null);
   let failure = $state<string | null>(null);
 
-  // Reload whenever the tab or a filter changes. The status filter is for the Active tab.
+  // Reload whenever the tab or a filter changes. The status filter is for the Active tab;
+  // the collection filter is for both.
   $effect(() => {
     const query = {
       tab,
       statuses: seesAll && tab === "active" ? [...statuses] : [],
       mine: offerMine && mine,
+      ...(collection === undefined ? {} : { collection }),
     };
     const controller = new AbortController();
     listRequests(query, controller.signal).then(
@@ -72,6 +76,7 @@
       seesAll,
       canSubmit: canNew,
       filtered: (tab === "active" && statuses.length > 0) || (offerMine && mine),
+      collection: collection !== undefined,
     }),
   );
 </script>
@@ -131,6 +136,7 @@
         >Only mine</button
       >
     {/if}
+    <CollectionFilter bind:value={collection} />
   </div>
 
   {#if failure}

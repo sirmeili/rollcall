@@ -117,12 +117,15 @@ def list_requests(
     tab: Tab = Tab.ACTIVE,
     status_: Annotated[list[RequestStatus] | None, Query(alias="status")] = None,
     mine: bool = False,
+    collection: int | None = None,
 ) -> list[RequestRowOut]:
     """Every request for Editors and Admins, otherwise the caller's own. The Active tab is
     most urgent first, then by needed-by date (no date last), then oldest first; the Closed
     tab is the latest move first. Editors and Admins may keep only some open statuses
-    (`status`, repeated) or only their own requests (`mine`)."""
-    return [row_out(row) for row in requests.list(caller, tab, status_ or [], mine)]
+    (`status`, repeated) or only their own requests (`mine`). Anyone may keep only one
+    collection's requests (`collection`), from the collections they can see."""
+    rows = requests.list(caller, tab, status_ or [], mine, collection)
+    return [row_out(row) for row in rows]
 
 
 @router.get("/count", response_model=SubmittedCountOut)
