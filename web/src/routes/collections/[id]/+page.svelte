@@ -1,7 +1,7 @@
 <script lang="ts">
-  /** A collection's page (#416): its name, owner and description. Its owner, Editors and
-   * Admins edit and delete it, deleting after a second click; Editors and Admins change its
-   * owner. */
+  /** A collection's page (#416): its name, owner, description and labels. Its owner, Editors
+   * and Admins edit, label and delete it, deleting after a second click; Editors and Admins
+   * change its owner. */
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { Action } from "#lib/action.svelte.ts";
@@ -14,6 +14,7 @@
   } from "#lib/api/collections.ts";
   import { describeError } from "#lib/api/errors.ts";
   import CollectionForm from "#lib/components/collections/CollectionForm.svelte";
+  import CollectionLabels from "#lib/components/collections/CollectionLabels.svelte";
   import CollectionOwner from "#lib/components/collections/CollectionOwner.svelte";
   import "#lib/requests/requests.css";
 
@@ -104,6 +105,12 @@
             >Cancel</button
           >
         </div>
+      </section>
+    {/if}
+
+    {#if found.can_edit || found.labels.length > 0}
+      <section class="card">
+        <CollectionLabels collection={found} onchanged={(changed) => (collection = changed)} />
       </section>
     {/if}
 
