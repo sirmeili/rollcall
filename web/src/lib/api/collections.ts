@@ -92,10 +92,53 @@ export interface CollectionBody {
   description: string;
 }
 
-/** The caller's own collections, or every one for Editors and Admins, most recently active
- * first. */
-export function listCollections(signal?: AbortSignal): Promise<CollectionRow[]> {
-  return api<CollectionRow[]>("/collections", { signal });
+/** The Collections page's filters (#422). Left out, every collection the caller can see. */
+export interface CollectionQuery {
+  /** Only collections with every one of them, without regard to case. */
+  labels?: string[];
+  /** "me", "everyone" or a user's ID: for Editors and Admins, a Requester only ever gets
+   * their own. */
+  owner?: "me" | "everyone" | number;
+}
+
+/** An owner's share of the Collections page's totals; a null owner for the collections with
+ * none. */
+export interface OwnerTotals {
+  owner: Owner | null;
+  totals: CollectionTotals;
+}
+
+/** The totals of the collections that match the Collections page's filters. */
+export interface FilteredTotals {
+  totals: CollectionTotals;
+  /** For an Editor or Admin asking for everyone, each owner's, by username, no owner last;
+   * otherwise empty. */
+  owners: OwnerTotals[];
+}
+
+function collectionQuery(query: CollectionQuery): string {
+  const params = new URLSearchParams();
+  for (const label of query.labels ?? []) params.append("label", label);
+  if (query.owner !== undefined) params.append("owner", String(query.owner));
+  const text = params.toString();
+  return text ? `?${text}` : "";
+}
+
+/** The caller's own collections, or every one for Editors and Admins, that match the query,
+ * most recently active first. */
+export function listCollections(
+  signal?: AbortSignal,
+  query: CollectionQuery = {},
+): Promise<CollectionRow[]> {
+  return api<CollectionRow[]>(`/collections${collectionQuery(query)}`, { signal });
+}
+
+/** The totals of the collections `listCollections` gives for the same query. */
+export function listCollectionTotals(
+  query: CollectionQuery,
+  signal?: AbortSignal,
+): Promise<FilteredTotals> {
+  return api<FilteredTotals>(`/collections/totals${collectionQuery(query)}`, { signal });
 }
 
 /** The collections the caller may put a request in, for the picker: their own, or every one
