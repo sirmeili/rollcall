@@ -1,10 +1,10 @@
-import { cleanup, render, screen, within } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CollectionRow, FilteredTotals } from "#lib/api/collections.ts";
 import type { Me } from "#lib/api/types.ts";
 import { session } from "#lib/auth/session.svelte.ts";
-import { jobTotals, NO_TOTALS } from "../test/collection-fixtures.ts";
+import { flush, jobTotals, later, NO_TOTALS, serverTrouble } from "../test/collection-fixtures.ts";
 import { fakeFetch, me } from "../test/fixtures.ts";
 
 // The Collections page's filters and totals (#422): labels (all of them), an Owner filter for
@@ -232,5 +232,98 @@ describe("Collections page's Owner filter", () => {
         .getAllByRole("option")
         .map((o) => o.textContent),
     ).toEqual(["Me", "Everyone"]);
+  });
+});
+
+describe("Collections page's label filter, typed in", () => {
+  it("adds a label once, whatever its case", async () => {
+    const fetch = show(SAM, {
+      "GET /collections": [row()],
+      "GET /collections/totals": NONE,
+      "GET /collections?label=Winnie": [row()],
+      "GET /collections/totals?label=Winnie": NONE,
+    });
+    await screen.findByRole("list", { name: "Collections" });
+
+    await filterBy("Winnie");
+    await screen.findByRole("list", { name: "Label filters" });
+    await filterBy("winnie");
+
+    const pills = within(screen.getByRole("list", { name: "Label filters" })).getAllByRole(
+      "listitem",
+    );
+    expect(pills.map((pill) => pill.querySelector("span")?.textContent)).toEqual(["Winnie"]);
+    expect(screen.getByRole("combobox", { name: "Filter by label" })).toHaveValue("");
+    expect(fetch.calls.map((call) => call.path)).not.toContain("/collections?label=winnie");
+  });
+
+  it("adds nothing when only spaces are submitted", async () => {
+    const fetch = show(SAM, {
+      "GET /collections": [row()],
+      "GET /collections/totals": NONE,
+    });
+    await screen.findByRole("list", { name: "Collections" });
+    const input = screen.getByRole("combobox", { name: "Filter by label" });
+    await userEvent.setup().type(input, "   ");
+
+    await fireEvent.submit(input.closest("form") as HTMLFormElement);
+
+    expect(screen.queryByRole("list", { name: "Label filters" })).toBeNull();
+    expect(fetch.calls.filter((call) => call.path.startsWith("/collections?"))).toEqual([]);
+  });
+
+  it("keeps the latest look-up's labels when earlier ones answer late", async () => {
+    const first = later();
+    const second = later();
+    show(SAM, {
+      "GET /collections": [row()],
+      "GET /collections/totals": NONE,
+      "GET /collections/labels?prefix=W": first.answer,
+      "GET /collections/labels?prefix=Wi": second.answer,
+      "GET /collections/labels?prefix=Win": ["Winnie"],
+    });
+    await screen.findByRole("list", { name: "Collections" });
+
+    await userEvent.setup().type(screen.getByRole("combobox", { name: "Filter by label" }), "Win");
+    await vi.waitFor(() => expect(offered()).toEqual(["Winnie"]));
+    first.settle(["Wardrobe"]);
+    second.settle(serverTrouble());
+    await flush();
+
+    expect(offered()).toEqual(["Winnie"]);
+  });
+});
+
+describe("Collections page while the filters change", () => {
+  it("shows no failure from a look-up the filter has moved on from", async () => {
+    const list = later();
+    const sums = later();
+    show(SAM, {
+      "GET /collections": list.answer,
+      "GET /collections/totals": sums.answer,
+      "GET /collections?label=Gifts": [row()],
+      "GET /collections/totals?label=Gifts": { totals: totals(15, 30), owners: [] },
+    });
+
+    await filterBy("Gifts");
+    expect(await screen.findByRole("link", { name: "Scarf" })).toBeVisible();
+    list.settle(serverTrouble());
+    sums.settle(serverTrouble());
+    await flush();
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(/The totals didn't load/)).toBeNull();
+    expect(cells("Totals", "Total")).toEqual(["15 g", "$0.30"]);
+  });
+
+  it("shows the list while its totals are still loading", async () => {
+    show(SAM, {
+      "GET /collections": [row()],
+      "GET /collections/totals": later().answer,
+    });
+
+    expect(await screen.findByRole("link", { name: "Scarf" })).toBeVisible();
+    expect(screen.queryByRole("table", { name: "Totals" })).toBeNull();
+    expect(screen.queryByText(/The totals didn't load/)).toBeNull();
   });
 });
