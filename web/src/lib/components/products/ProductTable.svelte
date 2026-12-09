@@ -1,12 +1,20 @@
 <script lang="ts">
-  import type { ProductSummary } from "#lib/api/types.ts";
+  import type { Product, ProductSummary } from "#lib/api/types.ts";
   import type { CatalogEntry } from "#lib/catalog-links.ts";
   import CatalogColorCell from "#lib/components/products/CatalogColorCell.svelte";
   import Ring from "#lib/components/ui/Ring.svelte";
   import { hexText } from "#lib/format.ts";
   import { currencySymbol, formatPrice } from "#lib/money.ts";
   import { type RowStatus, statusText } from "#lib/product-saves.svelte.ts";
-  import { type Draft, draftFault, onOrderCell, sourceText, spoolCount } from "#lib/products.ts";
+  import {
+    type Draft,
+    type DraftField,
+    draftFault,
+    draftOf,
+    onOrderCell,
+    sourceText,
+    spoolCount,
+  } from "#lib/products.ts";
 
   interface Props {
     items: ProductSummary[];
@@ -24,12 +32,14 @@
 
   let { items, drafts, entries = new Map(), onopen, onleave, status }: Props = $props();
 
-  /** A field's handlers: leaving it, or Enter in it, saves its row. Focus stays put. */
-  function saving(productId: number) {
+  /** A field's handlers: leaving it, or Enter in it, saves its row. Focus stays put. Escape
+   * puts back the field's saved value, so leaving it then sends nothing for it. */
+  function saving<F extends DraftField>(product: Product, draft: Draft, field: F) {
     return {
-      onblur: () => onleave?.(productId),
+      onblur: () => onleave?.(product.id),
       onkeydown: (event: KeyboardEvent) => {
-        if (event.key === "Enter") onleave?.(productId);
+        if (event.key === "Enter") onleave?.(product.id);
+        if (event.key === "Escape") draft[field] = draftOf(product)[field];
       },
     };
   }
@@ -70,7 +80,7 @@
                     maxlength="100"
                     aria-invalid={fault?.field === "display_name"}
                     bind:value={draft.display_name}
-                    {...saving(product.id)}
+                    {...saving(product, draft, "display_name")}
                   />
                 </label>
               {:else}
@@ -113,7 +123,7 @@
                   step="1"
                   aria-invalid={fault?.field === "low_stock_threshold"}
                   bind:value={draft.low_stock_threshold}
-                  {...saving(product.id)}
+                  {...saving(product, draft, "low_stock_threshold")}
                 />
                 {#if draft.low_stock_threshold === 0}<span class="muted small">off</span>{/if}
               </label>
@@ -132,7 +142,7 @@
                   step="1"
                   aria-invalid={fault?.field === "nearly_out_pct"}
                   bind:value={draft.nearly_out_pct}
-                  {...saving(product.id)}
+                  {...saving(product, draft, "nearly_out_pct")}
                 />
                 <span class="muted small">%</span>
               </label>
@@ -151,7 +161,7 @@
                   step="1"
                   aria-invalid={fault?.field === "almost_gone_pct"}
                   bind:value={draft.almost_gone_pct}
-                  {...saving(product.id)}
+                  {...saving(product, draft, "almost_gone_pct")}
                 />
                 <span class="muted small">{draft.almost_gone_pct === 0 ? "off" : "%"}</span>
               </label>
@@ -174,7 +184,7 @@
                   placeholder="none"
                   aria-invalid={fault?.field === "default_price"}
                   bind:value={draft.default_price}
-                  {...saving(product.id)}
+                  {...saving(product, draft, "default_price")}
                 />
               </label>
             {:else if product.default_price_minor === null}
