@@ -11,6 +11,7 @@ from rollcall.api import (
     activity,
     auth,
     catalog,
+    collections,
     devices,
     edits,
     email_settings,
@@ -265,6 +266,7 @@ def create_app(
         request_photos,
         request_print_jobs,
         requests,
+        collections,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
     # For agents with a machine token, always on (ADR-0027).

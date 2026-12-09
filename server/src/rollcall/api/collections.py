@@ -1,0 +1,78 @@
+"""Collections (#416, ADR-0031): groups of print requests and print jobs, part of Print
+Requests.
+
+For signed-in Requesters, Editors and Admins only: no credentials answer 401, and scanners,
+machine tokens and the admin token 403. A Requester sees and changes their own collections;
+Editors and Admins every collection, and alone change one's owner. Another's collection
+answers 404 to a Requester, so its existence isn't revealed. Refusals answer as every request
+route's do (`requests.refused`).
+"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Response, status
+
+from rollcall.api.collection_schemas import (
+    CollectionIn,
+    CollectionOut,
+    CollectionOwnerIn,
+    CollectionRowOut,
+    collection_out,
+    collection_row_out,
+)
+from rollcall.api.requests import Requests, allowed
+from rollcall.auth import Principal
+from rollcall.print_requests.interface import CollectionFields, Gate
+
+router = APIRouter(prefix="/collections", tags=["collections"])
+
+CollectingCaller = Annotated[Principal, Depends(allowed(Gate.COLLECT))]
+
+
+def _fields(body: CollectionIn) -> CollectionFields:
+    return CollectionFields(name=body.name, description=body.description)
+
+
+@router.get("", response_model=list[CollectionRowOut])
+def list_collections(caller: CollectingCaller, requests: Requests) -> list[CollectionRowOut]:
+    """The caller's own collections, or every collection with its owner for Editors and
+    Admins, by last activity, newest first."""
+    return [collection_row_out(row) for row in requests.collections(caller)]
+
+
+@router.post("", response_model=CollectionOut, status_code=status.HTTP_201_CREATED)
+def create_collection(
+    body: CollectionIn, caller: CollectingCaller, requests: Requests
+) -> CollectionOut:
+    """A new collection, owned by the caller."""
+    return collection_out(requests.create_collection(caller, _fields(body)))
+
+
+@router.get("/{collection_id}", response_model=CollectionOut)
+def read_collection(
+    collection_id: int, caller: CollectingCaller, requests: Requests
+) -> CollectionOut:
+    return collection_out(requests.collection(caller, collection_id))
+
+
+@router.patch("/{collection_id}", response_model=CollectionOut)
+def edit_collection(
+    collection_id: int, body: CollectionIn, caller: CollectingCaller, requests: Requests
+) -> CollectionOut:
+    """Rename the collection and replace its description: its owner, Editors and Admins."""
+    return collection_out(requests.edit_collection(caller, collection_id, _fields(body)))
+
+
+@router.put("/{collection_id}/owner", response_model=CollectionOut)
+def change_collection_owner(
+    collection_id: int, body: CollectionOwnerIn, caller: CollectingCaller, requests: Requests
+) -> CollectionOut:
+    """Hand the collection to another account that isn't disabled: Editors and Admins."""
+    return collection_out(requests.change_collection_owner(caller, collection_id, body.owner_id))
+
+
+@router.delete("/{collection_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_collection(collection_id: int, caller: CollectingCaller, requests: Requests) -> Response:
+    """Delete the collection: its owner, Editors and Admins. What is in it is kept."""
+    requests.delete_collection(caller, collection_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
