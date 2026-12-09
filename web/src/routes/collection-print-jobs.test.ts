@@ -216,6 +216,18 @@ describe("Put in collection on the Printer page", () => {
     expect(row.queryByRole("combobox", { name: "Collection" })).toBeNull();
   });
 
+  it("says a job in a collection with no owner is Unassigned", async () => {
+    serve({
+      "GET /print-jobs": [
+        job(5, "Gift tag", { collection: { id: 8, name: "Gifts", owner: null } }),
+      ],
+    });
+    render(PrinterPage);
+
+    await screen.findByText("Gift tag");
+    expect(within(jobRow("Gift tag")).getByText("No owner: Unassigned")).toBeTruthy();
+  });
+
   it("names a job's collection and its owner in place of a person", async () => {
     serve();
     render(PrinterPage);
