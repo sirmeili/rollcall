@@ -169,4 +169,6 @@ COLLECTION_ROUTES = [
     ("patch", f"{_COLLECTIONS}/1"),
     ("put", f"{_COLLECTIONS}/1/owner"),
     ("delete", f"{_COLLECTIONS}/1"),
+    ("get", f"{_COLLECTIONS}/choices"),
+    ("put", "/api/v1/requests/1/collection"),
 ]

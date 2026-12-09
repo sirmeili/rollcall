@@ -17,6 +17,7 @@ PRINT_REQUESTS = ("rollcall.print_requests", "rollcall.db.request_models")
 REQUEST_ROUTES = (
     "api/collection_schemas.py",
     "api/collections.py",
+    "api/request_collections.py",
     "api/requests.py",
     "api/request_files.py",
     "api/request_holds.py",

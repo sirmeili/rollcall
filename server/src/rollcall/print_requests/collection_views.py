@@ -11,6 +11,7 @@ from rollcall.db.models import User
 from rollcall.db.request_models import Collection
 from rollcall.print_requests.access import manages_collections, may_see_collection
 from rollcall.print_requests.collection_activity import last_activity
+from rollcall.print_requests.collection_requests import CollectionRequest, requests_in
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,8 @@ class CollectionDetail:
     can_edit: bool
     # Hand it to another owner: Editors and Admins.
     can_change_owner: bool
+    # Its requests, the last put in first.
+    requests: list[CollectionRequest]
 
 
 def owner_of(user: User | None) -> Owner | None:
@@ -65,4 +68,5 @@ def detail_of(session: Session, caller: Principal, collection: Collection) -> Co
         last_activity=last_activity(session, [collection])[collection.id],
         can_edit=may_see_collection(caller, collection),
         can_change_owner=manages_collections(caller),
+        requests=requests_in(session, caller, collection),
     )

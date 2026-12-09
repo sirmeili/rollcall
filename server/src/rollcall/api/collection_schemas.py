@@ -7,10 +7,12 @@ from typing import Annotated
 from pydantic import BaseModel, Field, StringConstraints
 
 from rollcall.api.schemas import Strict
+from rollcall.domain.enums import RequestStatus
 from rollcall.print_requests.interface import (
     COLLECTION_DESCRIPTION_MAX,
     COLLECTION_NAME_MAX,
     CollectionDetail,
+    CollectionRequest,
     CollectionRow,
     Owner,
 )
@@ -41,6 +43,15 @@ class CollectionRowOut(BaseModel):
     last_activity: datetime
 
 
+class CollectionRequestOut(BaseModel):
+    id: int
+    title: str
+    status: RequestStatus
+    # The requester's username.
+    requester: str
+    can_open: bool = Field(description="May open the request: its requester, Editors and Admins")
+
+
 class CollectionOut(BaseModel):
     id: int
     name: str
@@ -50,6 +61,8 @@ class CollectionOut(BaseModel):
     last_activity: datetime
     can_edit: bool = Field(description="May rename it, edit its description and delete it")
     can_change_owner: bool = Field(description="May hand it to another owner")
+    # Its requests, the last put in first.
+    requests: list[CollectionRequestOut]
 
 
 def _owner_out(owner: Owner | None) -> OwnerOut | None:
@@ -72,4 +85,7 @@ def collection_out(detail: CollectionDetail) -> CollectionOut:
         last_activity=detail.last_activity,
         can_edit=detail.can_edit,
         can_change_owner=detail.can_change_owner,
+        requests=[
+            CollectionRequestOut.model_validate(r, from_attributes=True) for r in detail.requests
+        ],
     )

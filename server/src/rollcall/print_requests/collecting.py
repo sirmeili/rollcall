@@ -10,7 +10,7 @@ action is (ADR-0023).
 
 from rollcall.auth import Principal
 from rollcall.db.request_models import Collection
-from rollcall.print_requests import collections
+from rollcall.print_requests import collections, request_collections
 from rollcall.print_requests.access import manages_collections, may_see_collection
 from rollcall.print_requests.collection_views import (
     CollectionDetail,
@@ -22,6 +22,7 @@ from rollcall.print_requests.collections import CollectionFields
 from rollcall.print_requests.core import Core
 from rollcall.print_requests.gates import Gate
 from rollcall.print_requests.refused import Refused
+from rollcall.print_requests.views import RequestDetail
 
 NO_SUCH_COLLECTION = "no such collection"
 OWNER_EDITORS_ONLY = "Only an Editor or Admin hands a collection to another owner."
@@ -31,6 +32,13 @@ class Collecting(Core):
     def collections(self, caller: Principal) -> list[CollectionRow]:
         """The caller's own collections, or every one for Editors and Admins, by last
         activity, newest first."""
+        user = self.check(caller, Gate.COLLECT)
+        found = collections.visible(self._session, user, every=manages_collections(caller))
+        return rows_of(self._session, found)
+
+    def collection_choices(self, caller: Principal) -> list[CollectionRow]:
+        """The collections the caller may put a request in, for the picker: their own, or
+        every one for Editors and Admins, by last activity, newest first."""
         user = self.check(caller, Gate.COLLECT)
         found = collections.visible(self._session, user, every=manages_collections(caller))
         return rows_of(self._session, found)
@@ -67,9 +75,23 @@ class Collecting(Core):
 
     def delete_collection(self, caller: Principal, collection_id: int) -> None:
         """Delete the collection, keeping what is in it."""
-        self.check(caller, Gate.COLLECT)
-        collections.delete(self._session, self._collection(caller, collection_id))
+        user = self.check(caller, Gate.COLLECT)
+        found = self._collection(caller, collection_id)
+        request_collections.take_all_out(self._session, found, user, self._parts.clock.now())
+        collections.delete(self._session, found)
         self._session.commit()
+
+    def put_request_in(
+        self, caller: Principal, request_id: int, collection_id: int | None
+    ) -> RequestDetail:
+        """Put the request in the collection, move it there, or with None take it out: its
+        requester into their own collections, Editors and Admins any request into any."""
+        self.check(caller, Gate.COLLECT)
+        found = self._find(caller, request_id)
+        request_collections.place(
+            self._session, caller, found, collection_id, self._parts.clock.now()
+        )
+        return self._saved(caller, found)
 
     def _collection(self, caller: Principal, collection_id: int) -> Collection:
         """The collection, or NOT_FOUND when there is none or the caller may not see it."""

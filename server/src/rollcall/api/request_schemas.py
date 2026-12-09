@@ -78,6 +78,12 @@ class RequestEdit(RequestIn):
     remove_file: bool = False
 
 
+class RequestCollectionIn(Strict):
+    """The collection to put a request in or move it to; null takes it out."""
+
+    collection_id: int | None
+
+
 class PriorityIn(Strict):
     priority: Priority
 

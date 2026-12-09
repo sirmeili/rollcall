@@ -20,6 +20,7 @@ from rollcall.api import (
     print_jobs,
     printers,
     push,
+    request_collections,
     request_files,
     request_holds,
     request_job_usage,
@@ -267,6 +268,7 @@ def create_app(
         request_print_jobs,
         requests,
         collections,
+        request_collections,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
     # For agents with a machine token, always on (ADR-0027).
