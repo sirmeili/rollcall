@@ -79,11 +79,12 @@ test("editors move spools and edit notes", async ({ page }) => {
 test("editors change a product's settings", async ({ page }) => {
   await signInAt(page, "/products", "e2e-editor");
 
-  await page.getByLabel("Nearly-out % for Dark Gray PETG HF").fill("20");
-  await expect(page.getByText("1 product changed")).toBeVisible();
-  await page.getByRole("button", { name: "Save changes" }).click();
+  const nearlyOut = page.getByLabel("Nearly-out % for Dark Gray PETG HF");
+  await nearlyOut.fill("20");
+  await nearlyOut.press("Tab");
 
-  await expect(page.getByRole("status")).toHaveText("Saved");
+  const row = page.getByRole("row").filter({ has: nearlyOut });
+  await expect(row.getByRole("status")).toHaveText("Saved");
   await page.reload();
   await expect(page.getByLabel("Nearly-out % for Dark Gray PETG HF")).toHaveValue("20");
 });
