@@ -24,6 +24,12 @@ export class RowSaves {
     return this.#status[id];
   }
 
+  /** Whether a row's save is in flight or failed: what it typed is not saved. */
+  pending(id: number): boolean {
+    const kind = this.#status[id]?.kind;
+    return kind === "saving" || kind === "failed";
+  }
+
   /** Drops a row's failed save, once the row is valid with nothing left to send. */
   clearFailure(id: number): void {
     if (this.#status[id]?.kind === "failed") delete this.#status[id];

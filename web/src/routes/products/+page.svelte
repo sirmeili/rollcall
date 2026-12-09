@@ -65,10 +65,9 @@
    * Never for a Viewer, who edits nothing. */
   function unsaved(): boolean {
     if (!canEdit) return false;
-    return Object.entries(drafts).some(([id, draft]) => {
-      const status = saves.status(Number(id));
-      return draftProblem(draft) !== null || (status !== undefined && status.kind !== "saved");
-    });
+    return Object.entries(drafts).some(
+      ([id, draft]) => draftProblem(draft) !== null || saves.pending(Number(id)),
+    );
   }
 
   // Leaving the page asks while a row has something unsaved.
