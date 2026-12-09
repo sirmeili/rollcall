@@ -12,13 +12,15 @@
   } from "#lib/catalog-links.ts";
   import CatalogColorDialog from "#lib/components/products/CatalogColorDialog.svelte";
   import ProductTable from "#lib/components/products/ProductTable.svelte";
-  import { changesFor, type Draft, draftOf, draftProblem, unsavedText } from "#lib/products.ts";
+  import { RowSaves } from "#lib/product-saves.svelte.ts";
+  import { changesFor, type Draft, draftOf, draftProblem, rebase } from "#lib/products.ts";
 
   let items = $state<ProductSummary[] | null>(null);
   let drafts = $state<Record<number, Draft>>({});
   let failure = $state<string | null>(null);
-  let saving = $state(false);
-  let message = $state<string | null>(null);
+  /** Why the products could not be re-read after a save. */
+  let refreshFailure = $state<string | null>(null);
+  const saves = new RowSaves();
 
   // The Catalog color dialog: the product it is open for, the cell that opened it, and the
   // catalog, read the first time it opens.
@@ -31,23 +33,13 @@
   const openProduct = $derived(items?.find((item) => item.product.id === openId)?.product);
 
   const canEdit = $derived(session.can("editor"));
-  const changed = $derived(
-    (items ?? []).filter((item) => {
-      const draft = drafts[item.product.id];
-      return draft !== undefined && changesFor(item.product, draft) !== null;
-    }),
-  );
-  const invalid = $derived(Object.values(drafts).some((draft) => draftProblem(draft) !== null));
-
-  function reset(next: ProductSummary[]): void {
-    items = next;
-    drafts = Object.fromEntries(next.map((item) => [item.product.id, draftOf(item.product)]));
-  }
 
   async function load(): Promise<void> {
     failure = null;
     try {
-      reset(await getInventory());
+      const next = await getInventory();
+      items = next;
+      drafts = Object.fromEntries(next.map((item) => [item.product.id, draftOf(item.product)]));
     } catch (error) {
       failure = describeError(error);
     }
@@ -55,7 +47,55 @@
 
   $effect(() => {
     void load();
+    return () => saves.stop();
   });
+
+  // Re-reads after a save count in order, so an older read never replaces a newer one.
+  let reads = 0;
+
+  /** Re-reads the products for the flags and figures a save changes. A field holding typed
+   * text that is not saved keeps it, on every row. */
+  async function refresh(): Promise<void> {
+    const read = ++reads;
+    try {
+      const next = await getInventory();
+      if (read !== reads) return;
+      const was = new Map((items ?? []).map((item) => [item.product.id, item.product]));
+      drafts = Object.fromEntries(
+        next.map((item) => {
+          const id = item.product.id;
+          const old = was.get(id);
+          const draft = drafts[id];
+          const fresh = draftOf(item.product);
+          return [id, old && draft ? rebase(draft, draftOf(old), fresh) : fresh];
+        }),
+      );
+      items = next;
+      refreshFailure = null;
+    } catch (error) {
+      if (read === reads) {
+        refreshFailure = `Could not re-read the products. ${describeError(error)}`;
+      }
+    }
+  }
+
+  /** Saves a row's changed fields in one request, when the whole row is valid. */
+  function saveRow(id: number): void {
+    const product = items?.find((item) => item.product.id === id)?.product;
+    const draft = drafts[id];
+    if (!product || !draft || draftProblem(draft)) return;
+    const changes = changesFor(product, draft);
+    if (!changes) return;
+    const sent = $state.snapshot(draft) as Draft;
+    void saves.run(id, async () => {
+      const saved = await updateProduct(id, changes);
+      drafts[id] = rebase(drafts[id], sent, draftOf(saved));
+      items = (items ?? []).map((item) =>
+        item.product.id === id ? { ...item, product: saved } : item,
+      );
+      void refresh();
+    });
+  }
 
   async function loadCatalog(): Promise<void> {
     catalogFailure = null;
@@ -79,37 +119,15 @@
     opener?.focus();
   }
 
-  function stage(change: LinkPick): void {
+  /** The dialog's Save: the pick goes on the row's draft and the row saves at once. */
+  function pick(change: LinkPick): void {
     if (openProduct) {
+      const id = openProduct.id;
       const entry = typeof change === "string" ? byUuid.get(change) : undefined;
-      stagePick(openProduct, drafts[openProduct.id], change, entry);
+      stagePick(openProduct, drafts[id], change, entry);
+      saveRow(id);
     }
     closeDialog();
-  }
-
-  async function save(): Promise<void> {
-    saving = true;
-    message = null;
-    const problems: string[] = [];
-    for (const item of changed) {
-      const changes = changesFor(item.product, drafts[item.product.id]);
-      if (!changes) continue;
-      try {
-        await updateProduct(item.product.id, changes);
-      } catch (error) {
-        problems.push(`${item.product.display_name}: ${describeError(error)}`);
-      }
-    }
-    try {
-      const unsaved = problems.length ? { ...drafts } : null;
-      reset(await getInventory());
-      // Keep what could not be saved, so it can be fixed and saved again.
-      if (unsaved) drafts = { ...drafts, ...unsaved };
-    } catch (error) {
-      problems.push(describeError(error));
-    }
-    message = problems.length ? `Not saved. ${problems.join(" ")}` : "Saved";
-    saving = false;
   }
 </script>
 
@@ -125,24 +143,9 @@
         catalog color each one is.
       </p>
     </div>
-    {#if canEdit && items}
-      <div class="save">
-        {#if message && message !== "Saved"}
-          <span role="status" class="error">{message}</span>
-        {:else if changed.length}
-          <span class="muted">{unsavedText(changed.length)}</span>
-        {:else if message}
-          <span role="status" class="muted">{message}</span>
-        {/if}
-        <button
-          type="button"
-          class="primary"
-          disabled={saving || invalid || changed.length === 0}
-          onclick={save}>Save changes</button
-        >
-      </div>
-    {/if}
   </div>
+
+  {#if refreshFailure}<p role="alert" class="error">{refreshFailure}</p>{/if}
 
   {#if failure}
     <p role="alert" class="error">{failure}</p>
@@ -156,6 +159,8 @@
       drafts={canEdit ? drafts : null}
       entries={byUuid}
       onopen={canEdit ? openDialog : undefined}
+      onleave={saveRow}
+      status={(id) => saves.status(id)}
     />
     <p class="muted foot">
       Low at: 0 turns the low-stock alert off. Nearly out: an open spool at or below this AMS % is
@@ -175,7 +180,7 @@
     {storeAddress}
     failure={catalogFailure}
     me={session.user?.username ?? ""}
-    onsave={stage}
+    onsave={pick}
     onclose={closeDialog}
   />
 {/if}
@@ -183,14 +188,6 @@
 <style>
   .pagehead p {
     max-width: 640px;
-  }
-
-  .save {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-    font-size: 14px;
   }
 
   .foot {

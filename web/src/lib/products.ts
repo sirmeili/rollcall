@@ -120,10 +120,6 @@ export function onOrderCell(item: ProductSummary): string {
   return item.on_order > 0 ? String(item.on_order) : "—";
 }
 
-export function unsavedText(count: number): string {
-  return count === 1 ? "1 product changed" : `${count} products changed`;
-}
-
 /** Where a product came from: a scanned tag, or, until one of its tags is scanned, the AMS,
  * a catalog color put on the shopping list, or someone adding it by hand. */
 export function sourceText(
