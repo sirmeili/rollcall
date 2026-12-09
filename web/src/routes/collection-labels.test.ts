@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Collection, CollectionRow } from "#lib/api/collections.ts";
 import { session } from "#lib/auth/session.svelte.ts";
+import { NO_TOTALS } from "../test/collection-fixtures.ts";
 import { fakeFetch, me } from "../test/fixtures.ts";
 
 const nav = vi.hoisted(() => ({
@@ -38,6 +39,7 @@ function collection(overrides: Partial<Collection> = {}): Collection {
     can_change_owner: false,
     requests: [],
     print_jobs: [],
+    totals: NO_TOTALS,
     labels: [],
     ...overrides,
   };

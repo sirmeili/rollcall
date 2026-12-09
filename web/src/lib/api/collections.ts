@@ -46,6 +46,26 @@ export interface CollectedJob {
   grams_used: GramsUsed | null;
 }
 
+/** Print jobs' grams used and filament cost added up (#420). */
+export interface JobTotals {
+  grams: number;
+  /** Some of it is on a spool not yet Empty, so it may change: shown as "about". */
+  provisional: boolean;
+  /** The cost of the grams on priced spools, in minor units of the currency. */
+  known_minor: number;
+  /** Print jobs with grams on a spool with no price: the cost is "at least". */
+  unpriced_jobs: number;
+}
+
+/** A collection's totals, every attempt of each request and failed print jobs included. */
+export interface CollectionTotals {
+  /** The print jobs put in directly, such as test prints. */
+  direct: JobTotals;
+  /** Its requests' print jobs. */
+  requests: JobTotals;
+  total: JobTotals;
+}
+
 export interface Collection {
   id: number;
   name: string;
@@ -61,6 +81,7 @@ export interface Collection {
   requests: CollectionRequest[];
   /** The print jobs put in it directly, newest first. */
   print_jobs: CollectedJob[];
+  totals: CollectionTotals;
   /** In alphabetical order; put on and taken off by whoever may edit it. */
   labels: string[];
 }

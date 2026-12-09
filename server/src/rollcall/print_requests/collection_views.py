@@ -15,6 +15,7 @@ from rollcall.print_requests.access import manages_collections, may_see_collecti
 from rollcall.print_requests.collection_activity import last_activity
 from rollcall.print_requests.collection_labels import shown
 from rollcall.print_requests.collection_requests import CollectionRequest, requests_in
+from rollcall.print_requests.collection_totals import CollectionTotals, totals_of
 from rollcall.services.job_costs import job_costs
 
 
@@ -74,6 +75,9 @@ class CollectionDetail:
     requests: list[CollectionRequest]
     # The print jobs put in it directly, newest first.
     print_jobs: list[CollectedJob]
+    # Grams used and filament cost, split between the print jobs put in directly and its
+    # requests' print jobs.
+    totals: CollectionTotals
     # In alphabetical order, without regard to case. Put on and taken off by whoever may
     # edit it.
     labels: tuple[str, ...] = ()
@@ -105,6 +109,7 @@ def detail_of(session: Session, caller: Principal, collection: Collection) -> Co
         can_change_owner=manages_collections(caller),
         requests=requests_in(session, caller, collection),
         print_jobs=_collected_jobs(session, collection),
+        totals=totals_of(session, [collection]),
         labels=shown(collection),
     )
 

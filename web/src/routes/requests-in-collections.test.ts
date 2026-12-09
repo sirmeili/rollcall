@@ -7,6 +7,7 @@ import type { Me } from "#lib/api/types.ts";
 import { session } from "#lib/auth/session.svelte.ts";
 import { historyDetail, historyTitle } from "#lib/requests/labels.ts";
 import { blankForm, requestBody } from "#lib/requests/form.ts";
+import { NO_TOTALS } from "../test/collection-fixtures.ts";
 import { fakeFetch, me } from "../test/fixtures.ts";
 import { request } from "../test/request-fixtures.ts";
 
@@ -338,6 +339,7 @@ describe("A collection's requests on its page", () => {
       can_change_owner: false,
       requests: [],
       print_jobs: [],
+      totals: NO_TOTALS,
       labels: [],
       ...fields,
     };
