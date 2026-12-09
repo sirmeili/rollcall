@@ -323,6 +323,7 @@ describe("A collection's requests on its page", () => {
       status: "queued",
       requester: "sam",
       can_open: true,
+      filament_cost: null,
       ...fields,
     };
   }
@@ -375,6 +376,33 @@ describe("A collection's requests on its page", () => {
       "/requests/41",
     );
     expect(rows[1]).toHaveTextContent(/Queued/);
+  });
+
+  it("shows each one's filament cost, other people's included, once a print job has ended", async () => {
+    serve({
+      "GET /collections/7": collection({
+        requests: [
+          inCollection({
+            id: 42,
+            title: "Holder v2",
+            requester: "ben",
+            can_open: false,
+            filament_cost: { known_minor: 80, unpriced_grams: 10, provisional: true },
+          }),
+          inCollection({
+            filament_cost: { known_minor: 300, unpriced_grams: 0, provisional: false },
+          }),
+          inCollection({ id: 43, title: "Holder v3" }),
+        ],
+      }),
+    });
+    render(CollectionPage);
+
+    const list = await screen.findByRole("list", { name: "Requests in this collection" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(within(rows[0]).getByText("about $0.80 + 10 g with no price")).toBeVisible();
+    expect(within(rows[1]).getByText("$3.00")).toBeVisible();
+    expect(within(rows[2]).queryByText("Filament cost")).toBeNull();
   });
 
   it("says when it has none", async () => {

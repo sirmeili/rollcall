@@ -4,7 +4,7 @@
 import { api } from "#lib/api/client.ts";
 import type { RequestStatus } from "#lib/api/requests.ts";
 import type { PrintJobResult } from "#lib/api/print-jobs.ts";
-import type { GramsUsed } from "#lib/api/stats.ts";
+import type { FilamentCost, GramsUsed } from "#lib/api/stats.ts";
 
 /** Who a collection belongs to. */
 export interface Owner {
@@ -31,6 +31,8 @@ export interface CollectionRequest {
   requester: string;
   /** May open the request: its requester, Editors and Admins. */
   can_open: boolean;
+  /** Its print jobs' filament costs over every attempt; null until one has ended. */
+  filament_cost: FilamentCost | null;
 }
 
 /** A print job put in the collection directly, such as a test print (#419). */
