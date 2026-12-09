@@ -5,3 +5,7 @@ links: { repo: https://github.com/sirmeili/rollcall }
 started: 2026-10-31
 tags: [3d-printing, bambu-lab, rfid, fastapi, sveltekit, android, home-assistant, esp32]
 track: agentic-engineering
+roadmap: 69
+stats:
+  - { value: "90%", label: coverage gate in CI }
+  - { value: 1, label: release for app + server }

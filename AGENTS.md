@@ -24,6 +24,8 @@ The archived spec, `docs/archive/SPEC-v1.md`, is background only.
 
 `/to-spec` on a Roadmap stub replaces the stub's body in place, keeping its number, and swaps the `roadmap` label for `ready-for-agent`.
 
+`/to-spec` and `/to-tickets` assign the spec and its tickets to its milestone.
+
 ## Branches
 
 - `main` changes only through pull requests: commit on a branch.
@@ -95,3 +97,11 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 ### Mutation testing
 
 One tool per area (cosmic-ray, Stryker, PIT), for local runs only. See `docs/agents/mutation-testing.md`.
+
+### meilabs.dev
+
+meilabs.dev reads `meilabs.yaml` and the GitHub milestones. Milestones live only in GitHub, not the README.
+
+- Each Milestone's work (its specs and tickets) is assigned to its milestone, titled code then name ("M12 Racks"). Bugs, small enhancements and process work get none.
+- Create a milestone when its work starts. Close it when all its issues are closed.
+- After changing anything `meilabs.yaml` lists, show the edit you'd make and ask before applying it.
