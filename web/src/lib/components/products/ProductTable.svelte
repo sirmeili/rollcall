@@ -5,12 +5,11 @@
   import Ring from "#lib/components/ui/Ring.svelte";
   import { hexText } from "#lib/format.ts";
   import { currencySymbol, formatPrice } from "#lib/money.ts";
-  import { type RowStatus, statusText } from "#lib/product-saves.svelte.ts";
+  import { type RowEditing, statusText } from "#lib/product-saves.svelte.ts";
   import {
     type Draft,
     type DraftField,
     draftFault,
-    draftOf,
     onOrderCell,
     sourceText,
     spoolCount,
@@ -24,22 +23,20 @@
     entries?: Map<string, CatalogEntry>;
     /** Opens the Catalog color dialog; absent for Viewers. */
     onopen?: (productId: number, opener: HTMLElement) => void;
-    /** Saves a row: called when one of its fields is left, or Enter is pressed in one. */
-    onleave?: (productId: number) => void;
-    /** A row's save status, for its status line. */
-    status?: (productId: number) => RowStatus | undefined;
+    /** Saving a row's fields; absent for Viewers. */
+    editing?: RowEditing;
   }
 
-  let { items, drafts, entries = new Map(), onopen, onleave, status }: Props = $props();
+  let { items, drafts, entries = new Map(), onopen, editing }: Props = $props();
 
-  /** A field's handlers: leaving it, or Enter in it, saves its row. Focus stays put. Escape
-   * puts back the field's saved value, so leaving it then sends nothing for it. */
-  function saving<F extends DraftField>(product: Product, draft: Draft, field: F) {
+  /** A field's handlers: leaving it, or Enter in it, saves its row, and focus stays put.
+   * Escape puts its value back. */
+  function fieldHandlers(product: Product, field: DraftField) {
     return {
-      onblur: () => onleave?.(product.id),
+      onblur: () => editing?.save(product.id),
       onkeydown: (event: KeyboardEvent) => {
-        if (event.key === "Enter") onleave?.(product.id);
-        if (event.key === "Escape") draft[field] = draftOf(product)[field];
+        if (event.key === "Enter") editing?.save(product.id);
+        if (event.key === "Escape") editing?.revert(product.id, field);
       },
     };
   }
@@ -80,7 +77,7 @@
                     maxlength="100"
                     aria-invalid={fault?.field === "display_name"}
                     bind:value={draft.display_name}
-                    {...saving(product, draft, "display_name")}
+                    {...fieldHandlers(product, "display_name")}
                   />
                 </label>
               {:else}
@@ -88,14 +85,10 @@
               {/if}
             </div>
             {#if draft}
-              {@const text = statusText(fault?.text ?? null, status?.(product.id))}
-              <p
-                role="status"
-                class="rowstatus"
-                class:error={fault !== null || status?.(product.id)?.kind === "failed"}
-                class:muted={fault === null && status?.(product.id)?.kind !== "failed"}
-              >
-                {text}
+              {@const status = editing?.status(product.id)}
+              {@const failing = fault !== null || status?.kind === "failed"}
+              <p role="status" class="rowstatus" class:error={failing} class:muted={!failing}>
+                {statusText(fault?.text ?? null, status)}
               </p>
             {/if}
           </td>
@@ -123,7 +116,7 @@
                   step="1"
                   aria-invalid={fault?.field === "low_stock_threshold"}
                   bind:value={draft.low_stock_threshold}
-                  {...saving(product, draft, "low_stock_threshold")}
+                  {...fieldHandlers(product, "low_stock_threshold")}
                 />
                 {#if draft.low_stock_threshold === 0}<span class="muted small">off</span>{/if}
               </label>
@@ -142,7 +135,7 @@
                   step="1"
                   aria-invalid={fault?.field === "nearly_out_pct"}
                   bind:value={draft.nearly_out_pct}
-                  {...saving(product, draft, "nearly_out_pct")}
+                  {...fieldHandlers(product, "nearly_out_pct")}
                 />
                 <span class="muted small">%</span>
               </label>
@@ -161,7 +154,7 @@
                   step="1"
                   aria-invalid={fault?.field === "almost_gone_pct"}
                   bind:value={draft.almost_gone_pct}
-                  {...saving(product, draft, "almost_gone_pct")}
+                  {...fieldHandlers(product, "almost_gone_pct")}
                 />
                 <span class="muted small">{draft.almost_gone_pct === 0 ? "off" : "%"}</span>
               </label>
@@ -184,7 +177,7 @@
                   placeholder="none"
                   aria-invalid={fault?.field === "default_price"}
                   bind:value={draft.default_price}
-                  {...saving(product, draft, "default_price")}
+                  {...fieldHandlers(product, "default_price")}
                 />
               </label>
             {:else if product.default_price_minor === null}

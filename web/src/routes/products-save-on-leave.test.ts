@@ -31,6 +31,23 @@ function answers(base: Product, changes: Partial<Product>): Product {
   return { ...base, ...changes };
 }
 
+/** Holds the next save until `answer` is called; the server then saves what was sent. */
+function holdNextSave(): { answer: () => void } {
+  const held = { answer: () => {} };
+  stock.updateProduct.mockImplementationOnce(
+    (id: number, changes: Partial<Product>) =>
+      new Promise<Product>((done) => {
+        held.answer = () => {
+          const item = saved.get(id) as ProductSummary;
+          const next = answers(item.product, changes);
+          saved.set(id, { ...item, product: next });
+          done(next);
+        };
+      }),
+  );
+  return held;
+}
+
 beforeEach(() => {
   session.user = me("editor");
   session.loaded = true;
@@ -304,26 +321,55 @@ describe("Products page, Escape in a field", () => {
       display_name: "Gray PETG HF",
     });
   });
+
+  it("puts back the value being sent while the row's save is in flight, never undoing it", async () => {
+    const first = holdNextSave();
+    render(ProductsPage);
+
+    const name = await screen.findByDisplayValue("Gray PETG");
+    await userEvent.type(name, " HF{Enter} spare{Escape}");
+    expect(name).toHaveValue("Gray PETG HF");
+
+    first.answer();
+    await waitFor(() => expect(stock.getInventory).toHaveBeenCalledTimes(2));
+    await userEvent.tab();
+
+    expect(name).toHaveValue("Gray PETG HF");
+    expect(stock.updateProduct).toHaveBeenCalledOnce();
+  });
+
+  it("puts back the server's value after a refused save, and clears the error", async () => {
+    stock.updateProduct.mockRejectedValueOnce(new ApiError(422, "too long"));
+    render(ProductsPage);
+
+    const name = await screen.findByDisplayValue("Gray PETG");
+    await userEvent.type(name, " v2{Enter}");
+    expect(await row("Gray PETG v2").findByText("Not saved. too long.")).toBeInTheDocument();
+    await userEvent.type(name, "{Escape}");
+
+    expect(name).toHaveValue("Gray PETG");
+    expect(row("Gray PETG").getByRole("status")).toHaveTextContent("");
+    expect(stock.updateProduct).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Products page, a refused save", () => {
+  it("clears the error once the row is typed back to its saved values and left", async () => {
+    stock.updateProduct.mockRejectedValueOnce(new ApiError(422, "too long"));
+    render(ProductsPage);
+
+    const name = await screen.findByDisplayValue("Gray PETG");
+    await userEvent.type(name, " v2{Enter}");
+    expect(await row("Gray PETG v2").findByText("Not saved. too long.")).toBeInTheDocument();
+    await userEvent.type(name, "{Backspace}{Backspace}{Backspace}");
+    await userEvent.tab();
+
+    expect(row("Gray PETG").getByRole("status")).toHaveTextContent("");
+    expect(stock.updateProduct).toHaveBeenCalledOnce();
+  });
 });
 
 describe("Products page, one save in flight per row", () => {
-  /** Holds the next save until `answer` is called; the server then saves what was sent. */
-  function holdNextSave(): { answer: () => void } {
-    const held = { answer: () => {} };
-    stock.updateProduct.mockImplementationOnce(
-      (id: number, changes: Partial<Product>) =>
-        new Promise<Product>((done) => {
-          held.answer = () => {
-            const item = saved.get(id) as ProductSummary;
-            const next = answers(item.product, changes);
-            saved.set(id, { ...item, product: next });
-            done(next);
-          };
-        }),
-    );
-    return held;
-  }
-
   it("sends one follow-up with the latest values when the row is left again during a save", async () => {
     const first = holdNextSave();
     render(ProductsPage);

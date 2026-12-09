@@ -504,6 +504,38 @@ describe("Products page, staging the catalog name", () => {
     });
   });
 
+  it("drops a waiting pick with the name it set when Escape puts the name back", async () => {
+    stock.getInventory.mockResolvedValue([DEFAULT_NAMED]);
+    render(ProductsPage);
+
+    await block("PETG HF #008080");
+    await pick("PETG HF #008080", /^Black, PETG HF/);
+    await userEvent.type(screen.getByDisplayValue("Black PETG HF"), "{Escape}");
+
+    expect(screen.getByDisplayValue("PETG HF #008080")).toBeInTheDocument();
+    expect(cell("PETG HF #008080").getByText("Not linked")).toBeInTheDocument();
+    await unblock("PETG HF #008080");
+    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(5, { default_price_minor: 2000 });
+  });
+
+  it("keeps a waiting pick when Escape puts back another field", async () => {
+    stock.getInventory.mockResolvedValue([DEFAULT_NAMED]);
+    render(ProductsPage);
+
+    await block("PETG HF #008080");
+    await pick("PETG HF #008080", /^Black, PETG HF/);
+    await userEvent.type(
+      screen.getByLabelText("Default price ($) for PETG HF #008080"),
+      "{Escape}",
+    );
+    await userEvent.tab();
+
+    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(5, {
+      display_name: "Black PETG HF",
+      catalog_color: "var-petg-black",
+    });
+  });
+
   it("keeps a name typed in the row before the color was picked", async () => {
     stock.getInventory.mockResolvedValue([DEFAULT_NAMED]);
     render(ProductsPage);
