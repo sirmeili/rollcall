@@ -1,4 +1,4 @@
-/** Editing products on the Products page: one draft per row, saved together. */
+/** Editing products on the Products page: one draft per row, each row saved on its own. */
 
 import type { ProductChanges } from "#lib/api/stock.ts";
 import type { Product, ProductSummary } from "#lib/api/types.ts";
@@ -35,21 +35,46 @@ function wholeIn(value: number | null, max: number): value is number {
   return value !== null && Number.isInteger(value) && value >= 0 && value <= max;
 }
 
-/** What is wrong with a draft, or null. Limits match the server's. */
-export function draftProblem(draft: Draft): string | null {
+/** A draft's field that a person types in. */
+export type DraftField =
+  "display_name" | "low_stock_threshold" | "nearly_out_pct" | "almost_gone_pct" | "default_price";
+
+/** What is wrong with a draft, and the field at fault. */
+export interface DraftFault {
+  field: DraftField;
+  text: string;
+}
+
+/** What is wrong with a draft and which field is at fault, or null. Limits match the
+ * server's. */
+export function draftFault(draft: Draft): DraftFault | null {
+  const fault = (field: DraftField, text: string): DraftFault => ({ field, text });
   const name = draft.display_name.trim();
-  if (!name) return "Enter a name.";
-  if (name.length > NAME_LENGTH) return `Names are at most ${NAME_LENGTH} characters.`;
-  if (!wholeIn(draft.low_stock_threshold, 1000)) return "Low at: a whole number, 0 to 1000.";
-  if (!wholeIn(draft.nearly_out_pct, 100)) return "Nearly out: a whole number, 0 to 100.";
-  if (!wholeIn(draft.almost_gone_pct, 100)) return "Almost gone: a whole number, 0 to 100.";
+  if (!name) return fault("display_name", "Enter a name.");
+  if (name.length > NAME_LENGTH) {
+    return fault("display_name", `Names are at most ${NAME_LENGTH} characters.`);
+  }
+  if (!wholeIn(draft.low_stock_threshold, 1000)) {
+    return fault("low_stock_threshold", "Low at: a whole number, 0 to 1000.");
+  }
+  if (!wholeIn(draft.nearly_out_pct, 100)) {
+    return fault("nearly_out_pct", "Nearly out: a whole number, 0 to 100.");
+  }
+  if (!wholeIn(draft.almost_gone_pct, 100)) {
+    return fault("almost_gone_pct", "Almost gone: a whole number, 0 to 100.");
+  }
   if (draft.almost_gone_pct !== 0 && draft.almost_gone_pct >= draft.nearly_out_pct) {
-    return "Almost gone: lower than Nearly out, or 0 for off.";
+    return fault("almost_gone_pct", "Almost gone: lower than Nearly out, or 0 for off.");
   }
   if (parsePrice(draft.default_price) === undefined) {
-    return "Default price: an amount like 24.99.";
+    return fault("default_price", "Default price: an amount like 24.99.");
   }
   return null;
+}
+
+/** What is wrong with a draft, or null. */
+export function draftProblem(draft: Draft): string | null {
+  return draftFault(draft)?.text ?? null;
 }
 
 /** The fields that differ from the saved product, or null if none do. */
@@ -72,6 +97,17 @@ export function changesFor(product: Product, draft: Draft): ProductChanges | nul
   }
   if (draft.catalog_color !== undefined) changes.catalog_color = draft.catalog_color;
   return Object.keys(changes).length ? changes : null;
+}
+
+/** A row's draft once its saved values move from `base` to `next`: a field still holding
+ * its value in `base` takes the one in `next`, and a field holding anything else (typed text
+ * not yet saved) keeps it. */
+export function rebase(draft: Draft, base: Draft, next: Draft): Draft {
+  const out: Record<string, unknown> = { ...next };
+  for (const [key, value] of Object.entries(draft)) {
+    if (value !== base[key as keyof Draft]) out[key] = value;
+  }
+  return out as unknown as Draft;
 }
 
 export function spoolCount(item: ProductSummary): number {
