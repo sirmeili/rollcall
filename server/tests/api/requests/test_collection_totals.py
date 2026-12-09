@@ -18,6 +18,7 @@ from test_request_cost import (
     BLACK_PLA,
     ENDED,
     WHITE_PETG,
+    cost,
     default_price,
     linked,
     move,
@@ -184,3 +185,30 @@ def test_a_print_job_still_running_adds_nothing_yet(
     linked(frank, request_id, printed(app, [spool], result=None))
 
     assert totals(sam, holders)["requests"] == part(0, 0, provisional=False)
+
+
+def test_each_request_shows_its_cost_to_the_owner_other_peoples_requests_included(
+    app: FastAPI, client: TestClient, token: str, sam: TestClient, frank: TestClient, pla: int
+) -> None:
+    default_price(frank, pla, 2000)
+    petg = stock(client, token, WHITE_PETG, "PETG", "received")
+    priced, unpriced = spool_of(app, pla), spool_of(app, petg)
+    winnie = person(app, "winnie")
+    gifts = created(winnie, "Gifts")["id"]
+    # Sam's requests, put in winnie's collection by an Admin.
+    clips = queued(sam, frank, pla, grams=100)
+    put_request_in(frank, gifts, clips)
+    job = printed(app, [priced, unpriced])
+    linked(frank, clips, job)
+    used(frank, job, priced, 40)
+    used(frank, job, unpriced, 10)
+    hooks = queued(sam, frank, pla)
+    put_request_in(frank, gifts, hooks)
+
+    listed = winnie.get(f"{COLLECTIONS}/{gifts}").json()["requests"]
+
+    # Shown as "about $0.80" plus 10 g with no price; none until a print job has ended.
+    assert {r["id"]: r["filament_cost"] for r in listed} == {
+        clips: cost(80, unpriced=10),
+        hooks: None,
+    }

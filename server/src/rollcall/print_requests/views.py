@@ -48,7 +48,7 @@ from rollcall.print_requests.service import why_not_editable
 from rollcall.print_requests.suggestions import SuggestedDetails, suggested_details
 from rollcall.print_requests.usage_views import SpoolUsage, usage_of
 from rollcall.services import holds, shopping_list
-from rollcall.services.filament_cost import Tally
+from rollcall.services.filament_cost import Tally, added_up
 from rollcall.services.job_costs import job_costs
 from rollcall.services.made_by import token_name
 from rollcall.services.shopping_list import ItemStage, Stage
@@ -448,15 +448,6 @@ def _choices(
     return found
 
 
-def _total(costs: dict[int, Tally]) -> Tally | None:
-    if not costs:
-        return None
-    total = Tally()
-    for cost in costs.values():
-        total.merge(cost)
-    return total
-
-
 def _collection(caller: Principal, request: PrintRequest) -> RequestCollection | None:
     found = request.collection
     if found is None:
@@ -507,7 +498,7 @@ def detail_of(
         job_count=request.job_count,
         progress=printing.progress(request),
         print_jobs=_print_jobs(request, printer, costs),
-        filament_cost=_total(costs),
+        filament_cost=added_up(costs.values()),
         next_to_print=[
             Mark(printer_id=m.printer_id, printer_name=m.printer_name) for m in request.marks
         ]

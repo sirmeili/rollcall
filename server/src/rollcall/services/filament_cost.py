@@ -8,6 +8,7 @@ Prices are read live, so changing a spool's price changes past costs. Stats, eac
 and the request and job costs all add up grams used (`grams_used.reconcile`) with `Tally`.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from rollcall.db.models import Spool
@@ -64,3 +65,13 @@ class Tally:
     def add_spool(self, use: SpoolUse) -> None:
         """Add grams used on a spool, priced at its cost per gram."""
         self.add(use.grams, cost_per_gram(use.spool), provisional=use.provisional)
+
+
+def added_up(tallies: Iterable[Tally]) -> Tally | None:
+    """The tallies added up, such as a request's print jobs' costs; None when there are
+    none."""
+    found: Tally | None = None
+    for tally in tallies:
+        found = found or Tally()
+        found.merge(tally)
+    return found
