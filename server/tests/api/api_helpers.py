@@ -172,6 +172,7 @@ COLLECTION_ROUTES = [
     ("put", f"{_COLLECTIONS}/1/labels"),
     ("delete", f"{_COLLECTIONS}/1"),
     ("get", f"{_COLLECTIONS}/choices"),
+    ("get", f"{_COLLECTIONS}/totals"),
     ("put", "/api/v1/requests/1/collection"),
     ("put", f"{_COLLECTIONS}/1/print-jobs/1"),
     ("delete", f"{_COLLECTIONS}/1/print-jobs/1"),

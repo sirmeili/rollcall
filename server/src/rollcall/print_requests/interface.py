@@ -17,6 +17,7 @@ from rollcall.db.request_models import (
     COLLECTION_DESCRIPTION_MAX,
     COLLECTION_NAME_MAX,
     FILE_NAME_MAX,
+    LABELS_MAX,
     LINK_MAX,
     NOTES_MAX,
     TITLE_MAX,
@@ -25,6 +26,11 @@ from rollcall.print_requests.changing_holds import ChangingHolds
 from rollcall.print_requests.changing_photos import ChangingPhotos, PhotoUpload, StoredPhoto
 from rollcall.print_requests.choices import ChoiceInput
 from rollcall.print_requests.collecting import Collecting
+from rollcall.print_requests.collection_filter import (
+    CollectionFilter,
+    FilteredTotals,
+    OwnerTotals,
+)
 from rollcall.print_requests.collection_requests import CollectionRequest
 from rollcall.print_requests.collection_totals import CollectionTotals, JobTotals
 from rollcall.print_requests.collection_views import (
@@ -92,6 +98,7 @@ __all__ = [
     "FILE_NAME_MAX",
     "JOB_COUNT_MAX",
     "JOB_COUNT_MIN",
+    "LABELS_MAX",
     "LINK_MAX",
     "MAX_PHOTOS",
     "NOTES_MAX",
@@ -104,9 +111,11 @@ __all__ = [
     "CollectedJob",
     "CollectionDetail",
     "CollectionFields",
+    "CollectionFilter",
     "CollectionRequest",
     "CollectionRow",
     "CollectionTotals",
+    "FilteredTotals",
     "Gate",
     "HistoryEntry",
     "JobTotals",
@@ -117,6 +126,7 @@ __all__ = [
     "ModelFiles",
     "ModelUpload",
     "Owner",
+    "OwnerTotals",
     "Parts",
     "Photo",
     "PhotoUpload",

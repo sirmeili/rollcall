@@ -1,36 +1,77 @@
 <script lang="ts">
-  /** The Collections page (#416): a Requester's own collections, or every collection with
-   * its owner for Editors and Admins, most recently active first, with their labels, and New
-   * collection. */
+  /** The Collections page (#416): a Requester's own collections, or for Editors and Admins
+   * their own, everyone's or one user's with its owner (#422), most recently active first,
+   * with their labels, and New collection. Filtered by labels (all of them), with the totals
+   * of the matching collections, broken down by owner for everyone. */
   import { goto } from "$app/navigation";
   import {
     type CollectionBody,
+    type CollectionQuery,
     createCollection,
+    type FilteredTotals,
     listCollections,
+    listCollectionTotals,
     type CollectionRow,
   } from "#lib/api/collections.ts";
   import { describeError } from "#lib/api/errors.ts";
   import { session } from "#lib/auth/session.svelte.ts";
   import CollectionForm from "#lib/components/collections/CollectionForm.svelte";
+  import CollectionTotals from "#lib/components/collections/CollectionTotals.svelte";
+  import LabelFilter from "#lib/components/collections/LabelFilter.svelte";
+  import OwnerFilter from "#lib/components/collections/OwnerFilter.svelte";
+  import OwnerTotals from "#lib/components/collections/OwnerTotals.svelte";
   import { seesEveryCollection } from "#lib/collections/access.ts";
   import { shortDate } from "#lib/format.ts";
 
   const seesAll = $derived(seesEveryCollection(session.user));
 
+  let labels = $state<string[]>([]);
+  // Editors and Admins start at their own; a Requester's are always their own.
+  let owner = $state<NonNullable<CollectionQuery["owner"]>>("me");
+  const query = $derived<CollectionQuery>(
+    seesAll ? { labels: [...labels], owner } : { labels: [...labels] },
+  );
+
   let collections = $state<CollectionRow[] | null>(null);
+  let totals = $state<FilteredTotals | null>(null);
   let failure = $state<string | null>(null);
+  // Totals that didn't load leave the list there without them.
+  let totalsFailure = $state<string | null>(null);
   let creating = $state(false);
 
   $effect(() => {
     const controller = new AbortController();
-    listCollections(controller.signal).then(
-      (rows) => (collections = rows),
+    const wanted = query;
+    listCollections(controller.signal, wanted).then(
+      (rows) => {
+        collections = rows;
+        failure = null;
+      },
       (error) => {
         if (!controller.signal.aborted) failure = describeError(error);
       },
     );
+    listCollectionTotals(wanted, controller.signal).then(
+      (found) => {
+        totals = found;
+        totalsFailure = null;
+      },
+      (error) => {
+        if (controller.signal.aborted) return;
+        totals = null;
+        totalsFailure = describeError(error);
+      },
+    );
     return () => controller.abort();
   });
+
+  const whose = $derived(
+    !seesAll || owner === "me"
+      ? "Your collections."
+      : owner === "everyone"
+        ? "Collections from everyone."
+        : "One person's collections.",
+  );
 
   async function create(body: CollectionBody): Promise<void> {
     const made = await createCollection(body);
@@ -44,9 +85,7 @@
   <div class="pagehead">
     <div>
       <h1>Collections</h1>
-      <p>
-        {seesAll ? "Collections from everyone." : "Your collections."} Most recently active first.
-      </p>
+      <p>{whose} Most recently active first.</p>
     </div>
     {#if !creating}
       <button type="button" class="primary" onclick={() => (creating = true)}>New collection</button
@@ -58,10 +97,19 @@
     <CollectionForm submitLabel="Create" onsave={create} oncancel={() => (creating = false)} />
   {/if}
 
+  <div class="filters">
+    <LabelFilter bind:labels />
+    {#if seesAll}<OwnerFilter bind:owner />{/if}
+  </div>
+
   {#if failure}
     <p role="alert" class="error">{failure}</p>
   {:else if !collections}
     <p class="muted">Loading…</p>
+  {:else if collections.length === 0 && labels.length > 0}
+    <section class="card empty">
+      <p class="muted">No collections have every one of these labels.</p>
+    </section>
   {:else if collections.length === 0}
     <section class="card empty">
       <h2>No collections yet</h2>
@@ -93,6 +141,14 @@
         </li>
       {/each}
     </ul>
+    {#if totals}
+      <section class="card">
+        <CollectionTotals totals={totals.totals} />
+        {#if totals.owners.length > 0}<OwnerTotals owners={totals.owners} />{/if}
+      </section>
+    {:else if totalsFailure}
+      <p class="muted">The totals didn't load: {totalsFailure}</p>
+    {/if}
   {/if}
 </div>
 
@@ -145,6 +201,14 @@
     border: none;
     border-radius: 999px;
     background: var(--chip);
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
   }
 
   .meta {

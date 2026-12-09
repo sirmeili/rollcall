@@ -22,6 +22,12 @@ from rollcall.print_requests import (
     request_collections,
 )
 from rollcall.print_requests.access import manages_collections, may_see_collection
+from rollcall.print_requests.collection_filter import (
+    CollectionFilter,
+    FilteredTotals,
+    filtered_totals,
+    matching,
+)
 from rollcall.print_requests.collection_views import (
     CollectionDetail,
     CollectionRow,
@@ -40,12 +46,20 @@ PRINT_JOBS_EDITORS_ONLY = "Only an Editor or Admin puts print jobs in collection
 
 
 class Collecting(Core):
-    def collections(self, caller: Principal) -> list[CollectionRow]:
-        """The caller's own collections, or every one for Editors and Admins, by last
-        activity, newest first."""
+    def collections(self, caller: Principal, wanted: CollectionFilter) -> list[CollectionRow]:
+        """The caller's own collections, or every one for Editors and Admins, that match the
+        filter, by last activity, newest first."""
         user = self.check(caller, Gate.COLLECT)
-        found = collections.visible(self._session, user, every=manages_collections(caller))
+        found = matching(self._session, user, manages_collections(caller), wanted)
         return rows_of(self._session, found)
+
+    def collection_totals(self, caller: Principal, wanted: CollectionFilter) -> FilteredTotals:
+        """The totals of the collections the caller can see that match the filter, and for
+        everyone, of each owner's."""
+        user = self.check(caller, Gate.COLLECT)
+        every = manages_collections(caller)
+        found = matching(self._session, user, every, wanted)
+        return filtered_totals(self._session, found, every, wanted)
 
     def collection_choices(self, caller: Principal) -> list[CollectionRow]:
         """The collections the caller may put a request in, for the picker: their own, or

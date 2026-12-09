@@ -107,9 +107,15 @@ describe("Collections page", () => {
   it("shows Editors and Admins every collection with its owner, or No owner", async () => {
     signIn(DANA);
     serve({
-      "GET /collections": [row(), row({ id: 8, name: "Old", owner: null })],
+      "GET /collections?owner=me": [],
+      "GET /collections?owner=everyone": [row(), row({ id: 8, name: "Old", owner: null })],
     });
     render(ListPage);
+    await screen.findByText("No collections yet");
+
+    await userEvent
+      .setup()
+      .selectOptions(screen.getByRole("combobox", { name: "Owner" }), "Everyone");
 
     const list = await screen.findByRole("list", { name: "Collections" });
     expect(
