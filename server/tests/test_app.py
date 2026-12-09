@@ -1,9 +1,14 @@
+import gc
 import socket
+import weakref
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import inspect, select
 
+from rollcall.app_settings.crypto import SettingsKeyError
 from rollcall.config import PrinterConfig, Settings
 from rollcall.db.engine import create_db_engine, create_session_factory
 from rollcall.db.models import Printer, Product, Spool
@@ -64,3 +69,33 @@ def test_configured_printers_are_watched_while_the_app_runs(db_url: str) -> None
             assert session.query(Printer).one().serial == "01P00A1"
 
     assert not manager._thread.is_alive()
+
+
+def _run_and_stop(db_url: str) -> weakref.ref:
+    app = create_app(Settings(database_url=db_url, _env_file=None))
+    with TestClient(app), app.state.session_factory() as session:
+        session.commit()
+    return weakref.ref(app)
+
+
+def test_a_stopped_app_is_freed(db_url: str) -> None:
+    app = _run_and_stop(db_url)
+
+    gc.collect()
+    assert app() is None
+
+
+def _fail_to_start(db_url: str) -> weakref.ref:
+    app = create_app(
+        Settings(database_url=db_url, settings_key=SecretStr("not a key"), _env_file=None)
+    )
+    with pytest.raises(SettingsKeyError), TestClient(app):
+        pass
+    return weakref.ref(app)
+
+
+def test_an_app_that_fails_to_start_is_freed(db_url: str) -> None:
+    app = _fail_to_start(db_url)
+
+    gc.collect()
+    assert app() is None
