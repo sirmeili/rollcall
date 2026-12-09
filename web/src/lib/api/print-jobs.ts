@@ -79,6 +79,14 @@ export interface PersonChoice {
   username: string;
 }
 
+/** The collection a print job was put in directly (#419), whose owner's use it is. */
+export interface JobCollection {
+  id: number;
+  name: string;
+  /** The owner's username; null once their account is deleted. */
+  owner: string | null;
+}
+
 export interface PrintJobOut {
   id: number;
   /** Null once the printer is removed. */
@@ -97,6 +105,8 @@ export interface PrintJobOut {
   request: JobRequest | null;
   /** Whose use it is, set by hand on a job linked to no request; null when Unassigned. */
   person: JobPerson | null;
+  /** The collection it was put in directly; it then has no person. */
+  collection: JobCollection | null;
 }
 
 export function listCurrentJobs(): Promise<PrinterNow[]> {

@@ -331,6 +331,7 @@ describe("A collection's requests on its page", () => {
       can_edit: true,
       can_change_owner: false,
       requests: [],
+      print_jobs: [],
       ...fields,
     };
   }
@@ -383,6 +384,36 @@ describe("A collection's requests on its page", () => {
       ],
     ] as const) {
       serve({ "GET /collections/7": collection({ requests: [...requests] }) });
+      const user = userEvent.setup();
+      const { unmount } = render(CollectionPage);
+
+      await user.click(await screen.findByRole("button", { name: "Delete" }));
+
+      expect(screen.getByText(said)).toBeVisible();
+      unmount();
+    }
+  });
+
+  it("counts its requests and print jobs together before deleting", async () => {
+    const job = {
+      id: 3,
+      printer_name: "P1S",
+      name: "Clip test",
+      started_at: "2026-12-06T10:00:00Z",
+      ended_at: "2026-12-06T11:00:00Z",
+      result: "finished" as const,
+      grams_used: null,
+    };
+    for (const [requests, jobs, said] of [
+      [1, 1, "Delete Sensor holders? Its 1 request and 1 print job are kept, just taken out of it."],
+      [3, 2, "Delete Sensor holders? Its 3 requests and 2 print jobs are kept, just taken out of it."],
+    ] as const) {
+      serve({
+        "GET /collections/7": collection({
+          requests: Array.from({ length: requests }, (_, i) => inCollection({ id: 41 + i })),
+          print_jobs: Array.from({ length: jobs }, (_, i) => ({ ...job, id: 3 + i })),
+        }),
+      });
       const user = userEvent.setup();
       const { unmount } = render(CollectionPage);
 

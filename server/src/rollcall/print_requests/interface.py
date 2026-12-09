@@ -26,7 +26,12 @@ from rollcall.print_requests.changing_photos import ChangingPhotos, PhotoUpload,
 from rollcall.print_requests.choices import ChoiceInput
 from rollcall.print_requests.collecting import Collecting
 from rollcall.print_requests.collection_requests import CollectionRequest
-from rollcall.print_requests.collection_views import CollectionDetail, CollectionRow, Owner
+from rollcall.print_requests.collection_views import (
+    CollectedJob,
+    CollectionDetail,
+    CollectionRow,
+    Owner,
+)
 from rollcall.print_requests.collections import CollectionFields
 from rollcall.print_requests.correcting_usage import CorrectingUsage
 from rollcall.print_requests.files import ModelFiles, files_dir
@@ -95,6 +100,7 @@ __all__ = [
     "ChoiceDetail",
     "ChoiceInput",
     "Clock",
+    "CollectedJob",
     "CollectionDetail",
     "CollectionFields",
     "CollectionRequest",

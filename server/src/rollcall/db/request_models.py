@@ -1,7 +1,7 @@
 """The Print Requests module's tables: print requests, their filament choices, their request
 history, photos of finished prints, model files uploaded but not yet saved with a request,
 Next to print marks, the print jobs that belong to a request, the shares its finished
-jobs take off its holds, and collections (ADR-0031).
+jobs take off its holds, and collections (ADR-0031) with the print jobs put in them.
 
 Print Requests depends on Inventory and the catalog, never the reverse (ADR-0014): these
 tables refer to users and products, and nothing in Inventory refers to them. A catalog
@@ -301,6 +301,10 @@ class Collection(Base):
     renamed_at: Mapped[datetime | None]
 
     owner: Mapped[User | None] = relationship()
+    # The print jobs put in it directly (#419): deleting it takes them out.
+    print_jobs: Mapped[list["CollectionPrintJob"]] = relationship(
+        back_populates="collection", cascade="all, delete-orphan", passive_deletes=True
+    )
 
 
 # One owner's collection names never differ only in case. Collections with no owner aren't
@@ -311,3 +315,24 @@ Index(
     func.lower(Collection.name),
     unique=True,
 )
+
+
+class CollectionPrintJob(Base):
+    """A print job put in a collection directly, such as a test print (#419): one linked to
+    no request, in at most one collection. Print jobs name no collection (ADR-0031): this
+    link is Print Requests'."""
+
+    __tablename__ = "collection_print_job"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    print_job_id: Mapped[int] = mapped_column(
+        ForeignKey("print_job.id", ondelete="CASCADE"), unique=True
+    )
+    collection_id: Mapped[int] = mapped_column(
+        ForeignKey("collection.id", ondelete="CASCADE"), index=True
+    )
+    # When it was put in, or last moved: activity for the collection.
+    put_in_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    collection: Mapped[Collection] = relationship(back_populates="print_jobs")
+    job: Mapped[PrintJob] = relationship()

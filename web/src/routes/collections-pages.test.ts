@@ -42,6 +42,7 @@ function collection(overrides: Partial<Collection> = {}): Collection {
     can_edit: true,
     can_change_owner: false,
     requests: [],
+    print_jobs: [],
     ...overrides,
   };
 }

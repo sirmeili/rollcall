@@ -10,6 +10,7 @@ from collection_helpers import COLLECTIONS, created, names, problems
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
+from printing_helpers import link
 from request_helpers import (
     REQUESTS,
     edit,
@@ -22,6 +23,7 @@ from request_helpers import (
 )
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from test_stats import at, job, received
 
 from rollcall.db.models import User
 from rollcall.db.request_models import Collection
@@ -334,3 +336,19 @@ def test_the_picker_offers_the_collections_a_request_may_go_in_by_last_activity(
     every = signed_in(app, Role.EDITOR).get(f"{COLLECTIONS}/choices").json()
     assert {c["name"] for c in every} == {"Old", "New", "Maya's"}
     assert {c["owner"]["username"] for c in every} == {"sam", "maya"}
+
+
+def test_the_end_of_a_print_job_of_a_request_in_it_is_activity(
+    app: FastAPI, client: TestClient, db: Session, token: str
+) -> None:
+    sam = person(app, "sam")
+    holders = created(sam, "Sensor holders")
+    made = submitted(sam, collection_id=holders["id"])
+    put_in(sam, made["id"], "queued")
+    printed = job(db, received(client, token), at("2099-01-01"), ams_g=5)
+
+    linked = link(signed_in(app, Role.ADMIN), made["id"], printed)
+
+    assert linked.status_code == 200, linked.text
+    activity = sam.get(f"{COLLECTIONS}/{holders['id']}").json()["last_activity"]
+    assert datetime.fromisoformat(activity) == at("2099-01-01")

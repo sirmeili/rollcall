@@ -1,9 +1,11 @@
 """Each person's use (#383): grams used and filament cost over the range, per person.
 
 A print job linked to a print request is its requester's, whatever person was set on it
-before it was linked. An unlinked job is the person set on it by hand, else Unassigned, which
-also takes what an Empty spool held that no job accounts for (ADR-0029). The request link
-lives in Print Requests, so the requesters come through the `JobRequesters` hook (ADR-0020).
+before it was linked; one put in a collection directly is the collection owner's, or
+Unassigned when it has none (#419). Any other job is the person set on it by hand, else
+Unassigned, which also takes what an Empty spool held that no job accounts for (ADR-0029).
+The request and collection links live in Print Requests, so whose each job is comes through
+the `JobRequesters` hook (ADR-0020).
 
 Users are most used first, then by username; Unassigned comes last. Users with no use in the
 range, and Unassigned with none, are left out.
@@ -65,9 +67,9 @@ class ByPerson:
             found.append(PersonUse(None, people[None]))
         return [p for p in found if p.used.grams > 0]
 
-    def _person(self, job_id: int | None, linked: dict[int, int]) -> int | None:
-        """Whose use the job is: its requester's, else its person set by hand, else
-        Unassigned (None)."""
+    def _person(self, job_id: int | None, linked: dict[int, int | None]) -> int | None:
+        """Whose use the job is: its requester's or its collection owner's, else its person
+        set by hand, else Unassigned (None)."""
         if job_id is None:
             return None
         if job_id in linked:
