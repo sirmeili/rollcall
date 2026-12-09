@@ -1,6 +1,6 @@
 <script lang="ts">
   /** A collection's page (#416): its name, owner, description and labels (#421), and the
-   * print jobs put in it directly (#419). Its owner, Editors and Admins edit, label and delete
+   * print jobs put in it directly (#419), and its totals (#420). Its owner, Editors and Admins edit, label and delete
    * it, deleting after a second click that counts what it holds; Editors and Admins change its
    * owner. */
   import { goto } from "$app/navigation";
@@ -20,6 +20,7 @@
   import CollectionOwner from "#lib/components/collections/CollectionOwner.svelte";
   import CollectionRequests from "#lib/components/collections/CollectionRequests.svelte";
   import CollectionPrintJobs from "#lib/components/collections/CollectionPrintJobs.svelte";
+  import CollectionTotals from "#lib/components/collections/CollectionTotals.svelte";
   import "#lib/requests/requests.css";
 
   const id = $derived(Number(page.params.id));
@@ -120,6 +121,10 @@
 
     <section class="card">
       <CollectionOwner collection={found} onchanged={(changed) => (collection = changed)} />
+    </section>
+
+    <section class="card">
+      <CollectionTotals totals={found.totals} />
     </section>
 
     <CollectionRequests requests={found.requests} />

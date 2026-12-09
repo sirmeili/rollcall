@@ -5,6 +5,7 @@ import type { CollectedJob, Collection, CollectionRow } from "#lib/api/collectio
 import type { PrinterNow, PrintJobOut } from "#lib/api/print-jobs.ts";
 import { session } from "#lib/auth/session.svelte.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
+import { NO_TOTALS } from "../test/collection-fixtures.ts";
 import { fakeFetch, me } from "../test/fixtures.ts";
 
 // Print jobs put in a collection directly (#419): on the Collection page, and "Put in
@@ -45,6 +46,7 @@ function collection(overrides: Partial<Collection> = {}): Collection {
     can_change_owner: true,
     requests: [],
     print_jobs: [],
+    totals: NO_TOTALS,
     labels: [],
     ...overrides,
   };
