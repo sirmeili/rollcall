@@ -47,10 +47,27 @@ export interface EmptyContext {
   canSubmit: boolean;
   /** A status filter or Only mine is on. */
   filtered: boolean;
+  /** The collection filter is on, on either tab. */
+  collection?: boolean;
 }
 
 /** What an empty tab says. */
-export function emptyState({ tab, seesAll, canSubmit, filtered }: EmptyContext): EmptyState {
+export function emptyState({
+  tab,
+  seesAll,
+  canSubmit,
+  filtered,
+  collection = false,
+}: EmptyContext): EmptyState {
+  if (collection) {
+    return {
+      heading: "No matching requests",
+      text: filtered
+        ? "Pick another collection or change the other filters to see more."
+        : "Pick another collection to see more.",
+      offerNew: false,
+    };
+  }
   if (filtered && tab === "active") {
     return {
       heading: "No matching requests",

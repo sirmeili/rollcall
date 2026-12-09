@@ -397,6 +397,8 @@ export interface RequestQuery {
   statuses: RequestStatus[];
   /** Only the caller's own requests. */
   mine: boolean;
+  /** Only the requests in this collection, on either tab. Left out for every collection. */
+  collection?: number;
 }
 
 /** The query string for `GET /requests`, leaving out filters that are off. */
@@ -404,6 +406,7 @@ export function requestQuery(query: RequestQuery): string {
   const params = new URLSearchParams({ tab: query.tab });
   for (const status of query.statuses) params.append("status", status);
   if (query.mine) params.set("mine", "true");
+  if (query.collection !== undefined) params.set("collection", String(query.collection));
   return `?${params.toString()}`;
 }
 
