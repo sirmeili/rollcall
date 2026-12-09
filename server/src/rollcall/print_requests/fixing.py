@@ -3,7 +3,8 @@
 - **Linking afterwards**: a job that belongs to no request is linked to a Queued or Waiting
   on Filament request, in its current attempt, and counts as if it had been linked live: a
   running job moves the request to Printing; a finished one takes its share off the holds
-  and may move it to Done; a failed one leaves the holds.
+  and may move it to Done; a failed one leaves the holds. A job put in a collection
+  directly is taken out of it (#419): a request's jobs are in their request's collection.
 - **Unlinking**: while the request is Queued, Waiting on Filament or Printing, a job of its
   current attempt is unlinked, and what its finish took off the holds is put back.
 - **Correcting a result**: a job that has ended is marked finished or failed, settling one
@@ -29,7 +30,7 @@ from rollcall.db.models import User
 from rollcall.db.print_job_models import PrintJob
 from rollcall.db.request_models import PrintRequest, RequestHistory, RequestPrintJob
 from rollcall.domain.enums import HistoryKind, PrintJobResult, RequestStatus
-from rollcall.print_requests import pipeline, printing, shares, usage
+from rollcall.print_requests import collected_jobs, pipeline, printing, shares, usage
 from rollcall.print_requests.job_lookup import NO_SUCH_JOB, job_or_not_found, refuse_running
 from rollcall.print_requests.pipeline import Moved
 from rollcall.print_requests.refused import Refused
@@ -96,6 +97,7 @@ def link(
     job = job_or_not_found(session, job_id)
     if _link_of(session, job) is not None:
         raise Refused.stale(ALREADY_LINKED)
+    collected_jobs.take_out_of_any(session, job)
     linked = RequestPrintJob(job=job, attempt=pipeline.attempt(request))
     request.print_jobs.append(linked)
     _history(request, HistoryKind.JOB_LINKED, job, user, now, to_value=str(job.id))

@@ -1,5 +1,6 @@
 """Collections as a caller sees them (ADR-0031): a row on the Collections page, and a
-collection's own page with what the caller may do to it."""
+collection's own page with what the caller may do to it, and the print jobs put in it
+directly (#419)."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -9,9 +10,11 @@ from sqlalchemy.orm import Session
 from rollcall.auth import Principal
 from rollcall.db.models import User
 from rollcall.db.request_models import Collection
+from rollcall.domain.enums import PrintJobResult
 from rollcall.print_requests.access import manages_collections, may_see_collection
 from rollcall.print_requests.collection_activity import last_activity
 from rollcall.print_requests.collection_labels import shown
+from rollcall.services.job_costs import job_costs
 
 
 @dataclass(frozen=True)
@@ -34,6 +37,27 @@ class CollectionRow:
 
 
 @dataclass(frozen=True)
+class GramsUsed:
+    grams: int
+    # On a spool not yet Empty, so it can still change: shown as "about".
+    provisional: bool
+
+
+@dataclass(frozen=True)
+class CollectedJob:
+    """A print job put in the collection directly, such as a test print (#419)."""
+
+    id: int
+    # As it was named when the job ran.
+    printer_name: str
+    name: str | None
+    started_at: datetime
+    ended_at: datetime | None
+    result: PrintJobResult | None
+    grams_used: GramsUsed | None
+
+
+@dataclass(frozen=True)
 class CollectionDetail:
     id: int
     name: str
@@ -45,6 +69,8 @@ class CollectionDetail:
     can_edit: bool
     # Hand it to another owner: Editors and Admins.
     can_change_owner: bool
+    # The print jobs put in it directly, newest first.
+    print_jobs: list[CollectedJob]
     # In alphabetical order, without regard to case. Put on and taken off by whoever may
     # edit it.
     labels: tuple[str, ...] = ()
@@ -74,5 +100,30 @@ def detail_of(session: Session, caller: Principal, collection: Collection) -> Co
         last_activity=last_activity(session, [collection])[collection.id],
         can_edit=may_see_collection(caller, collection),
         can_change_owner=manages_collections(caller),
+        print_jobs=_collected_jobs(session, collection),
         labels=shown(collection),
     )
+
+
+def _collected_jobs(session: Session, collection: Collection) -> list[CollectedJob]:
+    jobs = sorted(
+        (link.job for link in collection.print_jobs),
+        key=lambda job: (job.started_at, job.id),
+        reverse=True,
+    )
+    costs = job_costs(session, [job.id for job in jobs])
+    found = []
+    for job in jobs:
+        cost = costs.get(job.id)
+        found.append(
+            CollectedJob(
+                id=job.id,
+                printer_name=job.printer_name,
+                name=job.name,
+                started_at=job.started_at,
+                ended_at=job.ended_at,
+                result=job.result,
+                grams_used=GramsUsed(round(cost.grams), cost.provisional) if cost else None,
+            )
+        )
+    return found

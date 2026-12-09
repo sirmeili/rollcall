@@ -40,6 +40,7 @@ function job(id: number, name: string, overrides: Partial<PrintJobOut> = {}): Pr
     slots: [],
     request: null,
     person: null,
+    collection: null,
     ...overrides,
   };
 }

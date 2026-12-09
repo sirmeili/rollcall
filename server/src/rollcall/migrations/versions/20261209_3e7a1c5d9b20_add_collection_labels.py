@@ -4,7 +4,7 @@ Labels on collections (#421): stored as typed and compared in lower case, each a
 on a collection. A collection's labels go when it is deleted.
 
 Revision ID: 3e7a1c5d9b20
-Revises: fb49e96dec97
+Revises: 98683ebc655a
 Create Date: 2026-12-09 01:30:00.000000
 """
 
@@ -14,7 +14,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "3e7a1c5d9b20"
-down_revision: str | None = "fb49e96dec97"
+down_revision: str | None = "98683ebc655a"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

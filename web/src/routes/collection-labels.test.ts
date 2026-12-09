@@ -36,6 +36,7 @@ function collection(overrides: Partial<Collection> = {}): Collection {
     last_activity: "2026-12-07T10:00:00Z",
     can_edit: true,
     can_change_owner: false,
+    print_jobs: [],
     labels: [],
     ...overrides,
   };
