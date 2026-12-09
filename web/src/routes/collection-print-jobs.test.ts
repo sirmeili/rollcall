@@ -44,6 +44,7 @@ function collection(overrides: Partial<Collection> = {}): Collection {
     can_edit: true,
     can_change_owner: true,
     print_jobs: [],
+    labels: [],
     ...overrides,
   };
 }
@@ -76,8 +77,14 @@ function job(id: number, name: string, overrides: Partial<PrintJobOut> = {}): Pr
 }
 
 const ROWS: CollectionRow[] = [
-  { id: 7, name: "Sensor holders", owner: { id: 2, username: "sam" }, last_activity: "" },
-  { id: 8, name: "Gifts", owner: null, last_activity: "" },
+  {
+    id: 7,
+    name: "Sensor holders",
+    owner: { id: 2, username: "sam" },
+    last_activity: "",
+    labels: [],
+  },
+  { id: 8, name: "Gifts", owner: null, last_activity: "", labels: [] },
 ];
 
 const JOBS = [

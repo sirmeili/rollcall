@@ -11,10 +11,11 @@ route's do (`requests.refused`).
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from rollcall.api.collection_schemas import (
     CollectionIn,
+    CollectionLabelsIn,
     CollectionOut,
     CollectionOwnerIn,
     CollectionRowOut,
@@ -26,6 +27,9 @@ from rollcall.auth import Principal
 from rollcall.print_requests.interface import CollectionFields, Gate
 
 router = APIRouter(prefix="/collections", tags=["collections"])
+
+# Longer than any label, so a longer prefix simply matches none.
+_PREFIX_MAX = 200
 
 CollectingCaller = Annotated[Principal, Depends(allowed(Gate.COLLECT))]
 
@@ -49,6 +53,18 @@ def create_collection(
     return collection_out(requests.create_collection(caller, _fields(body)))
 
 
+# Before `/{collection_id}`, which would otherwise take "labels" for an id.
+@router.get("/labels", response_model=list[str])
+def collection_labels(
+    caller: CollectingCaller,
+    requests: Requests,
+    prefix: Annotated[str, Query(max_length=_PREFIX_MAX)] = "",
+) -> list[str]:
+    """Type-ahead: labels on collections the caller can see that start with `prefix`,
+    without regard to case, in alphabetical order."""
+    return requests.collection_labels(caller, prefix)
+
+
 @router.get("/{collection_id}", response_model=CollectionOut)
 def read_collection(
     collection_id: int, caller: CollectingCaller, requests: Requests
@@ -70,6 +86,14 @@ def change_collection_owner(
 ) -> CollectionOut:
     """Hand the collection to another account that isn't disabled: Editors and Admins."""
     return collection_out(requests.change_collection_owner(caller, collection_id, body.owner_id))
+
+
+@router.put("/{collection_id}/labels", response_model=CollectionOut)
+def label_collection(
+    collection_id: int, body: CollectionLabelsIn, caller: CollectingCaller, requests: Requests
+) -> CollectionOut:
+    """Replace the collection's labels: its owner, Editors and Admins."""
+    return collection_out(requests.label_collection(caller, collection_id, body.labels))
 
 
 @router.delete("/{collection_id}", status_code=status.HTTP_204_NO_CONTENT)

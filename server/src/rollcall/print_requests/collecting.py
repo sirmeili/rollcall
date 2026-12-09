@@ -1,4 +1,5 @@
-"""Collecting: creating, seeing, editing, handing over and deleting collections (ADR-0031).
+"""Collecting: creating, seeing, editing, labelling, handing over and deleting collections
+(ADR-0031).
 
 For signed-in Requesters, Editors and Admins only; every kind of token is refused
 (FORBIDDEN). A Requester sees and changes their own collections; Editors and Admins see and
@@ -14,7 +15,7 @@ Editors and Admins alone put a print job in a collection directly, move it or ta
 from rollcall.auth import Principal
 from rollcall.db.models import User
 from rollcall.db.request_models import Collection
-from rollcall.print_requests import collected_jobs, collections
+from rollcall.print_requests import collected_jobs, collection_labels, collections
 from rollcall.print_requests.access import manages_collections, may_see_collection
 from rollcall.print_requests.collection_views import (
     CollectionDetail,
@@ -75,6 +76,21 @@ class Collecting(Core):
         self.check(caller, Gate.COLLECT)
         collections.delete(self._session, self._collection(caller, collection_id))
         self._session.commit()
+
+    def label_collection(
+        self, caller: Principal, collection_id: int, labels: list[str]
+    ) -> CollectionDetail:
+        """Make `labels` the collection's labels: its owner, Editors and Admins. Not
+        activity."""
+        user = self.check(caller, Gate.COLLECT)
+        found = self._collection(caller, collection_id)
+        collection_labels.put(self._session, found, labels, user, manages_collections(caller))
+        return self._saved_collection(caller, found)
+
+    def collection_labels(self, caller: Principal, prefix: str) -> list[str]:
+        """Type-ahead: labels on collections the caller can see that start with `prefix`."""
+        user = self.check(caller, Gate.COLLECT)
+        return collection_labels.offered(self._session, user, manages_collections(caller), prefix)
 
     def put_print_job_in(
         self, caller: Principal, collection_id: int, job_id: int
