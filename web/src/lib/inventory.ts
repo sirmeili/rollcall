@@ -206,6 +206,11 @@ export function spoolsLink(name: string): string {
   return `/spools?${new URLSearchParams({ q: name })}`;
 }
 
+/** Products opened at a product, for Inventory's Edit product. */
+export function productLink(id: number): string {
+  return `/products?${new URLSearchParams({ product: String(id) })}`;
+}
+
 export function spoolLabel(pct: number | null): string {
   return pct === null ? "Open spool, not seen by the AMS" : `Open spool, ${pct} percent left`;
 }
