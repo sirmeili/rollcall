@@ -18,59 +18,117 @@
   }
 
   let { items, expanded = $bindable(null), onopen }: Props = $props();
+
+  let query = $state("");
+  /** The products that match the search, in the list's order: on the display name, the
+   * filament type or the hex color, ignoring case and a leading "#". */
+  const shown = $derived.by(() => {
+    const text = query.trim().toLowerCase().replace(/^#/, "");
+    return items.filter(({ product }) =>
+      [product.display_name, product.filament_type, hexText(product.color_rgba)].some((field) =>
+        field.toLowerCase().includes(text),
+      ),
+    );
+  });
 </script>
 
-<ul class="list" aria-label="Products">
-  {#each items as item (item.product.id)}
-    {@const product = item.product}
-    {@const count = spoolCount(item)}
-    {@const open = expanded === product.id}
-    <li class:open>
-      <button
-        type="button"
-        class="row"
-        aria-expanded={open}
-        aria-controls="product-detail-{product.id}"
-        onclick={() => (expanded = open ? null : product.id)}
-      >
-        <Ring rgba={product.color_rgba} size="sm" />
-        <span class="text">
-          <span class="name">{product.display_name}</span>
-          <span class="meta">
-            <span class="mono">{product.filament_type} · #{hexText(product.color_rgba)}</span>
-            {#if product.provisional}<span class="badge-hand">By hand</span>{/if}
+<label class="search">
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2.2"
+    aria-hidden="true"
+  >
+    <circle cx="11" cy="11" r="7"></circle>
+    <path d="M20 20l-3.5-3.5"></path>
+  </svg>
+  <input
+    type="search"
+    aria-label="Search name or color"
+    placeholder="Search name or color"
+    bind:value={query}
+  />
+</label>
+
+{#if shown.length === 0}
+  <p class="muted">No products match.</p>
+{:else}
+  <ul class="list" aria-label="Products">
+    {#each shown as item (item.product.id)}
+      {@const product = item.product}
+      {@const count = spoolCount(item)}
+      {@const open = expanded === product.id}
+      <li class:open>
+        <button
+          type="button"
+          class="row"
+          aria-expanded={open}
+          aria-controls="product-detail-{product.id}"
+          onclick={() => (expanded = open ? null : product.id)}
+        >
+          <Ring rgba={product.color_rgba} size="sm" />
+          <span class="text">
+            <span class="name">{product.display_name}</span>
+            <span class="meta">
+              <span class="mono">{product.filament_type} · #{hexText(product.color_rgba)}</span>
+              {#if product.provisional}<span class="badge-hand">By hand</span>{/if}
+            </span>
           </span>
-        </span>
-        <span class="count mono" aria-label="{count} {count === 1 ? 'spool' : 'spools'}"
-          >{count}</span
-        >
-        <svg
-          class="chev"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.4"
-          aria-hidden="true"
-        >
-          <path d="M6 9l6 6 6-6"></path>
-        </svg>
-      </button>
-      {#if open}
-        <div class="detail" id="product-detail-{product.id}">
-          <ProductValues
-            {item}
-            onopen={onopen ? (opener) => onopen(product.id, opener) : undefined}
-          />
-          <a class="button" href={spoolsLink(product.display_name)}>View spools</a>
-        </div>
-      {/if}
-    </li>
-  {/each}
-</ul>
+          <span class="count mono" aria-label="{count} {count === 1 ? 'spool' : 'spools'}"
+            >{count}</span
+          >
+          <svg
+            class="chev"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            aria-hidden="true"
+          >
+            <path d="M6 9l6 6 6-6"></path>
+          </svg>
+        </button>
+        {#if open}
+          <div class="detail" id="product-detail-{product.id}">
+            <ProductValues
+              {item}
+              onopen={onopen ? (opener) => onopen(product.id, opener) : undefined}
+            />
+            <a class="button" href={spoolsLink(product.display_name)}>View spools</a>
+          </div>
+        {/if}
+      </li>
+    {/each}
+  </ul>
+{/if}
 
 <style>
+  .search {
+    position: relative;
+    display: block;
+    margin-bottom: 10px;
+  }
+
+  .search svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+  }
+
+  .search input {
+    width: 100%;
+    min-height: 44px;
+    padding-left: 38px;
+    box-sizing: border-box;
+  }
+
   .list {
     margin: 0;
     padding: 0;
