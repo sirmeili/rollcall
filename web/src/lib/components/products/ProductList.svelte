@@ -9,7 +9,7 @@
   import { hexText } from "#lib/format.ts";
   import { spoolsLink } from "#lib/inventory.ts";
   import type { RowEditing } from "#lib/product-saves.svelte.ts";
-  import { type Draft, draftFault, spoolCount } from "#lib/products.ts";
+  import { type Draft, draftFault, matchesSearch, spoolCount } from "#lib/products.ts";
 
   interface Props {
     items: ProductSummary[];
@@ -50,18 +50,11 @@
   }
 
   let query = $state("");
-  /** The products that match the search, in the list's order: on the display name, the
-   * filament type or the hex color, ignoring case and a leading "#". The expanded row stays
-   * while it holds an invalid value, so its error stays in sight. */
-  const shown = $derived.by(() => {
-    const text = query.trim().toLowerCase().replace(/^#/, "");
-    return items.filter(
-      ({ product }) =>
-        [product.display_name, product.filament_type, hexText(product.color_rgba)].some((field) =>
-          field.toLowerCase().includes(text),
-        ) || invalid(product.id),
-    );
-  });
+  /** The products that match the search, in the list's order. The expanded row stays while
+   * it holds an invalid value, so its error stays in sight. */
+  const shown = $derived(
+    items.filter(({ product }) => matchesSearch(product, query) || invalid(product.id)),
+  );
 
   /** Whether a product's row is expanded holding an invalid value. */
   function invalid(id: number): boolean {
