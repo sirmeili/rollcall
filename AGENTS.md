@@ -9,7 +9,7 @@ Instructions for every AI agent working in this repo. This is the only instructi
 3. `GLOSSARY.md`, and the ADRs in `docs/adr/` for that area.
 4. `CODING_STANDARDS.md`, before writing code.
 5. `docs/configuration.md` when a setting is added or changed, and `docs/testing.md` when a test layer, coverage exclusion or manual checklist is.
-6. The mockups in `docs/mockups/`, for screens.
+6. The mockups in `docs/mockups/`, for the site's style. They are reference only: do not add or update them. A new or changed screen follows the existing pages and components.
 
 The archived spec, `docs/archive/SPEC-v1.md`, is background only.
 
