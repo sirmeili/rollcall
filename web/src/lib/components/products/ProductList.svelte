@@ -9,7 +9,14 @@
   import { hexText } from "#lib/format.ts";
   import { spoolsLink } from "#lib/inventory.ts";
   import type { RowEditing } from "#lib/product-saves.svelte.ts";
-  import { type Draft, draftFault, spoolCount } from "#lib/products.ts";
+  import {
+    type Draft,
+    draftFault,
+    matchesSearch,
+    productDetailId,
+    productRowId,
+    spoolCount,
+  } from "#lib/products.ts";
 
   interface Props {
     items: ProductSummary[];
@@ -40,7 +47,7 @@
   function toggle(id: number): void {
     const focused = document.activeElement;
     if (expanded !== null && focused instanceof HTMLElement) {
-      if (document.getElementById(`product-detail-${expanded}`)?.contains(focused)) {
+      if (document.getElementById(productDetailId(expanded))?.contains(focused)) {
         focused.blur();
       }
     }
@@ -50,16 +57,17 @@
   }
 
   let query = $state("");
-  /** The products that match the search, in the list's order: on the display name, the
-   * filament type or the hex color, ignoring case and a leading "#". */
-  const shown = $derived.by(() => {
-    const text = query.trim().toLowerCase().replace(/^#/, "");
-    return items.filter(({ product }) =>
-      [product.display_name, product.filament_type, hexText(product.color_rgba)].some((field) =>
-        field.toLowerCase().includes(text),
-      ),
-    );
-  });
+  /** The products that match the search, in the list's order. The expanded row stays while
+   * it holds an invalid value, so its error stays in sight. */
+  const shown = $derived(
+    items.filter(({ product }) => matchesSearch(product, query) || invalid(product.id)),
+  );
+
+  /** Whether a product's row is expanded holding an invalid value. */
+  function invalid(id: number): boolean {
+    const draft = expanded === id ? drafts?.[id] : undefined;
+    return draft !== undefined && draftFault(draft) !== null;
+  }
 </script>
 
 <label class="search">
@@ -91,12 +99,13 @@
       {@const product = item.product}
       {@const count = spoolCount(item)}
       {@const open = expanded === product.id}
-      <li class:open id="product-{product.id}">
+      {@const detailId = productDetailId(product.id)}
+      <li class:open id={productRowId(product.id)}>
         <button
           type="button"
           class="row"
           aria-expanded={open}
-          aria-controls="product-detail-{product.id}"
+          aria-controls={detailId}
           onclick={() => toggle(product.id)}
         >
           <Ring rgba={product.color_rgba} size="sm" />
@@ -124,7 +133,7 @@
           </svg>
         </button>
         {#if open}
-          <div class="detail" id="product-detail-{product.id}">
+          <div class="detail" id={detailId}>
             <ProductValues
               {item}
               draft={drafts?.[product.id]}

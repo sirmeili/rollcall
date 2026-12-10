@@ -22,6 +22,7 @@
     draftOf,
     draftProblem,
     keepTyped,
+    productRowId,
   } from "#lib/products.ts";
   import { viewport } from "#lib/viewport.svelte.ts";
   import { page as route } from "$app/state";
@@ -85,7 +86,7 @@
     if (!screen.phone || !items?.some((item) => item.product.id === id)) return;
     expanded = id;
     await tick();
-    document.getElementById(`product-${id}`)?.scrollIntoView();
+    document.getElementById(productRowId(id))?.scrollIntoView();
   }
 
   $effect(() => {

@@ -2,32 +2,16 @@ import { render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { viewport } from "#lib/viewport.svelte.ts";
-import { me, product, summary } from "../test/fixtures.ts";
+import { product, summary } from "../test/fixtures.ts";
+import { BLACK, signedInAs, WHITE } from "../test/products-phone-fixtures.ts";
 
 const stock = vi.hoisted(() => ({ getInventory: vi.fn(), updateProduct: vi.fn() }));
 vi.mock("#lib/api/stock.ts", () => stock);
 const catalogApi = vi.hoisted(() => ({ getCatalog: vi.fn() }));
 vi.mock("#lib/api/catalog.ts", () => catalogApi);
 
-const { session } = await import("#lib/auth/session.svelte.ts");
 const ProductsPage = (await import("./products/+page.svelte")).default;
 
-const BLACK = summary({
-  product: product({
-    id: 1,
-    display_name: "Black PLA Basic",
-    filament_type: "PLA",
-    color_rgba: "000000FF",
-  }),
-});
-const WHITE = summary({
-  product: product({
-    id: 2,
-    display_name: "Jade White PETG",
-    filament_type: "PETG",
-    color_rgba: "F5F5F0FF",
-  }),
-});
 const RED = summary({
   product: product({
     id: 3,
@@ -39,8 +23,7 @@ const RED = summary({
 
 beforeEach(() => {
   viewport().phone = true;
-  session.user = me("viewer", { currency: "USD" });
-  session.loaded = true;
+  signedInAs("viewer");
   stock.getInventory.mockResolvedValue([BLACK, WHITE, RED]);
   catalogApi.getCatalog.mockResolvedValue({ lines: [], store_address: null });
 });

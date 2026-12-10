@@ -1,9 +1,15 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Role } from "#lib/roles.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
-import { me, product, summary } from "../test/fixtures.ts";
+import {
+  BLACK,
+  detailOf,
+  expand,
+  header,
+  signedInAs,
+  WHITE,
+} from "../test/products-phone-fixtures.ts";
 
 const nav = vi.hoisted(() => ({ page: { url: new URL("https://localhost/products") } }));
 vi.mock("$app/state", () => ({ page: nav.page }));
@@ -13,76 +19,7 @@ vi.mock("#lib/api/stock.ts", () => stock);
 const catalogApi = vi.hoisted(() => ({ getCatalog: vi.fn() }));
 vi.mock("#lib/api/catalog.ts", () => catalogApi);
 
-const { session } = await import("#lib/auth/session.svelte.ts");
 const ProductsPage = (await import("./products/+page.svelte")).default;
-
-const BLACK = summary({
-  product: product({
-    id: 1,
-    display_name: "Black PLA Basic",
-    filament_type: "PLA",
-    color_rgba: "000000FF",
-    low_stock_threshold: 2,
-    nearly_out_pct: 15,
-    almost_gone_pct: 5,
-    default_price_minor: 1999,
-    catalog_link: {
-      uuid: "var-black",
-      name: "Black",
-      line: "PLA Basic",
-      hexes: ["000000"],
-      bambu_code: "10101",
-      how: "tag",
-      in_catalog: true,
-      linked_by: null,
-      linked_at: null,
-      was_line: null,
-      was_name: null,
-      tag_link_exists: true,
-    },
-  }),
-  counts: { sealed: 1, open: 1, empty: 3, unknown: 0 },
-  on_order: 3,
-});
-const WHITE = summary({
-  product: product({
-    id: 2,
-    display_name: "Jade White PETG",
-    filament_type: "PETG",
-    color_rgba: "F5F5F0FF",
-    low_stock_threshold: 0,
-    nearly_out_pct: 20,
-    almost_gone_pct: 0,
-    default_price_minor: null,
-    provisional: true,
-    catalog_link: null,
-  }),
-  counts: { sealed: 0, open: 0, empty: 0, unknown: 0 },
-  on_order: 0,
-});
-
-function signedInAs(role: Role): void {
-  session.user = me(role, { currency: "USD" });
-  session.loaded = true;
-}
-
-/** A product's row header: the button that expands it. */
-function header(name: string): HTMLElement {
-  return screen.getByRole("button", { name: new RegExp(`^${name}`) });
-}
-
-/** The expanded detail of a product's row, after tapping its header. */
-async function expand(name: string): Promise<HTMLElement> {
-  await screen.findByRole("list", { name: "Products" });
-  await userEvent.click(header(name));
-  return detailOf(name);
-}
-
-/** The expanded detail of a product's row. */
-function detailOf(name: string): HTMLElement {
-  const id = header(name).getAttribute("aria-controls");
-  return document.getElementById(id!)!;
-}
 
 beforeEach(() => {
   viewport().phone = true;
@@ -192,10 +129,10 @@ describe("Products on a phone", () => {
 
     const detail = await expand("Black PLA Basic");
     expect(valueOf(detail, "Display name")).toHaveTextContent("Black PLA Basic");
-    expect(valueOf(detail, "Low at ≤ (sealed)")).toHaveTextContent(/^2$/);
-    expect(valueOf(detail, "Nearly out at ≤")).toHaveTextContent(/^15%$/);
-    expect(valueOf(detail, "Almost gone at ≤")).toHaveTextContent(/^5%$/);
-    expect(valueOf(detail, "Default price")).toHaveTextContent(/^\$19\.99$/);
+    expect(valueOf(detail, "Low-stock threshold")).toHaveTextContent(/^2$/);
+    expect(valueOf(detail, "Nearly-out %")).toHaveTextContent(/^15%$/);
+    expect(valueOf(detail, "Almost-gone %")).toHaveTextContent(/^5%$/);
+    expect(valueOf(detail, "Default price ($)")).toHaveTextContent(/^\$19\.99$/);
     expect(valueOf(detail, "On order")).toHaveTextContent(/^3$/);
     expect(valueOf(detail, "Source")).toHaveTextContent(/^From tag$/);
     expect(valueOf(detail, "Catalog color")).toHaveTextContent("PLA Basic · Black");
@@ -208,10 +145,10 @@ describe("Products on a phone", () => {
     render(ProductsPage);
 
     const detail = await expand("Jade White PETG");
-    expect(valueOf(detail, "Low at ≤ (sealed)")).toHaveTextContent(/^off$/);
-    expect(valueOf(detail, "Nearly out at ≤")).toHaveTextContent(/^20%$/);
-    expect(valueOf(detail, "Almost gone at ≤")).toHaveTextContent(/^off$/);
-    expect(valueOf(detail, "Default price")).toHaveTextContent(/^—$/);
+    expect(valueOf(detail, "Low-stock threshold")).toHaveTextContent(/^off$/);
+    expect(valueOf(detail, "Nearly-out %")).toHaveTextContent(/^20%$/);
+    expect(valueOf(detail, "Almost-gone %")).toHaveTextContent(/^off$/);
+    expect(valueOf(detail, "Default price ($)")).toHaveTextContent(/^—$/);
     expect(valueOf(detail, "On order")).toHaveTextContent(/^—$/);
     expect(valueOf(detail, "Source")).toHaveTextContent(/^Added by hand$/);
     expect(valueOf(detail, "Catalog color")).toHaveTextContent("Not linked");
@@ -390,6 +327,32 @@ describe("Editing a product on a phone", () => {
     expect(price).toHaveAttribute("inputmode", "decimal");
   });
 
+  it("labels each input with the words that start its accessible name", async () => {
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    const labels = [...detail.querySelectorAll("label")].map((label) => label.textContent?.trim());
+    expect(labels).toEqual([
+      "Display name",
+      "Low-stock threshold",
+      "Nearly-out %",
+      "Almost-gone %",
+      "Default price ($)",
+    ]);
+    expect(within(detail).getByText("Low-stock threshold", { selector: "label" })).toHaveAttribute(
+      "for",
+      field(detail, "Low-stock threshold for Black PLA Basic").id,
+    );
+    expect(within(detail).getByText("Nearly-out %", { selector: "label" })).toHaveAttribute(
+      "for",
+      field(detail, "Nearly-out % for Black PLA Basic").id,
+    );
+    expect(within(detail).getByText("Almost-gone %", { selector: "label" })).toHaveAttribute(
+      "for",
+      field(detail, "Almost-gone % for Black PLA Basic").id,
+    );
+  });
+
   it("saves a field when it is left, through the product update", async () => {
     render(ProductsPage);
 
@@ -453,6 +416,36 @@ describe("Editing a product on a phone", () => {
 
     await userEvent.click(header("Black PLA Basic"));
     expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("keeps a row with an invalid value listed, with its error, when the search leaves it out", async () => {
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    const low = field(detail, "Low-stock threshold for Black PLA Basic");
+    await userEvent.clear(low);
+    await userEvent.type(low, "2000");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search name or color" }), "jade");
+
+    const rows = within(screen.getByRole("list", { name: "Products" })).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("Black PLA Basic");
+    expect(rows[1]).toHaveTextContent("Jade White PETG");
+    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "true");
+    expect(within(detailOf("Black PLA Basic")).getByRole("status")).toHaveTextContent(
+      "Low at: a whole number, 0 to 1000.",
+    );
+  });
+
+  it("leaves out a valid expanded row that the search does not match", async () => {
+    render(ProductsPage);
+
+    await expand("Black PLA Basic");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search name or color" }), "jade");
+
+    const rows = within(screen.getByRole("list", { name: "Products" })).getAllByRole("listitem");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent("Jade White PETG");
   });
 
   it("has no Save changes button and no help paragraph under the list", async () => {

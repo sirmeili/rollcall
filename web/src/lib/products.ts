@@ -2,6 +2,7 @@
 
 import type { ProductChanges } from "#lib/api/stock.ts";
 import type { Product, ProductSummary } from "#lib/api/types.ts";
+import { hexText } from "#lib/format.ts";
 import { parsePrice, priceInput } from "#lib/money.ts";
 import { NAME_LENGTH } from "#lib/product-names.ts";
 
@@ -112,6 +113,25 @@ export function keepTyped(draft: Draft, base: Draft, next: Draft): Draft {
 
 function copyField<K extends keyof Draft>(to: Draft, from: Draft, key: K): void {
   to[key] = from[key];
+}
+
+/** Whether a product matches a search on Products on a phone: on its display name, filament
+ * type or hex color, ignoring case and a leading "#". */
+export function matchesSearch(product: Product, query: string): boolean {
+  const text = query.trim().toLowerCase().replace(/^#/, "");
+  return [product.display_name, product.filament_type, hexText(product.color_rgba)].some((field) =>
+    field.toLowerCase().includes(text),
+  );
+}
+
+/** The DOM id of a product's row on a phone, which ?product= scrolls into view. */
+export function productRowId(productId: number): string {
+  return `product-${productId}`;
+}
+
+/** The DOM id of the expanded detail of a product's row on a phone. */
+export function productDetailId(productId: number): string {
+  return `product-detail-${productId}`;
 }
 
 export function spoolCount(item: ProductSummary): number {

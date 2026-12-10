@@ -2,9 +2,9 @@ import { render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Catalog, CatalogColor } from "#lib/api/catalog.ts";
-import type { Role } from "#lib/roles.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
-import { me, product, summary } from "../test/fixtures.ts";
+import { product, summary } from "../test/fixtures.ts";
+import { header, signedInAs } from "../test/products-phone-fixtures.ts";
 
 const nav = vi.hoisted(() => ({ page: { url: new URL("https://localhost/products") } }));
 vi.mock("$app/state", () => ({ page: nav.page }));
@@ -14,7 +14,6 @@ vi.mock("#lib/api/stock.ts", () => stock);
 const catalogApi = vi.hoisted(() => ({ getCatalog: vi.fn() }));
 vi.mock("#lib/api/catalog.ts", () => catalogApi);
 
-const { session } = await import("#lib/auth/session.svelte.ts");
 const ProductsPage = (await import("./products/+page.svelte")).default;
 
 function color(uuid: string, name: string, hex: string, code: string): CatalogColor {
@@ -86,15 +85,10 @@ const UNLINKED = summary({
   }),
 });
 
-function signedInAs(role: Role): void {
-  session.user = me(role, { currency: "USD" });
-  session.loaded = true;
-}
-
 /** Expands a product's row and returns its Catalog color control. */
 async function catalogControl(name: string): Promise<HTMLElement> {
   await screen.findByRole("list", { name: "Products" });
-  await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${name}`) }));
+  await userEvent.click(header(name));
   return screen.getByRole("button", { name: new RegExp(`^Catalog color for ${name}:`) });
 }
 
