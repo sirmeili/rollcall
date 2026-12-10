@@ -61,7 +61,7 @@
       {@const product = item.product}
       {@const count = spoolCount(item)}
       {@const open = expanded === product.id}
-      <li class:open>
+      <li class:open id="product-{product.id}">
         <button
           type="button"
           class="row"

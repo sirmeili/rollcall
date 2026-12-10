@@ -236,7 +236,10 @@ describe("CompactList", () => {
       "href",
       "/spools?q=Black+PLA+Basic",
     );
-    expect(screen.getByRole("link", { name: "Edit product" })).toHaveAttribute("href", "/products");
+    expect(screen.getByRole("link", { name: "Edit product" })).toHaveAttribute(
+      "href",
+      "/products?product=1",
+    );
 
     await userEvent.click(petgRow);
     expect(blackRow).toHaveAttribute("aria-expanded", "false");

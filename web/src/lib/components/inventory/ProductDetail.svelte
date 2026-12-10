@@ -3,7 +3,13 @@
   // status, where the product came from, and links to its spools and to Products.
   import type { ProductSummary } from "#lib/api/types.ts";
   import PctBar from "#lib/components/ui/PctBar.svelte";
-  import { availableGrams, spoolsLink, statusText, thresholdText } from "#lib/inventory.ts";
+  import {
+    availableGrams,
+    productLink,
+    spoolsLink,
+    statusText,
+    thresholdText,
+  } from "#lib/inventory.ts";
   import { sourceText } from "#lib/products.ts";
 
   let { item }: { item: ProductSummary } = $props();
@@ -47,7 +53,7 @@
   </dl>
   <div class="actions">
     <a class="button" href={spoolsLink(product.display_name)}>View spools</a>
-    <a class="button" href="/products">Edit product</a>
+    <a class="button" href={productLink(product.id)}>Edit product</a>
   </div>
 </div>
 
