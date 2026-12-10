@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "#lib/roles.ts";
@@ -66,6 +66,19 @@ function signedInAs(role: Role): void {
 /** A product's row header: the button that expands it. */
 function header(name: string): HTMLElement {
   return screen.getByRole("button", { name: new RegExp(`^${name}`) });
+}
+
+/** The expanded detail of a product's row, after tapping its header. */
+async function expand(name: string): Promise<HTMLElement> {
+  await screen.findByRole("list", { name: "Products" });
+  await userEvent.click(header(name));
+  return detailOf(name);
+}
+
+/** The expanded detail of a product's row. */
+function detailOf(name: string): HTMLElement {
+  const id = header(name).getAttribute("aria-controls");
+  return document.getElementById(id!)!;
 }
 
 beforeEach(() => {
@@ -164,14 +177,6 @@ describe("Products on a phone", () => {
     expect(screen.queryByRole("link", { name: "View spools" })).toBeNull();
   });
 
-  /** The expanded detail of a product's row, after tapping its header. */
-  async function expand(name: string): Promise<HTMLElement> {
-    await screen.findByRole("list", { name: "Products" });
-    await userEvent.click(header(name));
-    const id = header(name).getAttribute("aria-controls");
-    return document.getElementById(id!)!;
-  }
-
   /** The value shown for a term in an expanded row. */
   function valueOf(detail: HTMLElement, term: string): HTMLElement {
     const dt = within(detail).getByText(term, { selector: "dt" });
@@ -267,5 +272,133 @@ describe("Products page messages on a phone", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong. Try again.");
     expect(screen.queryByRole("list", { name: "Products" })).toBeNull();
+  });
+});
+
+describe("Editing a product on a phone", () => {
+  beforeEach(() => {
+    signedInAs("editor");
+    stock.updateProduct.mockImplementation(async (id: number, changes: object) => ({
+      ...[BLACK, WHITE].find((item) => item.product.id === id)!.product,
+      ...changes,
+    }));
+  });
+
+  /** An input of the expanded row, by its accessible name. */
+  function field(detail: HTMLElement, name: string): HTMLElement {
+    return within(detail).getByRole(
+      /Display name|Default price/.test(name) ? "textbox" : "spinbutton",
+      {
+        name,
+      },
+    );
+  }
+
+  it("shows the five inputs in order, each with its hint and keyboard", async () => {
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    const name = field(detail, "Display name for #000000");
+    const low = field(detail, "Low-stock threshold for Black PLA Basic");
+    const nearly = field(detail, "Nearly-out % for Black PLA Basic");
+    const almost = field(detail, "Almost-gone % for Black PLA Basic");
+    const price = field(detail, "Default price ($) for Black PLA Basic");
+    expect([...detail.querySelectorAll("input")]).toEqual([name, low, nearly, almost, price]);
+
+    expect(name).toHaveValue("Black PLA Basic");
+    expect(low).toHaveValue(2);
+    expect(nearly).toHaveValue(15);
+    expect(almost).toHaveValue(5);
+    expect(price).toHaveValue("19.99");
+
+    expect(name).toHaveAccessibleDescription("Up to 100 characters.");
+    expect(low).toHaveAccessibleDescription("Sealed spools. 0 turns the low-stock alert off.");
+    expect(nearly).toHaveAccessibleDescription(
+      "An open spool at or below this AMS % is marked nearly out.",
+    );
+    expect(almost).toHaveAccessibleDescription(
+      "A lower AMS %, for when a spool is about to run out. 0 turns it off.",
+    );
+    expect(price).toHaveAccessibleDescription(
+      "What a spool of it costs, for its spools without a price of their own. Empty for none.",
+    );
+
+    for (const input of [low, nearly, almost]) {
+      expect(input).toHaveAttribute("inputmode", "numeric");
+    }
+    expect(price).toHaveAttribute("inputmode", "decimal");
+  });
+
+  it("saves a field when it is left, through the product update", async () => {
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    const nearly = field(detail, "Nearly-out % for Black PLA Basic");
+    await userEvent.clear(nearly);
+    await userEvent.type(nearly, "25");
+    expect(stock.updateProduct).not.toHaveBeenCalled();
+    await userEvent.tab();
+
+    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(1, { nearly_out_pct: 25 });
+    expect(await within(detail).findByRole("status")).toHaveTextContent("Saved");
+  });
+
+  it("saves the focused field when its row is collapsed", async () => {
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    const name = field(detail, "Display name for #000000");
+    await userEvent.type(name, " HF");
+    // A tap that doesn't move focus to the header, as in Safari on iOS.
+    fireEvent.click(header("Black PLA Basic"));
+
+    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(1, {
+      display_name: "Black PLA Basic HF",
+    });
+    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("saves the focused field when another row is expanded", async () => {
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    const price = field(detail, "Default price ($) for Black PLA Basic");
+    await userEvent.clear(price);
+    await userEvent.type(price, "21.50");
+    fireEvent.click(header("Jade White PETG"));
+
+    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(1, { default_price_minor: 2150 });
+    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "false");
+    expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("keeps a row with an invalid value expanded, with its error, and opens no other", async () => {
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    const low = field(detail, "Low-stock threshold for Black PLA Basic");
+    await userEvent.clear(low);
+    await userEvent.type(low, "2000");
+    await userEvent.click(header("Jade White PETG"));
+
+    expect(stock.updateProduct).not.toHaveBeenCalled();
+    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "true");
+    expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "false");
+    expect(low).toHaveValue(2000);
+    expect(low).toHaveAttribute("aria-invalid", "true");
+    expect(within(detail).getByRole("status")).toHaveTextContent(
+      "Low at: a whole number, 0 to 1000.",
+    );
+
+    await userEvent.click(header("Black PLA Basic"));
+    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("has no Save changes button and no help paragraph under the list", async () => {
+    render(ProductsPage);
+
+    await expand("Black PLA Basic");
+    expect(screen.queryByRole("button", { name: /Save changes/ })).toBeNull();
+    expect(screen.queryByText(/0 turns the low-stock alert off\. Nearly out:/)).toBeNull();
   });
 });

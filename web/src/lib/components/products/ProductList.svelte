@@ -3,21 +3,51 @@
   // in the phone design language of Spools and Inventory (docs/mockups/mobile-web/
   // PhoneSpools.html, PhoneInventory-Filter.dc.html).
   import type { ProductSummary } from "#lib/api/types.ts";
+  import type { CatalogEntry } from "#lib/catalog-links.ts";
   import ProductValues from "#lib/components/products/ProductValues.svelte";
   import Ring from "#lib/components/ui/Ring.svelte";
   import { hexText } from "#lib/format.ts";
   import { spoolsLink } from "#lib/inventory.ts";
-  import { spoolCount } from "#lib/products.ts";
+  import type { RowEditing } from "#lib/product-saves.svelte.ts";
+  import { type Draft, draftFault, spoolCount } from "#lib/products.ts";
 
   interface Props {
     items: ProductSummary[];
     /** The ID of the product whose row is expanded, or null when none is. */
     expanded?: number | null;
+    /** Editable values by product ID; null shows the saved values read-only (Viewers). */
+    drafts?: Record<number, Draft> | null;
+    /** Catalog colors by UUID, for a staged catalog color. */
+    entries?: Map<string, CatalogEntry>;
     /** Opens the Catalog color dialog; absent for Viewers. */
     onopen?: (productId: number, opener: HTMLElement) => void;
+    /** Saving a row's fields; absent for Viewers. */
+    editing?: RowEditing;
   }
 
-  let { items, expanded = $bindable(null), onopen }: Props = $props();
+  let {
+    items,
+    expanded = $bindable(null),
+    drafts = null,
+    entries,
+    onopen,
+    editing,
+  }: Props = $props();
+
+  /** Expands a row, or collapses it when it is the expanded one. Either way the field left
+   * in the expanded row is left first, so it saves; a tap on a header doesn't always move
+   * focus (Safari on iOS). A row then holding an invalid value stays expanded. */
+  function toggle(id: number): void {
+    const focused = document.activeElement;
+    if (expanded !== null && focused instanceof HTMLElement) {
+      if (document.getElementById(`product-detail-${expanded}`)?.contains(focused)) {
+        focused.blur();
+      }
+    }
+    const draft = expanded === null ? undefined : drafts?.[expanded];
+    if (draft && draftFault(draft)) return;
+    expanded = expanded === id ? null : id;
+  }
 </script>
 
 <ul class="list" aria-label="Products">
@@ -31,7 +61,7 @@
         class="row"
         aria-expanded={open}
         aria-controls="product-detail-{product.id}"
-        onclick={() => (expanded = open ? null : product.id)}
+        onclick={() => toggle(product.id)}
       >
         <Ring rgba={product.color_rgba} size="sm" />
         <span class="text">
@@ -61,6 +91,9 @@
         <div class="detail" id="product-detail-{product.id}">
           <ProductValues
             {item}
+            draft={drafts?.[product.id]}
+            {entries}
+            {editing}
             onopen={onopen ? (opener) => onopen(product.id, opener) : undefined}
           />
           <a class="button" href={spoolsLink(product.display_name)}>View spools</a>
