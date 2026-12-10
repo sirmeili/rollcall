@@ -1,0 +1,271 @@
+import { render, screen, within } from "@testing-library/svelte";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Role } from "#lib/roles.ts";
+import { viewport } from "#lib/viewport.svelte.ts";
+import { me, product, summary } from "../test/fixtures.ts";
+
+const stock = vi.hoisted(() => ({ getInventory: vi.fn(), updateProduct: vi.fn() }));
+vi.mock("#lib/api/stock.ts", () => stock);
+const catalogApi = vi.hoisted(() => ({ getCatalog: vi.fn() }));
+vi.mock("#lib/api/catalog.ts", () => catalogApi);
+
+const { session } = await import("#lib/auth/session.svelte.ts");
+const ProductsPage = (await import("./products/+page.svelte")).default;
+
+const BLACK = summary({
+  product: product({
+    id: 1,
+    display_name: "Black PLA Basic",
+    filament_type: "PLA",
+    color_rgba: "000000FF",
+    low_stock_threshold: 2,
+    nearly_out_pct: 15,
+    almost_gone_pct: 5,
+    default_price_minor: 1999,
+    catalog_link: {
+      uuid: "var-black",
+      name: "Black",
+      line: "PLA Basic",
+      hexes: ["000000"],
+      bambu_code: "10101",
+      how: "tag",
+      in_catalog: true,
+      linked_by: null,
+      linked_at: null,
+      was_line: null,
+      was_name: null,
+      tag_link_exists: true,
+    },
+  }),
+  counts: { sealed: 1, open: 1, empty: 3, unknown: 0 },
+  on_order: 3,
+});
+const WHITE = summary({
+  product: product({
+    id: 2,
+    display_name: "Jade White PETG",
+    filament_type: "PETG",
+    color_rgba: "F5F5F0FF",
+    low_stock_threshold: 0,
+    nearly_out_pct: 20,
+    almost_gone_pct: 0,
+    default_price_minor: null,
+    provisional: true,
+    catalog_link: null,
+  }),
+  counts: { sealed: 0, open: 0, empty: 0, unknown: 0 },
+  on_order: 0,
+});
+
+function signedInAs(role: Role): void {
+  session.user = me(role, { currency: "USD" });
+  session.loaded = true;
+}
+
+/** A product's row header: the button that expands it. */
+function header(name: string): HTMLElement {
+  return screen.getByRole("button", { name: new RegExp(`^${name}`) });
+}
+
+beforeEach(() => {
+  viewport().phone = true;
+  stock.getInventory.mockResolvedValue([BLACK, WHITE]);
+  catalogApi.getCatalog.mockResolvedValue({ lines: [], store_address: null });
+});
+
+afterEach(() => {
+  viewport().phone = false;
+  vi.resetAllMocks();
+});
+
+describe("Products on a phone", () => {
+  it("shows a list instead of the table", async () => {
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    expect(await screen.findByRole("list", { name: "Products" })).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("keeps the table wider than a phone", async () => {
+    viewport().phone = false;
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Products" })).toBeNull();
+  });
+
+  it("lists every product, those with no spools too, in the table's order", async () => {
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    const list = await screen.findByRole("list", { name: "Products" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("Black PLA Basic");
+    expect(rows[1]).toHaveTextContent("Jade White PETG");
+  });
+
+  it("shows the name, type and hex, and spool count on a collapsed row", async () => {
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    const list = await screen.findByRole("list", { name: "Products" });
+    const [black, white] = within(list).getAllByRole("listitem");
+    expect(black).toHaveTextContent("PLA · #000000");
+    expect(within(black).getByLabelText("5 spools")).toHaveTextContent(/^5$/);
+    expect(white).toHaveTextContent("PETG · #F5F5F0");
+    expect(within(white).getByLabelText("0 spools")).toHaveTextContent(/^0$/);
+  });
+
+  it("counts a single spool as one spool", async () => {
+    stock.getInventory.mockResolvedValue([
+      { ...BLACK, counts: { sealed: 0, open: 0, empty: 0, unknown: 1 } },
+    ]);
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    const list = await screen.findByRole("list", { name: "Products" });
+    expect(within(list).getByLabelText("1 spool")).toHaveTextContent(/^1$/);
+  });
+
+  it("tags only a provisional product By hand", async () => {
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    const list = await screen.findByRole("list", { name: "Products" });
+    const [black, white] = within(list).getAllByRole("listitem");
+    expect(within(white).getByText("By hand")).toBeInTheDocument();
+    expect(within(black).queryByText("By hand")).toBeNull();
+  });
+
+  it("expands a row on tap, one at a time, and collapses it on a second tap", async () => {
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    await screen.findByRole("list", { name: "Products" });
+    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "false");
+    expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "View spools" })).toBeNull();
+
+    await userEvent.click(header("Black PLA Basic"));
+    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByRole("link", { name: "View spools" })).toHaveLength(1);
+
+    await userEvent.click(header("Jade White PETG"));
+    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "false");
+    expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByRole("link", { name: "View spools" })).toHaveLength(1);
+
+    await userEvent.click(header("Jade White PETG"));
+    expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "View spools" })).toBeNull();
+  });
+
+  /** The expanded detail of a product's row, after tapping its header. */
+  async function expand(name: string): Promise<HTMLElement> {
+    await screen.findByRole("list", { name: "Products" });
+    await userEvent.click(header(name));
+    const id = header(name).getAttribute("aria-controls");
+    return document.getElementById(id!)!;
+  }
+
+  /** The value shown for a term in an expanded row. */
+  function valueOf(detail: HTMLElement, term: string): HTMLElement {
+    const dt = within(detail).getByText(term, { selector: "dt" });
+    return dt.nextElementSibling as HTMLElement;
+  }
+
+  it("shows every value read-only in the expanded row", async () => {
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    expect(valueOf(detail, "Display name")).toHaveTextContent("Black PLA Basic");
+    expect(valueOf(detail, "Low at ≤ (sealed)")).toHaveTextContent(/^2$/);
+    expect(valueOf(detail, "Nearly out at ≤")).toHaveTextContent(/^15%$/);
+    expect(valueOf(detail, "Almost gone at ≤")).toHaveTextContent(/^5%$/);
+    expect(valueOf(detail, "Default price")).toHaveTextContent(/^\$19\.99$/);
+    expect(valueOf(detail, "On order")).toHaveTextContent(/^3$/);
+    expect(valueOf(detail, "Source")).toHaveTextContent(/^From tag$/);
+    expect(valueOf(detail, "Catalog color")).toHaveTextContent("PLA Basic · Black");
+    expect(within(detail).queryByRole("textbox")).toBeNull();
+    expect(within(detail).queryByRole("spinbutton")).toBeNull();
+  });
+
+  it('shows "off", "—" and the hand source for a product without those values', async () => {
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    const detail = await expand("Jade White PETG");
+    expect(valueOf(detail, "Low at ≤ (sealed)")).toHaveTextContent(/^off$/);
+    expect(valueOf(detail, "Nearly out at ≤")).toHaveTextContent(/^20%$/);
+    expect(valueOf(detail, "Almost gone at ≤")).toHaveTextContent(/^off$/);
+    expect(valueOf(detail, "Default price")).toHaveTextContent(/^—$/);
+    expect(valueOf(detail, "On order")).toHaveTextContent(/^—$/);
+    expect(valueOf(detail, "Source")).toHaveTextContent(/^Added by hand$/);
+    expect(valueOf(detail, "Catalog color")).toHaveTextContent("Not linked");
+  });
+
+  it("shows the catalog color without its link control to a Viewer", async () => {
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    expect(within(detail).queryByRole("button")).toBeNull();
+  });
+
+  it("opens the Catalog color dialog from the expanded row for an Editor", async () => {
+    signedInAs("editor");
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    await userEvent.click(
+      within(detail).getByRole("button", { name: /^Catalog color for Black PLA Basic:/ }),
+    );
+    expect(await screen.findByRole("dialog", { name: "Catalog color" })).toBeInTheDocument();
+  });
+
+  it("links View spools to Spools searched for the product's name", async () => {
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    expect(within(detail).getByRole("link", { name: "View spools" })).toHaveAttribute(
+      "href",
+      "/spools?q=Black+PLA+Basic",
+    );
+  });
+});
+
+describe("Products page messages on a phone", () => {
+  it("says it is loading", () => {
+    stock.getInventory.mockReturnValue(new Promise(() => {}));
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+  });
+
+  it("says when there are no products", async () => {
+    stock.getInventory.mockResolvedValue([]);
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    expect(
+      await screen.findByText("No products yet. Scan a spool's tag to add its product."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Products" })).toBeNull();
+  });
+
+  it("says when the products could not be read", async () => {
+    stock.getInventory.mockRejectedValue(new Error("Server down"));
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong. Try again.");
+    expect(screen.queryByRole("list", { name: "Products" })).toBeNull();
+  });
+});

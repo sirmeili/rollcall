@@ -11,6 +11,7 @@
     stagePick,
   } from "#lib/catalog-links.ts";
   import CatalogColorDialog from "#lib/components/products/CatalogColorDialog.svelte";
+  import ProductList from "#lib/components/products/ProductList.svelte";
   import ProductTable from "#lib/components/products/ProductTable.svelte";
   import { reportUnsaved } from "#lib/leave-warning.svelte.ts";
   import { type RowEditing, RowSaves } from "#lib/product-saves.svelte.ts";
@@ -22,6 +23,7 @@
     draftProblem,
     keepTyped,
   } from "#lib/products.ts";
+  import { viewport } from "#lib/viewport.svelte.ts";
 
   let items = $state<ProductSummary[] | null>(null);
   let drafts = $state<Record<number, Draft>>({});
@@ -41,6 +43,7 @@
   const openProduct = $derived(items?.find((item) => item.product.id === openId)?.product);
 
   const canEdit = $derived(session.can("editor"));
+  const screen = viewport();
 
   /** Takes a read of the products. Each row's draft takes the values read, except a field
    * holding typed text that is not saved, which keeps it. */
@@ -224,6 +227,8 @@
     <p class="muted">Loading…</p>
   {:else if items.length === 0}
     <p class="muted">No products yet. Scan a spool's tag to add its product.</p>
+  {:else if screen.phone}
+    <ProductList {items} onopen={canEdit ? openDialog : undefined} />
   {:else}
     <ProductTable
       {items}
