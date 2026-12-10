@@ -194,6 +194,31 @@ describe("The Catalog color dialog on a phone", () => {
     expect(screen.getByRole("button", { name: /^Catalog color for Mint PETG:/ })).toHaveFocus();
   });
 
+  it("keeps Tab and Shift+Tab inside the sheet", async () => {
+    render(ProductsPage);
+
+    await userEvent.click(await catalogControl("Mint PETG"));
+    const sheet = within(await screen.findByRole("dialog", { name: "Catalog color" }));
+    const search = await sheet.findByRole("searchbox");
+    const cancel = sheet.getByRole("button", { name: "Cancel" });
+    cancel.focus();
+
+    await userEvent.tab();
+    expect(search).toHaveFocus();
+
+    await userEvent.tab({ shift: true });
+    expect(cancel).toHaveFocus();
+
+    await userEvent.tab();
+    expect(search).toHaveFocus();
+
+    await userEvent.tab();
+    expect(search).not.toHaveFocus();
+    expect(screen.getByRole("dialog", { name: "Catalog color" })).toContainElement(
+      document.activeElement as HTMLElement,
+    );
+  });
+
   it("offers a Viewer no way to open it", async () => {
     signedInAs("viewer");
     render(ProductsPage);
