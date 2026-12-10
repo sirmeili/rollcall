@@ -23,6 +23,22 @@ export interface RowEditing {
   status(productId: number): RowStatus | undefined;
 }
 
+/** A field's handlers: leaving it, or Enter in it, saves its row, and focus stays put.
+ * Escape puts its value back. */
+export function fieldHandlers(
+  editing: RowEditing | undefined,
+  productId: number,
+  field: DraftField,
+) {
+  return {
+    onblur: () => editing?.save(productId),
+    onkeydown: (event: KeyboardEvent) => {
+      if (event.key === "Enter") editing?.save(productId);
+      if (event.key === "Escape") editing?.revert(productId, field);
+    },
+  };
+}
+
 export class RowSaves {
   #status = $state<Record<number, RowStatus>>({});
   #timers = new Map<number, ReturnType<typeof setTimeout>>();
