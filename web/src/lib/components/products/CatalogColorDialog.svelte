@@ -2,7 +2,8 @@
   /** The Catalog color dialog (docs/mockups/web/Products.html): a product's link and how it
    * was made, a search to pick a catalog color, Clear for a manual link, and Find in store.
    * Save puts the change on the product's row, which saves it at once unless another of the
-   * row's fields is invalid; Cancel, Escape or the dimmed page drop it. */
+   * row's fields is invalid; Cancel, Escape or the dimmed page drop it. On a phone it is a
+   * full-height sheet, as Inventory's filter sheet rises from the bottom. */
   import type { Product } from "#lib/api/types.ts";
   import { type CatalogEntry, changeFor, clearHint, type LinkPick } from "#lib/catalog-links.ts";
   import { storeSearchUrl } from "#lib/catalog.ts";
@@ -26,9 +27,21 @@
     me: string;
     onsave: (change: LinkPick) => void;
     onclose: () => void;
+    /** Presents it as a full-height sheet, for a phone. */
+    sheet?: boolean;
   }
 
-  let { product, staged, entries, storeAddress, failure, me, onsave, onclose }: Props = $props();
+  let {
+    product,
+    staged,
+    entries,
+    storeAddress,
+    failure,
+    me,
+    onsave,
+    onclose,
+    sheet = false,
+  }: Props = $props();
 
   // The phone's Back closes it too, as Escape does.
   backCloses(() => onclose());
@@ -89,6 +102,7 @@
 <button type="button" class="dim" aria-label="Cancel" tabindex="-1" onclick={onclose}></button>
 <div
   class="ccdlg"
+  class:sheet
   role="dialog"
   aria-modal="true"
   aria-labelledby="cc-title"
@@ -97,6 +111,7 @@
   bind:this={box}
   onkeydown={keydown}
 >
+  {#if sheet}<span class="grip" aria-hidden="true"></span>{/if}
   <div class="top">
     <h2 id="cc-title">Catalog color</h2>
     <p class="sub" id="cc-sub">
@@ -171,6 +186,34 @@
     background: var(--surface);
     color: var(--text);
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  }
+
+  /* On a phone: the whole height below the status bar, rising from the bottom, as Inventory's
+   * filter sheet does. */
+  .sheet {
+    top: 12px;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    transform: none;
+    width: auto;
+    max-height: none;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .grip {
+    flex: none;
+    align-self: center;
+    width: 40px;
+    height: 5px;
+    margin-top: 10px;
+    border-radius: 999px;
+    background: var(--line);
+  }
+
+  .sheet .body {
+    flex: 1;
   }
 
   .top {

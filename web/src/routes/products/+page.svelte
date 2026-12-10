@@ -282,6 +282,7 @@
     me={session.user?.username ?? ""}
     onsave={pick}
     onclose={closeDialog}
+    sheet={screen.phone}
   />
 {/if}
 
