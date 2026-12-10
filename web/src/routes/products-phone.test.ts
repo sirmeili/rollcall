@@ -5,6 +5,9 @@ import type { Role } from "#lib/roles.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
 import { me, product, summary } from "../test/fixtures.ts";
 
+const nav = vi.hoisted(() => ({ page: { url: new URL("https://localhost/products") } }));
+vi.mock("$app/state", () => ({ page: nav.page }));
+
 const stock = vi.hoisted(() => ({ getInventory: vi.fn(), updateProduct: vi.fn() }));
 vi.mock("#lib/api/stock.ts", () => stock);
 const catalogApi = vi.hoisted(() => ({ getCatalog: vi.fn() }));
@@ -237,6 +240,64 @@ describe("Products on a phone", () => {
       "href",
       "/spools?q=Black+PLA+Basic",
     );
+  });
+});
+
+describe("Products opened at a product, from Inventory's Edit product", () => {
+  /** The text of each element scrolled into view. */
+  const scrolled: string[] = [];
+
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.textContent ?? "");
+    };
+  });
+
+  afterEach(() => {
+    nav.page.url = new URL("https://localhost/products");
+    scrolled.length = 0;
+  });
+
+  it("expands that product's row and scrolls it into view", async () => {
+    nav.page.url = new URL("https://localhost/products?product=2");
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    await screen.findByRole("list", { name: "Products" });
+    await vi.waitFor(() =>
+      expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "true"),
+    );
+    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "false");
+    await vi.waitFor(() => expect(scrolled).toHaveLength(1));
+    expect(scrolled[0]).toContain("Jade White PETG");
+    expect(scrolled[0]).not.toContain("Black PLA Basic");
+  });
+
+  it("shows the normal list, nothing expanded, for an id that matches no product", async () => {
+    nav.page.url = new URL("https://localhost/products?product=99");
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    await screen.findByRole("list", { name: "Products" });
+    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "false");
+    expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "false");
+    expect(scrolled).toHaveLength(0);
+  });
+
+  it("ignores the product wider than a phone", async () => {
+    viewport().phone = false;
+    nav.page.url = new URL("https://localhost/products?product=2");
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(scrolled).toHaveLength(0);
+
+    // Narrowed to a phone afterwards, the list opens with nothing expanded.
+    viewport().phone = true;
+    await screen.findByRole("list", { name: "Products" });
+    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "false");
+    expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "false");
   });
 });
 

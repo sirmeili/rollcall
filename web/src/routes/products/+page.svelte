@@ -24,6 +24,8 @@
     keepTyped,
   } from "#lib/products.ts";
   import { viewport } from "#lib/viewport.svelte.ts";
+  import { page as route } from "$app/state";
+  import { tick } from "svelte";
 
   let items = $state<ProductSummary[] | null>(null);
   let drafts = $state<Record<number, Draft>>({});
@@ -67,7 +69,23 @@
       take(await getInventory());
     } catch (error) {
       failure = describeError(error);
+      return;
     }
+    await showLinked();
+  }
+
+  // On a phone, the product whose row is expanded.
+  let expanded = $state<number | null>(null);
+
+  /** Inventory's Edit product opens this page at a product (?product=<id>). On a phone, that
+   * product's row is expanded and scrolled into view; nothing is searched for, so it shows.
+   * An id that matches no product, or a wider screen, leaves the page as it is. */
+  async function showLinked(): Promise<void> {
+    const id = Number(route.url?.searchParams.get("product"));
+    if (!screen.phone || !items?.some((item) => item.product.id === id)) return;
+    expanded = id;
+    await tick();
+    document.getElementById(`product-${id}`)?.scrollIntoView();
   }
 
   $effect(() => {
@@ -228,7 +246,7 @@
   {:else if items.length === 0}
     <p class="muted">No products yet. Scan a spool's tag to add its product.</p>
   {:else if screen.phone}
-    <ProductList {items} onopen={canEdit ? openDialog : undefined} />
+    <ProductList {items} bind:expanded onopen={canEdit ? openDialog : undefined} />
   {:else}
     <ProductTable
       {items}
