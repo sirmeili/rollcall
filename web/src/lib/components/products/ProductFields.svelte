@@ -38,7 +38,7 @@
     <p class="hint muted" id="{id}-name-hint">Up to 100 characters.</p>
   </div>
   <div class="field">
-    <label for="{id}-low">Low at ≤ (sealed)</label>
+    <label for="{id}-low">Low-stock threshold</label>
     <input
       id="{id}-low"
       type="number"
@@ -55,7 +55,7 @@
     <p class="hint muted" id="{id}-low-hint">Sealed spools. 0 turns the low-stock alert off.</p>
   </div>
   <div class="field">
-    <label for="{id}-nearly">Nearly out at ≤ (%)</label>
+    <label for="{id}-nearly">Nearly-out %</label>
     <input
       id="{id}-nearly"
       type="number"
@@ -74,7 +74,7 @@
     </p>
   </div>
   <div class="field">
-    <label for="{id}-almost">Almost gone at ≤ (%)</label>
+    <label for="{id}-almost">Almost-gone %</label>
     <input
       id="{id}-almost"
       type="number"

@@ -192,10 +192,10 @@ describe("Products on a phone", () => {
 
     const detail = await expand("Black PLA Basic");
     expect(valueOf(detail, "Display name")).toHaveTextContent("Black PLA Basic");
-    expect(valueOf(detail, "Low at ≤ (sealed)")).toHaveTextContent(/^2$/);
-    expect(valueOf(detail, "Nearly out at ≤")).toHaveTextContent(/^15%$/);
-    expect(valueOf(detail, "Almost gone at ≤")).toHaveTextContent(/^5%$/);
-    expect(valueOf(detail, "Default price")).toHaveTextContent(/^\$19\.99$/);
+    expect(valueOf(detail, "Low-stock threshold")).toHaveTextContent(/^2$/);
+    expect(valueOf(detail, "Nearly-out %")).toHaveTextContent(/^15%$/);
+    expect(valueOf(detail, "Almost-gone %")).toHaveTextContent(/^5%$/);
+    expect(valueOf(detail, "Default price ($)")).toHaveTextContent(/^\$19\.99$/);
     expect(valueOf(detail, "On order")).toHaveTextContent(/^3$/);
     expect(valueOf(detail, "Source")).toHaveTextContent(/^From tag$/);
     expect(valueOf(detail, "Catalog color")).toHaveTextContent("PLA Basic · Black");
@@ -208,10 +208,10 @@ describe("Products on a phone", () => {
     render(ProductsPage);
 
     const detail = await expand("Jade White PETG");
-    expect(valueOf(detail, "Low at ≤ (sealed)")).toHaveTextContent(/^off$/);
-    expect(valueOf(detail, "Nearly out at ≤")).toHaveTextContent(/^20%$/);
-    expect(valueOf(detail, "Almost gone at ≤")).toHaveTextContent(/^off$/);
-    expect(valueOf(detail, "Default price")).toHaveTextContent(/^—$/);
+    expect(valueOf(detail, "Low-stock threshold")).toHaveTextContent(/^off$/);
+    expect(valueOf(detail, "Nearly-out %")).toHaveTextContent(/^20%$/);
+    expect(valueOf(detail, "Almost-gone %")).toHaveTextContent(/^off$/);
+    expect(valueOf(detail, "Default price ($)")).toHaveTextContent(/^—$/);
     expect(valueOf(detail, "On order")).toHaveTextContent(/^—$/);
     expect(valueOf(detail, "Source")).toHaveTextContent(/^Added by hand$/);
     expect(valueOf(detail, "Catalog color")).toHaveTextContent("Not linked");
@@ -388,6 +388,32 @@ describe("Editing a product on a phone", () => {
       expect(input).toHaveAttribute("inputmode", "numeric");
     }
     expect(price).toHaveAttribute("inputmode", "decimal");
+  });
+
+  it("labels each input with the words that start its accessible name", async () => {
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    const labels = [...detail.querySelectorAll("label")].map((label) => label.textContent?.trim());
+    expect(labels).toEqual([
+      "Display name",
+      "Low-stock threshold",
+      "Nearly-out %",
+      "Almost-gone %",
+      "Default price ($)",
+    ]);
+    expect(within(detail).getByText("Low-stock threshold", { selector: "label" })).toHaveAttribute(
+      "for",
+      field(detail, "Low-stock threshold for Black PLA Basic").id,
+    );
+    expect(within(detail).getByText("Nearly-out %", { selector: "label" })).toHaveAttribute(
+      "for",
+      field(detail, "Nearly-out % for Black PLA Basic").id,
+    );
+    expect(within(detail).getByText("Almost-gone %", { selector: "label" })).toHaveAttribute(
+      "for",
+      field(detail, "Almost-gone % for Black PLA Basic").id,
+    );
   });
 
   it("saves a field when it is left, through the product update", async () => {

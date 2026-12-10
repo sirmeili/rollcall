@@ -6,7 +6,7 @@
   import type { CatalogEntry } from "#lib/catalog-links.ts";
   import CatalogColorCell from "#lib/components/products/CatalogColorCell.svelte";
   import ProductFields from "#lib/components/products/ProductFields.svelte";
-  import { formatPrice } from "#lib/money.ts";
+  import { currencySymbol, formatPrice } from "#lib/money.ts";
   import type { RowEditing } from "#lib/product-saves.svelte.ts";
   import { type Draft, onOrderCell, sourceText } from "#lib/products.ts";
 
@@ -33,13 +33,13 @@
   {#if !(draft && editing)}
     <dt>Display name</dt>
     <dd class="name">{product.display_name}</dd>
-    <dt>Low at ≤ (sealed)</dt>
+    <dt>Low-stock threshold</dt>
     <dd class="mono">{product.low_stock_threshold || "off"}</dd>
-    <dt>Nearly out at ≤</dt>
+    <dt>Nearly-out %</dt>
     <dd class="mono">{product.nearly_out_pct}%</dd>
-    <dt>Almost gone at ≤</dt>
+    <dt>Almost-gone %</dt>
     <dd class="mono">{product.almost_gone_pct ? `${product.almost_gone_pct}%` : "off"}</dd>
-    <dt>Default price</dt>
+    <dt>Default price ({currencySymbol()})</dt>
     {#if product.default_price_minor === null}
       <dd class="muted">—</dd>
     {:else}
