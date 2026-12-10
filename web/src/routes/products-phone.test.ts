@@ -120,6 +120,17 @@ describe("Products on a phone", () => {
     expect(within(white).getByLabelText("0 spools")).toHaveTextContent(/^0$/);
   });
 
+  it("counts a single spool as one spool", async () => {
+    stock.getInventory.mockResolvedValue([
+      { ...BLACK, counts: { sealed: 0, open: 0, empty: 0, unknown: 1 } },
+    ]);
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    const list = await screen.findByRole("list", { name: "Products" });
+    expect(within(list).getByLabelText("1 spool")).toHaveTextContent(/^1$/);
+  });
+
   it("tags only a provisional product By hand", async () => {
     signedInAs("viewer");
     render(ProductsPage);
