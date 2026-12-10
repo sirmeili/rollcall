@@ -48,7 +48,7 @@ const CATALOG: Catalog = {
   last_success_at: "2026-11-15T04:00:00Z",
   cutoff: 10,
   out_of_date: false,
-  store_address: null,
+  store_address: "https://us.store.bambulab.com",
 };
 
 /** A product named after its catalog color would be, linked by hand, so Clear is offered. */
@@ -134,7 +134,7 @@ describe("The Catalog color dialog on a phone", () => {
     expect(await screen.findByRole("dialog", { name: "Catalog color" })).not.toHaveClass("sheet");
   });
 
-  it("saves a picked color, with the name it sets, as soon as the sheet's Save is pressed", async () => {
+  it("saves a picked color as soon as the sheet's Save is pressed", async () => {
     render(ProductsPage);
 
     await userEvent.click(await catalogControl("Mint PETG"));
@@ -164,9 +164,7 @@ describe("The Catalog color dialog on a phone", () => {
     [
       "Cancel",
       () =>
-        userEvent.click(
-          within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }),
-        ),
+        userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" })),
     ],
     ["Escape", () => userEvent.keyboard("{Escape}")],
   ])("returns focus to its opener, the row still expanded, on %s", async (_, close) => {
@@ -199,9 +197,7 @@ describe("The Catalog color dialog on a phone", () => {
       "aria-expanded",
       "true",
     );
-    expect(
-      screen.getByRole("button", { name: /^Catalog color for Mint PETG:/ }),
-    ).toHaveFocus();
+    expect(screen.getByRole("button", { name: /^Catalog color for Mint PETG:/ })).toHaveFocus();
   });
 
   it("offers a Viewer no way to open it", async () => {
