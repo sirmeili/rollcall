@@ -246,7 +246,14 @@
   {:else if items.length === 0}
     <p class="muted">No products yet. Scan a spool's tag to add its product.</p>
   {:else if screen.phone}
-    <ProductList {items} bind:expanded onopen={canEdit ? openDialog : undefined} />
+    <ProductList
+      {items}
+      bind:expanded
+      drafts={canEdit ? drafts : null}
+      entries={byUuid}
+      onopen={canEdit ? openDialog : undefined}
+      editing={canEdit ? editing : undefined}
+    />
   {:else}
     <ProductTable
       {items}
