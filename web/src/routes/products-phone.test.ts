@@ -1,9 +1,15 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Role } from "#lib/roles.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
-import { me, product, summary } from "../test/fixtures.ts";
+import {
+  BLACK,
+  detailOf,
+  expand,
+  header,
+  signedInAs,
+  WHITE,
+} from "../test/products-phone-fixtures.ts";
 
 const nav = vi.hoisted(() => ({ page: { url: new URL("https://localhost/products") } }));
 vi.mock("$app/state", () => ({ page: nav.page }));
@@ -13,76 +19,7 @@ vi.mock("#lib/api/stock.ts", () => stock);
 const catalogApi = vi.hoisted(() => ({ getCatalog: vi.fn() }));
 vi.mock("#lib/api/catalog.ts", () => catalogApi);
 
-const { session } = await import("#lib/auth/session.svelte.ts");
 const ProductsPage = (await import("./products/+page.svelte")).default;
-
-const BLACK = summary({
-  product: product({
-    id: 1,
-    display_name: "Black PLA Basic",
-    filament_type: "PLA",
-    color_rgba: "000000FF",
-    low_stock_threshold: 2,
-    nearly_out_pct: 15,
-    almost_gone_pct: 5,
-    default_price_minor: 1999,
-    catalog_link: {
-      uuid: "var-black",
-      name: "Black",
-      line: "PLA Basic",
-      hexes: ["000000"],
-      bambu_code: "10101",
-      how: "tag",
-      in_catalog: true,
-      linked_by: null,
-      linked_at: null,
-      was_line: null,
-      was_name: null,
-      tag_link_exists: true,
-    },
-  }),
-  counts: { sealed: 1, open: 1, empty: 3, unknown: 0 },
-  on_order: 3,
-});
-const WHITE = summary({
-  product: product({
-    id: 2,
-    display_name: "Jade White PETG",
-    filament_type: "PETG",
-    color_rgba: "F5F5F0FF",
-    low_stock_threshold: 0,
-    nearly_out_pct: 20,
-    almost_gone_pct: 0,
-    default_price_minor: null,
-    provisional: true,
-    catalog_link: null,
-  }),
-  counts: { sealed: 0, open: 0, empty: 0, unknown: 0 },
-  on_order: 0,
-});
-
-function signedInAs(role: Role): void {
-  session.user = me(role, { currency: "USD" });
-  session.loaded = true;
-}
-
-/** A product's row header: the button that expands it. */
-function header(name: string): HTMLElement {
-  return screen.getByRole("button", { name: new RegExp(`^${name}`) });
-}
-
-/** The expanded detail of a product's row, after tapping its header. */
-async function expand(name: string): Promise<HTMLElement> {
-  await screen.findByRole("list", { name: "Products" });
-  await userEvent.click(header(name));
-  return detailOf(name);
-}
-
-/** The expanded detail of a product's row. */
-function detailOf(name: string): HTMLElement {
-  const id = header(name).getAttribute("aria-controls");
-  return document.getElementById(id!)!;
-}
 
 beforeEach(() => {
   viewport().phone = true;
