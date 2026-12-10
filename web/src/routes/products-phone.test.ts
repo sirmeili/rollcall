@@ -65,7 +65,7 @@ function signedInAs(role: Role): void {
 
 /** A product's row header: the button that expands it. */
 function header(name: string): HTMLElement {
-  return screen.getByRole("button", { name: new RegExp(name) });
+  return screen.getByRole("button", { name: new RegExp(`^${name}`) });
 }
 
 beforeEach(() => {
@@ -209,16 +209,24 @@ describe("Products on a phone", () => {
     expect(valueOf(detail, "Catalog color")).toHaveTextContent("Not linked");
   });
 
-  it.each<Role>(["viewer", "editor"])(
-    "shows the catalog color without its link control to an %s",
-    async (role) => {
-      signedInAs(role);
-      render(ProductsPage);
+  it("shows the catalog color without its link control to a Viewer", async () => {
+    signedInAs("viewer");
+    render(ProductsPage);
 
-      const detail = await expand("Black PLA Basic");
-      expect(within(detail).queryByRole("button")).toBeNull();
-    },
-  );
+    const detail = await expand("Black PLA Basic");
+    expect(within(detail).queryByRole("button")).toBeNull();
+  });
+
+  it("opens the Catalog color dialog from the expanded row for an Editor", async () => {
+    signedInAs("editor");
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    await userEvent.click(
+      within(detail).getByRole("button", { name: /^Catalog color for Black PLA Basic:/ }),
+    );
+    expect(await screen.findByRole("dialog", { name: "Catalog color" })).toBeInTheDocument();
+  });
 
   it("links View spools to Spools searched for the product's name", async () => {
     signedInAs("viewer");

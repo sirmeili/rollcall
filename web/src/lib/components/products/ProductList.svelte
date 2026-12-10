@@ -13,9 +13,11 @@
     items: ProductSummary[];
     /** The ID of the product whose row is expanded, or null when none is. */
     expanded?: number | null;
+    /** Opens the Catalog color dialog; absent for Viewers. */
+    onopen?: (productId: number, opener: HTMLElement) => void;
   }
 
-  let { items, expanded = $bindable(null) }: Props = $props();
+  let { items, expanded = $bindable(null), onopen }: Props = $props();
 </script>
 
 <ul class="list" aria-label="Products">
@@ -57,7 +59,10 @@
       </button>
       {#if open}
         <div class="detail" id="product-detail-{product.id}">
-          <ProductValues {item} />
+          <ProductValues
+            {item}
+            onopen={onopen ? (opener) => onopen(product.id, opener) : undefined}
+          />
           <a class="button" href={spoolsLink(product.display_name)}>View spools</a>
         </div>
       {/if}

@@ -1,12 +1,19 @@
 <script lang="ts">
   /** A product's values, read-only, in its expanded row on a phone: what the Products table
-   * shows in its columns, one per line. */
+   * shows in its columns, one per line. Editors open the Catalog color dialog from its
+   * catalog color. */
   import type { ProductSummary } from "#lib/api/types.ts";
   import CatalogColorCell from "#lib/components/products/CatalogColorCell.svelte";
   import { formatPrice } from "#lib/money.ts";
   import { onOrderCell, sourceText } from "#lib/products.ts";
 
-  let { item }: { item: ProductSummary } = $props();
+  interface Props {
+    item: ProductSummary;
+    /** Opens the Catalog color dialog; absent for Viewers. */
+    onopen?: (opener: HTMLElement) => void;
+  }
+
+  let { item, onopen }: Props = $props();
   const product = $derived(item.product);
 </script>
 
@@ -36,6 +43,7 @@
       link={product.catalog_link}
       staged={undefined}
       stagedEntry={undefined}
+      {onopen}
     />
   </dd>
 </dl>
