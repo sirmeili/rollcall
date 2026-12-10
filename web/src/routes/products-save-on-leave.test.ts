@@ -262,6 +262,47 @@ describe("Products page, saving a row when a field is left", () => {
     expect(row("Gray PETG").getByRole("status")).toHaveTextContent("Saved");
   });
 
+  it("keeps a newer re-read over an older one that answers late", async () => {
+    render(ProductsPage);
+
+    const low = await screen.findByLabelText(/Low-stock threshold for Gray PETG/);
+    const stale = [...saved.values()];
+    let late: (items: ProductSummary[]) => void = () => {};
+    stock.getInventory.mockImplementationOnce(
+      () => new Promise<ProductSummary[]>((done) => (late = done)),
+    );
+    await userEvent.type(low, "0{Enter}");
+    await waitFor(() => expect(stock.getInventory).toHaveBeenCalledTimes(2));
+
+    // Someone else changed Black PLA Basic's nearly-out % before the second save's re-read.
+    saved.set(1, summary({ product: product({ nearly_out_pct: 20 }) }));
+    await userEvent.type(low, "{Backspace}3{Enter}");
+    const nearly = screen.getByLabelText(/Nearly-out % for Black PLA Basic/);
+    await waitFor(() => expect(nearly).toHaveValue(20));
+
+    late(stale);
+    await new Promise((settled) => setTimeout(settled, 20));
+    expect(nearly).toHaveValue(20);
+  });
+
+  it("says nothing when an older re-read fails after a newer one worked", async () => {
+    render(ProductsPage);
+
+    const low = await screen.findByLabelText(/Low-stock threshold for Gray PETG/);
+    let fail: (error: Error) => void = () => {};
+    stock.getInventory.mockImplementationOnce(
+      () => new Promise<ProductSummary[]>((_, reject) => (fail = reject)),
+    );
+    await userEvent.type(low, "0{Enter}");
+    await waitFor(() => expect(stock.getInventory).toHaveBeenCalledTimes(2));
+    await userEvent.type(low, "{Backspace}3{Enter}");
+    await waitFor(() => expect(stock.getInventory).toHaveBeenCalledTimes(3));
+
+    fail(new ApiError(0, "down"));
+    await new Promise((settled) => setTimeout(settled, 20));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("has no page-wide Save changes button or count of changed products", async () => {
     render(ProductsPage);
 

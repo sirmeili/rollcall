@@ -396,6 +396,34 @@ describe("Editing a product on a phone", () => {
     expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "true");
   });
 
+  it.each([
+    ["Display name for #000000", "", "Enter a name."],
+    ["Low-stock threshold for Black PLA Basic", "1001", "Low at: a whole number, 0 to 1000."],
+    ["Nearly-out % for Black PLA Basic", "101", "Nearly out: a whole number, 0 to 100."],
+    [
+      "Almost-gone % for Black PLA Basic",
+      "15",
+      "Almost gone: lower than Nearly out, or 0 for off.",
+    ],
+    ["Default price ($) for Black PLA Basic", "abc", "Default price: an amount like 24.99."],
+  ])("marks %s invalid, and only it, with its error", async (name, typed, error) => {
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    const input = field(detail, name);
+    await userEvent.clear(input);
+    if (typed) await userEvent.type(input, typed);
+    await userEvent.tab();
+
+    expect(stock.updateProduct).not.toHaveBeenCalled();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    for (const other of detail.querySelectorAll("input")) {
+      if (other !== input) expect(other).toHaveAttribute("aria-invalid", "false");
+    }
+    expect(within(detail).getByRole("status")).toHaveTextContent(error);
+    expect(within(detail).getByRole("status")).toHaveClass("error");
+  });
+
   it("keeps a row with an invalid value expanded, with its error, and opens no other", async () => {
     render(ProductsPage);
 
