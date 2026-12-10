@@ -3,23 +3,34 @@
   // in the phone design language of Spools and Inventory (docs/mockups/mobile-web/
   // PhoneSpools.html, PhoneInventory-Filter.dc.html).
   import type { ProductSummary } from "#lib/api/types.ts";
+  import ProductValues from "#lib/components/products/ProductValues.svelte";
   import Ring from "#lib/components/ui/Ring.svelte";
   import { hexText } from "#lib/format.ts";
+  import { spoolsLink } from "#lib/inventory.ts";
   import { spoolCount } from "#lib/products.ts";
 
   interface Props {
     items: ProductSummary[];
+    /** The ID of the product whose row is expanded, or null when none is. */
+    expanded?: number | null;
   }
 
-  let { items }: Props = $props();
+  let { items, expanded = $bindable(null) }: Props = $props();
 </script>
 
 <ul class="list" aria-label="Products">
   {#each items as item (item.product.id)}
     {@const product = item.product}
     {@const count = spoolCount(item)}
-    <li>
-      <button type="button" class="row">
+    {@const open = expanded === product.id}
+    <li class:open>
+      <button
+        type="button"
+        class="row"
+        aria-expanded={open}
+        aria-controls="product-detail-{product.id}"
+        onclick={() => (expanded = open ? null : product.id)}
+      >
         <Ring rgba={product.color_rgba} size="sm" />
         <span class="text">
           <span class="name">{product.display_name}</span>
@@ -44,6 +55,12 @@
           <path d="M6 9l6 6 6-6"></path>
         </svg>
       </button>
+      {#if open}
+        <div class="detail" id="product-detail-{product.id}">
+          <ProductValues {item} />
+          <a class="button" href={spoolsLink(product.display_name)}>View spools</a>
+        </div>
+      {/if}
     </li>
   {/each}
 </ul>
@@ -61,6 +78,10 @@
 
   li + li {
     border-top: 1px solid var(--line);
+  }
+
+  li.open {
+    background: var(--bg);
   }
 
   .row {
@@ -118,5 +139,21 @@
   .chev {
     color: var(--muted);
     transition: transform 0.15s;
+  }
+
+  li.open .chev {
+    transform: rotate(180deg);
+  }
+
+  .detail {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 2px 14px 14px 54px;
+  }
+
+  .detail .button {
+    width: 100%;
+    box-sizing: border-box;
   }
 </style>

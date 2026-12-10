@@ -129,4 +129,124 @@ describe("Products on a phone", () => {
     expect(within(white).getByText("By hand")).toBeInTheDocument();
     expect(within(black).queryByText("By hand")).toBeNull();
   });
+
+  it("expands a row on tap, one at a time, and collapses it on a second tap", async () => {
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    await screen.findByRole("list", { name: "Products" });
+    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "false");
+    expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "View spools" })).toBeNull();
+
+    await userEvent.click(header("Black PLA Basic"));
+    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByRole("link", { name: "View spools" })).toHaveLength(1);
+
+    await userEvent.click(header("Jade White PETG"));
+    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "false");
+    expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByRole("link", { name: "View spools" })).toHaveLength(1);
+
+    await userEvent.click(header("Jade White PETG"));
+    expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "View spools" })).toBeNull();
+  });
+
+  /** The expanded detail of a product's row, after tapping its header. */
+  async function expand(name: string): Promise<HTMLElement> {
+    await screen.findByRole("list", { name: "Products" });
+    await userEvent.click(header(name));
+    const id = header(name).getAttribute("aria-controls");
+    return document.getElementById(id!)!;
+  }
+
+  /** The value shown for a term in an expanded row. */
+  function valueOf(detail: HTMLElement, term: string): HTMLElement {
+    const dt = within(detail).getByText(term, { selector: "dt" });
+    return dt.nextElementSibling as HTMLElement;
+  }
+
+  it("shows every value read-only in the expanded row", async () => {
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    expect(valueOf(detail, "Display name")).toHaveTextContent("Black PLA Basic");
+    expect(valueOf(detail, "Low at ≤ (sealed)")).toHaveTextContent(/^2$/);
+    expect(valueOf(detail, "Nearly out at ≤")).toHaveTextContent(/^15%$/);
+    expect(valueOf(detail, "Almost gone at ≤")).toHaveTextContent(/^5%$/);
+    expect(valueOf(detail, "Default price")).toHaveTextContent(/^\$19\.99$/);
+    expect(valueOf(detail, "On order")).toHaveTextContent(/^3$/);
+    expect(valueOf(detail, "Source")).toHaveTextContent(/^From tag$/);
+    expect(valueOf(detail, "Catalog color")).toHaveTextContent("PLA Basic · Black");
+    expect(within(detail).queryByRole("textbox")).toBeNull();
+    expect(within(detail).queryByRole("spinbutton")).toBeNull();
+  });
+
+  it('shows "off", "—" and the hand source for a product without those values', async () => {
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    const detail = await expand("Jade White PETG");
+    expect(valueOf(detail, "Low at ≤ (sealed)")).toHaveTextContent(/^off$/);
+    expect(valueOf(detail, "Nearly out at ≤")).toHaveTextContent(/^20%$/);
+    expect(valueOf(detail, "Almost gone at ≤")).toHaveTextContent(/^off$/);
+    expect(valueOf(detail, "Default price")).toHaveTextContent(/^—$/);
+    expect(valueOf(detail, "On order")).toHaveTextContent(/^—$/);
+    expect(valueOf(detail, "Source")).toHaveTextContent(/^Added by hand$/);
+    expect(valueOf(detail, "Catalog color")).toHaveTextContent("Not linked");
+  });
+
+  it.each<Role>(["viewer", "editor"])(
+    "shows the catalog color without its link control to an %s",
+    async (role) => {
+      signedInAs(role);
+      render(ProductsPage);
+
+      const detail = await expand("Black PLA Basic");
+      expect(within(detail).queryByRole("button")).toBeNull();
+    },
+  );
+
+  it("links View spools to Spools searched for the product's name", async () => {
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    expect(within(detail).getByRole("link", { name: "View spools" })).toHaveAttribute(
+      "href",
+      "/spools?q=Black+PLA+Basic",
+    );
+  });
+});
+
+describe("Products page messages on a phone", () => {
+  it("says it is loading", () => {
+    stock.getInventory.mockReturnValue(new Promise(() => {}));
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+  });
+
+  it("says when there are no products", async () => {
+    stock.getInventory.mockResolvedValue([]);
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    expect(
+      await screen.findByText("No products yet. Scan a spool's tag to add its product."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Products" })).toBeNull();
+  });
+
+  it("says when the products could not be read", async () => {
+    stock.getInventory.mockRejectedValue(new Error("Server down"));
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong. Try again.");
+    expect(screen.queryByRole("list", { name: "Products" })).toBeNull();
+  });
 });
