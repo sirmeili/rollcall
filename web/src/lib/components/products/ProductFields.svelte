@@ -4,7 +4,13 @@
    * when it is left, as in the table. */
   import type { Product } from "#lib/api/types.ts";
   import { hexText } from "#lib/format.ts";
-  import { currencySymbol } from "#lib/money.ts";
+  import {
+    NAME_FIELD,
+    NUMBER_FIELD_KEYS,
+    NUMBER_FIELDS,
+    PRICE_FIELD,
+    priceLabel,
+  } from "#lib/product-fields.ts";
   import { fieldHandlers, type RowEditing, statusText } from "#lib/product-saves.svelte.ts";
   import { type Draft, draftFault } from "#lib/products.ts";
 
@@ -23,92 +29,53 @@
 
 <div class="fields">
   <div class="field">
-    <label for="{id}-name">Display name</label>
+    <label for="{id}-name">{NAME_FIELD.label}</label>
     <input
       id="{id}-name"
       class="title"
       type="text"
-      maxlength="100"
-      aria-label="Display name for #{hexText(product.color_rgba)}"
+      maxlength={NAME_FIELD.maxlength}
+      aria-label="{NAME_FIELD.label} for #{hexText(product.color_rgba)}"
       aria-describedby="{id}-name-hint"
       aria-invalid={fault?.field === "display_name"}
       bind:value={draft.display_name}
       {...fieldHandlers(editing, product.id, "display_name")}
     />
-    <p class="hint muted" id="{id}-name-hint">Up to 100 characters.</p>
+    <p class="hint muted" id="{id}-name-hint">{NAME_FIELD.hint}</p>
   </div>
+  {#each NUMBER_FIELD_KEYS as key (key)}
+    {@const info = NUMBER_FIELDS[key]}
+    <div class="field">
+      <label for="{id}-{key}">{info.label}</label>
+      <input
+        id="{id}-{key}"
+        type="number"
+        inputmode="numeric"
+        {...info.limits}
+        aria-label="{info.label} for {product.display_name}"
+        aria-describedby="{id}-{key}-hint"
+        aria-invalid={fault?.field === key}
+        bind:value={draft[key]}
+        {...fieldHandlers(editing, product.id, key)}
+      />
+      <p class="hint muted" id="{id}-{key}-hint">{info.hint}</p>
+    </div>
+  {/each}
   <div class="field">
-    <label for="{id}-low">Low-stock threshold</label>
-    <input
-      id="{id}-low"
-      type="number"
-      inputmode="numeric"
-      min="0"
-      max="1000"
-      step="1"
-      aria-label="Low-stock threshold for {product.display_name}"
-      aria-describedby="{id}-low-hint"
-      aria-invalid={fault?.field === "low_stock_threshold"}
-      bind:value={draft.low_stock_threshold}
-      {...fieldHandlers(editing, product.id, "low_stock_threshold")}
-    />
-    <p class="hint muted" id="{id}-low-hint">Sealed spools. 0 turns the low-stock alert off.</p>
-  </div>
-  <div class="field">
-    <label for="{id}-nearly">Nearly-out %</label>
-    <input
-      id="{id}-nearly"
-      type="number"
-      inputmode="numeric"
-      min="0"
-      max="100"
-      step="1"
-      aria-label="Nearly-out % for {product.display_name}"
-      aria-describedby="{id}-nearly-hint"
-      aria-invalid={fault?.field === "nearly_out_pct"}
-      bind:value={draft.nearly_out_pct}
-      {...fieldHandlers(editing, product.id, "nearly_out_pct")}
-    />
-    <p class="hint muted" id="{id}-nearly-hint">
-      An open spool at or below this AMS % is marked nearly out.
-    </p>
-  </div>
-  <div class="field">
-    <label for="{id}-almost">Almost-gone %</label>
-    <input
-      id="{id}-almost"
-      type="number"
-      inputmode="numeric"
-      min="0"
-      max="100"
-      step="1"
-      aria-label="Almost-gone % for {product.display_name}"
-      aria-describedby="{id}-almost-hint"
-      aria-invalid={fault?.field === "almost_gone_pct"}
-      bind:value={draft.almost_gone_pct}
-      {...fieldHandlers(editing, product.id, "almost_gone_pct")}
-    />
-    <p class="hint muted" id="{id}-almost-hint">
-      A lower AMS %, for when a spool is about to run out. 0 turns it off.
-    </p>
-  </div>
-  <div class="field">
-    <label for="{id}-price">Default price ({currencySymbol()})</label>
+    <label for="{id}-price">{priceLabel()}</label>
     <input
       id="{id}-price"
       type="text"
       inputmode="decimal"
       autocomplete="off"
       placeholder="none"
-      aria-label="Default price ({currencySymbol()}) for {product.display_name}"
+      aria-label="{priceLabel()} for {product.display_name}"
       aria-describedby="{id}-price-hint"
       aria-invalid={fault?.field === "default_price"}
       bind:value={draft.default_price}
       {...fieldHandlers(editing, product.id, "default_price")}
     />
-    <p class="hint muted" id="{id}-price-hint">
-      What a spool of it costs, for its spools without a price of their own. Empty for none.
-    </p>
+    <p class="hint muted" id="{id}-price-hint">{PRICE_FIELD.hint}</p>
   </div>
   <p role="status" class="rowstatus" class:error={failing} class:muted={!failing}>
     {statusText(fault?.text ?? null, status)}

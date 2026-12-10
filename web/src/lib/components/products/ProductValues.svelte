@@ -6,7 +6,14 @@
   import type { CatalogEntry } from "#lib/catalog-links.ts";
   import CatalogColorCell from "#lib/components/products/CatalogColorCell.svelte";
   import ProductFields from "#lib/components/products/ProductFields.svelte";
-  import { currencySymbol, formatPrice } from "#lib/money.ts";
+  import {
+    NAME_FIELD,
+    NUMBER_FIELD_KEYS,
+    NUMBER_FIELDS,
+    numberText,
+    priceLabel,
+    priceText,
+  } from "#lib/product-fields.ts";
   import type { RowEditing } from "#lib/product-saves.svelte.ts";
   import { type Draft, onOrderCell, sourceText } from "#lib/products.ts";
 
@@ -31,20 +38,14 @@
 {/if}
 <dl>
   {#if !(draft && editing)}
-    <dt>Display name</dt>
+    <dt>{NAME_FIELD.label}</dt>
     <dd class="name">{product.display_name}</dd>
-    <dt>Low-stock threshold</dt>
-    <dd class="mono">{product.low_stock_threshold || "off"}</dd>
-    <dt>Nearly-out %</dt>
-    <dd class="mono">{product.nearly_out_pct}%</dd>
-    <dt>Almost-gone %</dt>
-    <dd class="mono">{product.almost_gone_pct ? `${product.almost_gone_pct}%` : "off"}</dd>
-    <dt>Default price ({currencySymbol()})</dt>
-    {#if product.default_price_minor === null}
-      <dd class="muted">—</dd>
-    {:else}
-      <dd class="mono">{formatPrice(product.default_price_minor)}</dd>
-    {/if}
+    {#each NUMBER_FIELD_KEYS as key (key)}
+      <dt>{NUMBER_FIELDS[key].label}</dt>
+      <dd class="mono">{numberText(product, key)}</dd>
+    {/each}
+    <dt>{priceLabel()}</dt>
+    <dd class={product.default_price_minor === null ? "muted" : "mono"}>{priceText(product)}</dd>
   {/if}
   <dt>On order</dt>
   <dd class="mono" class:muted={item.on_order === 0}>{onOrderCell(item)}</dd>
