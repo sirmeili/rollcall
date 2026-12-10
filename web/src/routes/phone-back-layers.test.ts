@@ -243,6 +243,8 @@ describe("Back with a layer open", () => {
   it("closes the catalog color dialog without setting the link", async () => {
     await openAt("/products");
     render(ProductsPage);
+    // On a phone the catalog color is in the product's expanded row.
+    await userEvent.click(await screen.findByRole("button", { name: /^Black PLA Basic/ }));
     await userEvent.click(
       await screen.findByRole("button", { name: /^Catalog color for Black PLA Basic:/ }),
     );

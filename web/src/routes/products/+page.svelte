@@ -11,6 +11,7 @@
     stagePick,
   } from "#lib/catalog-links.ts";
   import CatalogColorDialog from "#lib/components/products/CatalogColorDialog.svelte";
+  import ProductList from "#lib/components/products/ProductList.svelte";
   import ProductTable from "#lib/components/products/ProductTable.svelte";
   import { reportUnsaved } from "#lib/leave-warning.svelte.ts";
   import { type RowEditing, RowSaves } from "#lib/product-saves.svelte.ts";
@@ -21,7 +22,11 @@
     draftOf,
     draftProblem,
     keepTyped,
+    productRowId,
   } from "#lib/products.ts";
+  import { viewport } from "#lib/viewport.svelte.ts";
+  import { page as route } from "$app/state";
+  import { tick } from "svelte";
 
   let items = $state<ProductSummary[] | null>(null);
   let drafts = $state<Record<number, Draft>>({});
@@ -41,6 +46,7 @@
   const openProduct = $derived(items?.find((item) => item.product.id === openId)?.product);
 
   const canEdit = $derived(session.can("editor"));
+  const screen = viewport();
 
   /** Takes a read of the products. Each row's draft takes the values read, except a field
    * holding typed text that is not saved, which keeps it. */
@@ -64,7 +70,23 @@
       take(await getInventory());
     } catch (error) {
       failure = describeError(error);
+      return;
     }
+    await showLinked();
+  }
+
+  // On a phone, the product whose row is expanded.
+  let expanded = $state<number | null>(null);
+
+  /** Inventory's Edit product opens this page at a product (?product=<id>). On a phone, that
+   * product's row is expanded and scrolled into view; nothing is searched for, so it shows.
+   * An id that matches no product, or a wider screen, leaves the page as it is. */
+  async function showLinked(): Promise<void> {
+    const id = Number(route.url?.searchParams.get("product"));
+    if (!screen.phone || !items?.some((item) => item.product.id === id)) return;
+    expanded = id;
+    await tick();
+    document.getElementById(productRowId(id))?.scrollIntoView();
   }
 
   $effect(() => {
@@ -224,6 +246,15 @@
     <p class="muted">Loading…</p>
   {:else if items.length === 0}
     <p class="muted">No products yet. Scan a spool's tag to add its product.</p>
+  {:else if screen.phone}
+    <ProductList
+      {items}
+      bind:expanded
+      drafts={canEdit ? drafts : null}
+      entries={byUuid}
+      onopen={canEdit ? openDialog : undefined}
+      editing={canEdit ? editing : undefined}
+    />
   {:else}
     <ProductTable
       {items}
@@ -252,6 +283,7 @@
     me={session.user?.username ?? ""}
     onsave={pick}
     onclose={closeDialog}
+    sheet={screen.phone}
   />
 {/if}
 

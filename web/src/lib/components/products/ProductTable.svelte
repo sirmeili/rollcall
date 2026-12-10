@@ -1,19 +1,18 @@
 <script lang="ts">
-  import type { Product, ProductSummary } from "#lib/api/types.ts";
+  import type { ProductSummary } from "#lib/api/types.ts";
   import type { CatalogEntry } from "#lib/catalog-links.ts";
   import CatalogColorCell from "#lib/components/products/CatalogColorCell.svelte";
   import Ring from "#lib/components/ui/Ring.svelte";
   import { hexText } from "#lib/format.ts";
-  import { currencySymbol, formatPrice } from "#lib/money.ts";
-  import { type RowEditing, statusText } from "#lib/product-saves.svelte.ts";
   import {
-    type Draft,
-    type DraftField,
-    draftFault,
-    onOrderCell,
-    sourceText,
-    spoolCount,
-  } from "#lib/products.ts";
+    NAME_FIELD,
+    NUMBER_FIELDS,
+    numberText,
+    priceLabel,
+    priceText,
+  } from "#lib/product-fields.ts";
+  import { fieldHandlers, type RowEditing, statusText } from "#lib/product-saves.svelte.ts";
+  import { type Draft, draftFault, onOrderCell, sourceText, spoolCount } from "#lib/products.ts";
 
   interface Props {
     items: ProductSummary[];
@@ -28,18 +27,6 @@
   }
 
   let { items, drafts, entries = new Map(), onopen, editing }: Props = $props();
-
-  /** A field's handlers: leaving it, or Enter in it, saves its row, and focus stays put.
-   * Escape puts its value back. */
-  function fieldHandlers(product: Product, field: DraftField) {
-    return {
-      onblur: () => editing?.save(product.id),
-      onkeydown: (event: KeyboardEvent) => {
-        if (event.key === "Enter") editing?.save(product.id);
-        if (event.key === "Escape") editing?.revert(product.id, field);
-      },
-    };
-  }
 </script>
 
 <div class="tablebox">
@@ -70,14 +57,14 @@
               <Ring rgba={product.color_rgba} size="sm" />
               {#if draft}
                 <label class="grow">
-                  <span class="sr-only">Display name for #{hexText(product.color_rgba)}</span>
+                  <span class="sr-only">{NAME_FIELD.label} for #{hexText(product.color_rgba)}</span>
                   <input
                     class="title"
                     type="text"
-                    maxlength="100"
+                    maxlength={NAME_FIELD.maxlength}
                     aria-invalid={fault?.field === "display_name"}
                     bind:value={draft.display_name}
-                    {...fieldHandlers(product, "display_name")}
+                    {...fieldHandlers(editing, product.id, "display_name")}
                   />
                 </label>
               {:else}
@@ -108,68 +95,64 @@
           <td>
             {#if draft}
               <label class="inline">
-                <span class="sr-only">Low-stock threshold for {product.display_name}</span>
+                <span class="sr-only"
+                  >{NUMBER_FIELDS.low_stock_threshold.label} for {product.display_name}</span
+                >
                 <input
                   type="number"
-                  min="0"
-                  max="1000"
-                  step="1"
+                  {...NUMBER_FIELDS.low_stock_threshold.limits}
                   aria-invalid={fault?.field === "low_stock_threshold"}
                   bind:value={draft.low_stock_threshold}
-                  {...fieldHandlers(product, "low_stock_threshold")}
+                  {...fieldHandlers(editing, product.id, "low_stock_threshold")}
                 />
                 {#if draft.low_stock_threshold === 0}<span class="muted small">off</span>{/if}
               </label>
             {:else}
-              <span class="mono">{product.low_stock_threshold || "off"}</span>
-            {/if}
-          </td>
-          <td>
-            {#if draft}
-              <label class="inline">
-                <span class="sr-only">Nearly-out % for {product.display_name}</span>
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="1"
-                  aria-invalid={fault?.field === "nearly_out_pct"}
-                  bind:value={draft.nearly_out_pct}
-                  {...fieldHandlers(product, "nearly_out_pct")}
-                />
-                <span class="muted small">%</span>
-              </label>
-            {:else}
-              <span class="mono">{product.nearly_out_pct}%</span>
-            {/if}
-          </td>
-          <td>
-            {#if draft}
-              <label class="inline">
-                <span class="sr-only">Almost-gone % for {product.display_name}</span>
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="1"
-                  aria-invalid={fault?.field === "almost_gone_pct"}
-                  bind:value={draft.almost_gone_pct}
-                  {...fieldHandlers(product, "almost_gone_pct")}
-                />
-                <span class="muted small">{draft.almost_gone_pct === 0 ? "off" : "%"}</span>
-              </label>
-            {:else}
-              <span class="mono"
-                >{product.almost_gone_pct ? `${product.almost_gone_pct}%` : "off"}</span
-              >
+              <span class="mono">{numberText(product, "low_stock_threshold")}</span>
             {/if}
           </td>
           <td>
             {#if draft}
               <label class="inline">
                 <span class="sr-only"
-                  >Default price ({currencySymbol()}) for {product.display_name}</span
+                  >{NUMBER_FIELDS.nearly_out_pct.label} for {product.display_name}</span
                 >
+                <input
+                  type="number"
+                  {...NUMBER_FIELDS.nearly_out_pct.limits}
+                  aria-invalid={fault?.field === "nearly_out_pct"}
+                  bind:value={draft.nearly_out_pct}
+                  {...fieldHandlers(editing, product.id, "nearly_out_pct")}
+                />
+                <span class="muted small">%</span>
+              </label>
+            {:else}
+              <span class="mono">{numberText(product, "nearly_out_pct")}</span>
+            {/if}
+          </td>
+          <td>
+            {#if draft}
+              <label class="inline">
+                <span class="sr-only"
+                  >{NUMBER_FIELDS.almost_gone_pct.label} for {product.display_name}</span
+                >
+                <input
+                  type="number"
+                  {...NUMBER_FIELDS.almost_gone_pct.limits}
+                  aria-invalid={fault?.field === "almost_gone_pct"}
+                  bind:value={draft.almost_gone_pct}
+                  {...fieldHandlers(editing, product.id, "almost_gone_pct")}
+                />
+                <span class="muted small">{draft.almost_gone_pct === 0 ? "off" : "%"}</span>
+              </label>
+            {:else}
+              <span class="mono">{numberText(product, "almost_gone_pct")}</span>
+            {/if}
+          </td>
+          <td>
+            {#if draft}
+              <label class="inline">
+                <span class="sr-only">{priceLabel()} for {product.display_name}</span>
                 <input
                   type="text"
                   inputmode="decimal"
@@ -177,13 +160,13 @@
                   placeholder="none"
                   aria-invalid={fault?.field === "default_price"}
                   bind:value={draft.default_price}
-                  {...fieldHandlers(product, "default_price")}
+                  {...fieldHandlers(editing, product.id, "default_price")}
                 />
               </label>
-            {:else if product.default_price_minor === null}
-              <span class="muted">—</span>
             {:else}
-              <span class="mono">{formatPrice(product.default_price_minor)}</span>
+              <span class={product.default_price_minor === null ? "muted" : "mono"}
+                >{priceText(product)}</span
+              >
             {/if}
           </td>
           <td>
