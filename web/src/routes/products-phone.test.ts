@@ -455,6 +455,36 @@ describe("Editing a product on a phone", () => {
     expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "true");
   });
 
+  it("keeps a row with an invalid value listed, with its error, when the search leaves it out", async () => {
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    const low = field(detail, "Low-stock threshold for Black PLA Basic");
+    await userEvent.clear(low);
+    await userEvent.type(low, "2000");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search name or color" }), "jade");
+
+    const rows = within(screen.getByRole("list", { name: "Products" })).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("Black PLA Basic");
+    expect(rows[1]).toHaveTextContent("Jade White PETG");
+    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "true");
+    expect(within(detailOf("Black PLA Basic")).getByRole("status")).toHaveTextContent(
+      "Low at: a whole number, 0 to 1000.",
+    );
+  });
+
+  it("leaves out a valid expanded row that the search does not match", async () => {
+    render(ProductsPage);
+
+    await expand("Black PLA Basic");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search name or color" }), "jade");
+
+    const rows = within(screen.getByRole("list", { name: "Products" })).getAllByRole("listitem");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent("Jade White PETG");
+  });
+
   it("has no Save changes button and no help paragraph under the list", async () => {
     render(ProductsPage);
 

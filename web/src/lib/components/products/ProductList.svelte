@@ -51,15 +51,23 @@
 
   let query = $state("");
   /** The products that match the search, in the list's order: on the display name, the
-   * filament type or the hex color, ignoring case and a leading "#". */
+   * filament type or the hex color, ignoring case and a leading "#". The expanded row stays
+   * while it holds an invalid value, so its error stays in sight. */
   const shown = $derived.by(() => {
     const text = query.trim().toLowerCase().replace(/^#/, "");
-    return items.filter(({ product }) =>
-      [product.display_name, product.filament_type, hexText(product.color_rgba)].some((field) =>
-        field.toLowerCase().includes(text),
-      ),
+    return items.filter(
+      ({ product }) =>
+        [product.display_name, product.filament_type, hexText(product.color_rgba)].some((field) =>
+          field.toLowerCase().includes(text),
+        ) || invalid(product.id),
     );
   });
+
+  /** Whether a product's row is expanded holding an invalid value. */
+  function invalid(id: number): boolean {
+    const draft = expanded === id ? drafts?.[id] : undefined;
+    return draft !== undefined && draftFault(draft) !== null;
+  }
 </script>
 
 <label class="search">
