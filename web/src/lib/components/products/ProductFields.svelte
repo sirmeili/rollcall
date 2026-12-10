@@ -12,7 +12,7 @@
     priceLabel,
   } from "#lib/product-fields.ts";
   import { fieldHandlers, type RowEditing, statusText } from "#lib/product-saves.svelte.ts";
-  import { type Draft, draftFault } from "#lib/products.ts";
+  import { type Draft, draftFault, productRowId } from "#lib/products.ts";
 
   interface Props {
     product: Product;
@@ -24,7 +24,7 @@
   const fault = $derived(draftFault(draft));
   const status = $derived(editing.status(product.id));
   const failing = $derived(fault !== null || status?.kind === "failed");
-  const id = $derived(`product-${product.id}`);
+  const id = $derived(productRowId(product.id));
 </script>
 
 <div class="fields">

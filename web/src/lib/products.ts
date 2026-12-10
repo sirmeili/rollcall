@@ -124,6 +124,16 @@ export function matchesSearch(product: Product, query: string): boolean {
   );
 }
 
+/** The DOM id of a product's row on a phone, which ?product= scrolls into view. */
+export function productRowId(productId: number): string {
+  return `product-${productId}`;
+}
+
+/** The DOM id of the expanded detail of a product's row on a phone. */
+export function productDetailId(productId: number): string {
+  return `product-detail-${productId}`;
+}
+
 export function spoolCount(item: ProductSummary): number {
   const { sealed, open, empty, unknown } = item.counts;
   return sealed + open + empty + unknown;

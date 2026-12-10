@@ -9,7 +9,14 @@
   import { hexText } from "#lib/format.ts";
   import { spoolsLink } from "#lib/inventory.ts";
   import type { RowEditing } from "#lib/product-saves.svelte.ts";
-  import { type Draft, draftFault, matchesSearch, spoolCount } from "#lib/products.ts";
+  import {
+    type Draft,
+    draftFault,
+    matchesSearch,
+    productDetailId,
+    productRowId,
+    spoolCount,
+  } from "#lib/products.ts";
 
   interface Props {
     items: ProductSummary[];
@@ -40,7 +47,7 @@
   function toggle(id: number): void {
     const focused = document.activeElement;
     if (expanded !== null && focused instanceof HTMLElement) {
-      if (document.getElementById(`product-detail-${expanded}`)?.contains(focused)) {
+      if (document.getElementById(productDetailId(expanded))?.contains(focused)) {
         focused.blur();
       }
     }
@@ -92,12 +99,13 @@
       {@const product = item.product}
       {@const count = spoolCount(item)}
       {@const open = expanded === product.id}
-      <li class:open id="product-{product.id}">
+      {@const detailId = productDetailId(product.id)}
+      <li class:open id={productRowId(product.id)}>
         <button
           type="button"
           class="row"
           aria-expanded={open}
-          aria-controls="product-detail-{product.id}"
+          aria-controls={detailId}
           onclick={() => toggle(product.id)}
         >
           <Ring rgba={product.color_rgba} size="sm" />
@@ -125,7 +133,7 @@
           </svg>
         </button>
         {#if open}
-          <div class="detail" id="product-detail-{product.id}">
+          <div class="detail" id={detailId}>
             <ProductValues
               {item}
               draft={drafts?.[product.id]}
