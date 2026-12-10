@@ -133,4 +133,85 @@ describe("The Catalog color dialog on a phone", () => {
 
     expect(await screen.findByRole("dialog", { name: "Catalog color" })).not.toHaveClass("sheet");
   });
+
+  it("saves a picked color, with the name it sets, as soon as the sheet's Save is pressed", async () => {
+    render(ProductsPage);
+
+    await userEvent.click(await catalogControl("Mint PETG"));
+    const sheet = within(await screen.findByRole("dialog", { name: "Catalog color" }));
+    await userEvent.click(await sheet.findByRole("button", { name: /^White, PETG HF/ }));
+    expect(stock.updateProduct).not.toHaveBeenCalled();
+    await userEvent.click(sheet.getByRole("button", { name: "Save" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(4, {
+      catalog_color: "var-petg-white",
+    });
+  });
+
+  it("saves the removal of a link by hand as soon as the sheet's Save is pressed", async () => {
+    render(ProductsPage);
+
+    await userEvent.click(await catalogControl("Teal PETG"));
+    const sheet = within(await screen.findByRole("dialog", { name: "Catalog color" }));
+    await userEvent.click(sheet.getByRole("button", { name: "Clear" }));
+    await userEvent.click(sheet.getByRole("button", { name: "Save" }));
+
+    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(3, { catalog_color: null });
+  });
+
+  it.each([
+    [
+      "Cancel",
+      () =>
+        userEvent.click(
+          within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }),
+        ),
+    ],
+    ["Escape", () => userEvent.keyboard("{Escape}")],
+  ])("returns focus to its opener, the row still expanded, on %s", async (_, close) => {
+    render(ProductsPage);
+
+    const opener = await catalogControl("Mint PETG");
+    await userEvent.click(opener);
+    await screen.findByRole("dialog", { name: "Catalog color" });
+    await close();
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(stock.updateProduct).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /^Mint PETG/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(opener).toHaveFocus();
+  });
+
+  it("returns focus to its opener, the row still expanded, after a pick is saved", async () => {
+    render(ProductsPage);
+
+    await userEvent.click(await catalogControl("Mint PETG"));
+    const sheet = within(await screen.findByRole("dialog", { name: "Catalog color" }));
+    await userEvent.click(await sheet.findByRole("button", { name: /^White, PETG HF/ }));
+    await userEvent.click(sheet.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Mint PETG/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(
+      screen.getByRole("button", { name: /^Catalog color for Mint PETG:/ }),
+    ).toHaveFocus();
+  });
+
+  it("offers a Viewer no way to open it", async () => {
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    await screen.findByRole("list", { name: "Products" });
+    await userEvent.click(screen.getByRole("button", { name: /^Mint PETG/ }));
+
+    expect(screen.queryByRole("button", { name: /^Catalog color for/ })).toBeNull();
+    expect(screen.getByText("Not linked")).toBeInTheDocument();
+  });
 });

@@ -74,8 +74,10 @@
 
   let box: HTMLDivElement;
 
+  // Focus starts inside, so Escape and Tab work at once: on the first control that takes it
+  // (Clear is off for a link from a tag or none; Cancel always takes it).
   $effect(() => {
-    box.querySelector<HTMLElement>("input, button")?.focus();
+    box.querySelector<HTMLElement>("input, button:not(:disabled)")?.focus();
   });
 
   /** Escape cancels; Tab stays inside the dialog. */
