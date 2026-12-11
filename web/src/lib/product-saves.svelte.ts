@@ -13,7 +13,7 @@ export type Prepare = () => (() => Promise<void>) | null;
 
 export type RowStatus = { kind: "saving" } | { kind: "saved" } | { kind: "failed"; error: string };
 
-/** What the Products table asks of the page about a row an Editor edits. */
+/** What the Products list asks of the page about a row an Editor edits. */
 export interface RowEditing {
   /** Saves the row: one of its fields was left, or Enter pressed in one. */
   save(productId: number): void;

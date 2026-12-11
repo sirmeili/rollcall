@@ -3,13 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { viewport } from "#lib/viewport.svelte.ts";
 import {
+  atWidth,
   BLACK,
   detailOf,
   expand,
   header,
   signedInAs,
+  valueOf,
   WHITE,
-} from "../test/products-phone-fixtures.ts";
+  WIDTHS,
+} from "../test/products-list-fixtures.ts";
 
 const nav = vi.hoisted(() => ({ page: { url: new URL("https://localhost/products") } }));
 vi.mock("$app/state", () => ({ page: nav.page }));
@@ -22,7 +25,6 @@ vi.mock("#lib/api/catalog.ts", () => catalogApi);
 const ProductsPage = (await import("./products/+page.svelte")).default;
 
 beforeEach(() => {
-  viewport().phone = true;
   stock.getInventory.mockResolvedValue([BLACK, WHITE]);
   catalogApi.getCatalog.mockResolvedValue({ lines: [], store_address: null });
 });
@@ -32,8 +34,10 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-describe("Products on a phone", () => {
-  it("shows a list instead of the table", async () => {
+describe.each(WIDTHS)("Products $width", ({ phone }) => {
+  beforeEach(() => atWidth(phone));
+
+  it("shows the list, and no table", async () => {
     signedInAs("viewer");
     render(ProductsPage);
 
@@ -41,16 +45,7 @@ describe("Products on a phone", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 
-  it("keeps the table wider than a phone", async () => {
-    viewport().phone = false;
-    signedInAs("viewer");
-    render(ProductsPage);
-
-    expect(await screen.findByRole("table")).toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: "Products" })).toBeNull();
-  });
-
-  it("lists every product, those with no spools too, in the table's order", async () => {
+  it("lists every product, those with no spools too, in the inventory's order", async () => {
     signedInAs("viewer");
     render(ProductsPage);
 
@@ -94,7 +89,7 @@ describe("Products on a phone", () => {
     expect(within(black).queryByText("By hand")).toBeNull();
   });
 
-  it("expands a row on tap, one at a time, and collapses it on a second tap", async () => {
+  it("expands a row on a click, one at a time, and collapses it on a second click", async () => {
     signedInAs("viewer");
     render(ProductsPage);
 
@@ -116,12 +111,6 @@ describe("Products on a phone", () => {
     expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("link", { name: "View spools" })).toBeNull();
   });
-
-  /** The value shown for a term in an expanded row. */
-  function valueOf(detail: HTMLElement, term: string): HTMLElement {
-    const dt = within(detail).getByText(term, { selector: "dt" });
-    return dt.nextElementSibling as HTMLElement;
-  }
 
   it("shows every value read-only in the expanded row", async () => {
     signedInAs("viewer");
@@ -173,77 +162,91 @@ describe("Products on a phone", () => {
     expect(await screen.findByRole("dialog", { name: "Catalog color" })).toBeInTheDocument();
   });
 
-  it("links View spools to Spools searched for the product's name", async () => {
-    signedInAs("viewer");
-    render(ProductsPage);
+  it.each(["viewer", "editor"] as const)(
+    "links View spools to Spools searched for the product's name, for an %s",
+    async (role) => {
+      signedInAs(role);
+      render(ProductsPage);
 
-    const detail = await expand("Black PLA Basic");
-    expect(within(detail).getByRole("link", { name: "View spools" })).toHaveAttribute(
-      "href",
-      "/spools?q=Black+PLA+Basic",
-    );
-  });
+      const detail = await expand("Black PLA Basic");
+      expect(within(detail).getByRole("link", { name: "View spools" })).toHaveAttribute(
+        "href",
+        "/spools?q=Black+PLA+Basic",
+      );
+    },
+  );
 });
 
-describe("Products opened at a product, from Inventory's Edit product", () => {
-  /** The text of each element scrolled into view. */
-  const scrolled: string[] = [];
+describe.each(WIDTHS)(
+  "Products opened at a product, from Inventory's Edit product, $width",
+  ({ phone }) => {
+    /** The text of each element scrolled into view. */
+    const scrolled: string[] = [];
 
-  beforeEach(() => {
-    Element.prototype.scrollIntoView = function (this: Element) {
-      scrolled.push(this.textContent ?? "");
-    };
-  });
+    beforeEach(() => {
+      atWidth(phone);
+      Element.prototype.scrollIntoView = function (this: Element) {
+        scrolled.push(this.textContent ?? "");
+      };
+    });
 
-  afterEach(() => {
-    nav.page.url = new URL("https://localhost/products");
-    scrolled.length = 0;
-  });
+    afterEach(() => {
+      nav.page.url = new URL("https://localhost/products");
+      scrolled.length = 0;
+    });
 
-  it("expands that product's row and scrolls it into view", async () => {
-    nav.page.url = new URL("https://localhost/products?product=2");
-    signedInAs("viewer");
-    render(ProductsPage);
+    it("expands that product's row and scrolls it into view, with the search empty", async () => {
+      nav.page.url = new URL("https://localhost/products?product=2");
+      signedInAs("viewer");
+      render(ProductsPage);
 
-    await screen.findByRole("list", { name: "Products" });
-    await vi.waitFor(() =>
-      expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "true"),
-    );
-    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "false");
-    await vi.waitFor(() => expect(scrolled).toHaveLength(1));
-    expect(scrolled[0]).toContain("Jade White PETG");
-    expect(scrolled[0]).not.toContain("Black PLA Basic");
-  });
+      await screen.findByRole("list", { name: "Products" });
+      await vi.waitFor(() =>
+        expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "true"),
+      );
+      expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "false");
+      expect(screen.getByRole("searchbox", { name: "Search name or color" })).toHaveValue("");
+      await vi.waitFor(() => expect(scrolled).toHaveLength(1));
+      expect(scrolled[0]).toContain("Jade White PETG");
+      expect(scrolled[0]).not.toContain("Black PLA Basic");
+    });
 
-  it("shows the normal list, nothing expanded, for an id that matches no product", async () => {
-    nav.page.url = new URL("https://localhost/products?product=99");
-    signedInAs("viewer");
-    render(ProductsPage);
+    it("shows the normal list, nothing expanded, for an id that matches no product", async () => {
+      nav.page.url = new URL("https://localhost/products?product=99");
+      signedInAs("viewer");
+      render(ProductsPage);
 
-    await screen.findByRole("list", { name: "Products" });
-    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "false");
-    expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "false");
-    expect(scrolled).toHaveLength(0);
-  });
+      await screen.findByRole("list", { name: "Products" });
+      expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "false");
+      expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "false");
+      expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(2);
+      expect(scrolled).toHaveLength(0);
+    });
+  },
+);
 
-  it("ignores the product wider than a phone", async () => {
-    viewport().phone = false;
-    nav.page.url = new URL("https://localhost/products?product=2");
-    signedInAs("viewer");
-    render(ProductsPage);
+describe.each(WIDTHS)("Products page messages $width", ({ phone }) => {
+  beforeEach(() => atWidth(phone));
 
-    expect(await screen.findByRole("table")).toBeInTheDocument();
-    expect(scrolled).toHaveLength(0);
+  it.each(["viewer", "editor"] as const)(
+    "has a short note under the list in place of the threshold footnote, for an %s",
+    async (role) => {
+      signedInAs(role);
+      render(ProductsPage);
 
-    // Narrowed to a phone afterwards, the list opens with nothing expanded.
-    viewport().phone = true;
-    await screen.findByRole("list", { name: "Products" });
-    expect(header("Black PLA Basic")).toHaveAttribute("aria-expanded", "false");
-    expect(header("Jade White PETG")).toHaveAttribute("aria-expanded", "false");
-  });
-});
+      const list = await screen.findByRole("list", { name: "Products" });
+      const note = screen.getByText(/catalog color from its tag's Bambu code/);
+      expect(note).toHaveTextContent(
+        "A product gets its catalog color from its tag's Bambu code; link the others by hand. " +
+          "A product added by hand is merged into the real one when one of its tags is scanned.",
+      );
+      expect(list.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.queryByText(/Low at: 0 turns the low-stock alert off/)).toBeNull();
+      expect(screen.queryByText(/Nearly out: an open spool/)).toBeNull();
+      expect(screen.queryByText(/Default price: what a spool of it costs/)).toBeNull();
+    },
+  );
 
-describe("Products page messages on a phone", () => {
   it("says it is loading", () => {
     stock.getInventory.mockReturnValue(new Promise(() => {}));
     signedInAs("viewer");
@@ -273,8 +276,9 @@ describe("Products page messages on a phone", () => {
   });
 });
 
-describe("Editing a product on a phone", () => {
+describe.each(WIDTHS)("Editing a product $width", ({ phone }) => {
   beforeEach(() => {
+    atWidth(phone);
     signedInAs("editor");
     stock.updateProduct.mockImplementation(async (id: number, changes: object) => ({
       ...[BLACK, WHITE].find((item) => item.product.id === id)!.product,
@@ -373,7 +377,7 @@ describe("Editing a product on a phone", () => {
     const detail = await expand("Black PLA Basic");
     const name = field(detail, "Display name for #000000");
     await userEvent.type(name, " HF");
-    // A tap that doesn't move focus to the header, as in Safari on iOS.
+    // A click that doesn't move focus to the header, as a tap in Safari on iOS.
     fireEvent.click(header("Black PLA Basic"));
 
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(1, {

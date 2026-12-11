@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Products on a phone: one compact row per product that expands in place, one at a time,
+  // Products at every width: one compact row per product that expands in place, one at a time,
   // in the phone design language of Spools and Inventory (docs/mockups/mobile-web/
   // PhoneSpools.html, PhoneInventory-Filter.dc.html).
   import type { ProductSummary } from "#lib/api/types.ts";

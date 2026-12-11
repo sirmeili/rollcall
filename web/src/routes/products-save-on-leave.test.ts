@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "#lib/api/client.ts";
 import type { Product, ProductSummary } from "#lib/api/types.ts";
 import { me, product, summary } from "../test/fixtures.ts";
+import { open } from "../test/products-list-fixtures.ts";
 
 const stock = vi.hoisted(() => ({ getInventory: vi.fn(), updateProduct: vi.fn() }));
 vi.mock("#lib/api/stock.ts", () => stock);
@@ -18,9 +19,9 @@ const GRAY = summary({
   open_spools: [],
 });
 
-/** The table row of the product whose name field holds this value. */
+/** The list item of the expanded product whose name field holds this value. */
 function row(name: string) {
-  return within(screen.getByDisplayValue(name).closest("tr") as HTMLElement);
+  return within(screen.getByDisplayValue(name).closest("li") as HTMLElement);
 }
 
 /** The server's products: a save changes them, and the inventory reads them. */
@@ -71,6 +72,7 @@ afterEach(() => {
 describe("Products page, saving a row when a field is left", () => {
   it("saves the row when a changed field is left", async () => {
     render(ProductsPage);
+    await open("Gray PETG");
 
     const pct = await screen.findByLabelText(/Nearly-out % for Gray PETG/);
     await userEvent.clear(pct);
@@ -84,6 +86,7 @@ describe("Products page, saving a row when a field is left", () => {
 
   it("saves the row on Enter and keeps focus in the field", async () => {
     render(ProductsPage);
+    await open("Gray PETG");
 
     const name = await screen.findByDisplayValue("Gray PETG");
     await userEvent.type(name, " HF{Enter}");
@@ -96,6 +99,7 @@ describe("Products page, saving a row when a field is left", () => {
 
   it("sends nothing when a field is left unchanged", async () => {
     render(ProductsPage);
+    await open("Gray PETG");
 
     const pct = await screen.findByLabelText(/Nearly-out % for Gray PETG/);
     await userEvent.click(pct);
@@ -110,6 +114,7 @@ describe("Products page, saving a row when a field is left", () => {
 
   it("sends every changed field on the row in one request", async () => {
     render(ProductsPage);
+    await open("Gray PETG");
 
     const price = await screen.findByLabelText(/Default price .* for Gray PETG/);
     await userEvent.type(price, "abc");
@@ -130,6 +135,7 @@ describe("Products page, saving a row when a field is left", () => {
 
   it("keeps an invalid value as typed, marks its field and saves nothing", async () => {
     render(ProductsPage);
+    await open("Gray PETG");
 
     const name = await screen.findByDisplayValue("Gray PETG");
     const price = screen.getByLabelText(/Default price .* for Gray PETG/);
@@ -149,6 +155,7 @@ describe("Products page, saving a row when a field is left", () => {
 
   it("holds Nearly out below the saved Almost gone, then saves both once Almost gone is fixed", async () => {
     render(ProductsPage);
+    await open("Gray PETG");
 
     const nearly = await screen.findByLabelText(/Nearly-out % for Gray PETG/);
     const almost = screen.getByLabelText(/Almost-gone % for Gray PETG/);
@@ -175,10 +182,11 @@ describe("Products page, saving a row when a field is left", () => {
   it("keeps a refused value, says why, and retries when a field is left again", async () => {
     stock.updateProduct.mockRejectedValueOnce(new ApiError(422, "too long"));
     render(ProductsPage);
+    await open("Gray PETG");
 
     const name = await screen.findByDisplayValue("Gray PETG");
     await userEvent.type(name, " v2");
-    const other = screen.getByLabelText(/Nearly-out % for Black PLA Basic/);
+    const other = screen.getByLabelText(/Nearly-out % for Gray PETG/);
     await userEvent.click(other);
 
     expect(await row("Gray PETG v2").findByText("Not saved. too long.")).toBeInTheDocument();
@@ -198,6 +206,7 @@ describe("Products page, saving a row when a field is left", () => {
     let answer: (saved: Product) => void = () => {};
     stock.updateProduct.mockReturnValueOnce(new Promise<Product>((done) => (answer = done)));
     render(ProductsPage);
+    await open("Gray PETG");
 
     const name = await screen.findByDisplayValue("Gray PETG");
     await userEvent.type(name, " HF{Enter}");
@@ -213,10 +222,19 @@ describe("Products page, saving a row when a field is left", () => {
   });
 
   it("refreshes the flags after a save and keeps another row's unsaved text", async () => {
+    // Black PLA Basic's saves are refused, so its typed name stays unsaved.
+    const save = stock.updateProduct.getMockImplementation()!;
+    stock.updateProduct.mockImplementation(async (id: number, changes: Partial<Product>) => {
+      if (id === 1) throw new ApiError(422, "too long");
+      return save(id, changes);
+    });
     render(ProductsPage);
 
-    const blackPrice = await screen.findByLabelText(/Default price .* for Black PLA Basic/);
-    await userEvent.type(blackPrice, "abc");
+    await open("Black PLA Basic");
+    const blackName = screen.getByDisplayValue("Black PLA Basic");
+    await userEvent.type(blackName, " v2{Enter}");
+    expect(await row("Black PLA Basic v2").findByText("Not saved. too long.")).toBeInTheDocument();
+    await open("Gray PETG");
     const low = screen.getByLabelText(/Low-stock threshold for Gray PETG/);
     // Someone else changed Black PLA Basic's nearly-out % meanwhile.
     saved.set(1, summary({ product: product({ nearly_out_pct: 20 }) }));
@@ -224,19 +242,22 @@ describe("Products page, saving a row when a field is left", () => {
     await userEvent.type(low, "0");
     await userEvent.tab();
 
-    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(2, { low_stock_threshold: 0 });
+    expect(stock.updateProduct).toHaveBeenLastCalledWith(2, { low_stock_threshold: 0 });
+    expect(stock.updateProduct.mock.calls.filter(([id]) => id === 2)).toHaveLength(1);
     await waitFor(() => expect(stock.getInventory).toHaveBeenCalledTimes(2));
+    expect(low).toHaveValue(0);
+    await open("Black PLA Basic");
     await waitFor(() =>
       expect(screen.getByLabelText(/Nearly-out % for Black PLA Basic/)).toHaveValue(20),
     );
-    expect(blackPrice).toHaveValue("abc");
-    expect(low).toHaveValue(0);
+    expect(screen.getByLabelText(/Display name for/)).toHaveValue("Black PLA Basic v2");
   });
 
   it("keeps text typed in the row while its save was in flight", async () => {
     let answer: (saved: Product) => void = () => {};
     stock.updateProduct.mockReturnValueOnce(new Promise<Product>((done) => (answer = done)));
     render(ProductsPage);
+    await open("Gray PETG");
 
     const name = await screen.findByDisplayValue("Gray PETG");
     const low = screen.getByLabelText(/Low-stock threshold for Gray PETG/);
@@ -251,6 +272,7 @@ describe("Products page, saving a row when a field is left", () => {
 
   it("says when the products could not be re-read after a save", async () => {
     render(ProductsPage);
+    await open("Gray PETG");
 
     const low = await screen.findByLabelText(/Low-stock threshold for Gray PETG/);
     stock.getInventory.mockRejectedValueOnce(new ApiError(0, "down"));
@@ -264,6 +286,7 @@ describe("Products page, saving a row when a field is left", () => {
 
   it("keeps a newer re-read over an older one that answers late", async () => {
     render(ProductsPage);
+    await open("Gray PETG");
 
     const low = await screen.findByLabelText(/Low-stock threshold for Gray PETG/);
     const stale = [...saved.values()];
@@ -277,6 +300,8 @@ describe("Products page, saving a row when a field is left", () => {
     // Someone else changed Black PLA Basic's nearly-out % before the second save's re-read.
     saved.set(1, summary({ product: product({ nearly_out_pct: 20 }) }));
     await userEvent.type(low, "{Backspace}3{Enter}");
+    await waitFor(() => expect(stock.getInventory).toHaveBeenCalledTimes(3));
+    await open("Black PLA Basic");
     const nearly = screen.getByLabelText(/Nearly-out % for Black PLA Basic/);
     await waitFor(() => expect(nearly).toHaveValue(20));
 
@@ -287,6 +312,7 @@ describe("Products page, saving a row when a field is left", () => {
 
   it("says nothing when an older re-read fails after a newer one worked", async () => {
     render(ProductsPage);
+    await open("Gray PETG");
 
     const low = await screen.findByLabelText(/Low-stock threshold for Gray PETG/);
     let fail: (error: Error) => void = () => {};
@@ -305,6 +331,7 @@ describe("Products page, saving a row when a field is left", () => {
 
   it("has no page-wide Save changes button or count of changed products", async () => {
     render(ProductsPage);
+    await open("Gray PETG");
 
     const name = await screen.findByDisplayValue("Gray PETG");
     await userEvent.type(name, " HF");
@@ -317,6 +344,7 @@ describe("Products page, saving a row when a field is left", () => {
 describe("Products page, Escape in a field", () => {
   it("puts back the field's saved value and sends nothing, then or on leaving", async () => {
     render(ProductsPage);
+    await open("Gray PETG");
 
     const pct = await screen.findByLabelText(/Nearly-out % for Gray PETG/);
     await userEvent.clear(pct);
@@ -330,6 +358,7 @@ describe("Products page, Escape in a field", () => {
 
   it("clears the row's error when it puts back the invalid field", async () => {
     render(ProductsPage);
+    await open("Gray PETG");
 
     const price = await screen.findByLabelText(/Default price .* for Gray PETG/);
     await userEvent.type(price, "abc");
@@ -348,6 +377,7 @@ describe("Products page, Escape in a field", () => {
 
   it("leaves the row's other changed fields as typed", async () => {
     render(ProductsPage);
+    await open("Gray PETG");
 
     const name = await screen.findByDisplayValue("Gray PETG");
     const low = screen.getByLabelText(/Low-stock threshold for Gray PETG/);
@@ -366,6 +396,7 @@ describe("Products page, Escape in a field", () => {
   it("puts back the value being sent while the row's save is in flight, never undoing it", async () => {
     const first = holdNextSave();
     render(ProductsPage);
+    await open("Gray PETG");
 
     const name = await screen.findByDisplayValue("Gray PETG");
     await userEvent.type(name, " HF{Enter} spare{Escape}");
@@ -382,6 +413,7 @@ describe("Products page, Escape in a field", () => {
   it("puts back the server's value after a refused save, and clears the error", async () => {
     stock.updateProduct.mockRejectedValueOnce(new ApiError(422, "too long"));
     render(ProductsPage);
+    await open("Gray PETG");
 
     const name = await screen.findByDisplayValue("Gray PETG");
     await userEvent.type(name, " v2{Enter}");
@@ -398,6 +430,7 @@ describe("Products page, a refused save", () => {
   it("clears the error once the row is typed back to its saved values and left", async () => {
     stock.updateProduct.mockRejectedValueOnce(new ApiError(422, "too long"));
     render(ProductsPage);
+    await open("Gray PETG");
 
     const name = await screen.findByDisplayValue("Gray PETG");
     await userEvent.type(name, " v2{Enter}");
@@ -414,6 +447,7 @@ describe("Products page, one save in flight per row", () => {
   it("sends one follow-up with the latest values when the row is left again during a save", async () => {
     const first = holdNextSave();
     render(ProductsPage);
+    await open("Gray PETG");
 
     const name = await screen.findByDisplayValue("Gray PETG");
     const low = screen.getByLabelText(/Low-stock threshold for Gray PETG/);
@@ -438,6 +472,7 @@ describe("Products page, one save in flight per row", () => {
   it("sends no follow-up when the latest values are what the save sent", async () => {
     const first = holdNextSave();
     render(ProductsPage);
+    await open("Gray PETG");
 
     const name = await screen.findByDisplayValue("Gray PETG");
     await userEvent.type(name, " HF{Enter}");
@@ -454,6 +489,7 @@ describe("Products page, one save in flight per row", () => {
   it("sends no follow-up while the row is invalid", async () => {
     const first = holdNextSave();
     render(ProductsPage);
+    await open("Gray PETG");
 
     const name = await screen.findByDisplayValue("Gray PETG");
     const price = screen.getByLabelText(/Default price .* for Gray PETG/);
@@ -474,6 +510,7 @@ describe("Products page, one save in flight per row", () => {
   it("sends a value typed back to the old one during a save", async () => {
     const first = holdNextSave();
     render(ProductsPage);
+    await open("Gray PETG");
 
     const name = await screen.findByDisplayValue("Gray PETG");
     await userEvent.type(name, " HF{Enter}");
@@ -489,15 +526,17 @@ describe("Products page, one save in flight per row", () => {
   it("doesn't hold up another row's save", async () => {
     holdNextSave();
     render(ProductsPage);
+    await open("Gray PETG");
 
     const gray = await screen.findByDisplayValue("Gray PETG");
     await userEvent.type(gray, " HF{Enter}");
+    await open("Black PLA Basic");
     const black = screen.getByDisplayValue("Black PLA Basic");
     await userEvent.type(black, " v2{Enter}");
 
     expect(stock.updateProduct).toHaveBeenCalledTimes(2);
     expect(stock.updateProduct).toHaveBeenLastCalledWith(1, { display_name: "Black PLA Basic v2" });
     expect(await row("Black PLA Basic v2").findByRole("status")).toHaveTextContent("Saved");
-    expect(row("Gray PETG HF").getByRole("status")).toHaveTextContent("Saving…");
+    expect(within(await open("Gray PETG")).getByRole("status")).toHaveTextContent("Saving…");
   });
 });

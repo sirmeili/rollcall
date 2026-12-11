@@ -1,7 +1,6 @@
 <script lang="ts">
-  /** A product's values in its expanded row on a phone: what the Products table shows in its
-   * columns, one per line. Editors get the table's inputs and open the Catalog color dialog
-   * from its catalog color; Viewers see the values read-only. */
+  /** A product's values in its expanded row, one per line. Editors get inputs and open the
+   * Catalog color dialog from its catalog color; Viewers see the values read-only. */
   import type { ProductSummary } from "#lib/api/types.ts";
   import type { CatalogEntry } from "#lib/catalog-links.ts";
   import CatalogColorCell from "#lib/components/products/CatalogColorCell.svelte";
