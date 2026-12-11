@@ -46,6 +46,8 @@
     /** Cancel's action in place of going back to the requests, as for a form a share
      * opened. */
     oncancel?: (() => void) | null;
+    /** A file a share brought, put in the model file field as if picked by hand. */
+    sharedFile?: File | null;
   }
 
   let {
@@ -56,6 +58,7 @@
     onsave,
     reminder = null,
     oncancel = null,
+    sharedFile = null,
   }: Props = $props();
 
   // A copy to edit; the page passes the starting values once.
@@ -247,7 +250,7 @@
   <section class="card sect" aria-labelledby="req-s2">
     <h2 id="req-s2">The model</h2>
     <p class="lead">Upload the file, link to where it's posted, or both.</p>
-    <ModelFileField bind:file={form.file} problem={byField.file ?? null} />
+    <ModelFileField bind:file={form.file} problem={byField.file ?? null} picked={sharedFile} />
     {#if details}<ModelFileDetails {details} />{/if}
     <div class="field">
       <label for="req-link">Link <span class="opt">(optional)</span></label>

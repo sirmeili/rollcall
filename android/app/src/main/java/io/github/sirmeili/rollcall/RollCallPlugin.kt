@@ -5,10 +5,12 @@ import android.app.Activity
 import android.content.Intent
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.net.Uri
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.OpenableColumns
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.nfc.tech.MifareClassic
@@ -32,9 +34,11 @@ import io.github.sirmeili.rollcall.nfc.TagReader
 import io.github.sirmeili.rollcall.push.Notifier
 import io.github.sirmeili.rollcall.push.PhoneNotification
 import io.github.sirmeili.rollcall.push.PushBridge
+import io.github.sirmeili.rollcall.share.SharedFiles
 import io.github.sirmeili.rollcall.storage.KeystoreKey
 import io.github.sirmeili.rollcall.storage.PrefsValues
 import io.github.sirmeili.rollcall.storage.SecureStore
+import java.io.File
 
 /** Android 13's permission to show notifications, as the plugin names it to Capacitor. */
 private const val NOTIFICATIONS = "notifications"
@@ -42,7 +46,8 @@ private const val NOTIFICATIONS = "notifications"
 /**
  * The phone app's native side: NFC tag reads, QR scanning, encrypted storage, and phone
  * notifications (Android's permission to show them and tapped notifications here; the push
- * route, registering and the endpoint in [PushBridge]), and shares from other apps.
+ * route, registering and the endpoint in [PushBridge]), and shares from other apps (shared
+ * files' copies in [SharedFiles]).
  *
  * Derived keys stay in [TagReader]; only the UID, data blocks and `readOk` reach the web view.
  * Nothing here logs tag contents, the salt or stored values.
@@ -54,6 +59,7 @@ private const val NOTIFICATIONS = "notifications"
 class RollCallPlugin : Plugin() {
     private val store by lazy { SecureStore(KeystoreKey::get, PrefsValues(context)) }
     private val push by lazy { PushBridge(context) }
+    private val sharedFiles by lazy { SharedFiles(File(context.cacheDir, "shared")) }
     private var pending: PluginCall? = null
     private var salt: ByteArray? = null
 
@@ -211,6 +217,8 @@ class RollCallPlugin : Plugin() {
     override fun load() {
         super.load()
         push.listen { endpoint -> notifyListeners("pushEndpoint", endpoint) }
+        // Shared files' copies left over from before, as when the app closed with one held.
+        runCatching { sharedFiles.clear() }
         opened(activity?.intent)
         shared(activity?.intent)
     }
@@ -221,13 +229,70 @@ class RollCallPlugin : Plugin() {
         shared(intent)
     }
 
-    /** Another app shared text to RollCall: tell the web app the text as shared, once, even
-     * if it isn't listening yet. The web app decides what it opens. */
+    /** Another app shared a file or text to RollCall: tell the web app, once, even if it
+     * isn't listening yet. A file comes first when the share has both. The web app decides
+     * what it opens. */
     private fun shared(intent: Intent?) {
         if (intent == null || intent.action != Intent.ACTION_SEND) return
+        val file = sharedUri(intent)
+        if (file != null) {
+            intent.removeExtra(Intent.EXTRA_STREAM)
+            intent.clipData = null
+            return sharedFile(file)
+        }
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: return
         intent.removeExtra(Intent.EXTRA_TEXT)
         notifyListeners("shared", JSObject().put("text", text), true)
+    }
+
+    /** The shared file's address: the stream, or the one item some apps send only as clip
+     * data. */
+    private fun sharedUri(intent: Intent): Uri? {
+        val stream =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            }
+        return stream ?: intent.clipData?.takeIf { it.itemCount == 1 }?.getItemAt(0)?.uri
+    }
+
+    /**
+     * Copy a shared file into the app's cache, off the main thread (a model can be up to
+     * 95 MB), then tell the web app where to fetch it from and its name. The web app clears
+     * the copy once it has fetched it ([clearShared]). Only another app's content is taken.
+     */
+    private fun sharedFile(uri: Uri) {
+        if (!SharedFiles.fromAnotherApp(uri.scheme, uri.authority, context.packageName)) return
+        val resolver = context.contentResolver
+        Thread {
+            val copy =
+                runCatching {
+                    sharedFiles.copy(resolver.openInputStream(uri) ?: error("no content"))
+                }.getOrNull() ?: return@Thread
+            val name = SharedFiles.fileName(displayName(uri))
+            // Listeners are added on the plugins' thread; tell them there.
+            bridge.execute {
+                notifyListeners("shared", JSObject().put("path", copy.absolutePath).put("name", name), true)
+            }
+        }.start()
+    }
+
+    /** The name the sharing app gives the file, or the last part of its address. */
+    private fun displayName(uri: Uri): String? =
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull() ?: uri.lastPathSegment
+
+    /** The web app has fetched a shared file, or couldn't: delete its copy. */
+    @PluginMethod
+    fun clearShared(call: PluginCall) {
+        val path = call.getString("path") ?: return call.reject("path required")
+        runCatching { sharedFiles.remove(path) }
+        call.resolve()
     }
 
     /** A tapped phone notification opened the app: tell the web app its page, once, even if
