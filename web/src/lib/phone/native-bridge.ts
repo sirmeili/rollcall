@@ -3,8 +3,8 @@
  * The plugin (android/app/src/main/java/.../RollCallPlugin.kt) reads tags, scans QR
  * codes and keeps values encrypted with the Android Keystore. The salt goes in; derived keys
  * never come back out. It also registers for phone notifications through the phone's route
- * and reports tapped ones, and passes on shares from other apps. Capacitor's official App plugin reports Back presses and sends the
- * app to the background.
+ * and reports tapped ones, and passes on shares from other apps. Capacitor's official App
+ * plugin reports Back presses and sends the app to the background.
  */
 
 import { App } from "@capacitor/app";
