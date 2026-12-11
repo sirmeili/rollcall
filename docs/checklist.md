@@ -127,6 +127,11 @@ A phone without MIFARE Classic support should say so on Scan. A Pixel cannot sho
 76. `[either]` Share a page again and press Back on Print request or Filament: the app shows its opening screen. Share once more, tap Print request, and press Back on New request: the opening screen again, and the shared address is gone from a New request opened by hand.
 77. `[either]` Open a Bambu Lab store page for a filament in the browser, share it to RollCall and tap Filament: the shopping list opens with Add to shopping list open (Suggest for a Viewer), nothing picked, and the whole shared text above it. Pick a product or catalog color and tap Add (or Suggest): it is on the shopping list. Share the page again, tap Filament and press Back: the app shows its opening screen.
 
+<!-- A new list, so Markdown keeps the step ids that follow. -->
+
+81. `[either]` On a phone paired with a code (a shared phone), with no one signed in, share a MakerWorld or Printables page from the browser to RollCall: the sign-in page opens. Sign in as a Requester: the app asks Print request or Filament. Sign out, share the page again and sign in as a Viewer who isn't a Requester: Add to shopping list opens as Suggest, with the whole shared text above it.
+82. `[either]` Unlink the phone on Pairing, so it isn't set up, and share a page from the browser to RollCall: the app says "Set up RollCall first" and opens no form. Tap OK: Pairing opens. Once the phone is set up again (28), the app shows its opening screen, not the share.
+
 **Web app**
 
 Every step here is now a release spec, run against the release candidate's image in the Release workflow ([web/README.md](../web/README.md)), so none is run by hand.
