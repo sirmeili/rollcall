@@ -235,6 +235,32 @@ describe("Requests list after Back and Forward", () => {
     expect(pressed("Only mine")).toHaveAttribute("aria-pressed", "false");
     expect(lastQuery()).toEqual(ACTIVE);
   });
+
+  it("loads once for the restored filters, and a late answer for the defaults never replaces it", async () => {
+    signIn(FRANK);
+    let answerDefaults: (rows: unknown[]) => void = () => {};
+    api.listRequests.mockImplementation((query: { mine: boolean }) =>
+      query.mine
+        ? Promise.resolve([row({ id: 8, title: "My own keychain" })])
+        : new Promise((resolve) => (answerDefaults = resolve)),
+    );
+
+    await comeBack(async () => {
+      await userEvent.click(await screen.findByRole("button", { name: "Only mine" }));
+    });
+
+    expect(await screen.findByText("My own keychain")).toBeVisible();
+    // The fresh page asked for the defaults, then once for what was restored.
+    expect(api.listRequests.mock.calls.map(([query]) => query)).toEqual([
+      ACTIVE,
+      { ...ACTIVE, mine: true },
+    ]);
+
+    answerDefaults([row()]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByText("My own keychain")).toBeVisible();
+    expect(screen.queryByText("Wingspan insert")).toBeNull();
+  });
 });
 
 describe("Requests list empty states", () => {

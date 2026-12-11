@@ -63,6 +63,8 @@
     const controller = new AbortController();
     listRequests(query, controller.signal).then(
       (rows) => {
+        // An answer for filters since changed, say the defaults before a restore, is stale.
+        if (controller.signal.aborted) return;
         requests = rows;
         failure = null;
       },
