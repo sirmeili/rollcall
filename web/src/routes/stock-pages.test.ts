@@ -535,6 +535,26 @@ describe("Spools page", () => {
       }
     });
 
+    it("keeps the restored rows when the answer for the defaults comes in late", async () => {
+      let answerDefaults: (answer: ReturnType<typeof page>) => void = () => {};
+      stock.listSpools.mockImplementation((query: { q: string }) =>
+        query.q === "red"
+          ? Promise.resolve(page([spoolRow({ id: 7 })], 1))
+          : new Promise((resolve) => (answerDefaults = resolve)),
+      );
+      const { component } = render(SpoolsPage);
+      await waitFor(() => expect(stock.listSpools).toHaveBeenCalled());
+
+      component.snapshot.restore({ state: "all", type: "All", search: "red" });
+      await screen.findByText("Showing 1–1 of 1");
+      answerDefaults(page([spoolRow({ id: 1 }), spoolRow({ id: 2 })], 2));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(screen.getByText("Showing 1–1 of 1")).toBeInTheDocument();
+      expect(screen.getByRole("checkbox", { name: "Select spool 7" })).toBeInTheDocument();
+      expect(screen.queryByRole("checkbox", { name: "Select spool 1" })).toBeNull();
+    });
+
     it("starts at the defaults on a fresh visit", async () => {
       stock.listSpools.mockResolvedValue(page());
       const { component } = render(SpoolsPage);

@@ -115,7 +115,10 @@
     const controller = new AbortController();
     async function load(): Promise<void> {
       try {
-        result = await listSpools(query, controller.signal);
+        const found = await listSpools(query, controller.signal);
+        // An answer for filters since replaced (by typing, or by a restore) is dropped.
+        if (controller.signal.aborted) return;
+        result = found;
         failure = null;
       } catch (error) {
         if (!controller.signal.aborted) failure = describeError(error);
