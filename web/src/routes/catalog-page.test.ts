@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
+import type { Snapshot } from "@sveltejs/kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   Catalog,
@@ -137,6 +138,14 @@ async function open(catalog: Catalog = SYNCED, role: Role = "viewer") {
   const fetch = serve({ "GET /catalog": catalog });
   render(CatalogPage);
   return fetch;
+}
+
+/** Renders the page and returns its snapshot, which SvelteKit uses on Back and Forward. */
+function openWithSnapshot(): Snapshot<unknown> {
+  signIn("viewer");
+  serve({ "GET /catalog": SYNCED });
+  const { component } = render(CatalogPage);
+  return (component as unknown as { snapshot: Snapshot<unknown> }).snapshot;
 }
 
 function group(name: string) {
@@ -731,5 +740,91 @@ describe("Catalog page on a phone", () => {
     await userEvent.click(sheet.getByRole("button", { name: "Show 6 colors" }));
 
     expect(summary()).toBe("6 catalog colors in 4 filament lines");
+  });
+});
+
+describe("Catalog page on Back and Forward", () => {
+  it("captures the search and every filter set", async () => {
+    const snapshot = openWithSnapshot();
+
+    await userEvent.type(await screen.findByLabelText("Search line or color"), "blue");
+    await userEvent.click(screen.getByRole("button", { name: "PETG" }));
+    await userEvent.click(screen.getByRole("button", { name: "PLA" }));
+    await userEvent.click(screen.getByRole("button", { name: "Owned" }));
+    await userEvent.click(screen.getByRole("button", { name: "Has similar in stock" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show discontinued" }));
+
+    expect(snapshot.capture()).toEqual({
+      query: "blue",
+      types: ["PETG", "PLA"],
+      owned: true,
+      similarOnly: true,
+      showDiscontinued: true,
+    });
+  });
+
+  it("restores the search and filters, with the colors and summary they pick", async () => {
+    const snapshot = openWithSnapshot();
+    const left = {
+      query: "blue",
+      types: ["PLA"],
+      owned: false,
+      similarOnly: true,
+      showDiscontinued: true,
+    };
+
+    snapshot.restore(left);
+
+    expect(await screen.findByLabelText("Search line or color")).toHaveValue("blue");
+    for (const name of ["PLA", "Has similar in stock", "Show discontinued"]) {
+      expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+    }
+    for (const name of ["PETG", "ABS", "Owned"]) {
+      expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "false");
+    }
+    expect(headings()).toEqual(["PLA Basic · PLA · 1 of 3 colors"]);
+    expect(row("Blue", "0A2CA5")).toBeInTheDocument();
+    expect(summary()).toBe("1 of 7 catalog colors in 1 filament line");
+    expect(snapshot.capture()).toEqual(left);
+  });
+
+  it("starts a fresh visit with no filter", async () => {
+    openWithSnapshot();
+
+    expect(await screen.findByLabelText("Search line or color")).toHaveValue("");
+    for (const name of [
+      "PLA",
+      "PETG",
+      "ABS",
+      "Owned",
+      "Has similar in stock",
+      "Show discontinued",
+    ]) {
+      expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "false");
+    }
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+    expect(summary()).toBe("6 catalog colors in 4 filament lines");
+  });
+
+  it("comes back on a phone with the sheet closed, showing the filters last applied", async () => {
+    viewport().phone = true;
+    const snapshot = openWithSnapshot();
+
+    snapshot.restore({
+      query: "",
+      types: ["PETG"],
+      owned: false,
+      similarOnly: false,
+      showDiscontinued: true,
+    });
+
+    expect(await screen.findByRole("button", { name: "Filter, 2 on" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(headings()).toEqual(["PETG HF · PETG · 2 colors"]);
+    expect(summary()).toBe("2 of 7 catalog colors in 1 filament line");
+    await userEvent.click(screen.getByRole("button", { name: "Filter, 2 on" }));
+    const sheet = within(screen.getByRole("dialog", { name: "Filter" }));
+    expect(sheet.getByRole("button", { name: "PETG 2" })).toHaveAttribute("aria-pressed", "true");
+    expect(sheet.getByRole("checkbox", { name: "Show discontinued" })).toBeChecked();
   });
 });
