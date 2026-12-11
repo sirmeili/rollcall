@@ -1,6 +1,7 @@
 <script lang="ts">
-  /** A product's editable values in its expanded row, for Editors: one input per value, one
-   * under another, each with a short hint. Each saves its row when it is left. */
+  /** A product's editable values in its expanded row, for Editors: one input per value, each
+   * with a short hint, one under another on a phone and side by side over phone width. Each
+   * saves its row when it is left. */
   import type { Product } from "#lib/api/types.ts";
   import { hexText } from "#lib/format.ts";
   import {
@@ -27,7 +28,7 @@
 </script>
 
 <div class="fields">
-  <div class="field">
+  <div class="field name">
     <label for="{id}-name">{NAME_FIELD.label}</label>
     <input
       id="{id}-name"
@@ -125,5 +126,27 @@
     margin: 0;
     font-size: 13px;
     min-height: 1lh;
+  }
+
+  /* Over phone width the fields sit side by side in columns, the name across two, and wrap
+     when they don't fit; the status line stays on a line of its own under them. */
+  @media (min-width: 601px) {
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px 14px;
+    }
+
+    .field {
+      min-width: 0;
+    }
+
+    .field.name {
+      grid-column: span 2;
+    }
+
+    .rowstatus {
+      grid-column: 1 / -1;
+    }
   }
 </style>
