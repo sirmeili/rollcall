@@ -1,7 +1,6 @@
 package io.github.sirmeili.rollcall.share
 
 import java.io.File
-import java.io.IOException
 import java.io.InputStream
 import java.util.UUID
 
@@ -13,13 +12,14 @@ import java.util.UUID
  * start.
  */
 class SharedFiles(private val root: File) {
-    /** Copy a shared file in, returning the copy. A copy that fails part way is deleted. */
+    /** Copy a shared file in, returning the copy. A copy that fails part way, for any reason, is
+     * deleted. */
     fun copy(input: InputStream): File {
         root.mkdirs()
         val copy = File(root, UUID.randomUUID().toString())
         try {
             input.use { source -> copy.outputStream().use { source.copyTo(it) } }
-        } catch (failure: IOException) {
+        } catch (failure: Exception) {
             copy.delete()
             throw failure
         }
