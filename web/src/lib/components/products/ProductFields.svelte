@@ -1,7 +1,6 @@
 <script lang="ts">
-  /** A product's editable values in its expanded row on a phone, for Editors: the inputs of
-   * the Products table's row, one under another, each with a short hint. Each saves its row
-   * when it is left, as in the table. */
+  /** A product's editable values in its expanded row, for Editors: one input per value, one
+   * under another, each with a short hint. Each saves its row when it is left. */
   import type { Product } from "#lib/api/types.ts";
   import { hexText } from "#lib/format.ts";
   import {
