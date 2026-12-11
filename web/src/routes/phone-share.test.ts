@@ -712,6 +712,16 @@ describe("a print request from a shared file", () => {
   });
 
   it.each(["viewer", "editor", "admin"] as const)(
+    "opens the new request form for a %s who is a Requester",
+    async (role) => {
+      signIn(me(role, { requester: true }));
+      await openForm();
+
+      expect(screen.getByRole("progressbar", { name: "Uploading dragon.3mf" })).toBeVisible();
+    },
+  );
+
+  it.each(["viewer", "editor", "admin"] as const)(
     "tells a %s who isn't a Requester they can't submit print requests",
     async (role) => {
       signIn(me(role, { requester: false }));
