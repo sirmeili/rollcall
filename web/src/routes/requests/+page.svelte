@@ -40,12 +40,14 @@
    * they were, chips picked on Active included while another tab is shown; a fresh visit or a
    * reload starts at the defaults.
    */
-  export const snapshot: Snapshot<{
+  interface RequestListFilters {
     tab: RequestTab;
     statuses: RequestStatus[];
     mine: boolean;
     collection: number | undefined;
-  }> = notOnReload({
+  }
+
+  export const snapshot: Snapshot<RequestListFilters> = notOnReload({
     capture: () => ({ tab, statuses: [...statuses], mine, collection }),
     restore: (value) => {
       tab = value.tab;

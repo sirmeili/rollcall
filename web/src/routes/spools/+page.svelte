@@ -38,24 +38,23 @@
   let offset = $state(0);
   let reloads = $state(0);
 
-  /** The filters Back and Forward bring back. Paging, the selection and the sheet are left out. */
-  interface Kept {
-    state: SpoolState | "all";
-    type: string;
+  /** The filters and search Back and Forward bring back; a reload starts without them. Paging,
+   * the selection and the sheet are left out. */
+  interface SpoolFilterAndSearch extends SpoolFilter {
     search: string;
   }
 
-  export const snapshot: Snapshot<Kept> = notOnReload({
+  export const snapshot: Snapshot<SpoolFilterAndSearch> = notOnReload({
     capture: () => ({ state: stateFilter, type, search }),
-    restore: (kept) =>
+    restore: (left) =>
       filter(() => {
         // A restored search was typed before leaving: list it without the search delay. Only a
         // change reruns the load, which clears this; with none it would hold for the next key.
         restoring =
-          kept.state !== stateFilter || kept.type !== type || kept.search !== search || offset > 0;
-        stateFilter = kept.state;
-        type = kept.type;
-        search = kept.search;
+          left.state !== stateFilter || left.type !== type || left.search !== search || offset > 0;
+        stateFilter = left.state;
+        type = left.type;
+        search = left.search;
       }),
   });
   /** Set by `restore`: the next load goes at once. Not state, so the load does not rerun on it. */
