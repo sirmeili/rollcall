@@ -47,5 +47,6 @@
     onsave={save}
     reminder={shared ? reminderOf(shared) : null}
     oncancel={shared ? () => void leaveShare() : null}
+    sharedFile={shared?.kind === "file" ? shared.file : null}
   />
 {/if}

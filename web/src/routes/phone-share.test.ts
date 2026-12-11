@@ -327,3 +327,77 @@ describe("a print request from a shared link", () => {
     expect(screen.getByRole("link", { name: "Cancel" })).toHaveAttribute("href", "/requests");
   });
 });
+
+describe("a print request from a shared file", () => {
+  /** The model upload route, reached through XMLHttpRequest as the form uploads. The test
+   * answers each upload as the server would. */
+  class UploadXhr {
+    static sent: UploadXhr[] = [];
+    url = "";
+    body: unknown = null;
+    status = 0;
+    responseText = "";
+    withCredentials = false;
+    upload: { onprogress: ((event: ProgressEvent) => void) | null } = { onprogress: null };
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    onabort: (() => void) | null = null;
+
+    open(_method: string, url: string): void {
+      this.url = url;
+    }
+
+    setRequestHeader(): void {}
+
+    send(body: unknown): void {
+      this.body = body;
+      UploadXhr.sent.push(this);
+    }
+
+    abort(): void {
+      this.onabort?.();
+    }
+
+    /** Answer the upload as uploaded. */
+    uploaded(name: string): void {
+      this.status = 201;
+      this.responseText = JSON.stringify({ id: "u1", name, size: 12, kind: "3mf", details: null });
+      this.onload?.();
+    }
+  }
+
+  beforeEach(() => {
+    UploadXhr.sent = [];
+    vi.stubGlobal("XMLHttpRequest", UploadXhr);
+  });
+
+  function modelFile(name: string): File {
+    return new File(["solid dragon"], name);
+  }
+
+  /** Share `file` with the app open, and open the page the share page leads to. */
+  async function shareFile(file: File): Promise<void> {
+    nav.goto.mockReset();
+    native.share({ kind: "file", file });
+    await waitFor(() => expect(nav.goto).toHaveBeenCalledWith("/share"));
+    follow();
+  }
+
+  async function openForm(file: File = modelFile("dragon.3mf")): Promise<void> {
+    await shareFile(file);
+    await waitFor(() => expect(wentTo()).toEqual(["/requests/new", { replaceState: true }]));
+    follow();
+    await screen.findByLabelText("Title");
+  }
+
+  it("opens the new request form straight away, uploading the file as if picked", async () => {
+    const file = modelFile("dragon.3mf");
+    await openForm(file);
+
+    expect(screen.getByRole("progressbar", { name: "Uploading dragon.3mf" })).toBeVisible();
+    expect(UploadXhr.sent).toHaveLength(1);
+    expect(UploadXhr.sent[0]?.url).toContain("/api/v1/requests/uploads?name=dragon.3mf");
+    expect(UploadXhr.sent[0]?.body).toBe(file);
+    expect(screen.getByRole("note", { name: "Shared" })).toHaveTextContent("dragon.3mf");
+  });
+});
