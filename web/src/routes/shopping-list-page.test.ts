@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShoppingList } from "#lib/api/shopping.ts";
 import { session } from "#lib/auth/session.svelte.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
-import { fakeFetch, me } from "../test/fixtures.ts";
+import { documentReloaded, fakeFetch, me } from "../test/fixtures.ts";
 import { link, lowItem, shoppingList } from "../test/shopping-fixtures.ts";
 
 const ShoppingListPage = (await import("./shopping-list/+page.svelte")).default;
@@ -228,6 +228,18 @@ describe("the shopping list after Back or Forward", () => {
     const dismissed = screen.getByRole("region", { name: "Dismissed" });
     expect(within(dismissed).getByText("Blue")).toBeInTheDocument();
     expect(screen.queryByText("Jade White")).toBeNull();
+  });
+
+  it("starts a reload with Dismissed off", async () => {
+    documentReloaded();
+    serve(WITH_DISMISSED);
+    const { component } = render(ShoppingListPage);
+
+    component.snapshot.restore(true);
+
+    const filter = await screen.findByRole("button", { name: "Dismissed (1)" });
+    expect(filter).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("Jade White")).toBeInTheDocument();
   });
 
   it("starts with Dismissed off on a fresh visit", async () => {

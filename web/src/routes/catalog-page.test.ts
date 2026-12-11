@@ -1,6 +1,5 @@
 import { render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
-import type { Snapshot } from "@sveltejs/kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   Catalog,
@@ -13,7 +12,7 @@ import { session } from "#lib/auth/session.svelte.ts";
 import { setTimeZone } from "#lib/format.ts";
 import type { Role } from "#lib/roles.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
-import { fakeFetch, me } from "../test/fixtures.ts";
+import { documentReloaded, fakeFetch, me } from "../test/fixtures.ts";
 
 const CatalogPage = (await import("./catalog/+page.svelte")).default;
 
@@ -141,11 +140,10 @@ async function open(catalog: Catalog = SYNCED, role: Role = "viewer") {
 }
 
 /** Renders the page and returns its snapshot, which SvelteKit uses on Back and Forward. */
-function openWithSnapshot(): Snapshot<unknown> {
+function openWithSnapshot() {
   signIn("viewer");
   serve({ "GET /catalog": SYNCED });
-  const { component } = render(CatalogPage);
-  return (component as unknown as { snapshot: Snapshot<unknown> }).snapshot;
+  return render(CatalogPage).component.snapshot;
 }
 
 function group(name: string) {
@@ -786,6 +784,23 @@ describe("Catalog page on Back and Forward", () => {
     expect(row("Blue", "0A2CA5")).toBeInTheDocument();
     expect(summary()).toBe("1 of 7 catalog colors in 1 filament line");
     expect(snapshot.capture()).toEqual(left);
+  });
+
+  it("starts a reload with no filter", async () => {
+    documentReloaded();
+    const snapshot = openWithSnapshot();
+
+    snapshot.restore({
+      query: "blue",
+      types: ["PLA"],
+      owned: true,
+      similarOnly: true,
+      showDiscontinued: true,
+    });
+
+    expect(await screen.findByLabelText("Search line or color")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "PLA" })).toHaveAttribute("aria-pressed", "false");
+    expect(summary()).toBe("6 catalog colors in 4 filament lines");
   });
 
   it("starts a fresh visit with no filter", async () => {

@@ -13,7 +13,8 @@ import type {
 } from "#lib/api/types.ts";
 import type { Role } from "#lib/roles.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
-import { event, me, product, spoolDetail, spoolRow } from "../test/fixtures.ts";
+import { flush } from "../test/collection-fixtures.ts";
+import { documentReloaded, event, me, product, spoolDetail, spoolRow } from "../test/fixtures.ts";
 
 const nav = vi.hoisted(() => ({ goto: vi.fn() }));
 vi.mock("$app/navigation", () => ({ goto: nav.goto }));
@@ -438,7 +439,7 @@ describe("Activity page after Back or Forward", () => {
     expect(await screen.findByText("Jade White PLA")).toBeInTheDocument();
     answerAll(page([FROM_WEB]));
     // Let the late answer settle before checking it changed nothing.
-    await new Promise((settled) => setTimeout(settled, 0));
+    await flush();
 
     expect(screen.getByText("Jade White PLA")).toBeInTheDocument();
     expect(screen.queryByText("Red PETG")).toBeNull();
@@ -455,10 +456,26 @@ describe("Activity page after Back or Forward", () => {
     expect(await screen.findByText("Jade White PLA")).toBeInTheDocument();
     failAll(new ApiError(500, "boom"));
     // Let the late failure settle before checking it changed nothing.
-    await new Promise((settled) => setTimeout(settled, 0));
+    await flush();
 
     expect(screen.getByText("Jade White PLA")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("starts a reload at all sources", async () => {
+    documentReloaded();
+    admin.listEvents.mockResolvedValue(page([FROM_WEB]));
+    const { component } = render(ActivityPage);
+
+    component.snapshot.restore("scanner");
+
+    expect(await screen.findByText("Red PETG")).toBeInTheDocument();
+    expect(chip("All")).toHaveAttribute("aria-pressed", "true");
+    expect(admin.listEvents).toHaveBeenCalledExactlyOnceWith({
+      source: undefined,
+      limit: 50,
+      offset: 0,
+    });
   });
 
   it("starts at all sources on a fresh visit", async () => {

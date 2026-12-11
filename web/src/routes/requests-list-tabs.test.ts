@@ -1,16 +1,22 @@
 import { render, screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CollectionRow } from "#lib/api/collections.ts";
 import type { Me } from "#lib/api/types.ts";
 import { setTimeZone } from "#lib/format.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
-import { me } from "../test/fixtures.ts";
+import { flush } from "../test/collection-fixtures.ts";
+import { documentReloaded, me } from "../test/fixtures.ts";
 import { row } from "../test/request-fixtures.ts";
 
-const api = vi.hoisted(() => ({ listRequests: vi.fn() }));
+const api = vi.hoisted(() => ({ listRequests: vi.fn(), listCollections: vi.fn() }));
 vi.mock("#lib/api/requests.ts", async (original) => ({
   ...(await original<typeof import("#lib/api/requests.ts")>()),
-  ...api,
+  listRequests: api.listRequests,
+}));
+vi.mock("#lib/api/collections.ts", async (original) => ({
+  ...(await original<typeof import("#lib/api/collections.ts")>()),
+  listCollections: api.listCollections,
 }));
 
 const { session } = await import("#lib/auth/session.svelte.ts");
@@ -45,6 +51,7 @@ beforeEach(() => {
   setTimeZone("UTC");
   viewport().phone = false;
   api.listRequests.mockResolvedValue([row()]);
+  api.listCollections.mockResolvedValue([]);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -152,19 +159,16 @@ describe("Requests list tabs", () => {
 });
 
 describe("Requests list after Back and Forward", () => {
-  type Snap = { capture: () => unknown; restore: (value: unknown) => void };
-  const snapshotOf = (component: unknown): Snap => (component as { snapshot: Snap }).snapshot;
-
   /** Leave the page as a user set it, and come back to a fresh copy restored from it. */
   async function comeBack(set: () => Promise<void>): Promise<void> {
     const left = render(ListPage);
     await set();
-    const captured = snapshotOf(left.component).capture();
+    const captured = left.component.snapshot.capture();
     left.unmount();
     api.listRequests.mockClear();
 
     const back = render(ListPage);
-    snapshotOf(back.component).restore(captured);
+    back.component.snapshot.restore(captured);
   }
 
   const pressed = (name: string): HTMLElement => screen.getByRole("button", { name });
@@ -206,6 +210,48 @@ describe("Requests list after Back and Forward", () => {
     expect(lastQuery()).toEqual({ ...ACTIVE, tab: "closed" });
   });
 
+  const GIFTS: CollectionRow = {
+    id: 8,
+    name: "Gifts",
+    owner: { id: 3, username: "dana" },
+    last_activity: "2026-11-17T10:00:00Z",
+    labels: [],
+  };
+
+  it("captures the collection chosen with the tab, the chips and Only mine", async () => {
+    signIn(FRANK);
+    api.listCollections.mockResolvedValue([GIFTS]);
+    const { component } = render(ListPage);
+
+    const filter = await screen.findByRole("combobox", { name: "Collection" });
+    await userEvent.selectOptions(filter, "Gifts · dana");
+
+    expect(component.snapshot.capture()).toEqual({
+      tab: "active",
+      statuses: [],
+      mine: false,
+      collection: 8,
+    });
+  });
+
+  it("brings back the collection and the requests in it", async () => {
+    signIn(DANA);
+    api.listCollections.mockResolvedValue([GIFTS]);
+    api.listRequests.mockImplementation(async (query: { collection?: number }) =>
+      query.collection === 8 ? [row({ id: 11, title: "Gift box lid" })] : [row()],
+    );
+
+    await comeBack(async () => {
+      const filter = await screen.findByRole("combobox", { name: "Collection" });
+      await userEvent.selectOptions(filter, "Gifts · dana");
+    });
+
+    expect(await screen.findByText("Gift box lid")).toBeVisible();
+    expect(screen.queryByText("Wingspan insert")).toBeNull();
+    expect(await screen.findByRole("combobox", { name: "Collection" })).toHaveValue("8");
+    expect(lastQuery()).toEqual({ ...ACTIVE, collection: 8 });
+  });
+
   it("keeps chips picked on Active while another tab was shown", async () => {
     signIn(DANA);
 
@@ -221,6 +267,21 @@ describe("Requests list after Back and Forward", () => {
     await userEvent.click(pressed("Active"));
     expect(pressed("Printing")).toHaveAttribute("aria-pressed", "true");
     expect(lastQuery()).toEqual({ ...ACTIVE, statuses: ["printing"] });
+  });
+
+  it("starts a reload on Active, with no chips and Only mine off", async () => {
+    signIn(FRANK);
+    documentReloaded();
+
+    await comeBack(async () => {
+      await userEvent.click(await screen.findByRole("button", { name: "Closed" }));
+      await userEvent.click(screen.getByRole("button", { name: "Only mine" }));
+    });
+
+    await screen.findByRole("group", { name: "Filter by status" });
+    expect(pressed("Active")).toHaveAttribute("aria-pressed", "true");
+    expect(pressed("Only mine")).toHaveAttribute("aria-pressed", "false");
+    expect(api.listRequests.mock.calls.map(([query]) => query)).toEqual([ACTIVE]);
   });
 
   it("starts a fresh visit on Active, with no chips and Only mine off", async () => {
@@ -257,7 +318,7 @@ describe("Requests list after Back and Forward", () => {
     ]);
 
     answerDefaults([row()]);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await flush();
     expect(screen.getByText("My own keychain")).toBeVisible();
     expect(screen.queryByText("Wingspan insert")).toBeNull();
   });

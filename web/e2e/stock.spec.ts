@@ -117,6 +117,53 @@ test("Spools' filters and search survive Back, and a fresh visit starts at the d
   await expect(black).toBeVisible();
 });
 
+test("a reload of Spools starts at the defaults, and Back after a reload elsewhere still restores", async ({
+  page,
+}) => {
+  await signInAt(page, "/spools", "e2e-viewer");
+  const search = page.getByRole("searchbox", { name: "Search spools" });
+  const all = page.getByRole("button", { name: "All", exact: true });
+  const open = page.getByRole("button", { name: "Open", exact: true });
+  const white = page.getByRole("link", { name: /White PLA Basic #4/ });
+  const black = page.getByRole("link", { name: /Black PLA Basic #2/ });
+  await expect(black).toBeVisible();
+
+  await open.click();
+  await page.getByLabel("Type").selectOption("PLA");
+  await search.fill("white");
+  await expect(black).toHaveCount(0);
+  await page.reload();
+  await expect(search).toHaveValue("");
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Type")).toHaveValue("All");
+  await expect(black).toBeVisible();
+
+  // Reloaded on a spool, then Back in the same document: the filters come back.
+  await open.click();
+  await search.fill("white");
+  await expect(black).toHaveCount(0);
+  await white.click();
+  await expect(page).toHaveURL(/\/spools\/4$/);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /White PLA Basic/ })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/spools$/);
+  await expect(search).toHaveValue("white");
+  await expect(open).toHaveAttribute("aria-pressed", "true");
+  await expect(white).toBeVisible();
+  await expect(black).toHaveCount(0);
+
+  // Inventory's "View spools" address: a reload starts at its search, not the one typed.
+  await page.goto("/spools?q=black");
+  await expect(search).toHaveValue("black");
+  await search.fill("white");
+  await expect(white).toBeVisible();
+  await page.reload();
+  await expect(search).toHaveValue("black");
+  await expect(black).toBeVisible();
+  await expect(white).toHaveCount(0);
+});
+
 test("editors change a product's settings", async ({ page }) => {
   await signInAt(page, "/products", "e2e-editor");
 

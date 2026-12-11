@@ -21,6 +21,7 @@
     TABS,
     toggleStatus,
   } from "#lib/requests/list.ts";
+  import { notOnReload } from "#lib/snapshots.ts";
   import { viewport } from "#lib/viewport.svelte.ts";
 
   const screen = viewport();
@@ -35,18 +36,27 @@
   let collection = $state<number | undefined>(undefined);
 
   /**
-   * Back and Forward bring the tab, the status chips and Only mine back as they were, chips
-   * picked on Active included while another tab is shown; a fresh visit starts at the defaults.
+   * Back and Forward bring the tab, the status chips, Only mine and the collection back as
+   * they were, chips picked on Active included while another tab is shown; a fresh visit or a
+   * reload starts at the defaults.
    */
-  export const snapshot: Snapshot<{ tab: RequestTab; statuses: RequestStatus[]; mine: boolean }> = {
-    capture: () => ({ tab, statuses: [...statuses], mine }),
+  interface RequestListFilters {
+    tab: RequestTab;
+    statuses: RequestStatus[];
+    mine: boolean;
+    collection: number | undefined;
+  }
+
+  export const snapshot: Snapshot<RequestListFilters> = notOnReload({
+    capture: () => ({ tab, statuses: [...statuses], mine, collection }),
     restore: (value) => {
       tab = value.tab;
       statuses = value.statuses;
       mine = value.mine;
+      collection = value.collection;
       requests = null;
     },
-  };
+  });
 
   let requests = $state<RequestRow[] | null>(null);
   let failure = $state<string | null>(null);
