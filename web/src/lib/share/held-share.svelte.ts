@@ -8,6 +8,7 @@
  */
 
 import { goto } from "$app/navigation";
+import { backCloses } from "#lib/phone/back-layer.svelte.ts";
 import type { OpenableShare, Share } from "#lib/phone/bridge.ts";
 import { phone } from "#lib/phone/phone-state.svelte.ts";
 import { SHARE_FORM_PATHS, type ShareForm } from "#lib/share/share-step.ts";
@@ -54,6 +55,12 @@ export function openShareForm(form: ShareForm): Promise<void> {
 export function leaveShare(): Promise<void> {
   heldShare.drop();
   return goto(phone.paired ? phone.openingPath : "/pair", { replaceState: true });
+}
+
+/** Call while a page initialises: from now until it unmounts, Back drops the share and goes
+ * to the opening screen, as Cancel does. */
+export function backLeavesShare(): void {
+  backCloses(() => void leaveShare());
 }
 
 /** What a form a share opened shows and does: what was shared, as a reminder never sent,
