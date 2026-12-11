@@ -555,6 +555,41 @@ describe("Spools page", () => {
       expect(screen.queryByRole("checkbox", { name: "Select spool 1" })).toBeNull();
     });
 
+    it("keeps the filters applied on a phone, not a draft in the sheet, and restores with the sheet closed", async () => {
+      viewport().phone = true;
+      try {
+        stock.listSpools.mockResolvedValue(page());
+        const left = render(SpoolsPage);
+        await screen.findByText("Showing 1–2 of 2");
+        await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+        let sheet = screen.getByRole("dialog", { name: "Filter" });
+        await userEvent.click(within(sheet).getByRole("button", { name: "Open" }));
+        await userEvent.click(await within(sheet).findByRole("button", { name: "Show 2 spools" }));
+        // Half-edited, never applied: PETG.
+        await userEvent.click(screen.getByRole("button", { name: "Filter, 1 on" }));
+        sheet = screen.getByRole("dialog", { name: "Filter" });
+        await userEvent.click(within(sheet).getByRole("button", { name: "PETG" }));
+
+        const kept = left.component.snapshot.capture();
+        expect(kept).toEqual({ state: "open", type: "All", search: "" });
+        left.unmount();
+
+        const { component } = render(SpoolsPage);
+        component.snapshot.restore(kept);
+        await waitFor(() =>
+          expect(stock.listSpools).toHaveBeenLastCalledWith(
+            { states: ["open"], type: undefined, q: "", limit: 50, offset: 0 },
+            expect.any(AbortSignal),
+          ),
+        );
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(screen.getByRole("button", { name: "Filter, 1 on" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Open" })).toBeInTheDocument();
+      } finally {
+        viewport().phone = false;
+      }
+    });
+
     it("starts at the defaults on a fresh visit", async () => {
       stock.listSpools.mockResolvedValue(page());
       const { component } = render(SpoolsPage);
