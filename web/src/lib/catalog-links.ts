@@ -18,6 +18,9 @@ export interface CatalogEntry {
 /** The dialog's search shows at most this many results. */
 export const MAX_RESULTS = 6;
 
+/** What a product's catalog color says when the catalog has dropped its color. */
+export const DROPPED_LABEL = "No longer in the catalog";
+
 /** "PLA Basic · Black" */
 export function linkName(line: string | null, name: string | null): string {
   return `${line ?? ""} · ${name ?? ""}`;

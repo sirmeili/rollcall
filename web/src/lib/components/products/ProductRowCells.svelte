@@ -3,6 +3,7 @@
    * phone width also its catalog color, its flags and its On order count. They sit in
    * ProductList's row grid, whose columns name them in its heading row. */
   import type { ProductSummary } from "#lib/api/types.ts";
+  import { DROPPED_LABEL } from "#lib/catalog-links.ts";
   import CatalogColorName from "#lib/components/products/CatalogColorName.svelte";
   import { nearlyOutCount, spoolCount } from "#lib/products.ts";
 
@@ -15,13 +16,17 @@
   let { item, wide }: Props = $props();
   const count = $derived(spoolCount(item));
   const nearly = $derived(nearlyOutCount(item));
+  const link = $derived(item.product.catalog_link);
 </script>
 
 {#if wide}
   <span class="catalog"
-    ><span class="sr-only">Catalog color:</span><CatalogColorName
-      link={item.product.catalog_link}
-    /></span
+    ><span class="sr-only">Catalog color:</span>{#if !link}<span class="muted">Not linked</span
+      >{:else if !link.in_catalog}<span class="muted">{DROPPED_LABEL}</span>{:else}<CatalogColorName
+        hex={link.hexes?.[0]}
+        line={link.line}
+        name={link.name}
+      />{/if}</span
   >
   <span class="flags">
     {#if item.low_stock}<span class="badge-low">LOW</span>{/if}
