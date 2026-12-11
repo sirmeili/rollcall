@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snapshot } from "@sveltejs/kit";
   import { describeError } from "#lib/api/errors.ts";
   import { getInventory, listSpools, moveSpools } from "#lib/api/stock.ts";
   import type { Page, ProductSummary, SpoolRow, SpoolState } from "#lib/api/types.ts";
@@ -35,6 +36,27 @@
   let search = $state(page.url?.searchParams.get("q") ?? "");
   let offset = $state(0);
   let reloads = $state(0);
+
+  /** The filters Back and Forward bring back. Paging, the selection and the sheet are left out. */
+  interface Kept {
+    state: SpoolState | "all";
+    type: string;
+    search: string;
+  }
+
+  export const snapshot: Snapshot<Kept> = {
+    capture: () => ({ state: stateFilter, type, search }),
+    restore: (kept) =>
+      filter(() => {
+        stateFilter = kept.state;
+        type = kept.type;
+        search = kept.search;
+        // A restored search was typed before leaving: list it without the search delay.
+        restoring = true;
+      }),
+  };
+  /** Set by `restore`: the next load goes at once. Not state, so the load does not rerun on it. */
+  let restoring = false;
 
   let selected = $state(new Set<number>());
   let moving = $state(false);
@@ -91,14 +113,24 @@
     const query = { ...queryFor(stateFilter, type), limit: PAGE_SIZE, offset };
     void reloads;
     const controller = new AbortController();
-    const timer = setTimeout(async () => {
+    async function load(): Promise<void> {
       try {
-        result = await listSpools(query, controller.signal);
+        const found = await listSpools(query, controller.signal);
+        // An answer for filters since replaced (by typing, or by a restore) is dropped.
+        if (controller.signal.aborted) return;
+        result = found;
         failure = null;
       } catch (error) {
         if (!controller.signal.aborted) failure = describeError(error);
       }
-    }, SEARCH_DELAY_MS);
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (restoring) {
+      restoring = false;
+      void load();
+    } else {
+      timer = setTimeout(load, SEARCH_DELAY_MS);
+    }
     return () => {
       clearTimeout(timer);
       controller.abort();
