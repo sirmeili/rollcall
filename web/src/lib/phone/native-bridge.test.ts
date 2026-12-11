@@ -403,6 +403,24 @@ describe("phone notifications, through the plugin", () => {
       expect(share).toEqual({ kind: "text", text: LINK });
     });
 
+    it("is dropped, and cleared, when a later share arrives before its copy is fetched", async () => {
+      let answer: (response: Response) => void = () => {};
+      serving(() => new Promise((resolve) => (answer = resolve)));
+      const fake = fakePlugin();
+      const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
+      const shares: Share[] = [];
+      native.onShare((share) => shares.push(share));
+      await vi.waitFor(() => expect(fake.listeners.get("shared")?.size).toBe(1));
+
+      fake.emit("shared", { path: PATH, name: "dragon.3mf" });
+      fake.emit("shared", { text: LINK });
+      await vi.waitFor(() => expect(shares).toHaveLength(1));
+      answer(new Response("solid dragon"));
+
+      await vi.waitFor(() => expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH }));
+      expect(shares).toEqual([{ kind: "text", text: LINK }]);
+    });
+
     it.each([
       ["no text", {}, { kind: "unreadable" }],
       ["a link in the text", { text: LINK }, { kind: "text", text: LINK }],

@@ -169,12 +169,19 @@ export function nativeBridge(plugin: RollCallPlugin, version: string, app: AppPl
       stopping(plugin.addListener("pushEndpoint", ({ endpoint }) => listener(endpoint ?? null))),
     onNotificationOpen: (listener) =>
       stopping(plugin.addListener("notificationOpened", ({ path }) => listener(path))),
-    onShare: (listener) =>
-      stopping(
+    onShare: (listener) => {
+      // A file share is passed on once its copy is fetched, which can take longer than a later
+      // share: only the latest share is passed on.
+      let latest = 0;
+      return stopping(
         plugin.addListener("shared", (event) => {
-          void shareOf(plugin, event).then(listener);
+          const arrival = ++latest;
+          void shareOf(plugin, event).then((share) => {
+            if (arrival === latest) listener(share);
+          });
         }),
-      ),
+      );
+    },
     notificationPermission: async () => (await plugin.notificationPermission()).permission,
     requestNotificationPermission: async () =>
       (await plugin.requestNotificationPermission()).permission,
