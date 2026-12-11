@@ -248,7 +248,7 @@
   <section class="card sect" aria-labelledby="req-s2">
     <h2 id="req-s2">The model</h2>
     <p class="lead">Upload the file, link to where it's posted, or both.</p>
-    <ModelFileField bind:file={form.file} problem={byField.file ?? null} picked={sharedFile} />
+    <ModelFileField bind:file={form.file} problem={byField.file ?? null} {sharedFile} />
     {#if details}<ModelFileDetails {details} />{/if}
     <div class="field">
       <label for="req-link">Link <span class="opt">(optional)</span></label>
