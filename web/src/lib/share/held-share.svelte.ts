@@ -11,6 +11,7 @@ import { goto } from "$app/navigation";
 import type { OpenableShare, Share } from "#lib/phone/bridge.ts";
 import { phone } from "#lib/phone/phone-state.svelte.ts";
 import { SHARE_FORM_PATHS, type ShareForm } from "#lib/share/share-step.ts";
+import { reminderOf } from "#lib/share/share.ts";
 
 class HeldShare {
   share = $state<Share | null>(null);
@@ -53,4 +54,16 @@ export function openShareForm(form: ShareForm): Promise<void> {
 export function leaveShare(): Promise<void> {
   heldShare.drop();
   return goto(phone.paired ? phone.openingPath : "/pair", { replaceState: true });
+}
+
+/** What a form a share opened shows and does: what was shared, as a reminder never sent,
+ * and Cancel dropping the share for the opening screen. */
+export interface SharedForm {
+  reminder: string;
+  oncancel: () => void;
+}
+
+/** The form's part of `share`, or null for a form opened by hand. */
+export function sharedForm(share: OpenableShare | null): SharedForm | null {
+  return share ? { reminder: reminderOf(share), oncancel: () => void leaveShare() } : null;
 }

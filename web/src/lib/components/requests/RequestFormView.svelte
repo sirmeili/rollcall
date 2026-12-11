@@ -11,6 +11,7 @@
   import ModelFileField from "#lib/components/requests/ModelFileField.svelte";
   import FilamentField from "#lib/components/requests/FilamentField.svelte";
   import ShareReminder from "#lib/components/share/ShareReminder.svelte";
+  import type { SharedForm } from "#lib/share/held-share.svelte.ts";
   import StatusChip from "#lib/components/requests/StatusChip.svelte";
   import { calendarDay } from "#lib/format.ts";
   import {
@@ -41,11 +42,9 @@
     optionsFailure?: string | null;
     /** Sends the form; an API error comes back to show. */
     onsave: (form: RequestForm) => Promise<void>;
-    /** What a share that opened the form shared, shown as a reminder and never sent. */
-    reminder?: string | null;
-    /** Cancel's action in place of going back to the requests, as for a form a share
-     * opened. */
-    oncancel?: (() => void) | null;
+    /** A share that opened the form: its reminder, and Cancel's action in place of going
+     * back to the requests. */
+    shared?: SharedForm | null;
     /** A file a share brought, put in the model file field as if picked by hand. */
     sharedFile?: File | null;
   }
@@ -56,8 +55,7 @@
     options,
     optionsFailure = null,
     onsave,
-    reminder = null,
-    oncancel = null,
+    shared = null,
     sharedFile = null,
   }: Props = $props();
 
@@ -172,7 +170,7 @@
     {/if}
   </div>
 
-  {#if reminder !== null}<ShareReminder text={reminder} />{/if}
+  {#if shared}<ShareReminder text={shared.reminder} />{/if}
 
   {#if problems.length}
     <div class="errsum" tabindex="-1" role="alert" bind:this={summary}>
@@ -324,8 +322,8 @@
   {#if failure}<p role="alert" class="error">{failure}</p>{/if}
 
   <div class="formfoot">
-    {#if oncancel}
-      <button type="button" onclick={oncancel}>Cancel</button>
+    {#if shared}
+      <button type="button" onclick={shared.oncancel}>Cancel</button>
     {:else}
       <a class="button" href={editing ? `/requests/${editing.id}` : "/requests"}>Cancel</a>
     {/if}

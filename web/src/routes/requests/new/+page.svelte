@@ -7,9 +7,8 @@
   import { blankForm, requestBody, type RequestForm } from "#lib/requests/form.ts";
   import { loadOptions, type LoadedOptions } from "#lib/requests/load-options.ts";
   import { backCloses } from "#lib/phone/back-layer.svelte.ts";
-  import { heldShare, leaveShare } from "#lib/share/held-share.svelte.ts";
+  import { heldShare, leaveShare, sharedForm } from "#lib/share/held-share.svelte.ts";
   import { requestFormFrom } from "#lib/share/request-form.ts";
-  import { reminderOf } from "#lib/share/share.ts";
 
   let loaded = $state<LoadedOptions | null>(null);
   const allowed = $derived(canSubmit(session.user));
@@ -45,8 +44,7 @@
     options={loaded.options}
     optionsFailure={loaded.failure}
     onsave={save}
-    reminder={shared ? reminderOf(shared) : null}
-    oncancel={shared ? () => void leaveShare() : null}
+    shared={sharedForm(shared)}
     sharedFile={shared?.kind === "file" ? shared.file : null}
   />
 {/if}
