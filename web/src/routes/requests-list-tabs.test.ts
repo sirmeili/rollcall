@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "#lib/api/types.ts";
 import { setTimeZone } from "#lib/format.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
-import { me } from "../test/fixtures.ts";
+import { documentReloaded, me } from "../test/fixtures.ts";
 import { row } from "../test/request-fixtures.ts";
 
 const api = vi.hoisted(() => ({ listRequests: vi.fn() }));
@@ -221,6 +221,21 @@ describe("Requests list after Back and Forward", () => {
     await userEvent.click(pressed("Active"));
     expect(pressed("Printing")).toHaveAttribute("aria-pressed", "true");
     expect(lastQuery()).toEqual({ ...ACTIVE, statuses: ["printing"] });
+  });
+
+  it("starts a reload on Active, with no chips and Only mine off", async () => {
+    signIn(FRANK);
+    documentReloaded();
+
+    await comeBack(async () => {
+      await userEvent.click(await screen.findByRole("button", { name: "Closed" }));
+      await userEvent.click(screen.getByRole("button", { name: "Only mine" }));
+    });
+
+    await screen.findByRole("group", { name: "Filter by status" });
+    expect(pressed("Active")).toHaveAttribute("aria-pressed", "true");
+    expect(pressed("Only mine")).toHaveAttribute("aria-pressed", "false");
+    expect(api.listRequests.mock.calls.map(([query]) => query)).toEqual([ACTIVE]);
   });
 
   it("starts a fresh visit on Active, with no chips and Only mine off", async () => {

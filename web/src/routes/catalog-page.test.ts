@@ -13,7 +13,7 @@ import { session } from "#lib/auth/session.svelte.ts";
 import { setTimeZone } from "#lib/format.ts";
 import type { Role } from "#lib/roles.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
-import { fakeFetch, me } from "../test/fixtures.ts";
+import { documentReloaded, fakeFetch, me } from "../test/fixtures.ts";
 
 const CatalogPage = (await import("./catalog/+page.svelte")).default;
 
@@ -786,6 +786,23 @@ describe("Catalog page on Back and Forward", () => {
     expect(row("Blue", "0A2CA5")).toBeInTheDocument();
     expect(summary()).toBe("1 of 7 catalog colors in 1 filament line");
     expect(snapshot.capture()).toEqual(left);
+  });
+
+  it("starts a reload with no filter", async () => {
+    documentReloaded();
+    const snapshot = openWithSnapshot();
+
+    snapshot.restore({
+      query: "blue",
+      types: ["PLA"],
+      owned: true,
+      similarOnly: true,
+      showDiscontinued: true,
+    });
+
+    expect(await screen.findByLabelText("Search line or color")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "PLA" })).toHaveAttribute("aria-pressed", "false");
+    expect(summary()).toBe("6 catalog colors in 4 filament lines");
   });
 
   it("starts a fresh visit with no filter", async () => {

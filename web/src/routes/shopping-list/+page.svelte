@@ -25,6 +25,7 @@
   import SuggestionsSection from "#lib/components/shopping/SuggestionsSection.svelte";
   import { shoppingBadge } from "#lib/shopping-badge.svelte.ts";
   import { shoppingGroups } from "#lib/shopping-list.ts";
+  import { notOnReload } from "#lib/snapshots.ts";
   import { viewport } from "#lib/viewport.svelte.ts";
 
   let list = $state<ShoppingList | null>(null);
@@ -39,11 +40,12 @@
   // The Dismissed filter: the dismissed items instead of the list.
   let showDismissed = $state(false);
 
-  // Back and Forward bring the Dismissed filter back; a fresh visit starts with it off.
-  export const snapshot: Snapshot<boolean> = {
+  // Back and Forward bring the Dismissed filter back; a fresh visit or a reload starts with it
+  // off.
+  export const snapshot: Snapshot<boolean> = notOnReload({
     capture: () => showDismissed,
     restore: (value) => (showDismissed = value),
-  };
+  });
 
   const screen = viewport();
   const groups = $derived(list ? shoppingGroups(list) : []);

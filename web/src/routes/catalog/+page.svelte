@@ -19,6 +19,7 @@
   import CatalogFilterSheet from "#lib/components/catalog/CatalogFilterSheet.svelte";
   import LineGroup from "#lib/components/catalog/LineGroup.svelte";
   import { shortDate } from "#lib/format.ts";
+  import { notOnReload } from "#lib/snapshots.ts";
   import { viewport } from "#lib/viewport.svelte.ts";
 
   let catalog = $state<Catalog | null>(null);
@@ -30,11 +31,11 @@
   let expanded = $state<string | null>(null);
 
   // Back and Forward bring the filter back; collapsed lines and the expanded color are not
-  // kept (#389).
-  export const snapshot: Snapshot<CatalogFilter> = {
+  // kept (#389). A fresh visit or a reload starts with no filter.
+  export const snapshot: Snapshot<CatalogFilter> = notOnReload({
     capture: () => $state.snapshot(filter),
     restore: (value) => (filter = value),
-  };
+  });
 
   const screen = viewport();
   const lines = $derived(catalog?.lines ?? []);

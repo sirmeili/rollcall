@@ -13,7 +13,7 @@ import type {
 } from "#lib/api/types.ts";
 import type { Role } from "#lib/roles.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
-import { event, me, product, spoolDetail, spoolRow } from "../test/fixtures.ts";
+import { documentReloaded, event, me, product, spoolDetail, spoolRow } from "../test/fixtures.ts";
 
 const nav = vi.hoisted(() => ({ goto: vi.fn() }));
 vi.mock("$app/navigation", () => ({ goto: nav.goto }));
@@ -459,6 +459,22 @@ describe("Activity page after Back or Forward", () => {
 
     expect(screen.getByText("Jade White PLA")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("starts a reload at all sources", async () => {
+    documentReloaded();
+    admin.listEvents.mockResolvedValue(page([FROM_WEB]));
+    const { component } = render(ActivityPage);
+
+    component.snapshot.restore("scanner");
+
+    expect(await screen.findByText("Red PETG")).toBeInTheDocument();
+    expect(chip("All")).toHaveAttribute("aria-pressed", "true");
+    expect(admin.listEvents).toHaveBeenCalledExactlyOnceWith({
+      source: undefined,
+      limit: 50,
+      offset: 0,
+    });
   });
 
   it("starts at all sources on a fresh visit", async () => {
