@@ -23,6 +23,8 @@ export const NO_ADDRESS = "RollCall can take a file or a link.";
 export const NOT_REQUESTER = "You can't submit print requests.";
 /** A share on a phone that isn't paired is dropped with this, not kept through Pairing. */
 export const SET_UP_FIRST = "Set up RollCall first.";
+/** A shared file RollCall couldn't read, with no link in the share to fall back on. */
+export const UNREADABLE = "RollCall couldn't read that file.";
 
 export type ShareStep =
   /** Nothing opens; the message says why. */
@@ -33,6 +35,7 @@ export type ShareStep =
   | { kind: "open"; form: ShareForm };
 
 export function shareStep(share: Share, user: Me): ShareStep {
+  if (share.kind === "unreadable") return { kind: "message", message: UNREADABLE };
   if (share.kind === "file") {
     return canSubmit(user)
       ? { kind: "open", form: "request" }

@@ -100,9 +100,14 @@ export function formFrom(request: PrintRequest): RequestForm {
   };
 }
 
+/** Whether a file's name is a 3MF's or an STL's, as a request's model must be. */
+export function isModelFileName(name: string): boolean {
+  return /\.(3mf|stl)$/i.test(name);
+}
+
 /** Why a picked file can't be a request's model, or null. */
 export function fileProblem(name: string, size: number): string | null {
-  if (!/\.(3mf|stl)$/i.test(name)) {
+  if (!isModelFileName(name)) {
     return `${name} isn't a 3MF or STL file. Choose a .3mf or .stl file.`;
   }
   if (size > MAX_MODEL_BYTES) return `${name} is ${sizeText(size)}. Files can be up to 95 MB.`;

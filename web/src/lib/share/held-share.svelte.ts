@@ -8,7 +8,7 @@
  */
 
 import { goto } from "$app/navigation";
-import type { Share } from "#lib/phone/bridge.ts";
+import type { OpenableShare, Share } from "#lib/phone/bridge.ts";
 import { phone } from "#lib/phone/phone-state.svelte.ts";
 import { SHARE_FORM_PATHS, type ShareForm } from "#lib/share/share-step.ts";
 
@@ -28,9 +28,9 @@ class HeldShare {
 
   /** The share, if `form` was chosen for it, which then holds it itself; null otherwise, as
    * when the form was opened by hand. */
-  take(form: ShareForm): Share | null {
-    if (this.form !== form) return null;
+  take(form: ShareForm): OpenableShare | null {
     const share = this.share;
+    if (this.form !== form || share?.kind === "unreadable") return null;
     this.drop();
     return share;
   }
