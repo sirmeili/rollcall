@@ -13,6 +13,7 @@ import type {
 } from "#lib/api/types.ts";
 import type { Role } from "#lib/roles.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
+import { flush } from "../test/collection-fixtures.ts";
 import { documentReloaded, event, me, product, spoolDetail, spoolRow } from "../test/fixtures.ts";
 
 const nav = vi.hoisted(() => ({ goto: vi.fn() }));
@@ -438,7 +439,7 @@ describe("Activity page after Back or Forward", () => {
     expect(await screen.findByText("Jade White PLA")).toBeInTheDocument();
     answerAll(page([FROM_WEB]));
     // Let the late answer settle before checking it changed nothing.
-    await new Promise((settled) => setTimeout(settled, 0));
+    await flush();
 
     expect(screen.getByText("Jade White PLA")).toBeInTheDocument();
     expect(screen.queryByText("Red PETG")).toBeNull();
@@ -455,7 +456,7 @@ describe("Activity page after Back or Forward", () => {
     expect(await screen.findByText("Jade White PLA")).toBeInTheDocument();
     failAll(new ApiError(500, "boom"));
     // Let the late failure settle before checking it changed nothing.
-    await new Promise((settled) => setTimeout(settled, 0));
+    await flush();
 
     expect(screen.getByText("Jade White PLA")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "#lib/api/client.ts";
 import type { Role } from "#lib/roles.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
+import { flush } from "../test/collection-fixtures.ts";
 import {
   documentReloaded,
   event,
@@ -578,7 +579,7 @@ describe("Spools page", () => {
       component.snapshot.restore({ state: "all", type: "All", search: "red" });
       await screen.findByText("Showing 1–1 of 1");
       answerDefaults(page([spoolRow({ id: 1 }), spoolRow({ id: 2 })], 2));
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await flush();
 
       expect(screen.getByText("Showing 1–1 of 1")).toBeInTheDocument();
       expect(screen.getByRole("checkbox", { name: "Select spool 7" })).toBeInTheDocument();

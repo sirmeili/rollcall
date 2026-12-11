@@ -5,6 +5,7 @@ import type { CollectionRow } from "#lib/api/collections.ts";
 import type { Me } from "#lib/api/types.ts";
 import { setTimeZone } from "#lib/format.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
+import { flush } from "../test/collection-fixtures.ts";
 import { documentReloaded, me } from "../test/fixtures.ts";
 import { row } from "../test/request-fixtures.ts";
 
@@ -317,7 +318,7 @@ describe("Requests list after Back and Forward", () => {
     ]);
 
     answerDefaults([row()]);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await flush();
     expect(screen.getByText("My own keychain")).toBeVisible();
     expect(screen.queryByText("Wingspan insert")).toBeNull();
   });
