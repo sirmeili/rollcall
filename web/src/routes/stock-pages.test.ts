@@ -5,13 +5,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "#lib/api/client.ts";
 import type { Role } from "#lib/roles.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
-import { event, me, product, spoolDetail, spoolRow, summary } from "../test/fixtures.ts";
+import {
+  documentReloaded,
+  event,
+  me,
+  product,
+  spoolDetail,
+  spoolRow,
+  summary,
+} from "../test/fixtures.ts";
 import { open } from "../test/products-list-fixtures.ts";
 
 const nav = vi.hoisted(() => ({
   page: { params: { id: "1" } as Record<string, string>, url: new URL("https://localhost/") },
 }));
-vi.mock("$app/state", () => ({ page: nav.page }));
+vi.mock("$app/state", () => ({ page: nav.page, navigating: { type: null } }));
 
 const stock = vi.hoisted(() => ({
   getInventory: vi.fn(),
@@ -587,6 +595,28 @@ describe("Spools page", () => {
         expect(screen.getByRole("button", { name: "Open" })).toBeInTheDocument();
       } finally {
         viewport().phone = false;
+      }
+    });
+
+    it("starts a reload at the defaults, searched for Inventory's ?q= if the address has one", async () => {
+      documentReloaded();
+      nav.page.url = new URL("https://localhost/spools?q=Gray+PETG");
+      try {
+        stock.listSpools.mockResolvedValue(page());
+        const { component } = render(SpoolsPage);
+
+        component.snapshot.restore({ state: "empty", type: "PETG", search: "red" });
+        await screen.findByText("Showing 1–2 of 2");
+
+        expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getByLabelText("Type")).toHaveValue("All");
+        expect(screen.getByLabelText("Search spools")).toHaveValue("Gray PETG");
+        expect(stock.listSpools).toHaveBeenCalledExactlyOnceWith(
+          { states: [], type: undefined, q: "Gray PETG", limit: 50, offset: 0 },
+          expect.any(AbortSignal),
+        );
+      } finally {
+        nav.page.url = new URL("https://localhost/");
       }
     });
 

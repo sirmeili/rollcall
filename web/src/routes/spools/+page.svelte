@@ -11,6 +11,7 @@
   import SpoolTable from "#lib/components/spools/SpoolTable.svelte";
   import { page } from "$app/state";
   import { ALL_TYPES, filamentTypes } from "#lib/inventory.ts";
+  import { notOnReload } from "#lib/snapshots.ts";
   import {
     countText,
     knownLocations,
@@ -44,7 +45,7 @@
     search: string;
   }
 
-  export const snapshot: Snapshot<Kept> = {
+  export const snapshot: Snapshot<Kept> = notOnReload({
     capture: () => ({ state: stateFilter, type, search }),
     restore: (kept) =>
       filter(() => {
@@ -54,7 +55,7 @@
         // A restored search was typed before leaving: list it without the search delay.
         restoring = true;
       }),
-  };
+  });
   /** Set by `restore`: the next load goes at once. Not state, so the load does not rerun on it. */
   let restoring = false;
 
