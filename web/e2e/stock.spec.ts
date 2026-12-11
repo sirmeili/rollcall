@@ -79,15 +79,35 @@ test("editors move spools and edit notes", async ({ page }) => {
 test("editors change a product's settings", async ({ page }) => {
   await signInAt(page, "/products", "e2e-editor");
 
+  await page.getByRole("button", { name: /^Dark Gray PETG HF/ }).click();
   const nearlyOut = page.getByLabel("Nearly-out % for Dark Gray PETG HF");
   await nearlyOut.fill("20");
   await nearlyOut.press("Tab");
 
-  const row = page.getByRole("row").filter({ has: nearlyOut });
-  await expect(row.getByRole("status")).toHaveText("Saved");
+  const item = page.getByRole("listitem").filter({ has: nearlyOut });
+  await expect(item.getByRole("status")).toHaveText("Saved");
   await page.reload();
+  await page.getByRole("button", { name: /^Dark Gray PETG HF/ }).click();
   await expect(page.getByLabel("Nearly-out % for Dark Gray PETG HF")).toHaveValue("20");
 });
+
+for (const width of [768, 1280]) {
+  test(`Products fits a ${width}px wide window, with a row expanded`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signInAt(page, "/products", "e2e-editor");
+
+    const list = page.getByRole("list", { name: "Products" });
+    await page.getByRole("button", { name: /^Dark Gray PETG HF/ }).click();
+    await expect(page.getByLabel("Nearly-out % for Dark Gray PETG HF")).toBeVisible();
+
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(scrollWidth).toBeLessThanOrEqual(width);
+    // The list takes the page's full content width, as Inventory and Spools do.
+    const listBox = await list.boundingBox();
+    const pageBox = await page.locator("main .page").boundingBox();
+    expect(listBox!.width).toBeCloseTo(pageBox!.width, 0);
+  });
+}
 
 test("the theme choice on Account is remembered", async ({ page }) => {
   await signInAt(page, "/account", "e2e-viewer");
