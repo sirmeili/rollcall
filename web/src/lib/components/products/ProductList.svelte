@@ -4,6 +4,7 @@
   // PhoneSpools.html, PhoneInventory-Filter.dc.html).
   import type { ProductSummary } from "#lib/api/types.ts";
   import type { CatalogEntry } from "#lib/catalog-links.ts";
+  import CatalogColorName from "#lib/components/products/CatalogColorName.svelte";
   import ProductValues from "#lib/components/products/ProductValues.svelte";
   import Ring from "#lib/components/ui/Ring.svelte";
   import { hexText } from "#lib/format.ts";
@@ -13,10 +14,12 @@
     type Draft,
     draftFault,
     matchesSearch,
+    nearlyOutCount,
     productDetailId,
     productRowId,
     spoolCount,
   } from "#lib/products.ts";
+  import { viewport } from "#lib/viewport.svelte.ts";
 
   interface Props {
     items: ProductSummary[];
@@ -40,6 +43,9 @@
     onopen,
     editing,
   }: Props = $props();
+
+  /** Over phone width the collapsed rows show more, under a heading row. */
+  const screen = viewport();
 
   /** Expands a row, or collapses it when it is the expanded one. Either way the field left
    * in the expanded row is left first, so it saves; a tap on a header doesn't always move
@@ -94,10 +100,22 @@
 {#if shown.length === 0}
   <p class="muted">No products match.</p>
 {:else}
-  <ul class="list" aria-label="Products">
+  <ul class="list" class:wide={!screen.phone} aria-label="Products">
+    {#if !screen.phone}
+      <!-- Names the columns for sight, and is hidden from assistive technology, so the list
+       stays a list of products; each row's cells carry their own labels. -->
+      <li class="heading" aria-hidden="true">
+        <span class="product">Product</span>
+        <span class="catalog">Catalog color</span>
+        <span>Flags</span>
+        <span class="count">Spools</span>
+        <span class="onorder">On order</span>
+      </li>
+    {/if}
     {#each shown as item (item.product.id)}
       {@const product = item.product}
       {@const count = spoolCount(item)}
+      {@const nearly = nearlyOutCount(item)}
       {@const open = expanded === product.id}
       {@const detailId = productDetailId(product.id)}
       <li class:open id={productRowId(product.id)}>
@@ -116,9 +134,27 @@
               {#if product.provisional}<span class="badge-hand">By hand</span>{/if}
             </span>
           </span>
+          {#if !screen.phone}
+            <span class="catalog"
+              ><span class="sr-only">Catalog color:</span><CatalogColorName
+                link={product.catalog_link}
+              /></span
+            >
+            <span class="flags">
+              {#if item.low_stock}<span class="badge-low">LOW</span>{/if}
+              {#if nearly > 0}<span class="badge-low">{nearly} nearly out</span>{/if}
+            </span>
+          {/if}
           <span class="count mono" aria-label="{count} {count === 1 ? 'spool' : 'spools'}"
             >{count}</span
           >
+          {#if !screen.phone}
+            <span
+              class="onorder mono"
+              class:none={item.on_order === 0}
+              aria-label="{item.on_order} on order">{item.on_order}</span
+            >
+          {/if}
           <svg
             class="chev"
             width="16"
@@ -239,6 +275,72 @@
   .count {
     font-size: 16px;
     font-weight: 700;
+  }
+
+  /* Over phone width: more columns, named by the heading row. Below 900px the catalog color
+   * and on order leave, so the row fits a tablet's 768px (both are in the expanded row). */
+  .wide .row,
+  .heading {
+    grid-template-columns: 30px minmax(0, 2fr) minmax(0, 1.3fr) 170px 56px 64px 16px;
+    gap: 14px;
+    padding: 10px 16px;
+  }
+
+  .heading {
+    display: grid;
+    align-items: end;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    color: var(--muted);
+  }
+
+  .heading .product {
+    grid-column: 1 / 3;
+  }
+
+  .heading > span {
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .wide .count,
+  .onorder {
+    text-align: center;
+  }
+
+  .catalog {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .onorder {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .onorder.none {
+    color: var(--muted);
+  }
+
+  @media (max-width: 900px) {
+    .wide .row,
+    .heading {
+      grid-template-columns: 30px minmax(0, 1fr) 170px 56px 16px;
+    }
+
+    .catalog,
+    .onorder {
+      display: none;
+    }
   }
 
   .chev {

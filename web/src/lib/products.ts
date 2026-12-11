@@ -139,6 +139,11 @@ export function spoolCount(item: ProductSummary): number {
   return sealed + open + empty + unknown;
 }
 
+/** How many of a product's open spools are nearly out. */
+export function nearlyOutCount(item: ProductSummary): number {
+  return item.open_spools.filter((spool) => spool.nearly_out).length;
+}
+
 /** A product's on order on Products: the number, or "—" when nothing is on order. */
 export function onOrderCell(item: ProductSummary): string {
   return item.on_order > 0 ? String(item.on_order) : "—";
