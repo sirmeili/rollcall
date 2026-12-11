@@ -1,6 +1,5 @@
 import { render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
-import type { Snapshot } from "@sveltejs/kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   Catalog,
@@ -141,11 +140,10 @@ async function open(catalog: Catalog = SYNCED, role: Role = "viewer") {
 }
 
 /** Renders the page and returns its snapshot, which SvelteKit uses on Back and Forward. */
-function openWithSnapshot(): Snapshot<unknown> {
+function openWithSnapshot() {
   signIn("viewer");
   serve({ "GET /catalog": SYNCED });
-  const { component } = render(CatalogPage);
-  return (component as unknown as { snapshot: Snapshot<unknown> }).snapshot;
+  return render(CatalogPage).component.snapshot;
 }
 
 function group(name: string) {

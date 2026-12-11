@@ -158,19 +158,16 @@ describe("Requests list tabs", () => {
 });
 
 describe("Requests list after Back and Forward", () => {
-  type Snap = { capture: () => unknown; restore: (value: unknown) => void };
-  const snapshotOf = (component: unknown): Snap => (component as { snapshot: Snap }).snapshot;
-
   /** Leave the page as a user set it, and come back to a fresh copy restored from it. */
   async function comeBack(set: () => Promise<void>): Promise<void> {
     const left = render(ListPage);
     await set();
-    const captured = snapshotOf(left.component).capture();
+    const captured = left.component.snapshot.capture();
     left.unmount();
     api.listRequests.mockClear();
 
     const back = render(ListPage);
-    snapshotOf(back.component).restore(captured);
+    back.component.snapshot.restore(captured);
   }
 
   const pressed = (name: string): HTMLElement => screen.getByRole("button", { name });
