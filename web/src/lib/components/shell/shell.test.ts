@@ -20,6 +20,7 @@ describe("page titles and menu groups", () => {
     expect(pageTitle("/spools/7")).toBe("Spools");
     expect(pageTitle("/spools/new")).toBe("Add a spool");
     expect(pageTitle("/account")).toBe("Account");
+    expect(pageTitle("/share")).toBe("Share");
     expect(pageTitle("/somewhere")).toBe("RollCall");
   });
 

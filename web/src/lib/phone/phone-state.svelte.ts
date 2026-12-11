@@ -65,6 +65,11 @@ class PhoneState {
     return this.session !== null;
   }
 
+  /** The opening screen's page: Inventory, or Scan (the default). */
+  get openingPath(): string {
+    return this.openOn === "stock" ? "/" : "/scan";
+  }
+
   async load(fetchFn?: typeof fetch): Promise<void> {
     if (this.app) {
       this.openOn = await loadOpenOn();

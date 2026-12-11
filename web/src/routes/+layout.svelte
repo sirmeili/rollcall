@@ -18,6 +18,8 @@
   import { bridge } from "#lib/phone/bridge.ts";
   import { isPhonePath, phone } from "#lib/phone/phone-state.svelte.ts";
   import { seesEveryRequest } from "#lib/requests/access.ts";
+  import { heldShare } from "#lib/share/held-share.svelte.ts";
+  import { SHARE_PATH } from "#lib/share/share-step.ts";
   import { requestsBadge } from "#lib/requests-badge.svelte.ts";
   import { reviewBadge } from "#lib/review-badge.svelte.ts";
   import { shoppingBadge } from "#lib/shopping-badge.svelte.ts";
@@ -84,6 +86,16 @@
     bridge().onNotificationOpen((path) => {
       openedAt = "";
       void goto(safeNext(path));
+    }),
+  );
+
+  // A share from another app replaces what's on screen with the share page, which decides
+  // what it opens. Signed out, the sign-in check below asks to sign in first and comes back.
+  $effect(() =>
+    bridge().onShare((share) => {
+      openedAt = "";
+      heldShare.hold(share);
+      void goto(SHARE_PATH);
     }),
   );
 
