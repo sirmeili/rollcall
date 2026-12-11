@@ -10,6 +10,8 @@
   import ModelFileDetails from "#lib/components/requests/ModelFileDetails.svelte";
   import ModelFileField from "#lib/components/requests/ModelFileField.svelte";
   import FilamentField from "#lib/components/requests/FilamentField.svelte";
+  import ShareReminder from "#lib/components/share/ShareReminder.svelte";
+  import type { SharedForm } from "#lib/share/held-share.svelte.ts";
   import StatusChip from "#lib/components/requests/StatusChip.svelte";
   import { calendarDay } from "#lib/format.ts";
   import {
@@ -40,9 +42,22 @@
     optionsFailure?: string | null;
     /** Sends the form; an API error comes back to show. */
     onsave: (form: RequestForm) => Promise<void>;
+    /** A share that opened the form: its reminder, and Cancel's action in place of going
+     * back to the requests. */
+    shared?: SharedForm | null;
+    /** A file a share brought, put in the model file field as if picked by hand. */
+    sharedFile?: File | null;
   }
 
-  let { initial, editing = null, options, optionsFailure = null, onsave }: Props = $props();
+  let {
+    initial,
+    editing = null,
+    options,
+    optionsFailure = null,
+    onsave,
+    shared = null,
+    sharedFile = null,
+  }: Props = $props();
 
   // A copy to edit; the page passes the starting values once.
   // svelte-ignore state_referenced_locally
@@ -155,6 +170,8 @@
     {/if}
   </div>
 
+  {#if shared}<ShareReminder text={shared.reminder} />{/if}
+
   {#if problems.length}
     <div class="errsum" tabindex="-1" role="alert" bind:this={summary}>
       <h2>{summaryHeading(problems.length, !!editing)}</h2>
@@ -231,7 +248,7 @@
   <section class="card sect" aria-labelledby="req-s2">
     <h2 id="req-s2">The model</h2>
     <p class="lead">Upload the file, link to where it's posted, or both.</p>
-    <ModelFileField bind:file={form.file} problem={byField.file ?? null} />
+    <ModelFileField bind:file={form.file} problem={byField.file ?? null} {sharedFile} />
     {#if details}<ModelFileDetails {details} />{/if}
     <div class="field">
       <label for="req-link">Link <span class="opt">(optional)</span></label>
@@ -305,7 +322,11 @@
   {#if failure}<p role="alert" class="error">{failure}</p>{/if}
 
   <div class="formfoot">
-    <a class="button" href={editing ? `/requests/${editing.id}` : "/requests"}>Cancel</a>
+    {#if shared}
+      <button type="button" onclick={shared.oncancel}>Cancel</button>
+    {:else}
+      <a class="button" href={editing ? `/requests/${editing.id}` : "/requests"}>Cancel</a>
+    {/if}
     <button type="submit" class="primary" disabled={busy}>
       {editing ? "Save changes" : "Submit request"}
     </button>

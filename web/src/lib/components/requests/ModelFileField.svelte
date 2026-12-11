@@ -11,9 +11,11 @@
     file: FileState;
     /** The form's problem with the file, once it has been checked. */
     problem: string | null;
+    /** A file a share brought: taken as if picked here. */
+    sharedFile?: File | null;
   }
 
-  let { file = $bindable(), problem }: Props = $props();
+  let { file = $bindable(), problem, sharedFile = null }: Props = $props();
 
   let input = $state<HTMLInputElement>();
   let over = $state(false);
@@ -81,6 +83,9 @@
     refused = null;
     said = "File removed.";
   }
+
+  // svelte-ignore state_referenced_locally
+  if (sharedFile) take(sharedFile);
 
   function onpick(event: Event): void {
     const target = event.currentTarget as HTMLInputElement;

@@ -6,9 +6,15 @@
   import { canSubmit } from "#lib/requests/access.ts";
   import { blankForm, requestBody, type RequestForm } from "#lib/requests/form.ts";
   import { loadOptions, type LoadedOptions } from "#lib/requests/load-options.ts";
+  import { backLeavesShare, heldShare, sharedForm } from "#lib/share/held-share.svelte.ts";
+  import { requestFormFrom } from "#lib/share/request-form.ts";
 
   let loaded = $state<LoadedOptions | null>(null);
   const allowed = $derived(canSubmit(session.user));
+
+  // Opened by a share: filled in with it, and Cancel or Back drops it for the opening screen.
+  const shared = heldShare.take("request");
+  if (shared) backLeavesShare();
 
   $effect(() => {
     if (allowed) void loadOptions().then((result) => (loaded = result));
@@ -33,9 +39,11 @@
   <p class="muted">Loading…</p>
 {:else}
   <RequestFormView
-    initial={blankForm()}
+    initial={shared ? requestFormFrom(shared) : blankForm()}
     options={loaded.options}
     optionsFailure={loaded.failure}
     onsave={save}
+    shared={sharedForm(shared)}
+    sharedFile={shared?.kind === "file" ? shared.file : null}
   />
 {/if}

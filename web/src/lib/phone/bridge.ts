@@ -43,6 +43,16 @@ export interface FirebaseClient {
  * permission refused, or notifications turned off for the app in Android's settings). */
 export type PhoneNotificationPermission = "granted" | "denied";
 
+/** One share (GLOSSARY.md): a single file or text shared to RollCall from another app through
+ * Android's share sheet. A file arrives as a browser `File`, with its name; text arrives as
+ * the sharing app sent it, which may hold a link among other words. A shared file RollCall
+ * couldn't read arrives as `unreadable`. */
+export type Share =
+  { kind: "file"; file: File } | { kind: "text"; text: string } | { kind: "unreadable" };
+
+/** A share a form can open: a file or text. */
+export type OpenableShare = Exclude<Share, { kind: "unreadable" }>;
+
 export interface PhoneBridge {
   /** True only inside the Android app. */
   readonly app: boolean;
@@ -79,6 +89,9 @@ export interface PhoneBridge {
   /** Call `listener` with the page of each tapped phone notification, including the one
    * that opened the app. */
   onNotificationOpen(listener: (path: string) => void): () => void;
+  /** Call `listener` with each share, including the one that opened the app, until the
+   * returned function is called. */
+  onShare(listener: (share: Share) => void): () => void;
   /** Whether Android lets RollCall show notifications now. */
   notificationPermission(): Promise<PhoneNotificationPermission>;
   /** Ask Android for the permission to show notifications (Android 13 and later; earlier
@@ -113,6 +126,8 @@ export const browserBridge: PhoneBridge = {
   pushEndpoint: () => Promise.resolve(null),
   onPushEndpoint: () => () => {},
   onNotificationOpen: () => () => {},
+  // A browser takes no shares.
+  onShare: () => () => {},
   notificationPermission: () => Promise.resolve("denied"),
   requestNotificationPermission: () => Promise.resolve("denied"),
   pushRouteName: () => Promise.resolve(null),

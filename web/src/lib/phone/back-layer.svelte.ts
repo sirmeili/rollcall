@@ -10,6 +10,11 @@ export function backCloses(close: () => void): void {
   $effect(() => openLayer(close));
 }
 
+/** As `backCloses`, but only while `open()` is true: Back goes on as usual once it isn't. */
+export function backClosesWhile(open: () => boolean, close: () => void): void {
+  $effect(() => (open() ? openLayer(close) : undefined));
+}
+
 /** As `backCloses`, for a dialog holding a form: Back asks first when the form inside the
  * dialog (`dialog()`, read when Back is pressed) has unsaved changes, and closes it only on
  * Leave. */

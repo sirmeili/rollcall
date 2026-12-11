@@ -1,6 +1,6 @@
-import { registerPlugin } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bridge, browserBridge, setBridge } from "#lib/phone/bridge.ts";
+import { bridge, browserBridge, setBridge, type Share } from "#lib/phone/bridge.ts";
 import {
   installNativeBridge,
   nativeBridge,
@@ -54,6 +54,7 @@ function fakePlugin() {
       permission: "granted" as "granted" | "denied",
     })),
     pushRouteName: vi.fn(async () => ({ name: "ntfy" as string | null })),
+    clearShared: vi.fn(async (_options: { path: string }) => {}),
     addListener: vi.fn(async (event: string, listener: (event: never) => void) => {
       const set = listeners.get(event) ?? new Set();
       set.add(listener);
@@ -92,7 +93,11 @@ function fakeApp() {
   };
 }
 
-afterEach(() => setBridge(browserBridge));
+afterEach(() => {
+  setBridge(browserBridge);
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("native bridge", () => {
   it("passes the salt in and returns only the read", async () => {
@@ -269,6 +274,145 @@ describe("phone notifications, through the plugin", () => {
 
     expect(paths).toEqual(["/requests/7"]);
   });
+
+  it("passes on each shared text, as shared", async () => {
+    const fake = fakePlugin();
+    const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
+    const shares: Share[] = [];
+
+    const stop = native.onShare((share) => shares.push(share));
+    await vi.waitFor(() => expect(fake.listeners.get("shared")?.size).toBe(1));
+    fake.emit("shared", { text: "Look at this https://makerworld.com/en/models/1" });
+    stop();
+    await vi.waitFor(() => expect(fake.listeners.get("shared")?.size).toBe(0));
+
+    expect(shares).toEqual([
+      { kind: "text", text: "Look at this https://makerworld.com/en/models/1" },
+    ]);
+  });
+
+  describe("a shared file", () => {
+    const PATH = "/data/user/0/app.example/cache/shared/1/dragon.3mf";
+    const URL_OF_PATH = `https://localhost/_capacitor_file_${PATH}`;
+
+    function serving(answer: () => Promise<Response>) {
+      vi.spyOn(Capacitor, "convertFileSrc").mockImplementation(
+        (path) => `https://localhost/_capacitor_file_${path}`,
+      );
+      const fetch = vi.fn(answer);
+      vi.stubGlobal("fetch", fetch);
+      return fetch;
+    }
+
+    it("is fetched from the app's cache into a file with its name, then cleared", async () => {
+      const fetch = serving(async () => new Response("solid dragon"));
+      const fake = fakePlugin();
+      const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
+      const shares: Share[] = [];
+
+      native.onShare((share) => shares.push(share));
+      await vi.waitFor(() => expect(fake.listeners.get("shared")?.size).toBe(1));
+      fake.emit("shared", { path: PATH, name: "dragon.3mf" });
+
+      await vi.waitFor(() => expect(shares).toHaveLength(1));
+      expect(fetch).toHaveBeenCalledWith(URL_OF_PATH);
+      const [share] = shares;
+      expect(share?.kind).toBe("file");
+      const file = share?.kind === "file" ? share.file : null;
+      expect(file?.name).toBe("dragon.3mf");
+      expect(await file?.text()).toBe("solid dragon");
+      expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH });
+    });
+
+    it("still passes the file on when its copy can't be cleared", async () => {
+      serving(async () => new Response("solid dragon"));
+      const fake = fakePlugin();
+      fake.plugin.clearShared.mockRejectedValue(new Error("busy"));
+      const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
+      const shares: Share[] = [];
+
+      native.onShare((share) => shares.push(share));
+      await vi.waitFor(() => expect(fake.listeners.get("shared")?.size).toBe(1));
+      fake.emit("shared", { path: PATH, name: "dragon.3mf" });
+
+      await vi.waitFor(() => expect(shares).toHaveLength(1));
+    });
+
+    /** Emit `event` from the plugin and wait for the share it brings. */
+    async function shareFrom(event: object) {
+      const fake = fakePlugin();
+      const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
+      const shares: Share[] = [];
+      native.onShare((share) => shares.push(share));
+      await vi.waitFor(() => expect(fake.listeners.get("shared")?.size).toBe(1));
+      fake.emit("shared", event);
+      await vi.waitFor(() => expect(shares).toHaveLength(1));
+      return { share: shares[0], fake };
+    }
+
+    const LINK = "Look at this https://makerworld.com/en/models/1";
+
+    it.each(["dragon.3mf", "Dragon.STL"])(
+      "is taken over the text when it's a model file (%s), even with a link",
+      async (name) => {
+        const fetch = serving(async () => new Response("solid dragon"));
+
+        const { share, fake } = await shareFrom({ path: PATH, name, text: LINK });
+
+        expect(share?.kind === "file" && share.file.name).toBe(name);
+        expect(fetch).toHaveBeenCalledWith(URL_OF_PATH);
+        expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH });
+      },
+    );
+
+    it("gives way to a link in the text when it isn't a model file, cleared unread", async () => {
+      const fetch = serving(async () => new Response("jpeg"));
+
+      const { share, fake } = await shareFrom({ path: PATH, name: "preview.jpg", text: LINK });
+
+      expect(share).toEqual({ kind: "text", text: LINK });
+      expect(fetch).not.toHaveBeenCalled();
+      expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH });
+    });
+
+    it("is taken when it isn't a model file and the text has no web address", async () => {
+      serving(async () => new Response("jpeg"));
+
+      const { share } = await shareFrom({ path: PATH, name: "preview.jpg", text: "A dragon" });
+
+      expect(share?.kind === "file" && share.file.name).toBe("preview.jpg");
+    });
+
+    it.each([
+      ["can't be read", () => Promise.resolve(new Response(null, { status: 404 }))],
+      ["fails to fetch", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ])("is unreadable, and cleared, when the copy %s", async (_why, answer) => {
+      serving(answer);
+
+      const { share, fake } = await shareFrom({ path: PATH, name: "dragon.3mf" });
+
+      expect(share).toEqual({ kind: "unreadable" });
+      expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH });
+    });
+
+    it("gives way to a link in the text when the copy can't be read", async () => {
+      serving(async () => new Response(null, { status: 404 }));
+
+      const { share } = await shareFrom({ path: PATH, name: "dragon.3mf", text: LINK });
+
+      expect(share).toEqual({ kind: "text", text: LINK });
+    });
+
+    it.each([
+      ["no text", {}, { kind: "unreadable" }],
+      ["a link in the text", { text: LINK }, { kind: "text", text: LINK }],
+      ["no web address in the text", { text: "A dragon" }, { kind: "unreadable" }],
+    ])("is unreadable when the plugin couldn't copy it, with %s", async (_with, more, expected) => {
+      const { share } = await shareFrom({ unreadable: true, ...more });
+
+      expect(share).toEqual(expected);
+    });
+  });
 });
 
 describe("Back and the background, through the App plugin", () => {
@@ -314,6 +458,7 @@ describe("the browser bridge", () => {
     await expect(browserBridge.pushUnregister()).rejects.toThrow(/Android app/);
     browserBridge.onPushEndpoint(() => {})();
     browserBridge.onNotificationOpen(() => {})();
+    browserBridge.onShare(() => {})();
     expect(await browserBridge.notificationPermission()).toBe("denied");
     expect(await browserBridge.requestNotificationPermission()).toBe("denied");
     expect(await browserBridge.pushRouteName()).toBeNull();

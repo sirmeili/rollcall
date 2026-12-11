@@ -3,8 +3,8 @@
  * The plugin (android/app/src/main/java/.../RollCallPlugin.kt) reads tags, scans QR
  * codes and keeps values encrypted with the Android Keystore. The salt goes in; derived keys
  * never come back out. It also registers for phone notifications through the phone's route
- * and reports tapped ones. Capacitor's official App plugin reports Back presses and sends the
- * app to the background.
+ * and reports tapped ones, and passes on shares from other apps. Capacitor's official App
+ * plugin reports Back presses and sends the app to the background.
  */
 
 import { App } from "@capacitor/app";
@@ -17,8 +17,20 @@ import {
   type PushEndpoint,
   type PhoneNotificationPermission,
   type PushRoute,
+  type Share,
   type TagRead,
 } from "#lib/phone/bridge.ts";
+import { isModelFileName } from "#lib/requests/form.ts";
+import { firstWebAddress } from "#lib/share/share.ts";
+
+/** What the plugin sends for a share: the text, a file it copied into the app's cache, with
+ * the path to fetch it from and its display name, or that it couldn't copy the file. A model
+ * can be up to 95 MB, so the bytes never cross the bridge. A file comes with any text shared
+ * alongside it; the web app chooses between them (`shareOf`). */
+export type SharedEvent =
+  | { text: string }
+  | { path: string; name: string; text?: string }
+  | { unreadable: true; text?: string };
 
 export interface RollCallPlugin {
   appInfo(): Promise<{ version: string }>;
@@ -40,6 +52,8 @@ export interface RollCallPlugin {
   notificationPermission(): Promise<{ permission: PhoneNotificationPermission }>;
   requestNotificationPermission(): Promise<{ permission: PhoneNotificationPermission }>;
   pushRouteName(): Promise<{ name?: string | null }>;
+  /** Delete a shared file's copy from the app's cache. */
+  clearShared(options: { path: string }): Promise<void>;
   addListener(
     eventName: "pushEndpoint",
     listener: (event: { endpoint?: PushEndpoint | null }) => void,
@@ -47,6 +61,10 @@ export interface RollCallPlugin {
   addListener(
     eventName: "notificationOpened",
     listener: (event: { path: string }) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: "shared",
+    listener: (event: SharedEvent) => void,
   ): Promise<PluginListenerHandle>;
 }
 
@@ -62,6 +80,46 @@ export interface AppPlugin {
     listener: (event: { canGoBack: boolean }) => void,
   ): Promise<PluginListenerHandle>;
   minimizeApp(): Promise<void>;
+}
+
+const UNREADABLE: Share = { kind: "unreadable" };
+
+/**
+ * The share a `shared` event brings. When a file comes with text, a 3MF or STL is taken;
+ * any other file gives way to a link in the text, and is taken only when the text has no web
+ * address. A file that can't be read gives way to a link in the text too, or is unreadable.
+ * A file's copy is cleared from the cache, fetched into memory first when it is taken.
+ */
+async function shareOf(plugin: RollCallPlugin, event: SharedEvent): Promise<Share> {
+  const link: Share | null =
+    event.text !== undefined && firstWebAddress(event.text) !== null
+      ? { kind: "text", text: event.text }
+      : null;
+  if ("unreadable" in event) return link ?? UNREADABLE;
+  if (!("path" in event)) return { kind: "text", text: event.text };
+  if (link && !isModelFileName(event.name)) {
+    void plugin.clearShared({ path: event.path }).catch(() => {});
+    return link;
+  }
+  return (await fetchCopy(plugin, event)) ?? link ?? UNREADABLE;
+}
+
+/** A shared file's copy, fetched from the cache and then cleared; null when it can't be
+ * read. */
+async function fetchCopy(
+  plugin: RollCallPlugin,
+  event: { path: string; name: string },
+): Promise<Share | null> {
+  try {
+    const response = await fetch(Capacitor.convertFileSrc(event.path));
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    return { kind: "file", file: new File([blob], event.name, { type: blob.type }) };
+  } catch {
+    return null;
+  } finally {
+    void plugin.clearShared({ path: event.path }).catch(() => {});
+  }
 }
 
 function aborted(): Error {
@@ -111,6 +169,12 @@ export function nativeBridge(plugin: RollCallPlugin, version: string, app: AppPl
       stopping(plugin.addListener("pushEndpoint", ({ endpoint }) => listener(endpoint ?? null))),
     onNotificationOpen: (listener) =>
       stopping(plugin.addListener("notificationOpened", ({ path }) => listener(path))),
+    onShare: (listener) =>
+      stopping(
+        plugin.addListener("shared", (event) => {
+          void shareOf(plugin, event).then(listener);
+        }),
+      ),
     notificationPermission: async () => (await plugin.notificationPermission()).permission,
     requestNotificationPermission: async () =>
       (await plugin.requestNotificationPermission()).permission,

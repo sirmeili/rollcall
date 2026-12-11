@@ -24,6 +24,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Shares from other apps: one file, text or link at a time (not a multi-select).
+                 Any file type, because file managers often label STL and 3MF files
+                 application/octet-stream; the web app checks the file. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+
         </activity>
 
         <!-- Phone notifications from a UnifiedPush distributor such as ntfy. -->

@@ -5,7 +5,9 @@
    * Ordered and set what is on order, choose each item's size, dismiss items and bring them
    * back, and add or dismiss suggestions; Viewers suggest. A link to one item (from a
    * request's short choice) names it in the address, #shopping-item-<product ID>: the page
-   * scrolls to it, expanded on a phone. */
+   * scrolls to it, expanded on a phone. A link shared as filament opens Add to shopping list
+   * with the shared text as a reminder; Cancel or Back drops the share for the opening
+   * screen until the form is sent. */
   import type { Snapshot } from "@sveltejs/kit";
   import { tick } from "svelte";
   import { describeError } from "#lib/api/errors.ts";
@@ -19,6 +21,8 @@
     type ShoppingList,
   } from "#lib/api/shopping.ts";
   import { session } from "#lib/auth/session.svelte.ts";
+  import { backClosesWhile } from "#lib/phone/back-layer.svelte.ts";
+  import { heldShare, leaveShare, sharedForm } from "#lib/share/held-share.svelte.ts";
   import AddToShoppingList from "#lib/components/shopping/AddToShoppingList.svelte";
   import DismissedItems from "#lib/components/shopping/DismissedItems.svelte";
   import ShoppingGroup from "#lib/components/shopping/ShoppingGroup.svelte";
@@ -39,6 +43,13 @@
   let deciding = $state(false);
   // The Dismissed filter: the dismissed items instead of the list.
   let showDismissed = $state(false);
+
+  // Opened by a share, until the form it opened is sent.
+  let shared = $state(heldShare.take("shopping"));
+  backClosesWhile(
+    () => shared !== null,
+    () => void leaveShare(),
+  );
 
   // Back and Forward bring the Dismissed filter back; a fresh visit or a reload starts with it
   // off.
@@ -130,7 +141,13 @@
   </div>
 
   {#if list && session.user}
-    <AddToShoppingList onadded={(next) => (list = next)} />
+    <AddToShoppingList
+      onadded={(next) => {
+        list = next;
+        shared = null;
+      }}
+      shared={sharedForm(shared)}
+    />
   {/if}
   {#if changeFailure}<p role="alert" class="error">{changeFailure}</p>{/if}
 

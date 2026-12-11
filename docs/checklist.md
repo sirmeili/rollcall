@@ -119,6 +119,20 @@ The emulator tests swap the flavors (42) on every release candidate, whatever ch
 
 A phone without MIFARE Classic support should say so on Scan. A Pixel cannot show this, so it is covered by the web tests only.
 
+**Sharing**
+
+73. `[either]` On a phone set up by signing in as a Requester, with the app closed, open a MakerWorld or Printables model page in the browser and share it: RollCall is in the share sheet. Pick it: the app asks Print request or Filament. Tap Print request: New request opens with the page's address in Link, the title empty, and the whole shared text above the form. Fill it in and submit: the request opens.
+74. `[either]` In the Photos or Files app, select two items and tap Share: RollCall is not in the share sheet.
+75. `[either]` With the app open on another page, such as a request, share a page from the browser again: the app comes to the front with Print request or Filament in place of that page.
+76. `[either]` Share a page again and press Back on Print request or Filament: the app shows its opening screen. Share once more, tap Print request, and press Back on New request: the opening screen again, and the shared address is gone from a New request opened by hand.
+77. `[either]` Open a Bambu Lab store page for a filament in the browser, share it to RollCall and tap Filament: the shopping list opens with Add to shopping list open (Suggest for a Viewer), nothing picked, and the whole shared text above it. Pick a product or catalog color and tap Add (or Suggest): it is on the shopping list. Share the page again, tap Filament and press Back: the app shows its opening screen.
+78. `[either]` In a file manager that labels 3MF files `application/octet-stream`, such as Files by Google, share a 3MF model: RollCall is in the share sheet. Pick it: New request opens straight away, with no Print request or Filament, the file uploading in the model file field and its name above the form. When it has uploaded, fill the form in and submit: the request opens with the file.
+79. `[either]` Share a photo from the Photos app to RollCall: New request opens with the photo's name above the form and "… isn't a 3MF or STL file. Choose a .3mf or .stl file." under the model file field, and nothing uploads. Press Back: the opening screen.
+80. `[either]` Share a 3MF or STL of 80 to 95 MB from a file manager: New request opens with it uploading, and it uploads. Then on Android's Settings, Apps, RollCall, Storage and cache, the cache is not grown by the model's size.
+81. `[either]` On a phone paired with a code (a shared phone), with no one signed in, share a MakerWorld or Printables page from the browser to RollCall: the sign-in page opens. Sign in as a Requester: the app asks Print request or Filament. Sign out, share the page again and sign in as a Viewer who isn't a Requester: Add to shopping list opens as Suggest, with the whole shared text above it.
+82. `[either]` Unlink the phone on Pairing, so it isn't set up, and share a page from the browser to RollCall: the app says "Set up RollCall first" and opens no form. Tap OK: Pairing opens. Once the phone is set up again (28), the app shows its opening screen, not the share.
+83. `[either]` With the phone on USB, share RollCall a file it refuses (a `file:` address): `adb shell am start -a android.intent.action.SEND -t application/octet-stream --eu android.intent.extra.STREAM file:///sdcard/Download/dragon.3mf -n io.github.sirmeili.rollcall/.MainActivity`. The app says "RollCall couldn't read that file" and opens no form; tap OK: the opening screen. Run it again with `--es android.intent.extra.TEXT https://makerworld.com/en/models/1` added: the app asks Print request or Filament, and Print request opens New request with that address in Link.
+
 **Web app**
 
 Every step here is now a release spec, run against the release candidate's image in the Release workflow ([web/README.md](../web/README.md)), so none is run by hand.

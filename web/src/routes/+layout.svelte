@@ -18,6 +18,8 @@
   import { bridge } from "#lib/phone/bridge.ts";
   import { isPhonePath, phone } from "#lib/phone/phone-state.svelte.ts";
   import { seesEveryRequest } from "#lib/requests/access.ts";
+  import { heldShare } from "#lib/share/held-share.svelte.ts";
+  import { SHARE_PATH } from "#lib/share/share-step.ts";
   import { requestsBadge } from "#lib/requests-badge.svelte.ts";
   import { reviewBadge } from "#lib/review-badge.svelte.ts";
   import { shoppingBadge } from "#lib/shopping-badge.svelte.ts";
@@ -51,10 +53,13 @@
     }
   }
 
+  // On a phone that isn't paired, the share page only says to set RollCall up first.
+  const unpairedShare = $derived(!phone.paired && page.url.pathname === SHARE_PATH);
   // In the phone app, Scan and Pairing work without signing in (the phone is a scanner),
   // and until a server is chosen or the phone is paired there is no server to sign in to.
   const phonePage = $derived(
-    phone.app && (isPhonePath(page.url.pathname) || (!phone.paired && !phone.server)),
+    phone.app &&
+      (isPhonePath(page.url.pathname) || (!phone.paired && !phone.server) || unpairedShare),
   );
   // A phone being set up by signing in needs the sign-in even on Pairing.
   const wantsSession = $derived(
@@ -87,6 +92,16 @@
     }),
   );
 
+  // A share from another app replaces what's on screen with the share page, which decides
+  // what it opens. Signed out, the sign-in check below asks to sign in first and comes back.
+  $effect(() =>
+    bridge().onShare((share) => {
+      openedAt = "";
+      heldShare.hold(share);
+      void goto(SHARE_PATH);
+    }),
+  );
+
   // A user's phone registers for phone notifications once its user is signed in.
   $effect(() => {
     if (session.user) void phone.session?.push.sync();
@@ -94,10 +109,11 @@
 
   $effect(() => {
     if (!phone.app || !phone.loaded) return;
-    const onPair = page.url.pathname === "/pair";
-    if (!phone.paired && !phone.server && !onPair) {
+    // Pairing, or the share page saying to set RollCall up first.
+    const stay = page.url.pathname === "/pair" || unpairedShare;
+    if (!phone.paired && !phone.server && !stay) {
       void goto("/pair", { replaceState: true });
-    } else if (!phone.paired && phone.server && session.user && !onPair) {
+    } else if (!phone.paired && phone.server && session.user && !stay) {
       // Signed in: finish setting the phone up.
       void goto("/pair", { replaceState: true });
     } else if (phone.paired && openedAt === "/") {
