@@ -1,9 +1,10 @@
 /** The share (GLOSSARY.md) the phone app is working on, held in memory only: never in the
  * phone's storage, so nothing shared is left on the phone.
  *
- * A share arrives (`hold`), the share page sends it to a form (`sendTo`), and that form takes
- * it once as it opens (`take`). Cancel or Back on the share page or a form opened by a share
- * drops it and goes to the opening screen (`leaveShare`). A newer share replaces the one held.
+ * A share arrives (`hold`), the share page chooses the form it opens (`openIn`), and that
+ * form takes it once as it opens (`take`). Cancel or Back on the share page or a form opened
+ * by a share drops it and goes to the opening screen (`leaveShare`). A newer share replaces
+ * the one held.
  */
 
 import { goto } from "$app/navigation";
@@ -13,7 +14,7 @@ import { SHARE_FORM_PATHS, type ShareForm } from "#lib/share/share-step.ts";
 
 class HeldShare {
   share = $state<Share | null>(null);
-  /** The form the share was sent to, which may take it. */
+  /** The form chosen for the share, which may take it. */
   private form: ShareForm | null = null;
 
   hold(share: Share): void {
@@ -21,11 +22,11 @@ class HeldShare {
     this.form = null;
   }
 
-  sendTo(form: ShareForm): void {
+  openIn(form: ShareForm): void {
     this.form = form;
   }
 
-  /** The share, if it was sent to `form`, which then holds it itself; null otherwise, as
+  /** The share, if `form` was chosen for it, which then holds it itself; null otherwise, as
    * when the form was opened by hand. */
   take(form: ShareForm): Share | null {
     if (this.form !== form) return null;
@@ -44,7 +45,7 @@ export const heldShare = new HeldShare();
 
 /** Open `form` with the held share, in the share page's place in history. */
 export function openShareForm(form: ShareForm): Promise<void> {
-  heldShare.sendTo(form);
+  heldShare.openIn(form);
   return goto(SHARE_FORM_PATHS[form], { replaceState: true });
 }
 
