@@ -543,6 +543,28 @@ describe("Spools page", () => {
       }
     });
 
+    it("still waits for a pause in typing after restoring the filters already shown", async () => {
+      stock.listSpools.mockResolvedValue(page());
+      const { component } = render(SpoolsPage);
+      await screen.findByText("Showing 1–2 of 2");
+
+      component.snapshot.restore({ state: "all", type: "All", search: "" });
+      await tick();
+      await userEvent.type(screen.getByLabelText("Search spools"), "r");
+      await tick();
+
+      expect(stock.listSpools).not.toHaveBeenCalledWith(
+        expect.objectContaining({ q: "r" }),
+        expect.any(AbortSignal),
+      );
+      await waitFor(() =>
+        expect(stock.listSpools).toHaveBeenLastCalledWith(
+          expect.objectContaining({ q: "r" }),
+          expect.any(AbortSignal),
+        ),
+      );
+    });
+
     it("keeps the restored rows when the answer for the defaults comes in late", async () => {
       let answerDefaults: (answer: ReturnType<typeof page>) => void = () => {};
       stock.listSpools.mockImplementation((query: { q: string }) =>

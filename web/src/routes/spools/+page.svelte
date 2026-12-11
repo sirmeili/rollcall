@@ -49,11 +49,13 @@
     capture: () => ({ state: stateFilter, type, search }),
     restore: (kept) =>
       filter(() => {
+        // A restored search was typed before leaving: list it without the search delay. Only a
+        // change reruns the load, which clears this; with none it would hold for the next key.
+        restoring =
+          kept.state !== stateFilter || kept.type !== type || kept.search !== search || offset > 0;
         stateFilter = kept.state;
         type = kept.type;
         search = kept.search;
-        // A restored search was typed before leaving: list it without the search delay.
-        restoring = true;
       }),
   });
   /** Set by `restore`: the next load goes at once. Not state, so the load does not rerun on it. */
