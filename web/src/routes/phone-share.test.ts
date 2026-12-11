@@ -386,7 +386,9 @@ describe("filament from a shared link", () => {
       expect(shopped[0]).toEqual({ path, body: { product_id: 7, spools: 1 } });
       expect(JSON.stringify(shopped[0])).not.toContain("Check out this model");
       await waitFor(() =>
-        expect(screen.queryByRole("form", { name: "Add to shopping list" })).not.toBeInTheDocument(),
+        expect(
+          screen.queryByRole("form", { name: "Add to shopping list" }),
+        ).not.toBeInTheDocument(),
       );
     },
   );
