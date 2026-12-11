@@ -591,13 +591,17 @@ describe("a shared file RollCall couldn't read", () => {
   }
 
   it.each([
-    { who: "a Requester", user: REQUESTER },
-    { who: "someone who isn't a Requester", user: me("editor", { requester: false }) },
-  ])("says RollCall couldn't read it to $who, and opens no form", async ({ user }) => {
+    { who: "a Requester", user: REQUESTER, says: "RollCall couldn't read that file" },
+    {
+      who: "someone who isn't a Requester",
+      user: me("editor", { requester: false }),
+      says: "You can't submit print requests",
+    },
+  ])("tells $who what stops it, and opens no form", async ({ user, says }) => {
     signIn(user);
     await shareUnreadable();
 
-    expect(screen.getByRole("alert")).toHaveTextContent("RollCall couldn't read that file");
+    expect(screen.getByRole("alert")).toHaveTextContent(says);
     expect(screen.queryByRole("button", { name: "Print request" })).not.toBeInTheDocument();
     expect(nav.goto).not.toHaveBeenCalledWith("/requests/new", expect.anything());
     expect(nav.goto).not.toHaveBeenCalledWith("/shopping-list", expect.anything());
