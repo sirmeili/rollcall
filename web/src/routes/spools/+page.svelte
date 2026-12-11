@@ -11,6 +11,7 @@
   import SpoolTable from "#lib/components/spools/SpoolTable.svelte";
   import { page } from "$app/state";
   import { ALL_TYPES, filamentTypes } from "#lib/inventory.ts";
+  import { NEW_SPOOL_PATH } from "#lib/nav.ts";
   import { notOnReload } from "#lib/snapshots.ts";
   import {
     countText,
@@ -180,7 +181,7 @@
     </div>
     <!-- On a phone, Add spool is in the bottom bar instead. -->
     {#if canEdit && !screen.phone}
-      <a class="button primary" href="/spools/new">
+      <a class="button primary" href={NEW_SPOOL_PATH}>
         <svg
           width="18"
           height="18"

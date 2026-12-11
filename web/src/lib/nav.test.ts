@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Me } from "#lib/api/types.ts";
+import * as nav from "#lib/nav.ts";
 import { ACCOUNT_PATH, mayOpen, navItemFor, requiredRole, visibleNav } from "#lib/nav.ts";
 import type { Role } from "#lib/roles.ts";
 import { me } from "../test/fixtures.ts";
@@ -115,5 +116,29 @@ describe("requiredRole", () => {
     expect(requiredRole("/spools/3")).toBe("viewer");
     expect(requiredRole("/nowhere")).toBe("viewer");
     expect(requiredRole(ACCOUNT_PATH)).toBe("viewer");
+  });
+});
+
+// A page with a path constant in nav.ts is named by it everywhere, so it changes in one place.
+describe("page paths", () => {
+  const PATHS = Object.entries(nav).flatMap(([name, value]) =>
+    name.endsWith("_PATH") && typeof value === "string" ? [[name, value] as const] : [],
+  );
+  const SOURCES = import.meta.glob<string>(
+    ["/src/**/*.{ts,svelte}", "!/src/**/*.test.ts", "!/src/test/**"],
+    { query: "?raw", import: "default", eager: true },
+  );
+
+  it.each(PATHS)("%s is written only as its constant", (name, path) => {
+    const literal = new RegExp(`["'\`]${path}["'\`?#]`);
+    const writtenOut = Object.entries(SOURCES)
+      .filter(([file, source]) => {
+        const rest =
+          file === "/src/lib/nav.ts" ? source.replace(`${name} = "${path}"`, "") : source;
+        return literal.test(rest);
+      })
+      .map(([file]) => file);
+
+    expect(writtenOut).toEqual([]);
   });
 });

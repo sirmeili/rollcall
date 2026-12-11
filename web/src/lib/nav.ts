@@ -96,7 +96,7 @@ export function mayOpen(user: Me | null | undefined, pathname: string): boolean 
 
 /** Titles for pages that are not in the nav (or are sub-pages with their own name). */
 const TITLES: Record<string, string> = {
-  "/account": "Account",
+  [ACCOUNT_PATH]: "Account",
   [NEW_SPOOL_PATH]: "Add a spool",
   [NEW_REQUEST_PATH]: "New request",
   [SHARE_PATH]: "Share",

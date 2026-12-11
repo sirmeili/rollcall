@@ -8,6 +8,7 @@
     type RequestTab,
   } from "#lib/api/requests.ts";
   import { session } from "#lib/auth/session.svelte.ts";
+  import { NEW_REQUEST_PATH } from "#lib/nav.ts";
   import CollectionFilter from "#lib/components/requests/CollectionFilter.svelte";
   import RequestCards from "#lib/components/requests/RequestCards.svelte";
   import RequestTable from "#lib/components/requests/RequestTable.svelte";
@@ -111,7 +112,7 @@
 <svelte:head><title>Requests · RollCall</title></svelte:head>
 
 {#snippet newButton()}
-  <a class="button primary" href="/requests/new">
+  <a class="button primary" href={NEW_REQUEST_PATH}>
     <svg
       width="18"
       height="18"

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { NEW_SPOOL_PATH } from "#lib/nav.ts";
+
   // The menu's page and action icons (docs/mockups/mobile-web/PhoneMenu.dc.html), by link.
   let { href }: { href: string } = $props();
 </script>
@@ -18,7 +20,7 @@
       <rect x="14" y="6" width="20" height="36" rx="4"></rect><path d="M21 37h6"></path>
       <path d="M38 18a9 9 0 0 1 0 12M42 14a15 15 0 0 1 0 20"></path>
     </g>
-  {:else if href === "/spools/new"}
+  {:else if href === NEW_SPOOL_PATH}
     <path d="M12 5v14M5 12h14" stroke-width="2.4" stroke-linecap="round"></path>
   {:else if href === "/"}
     <circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle>
