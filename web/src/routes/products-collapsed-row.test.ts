@@ -55,6 +55,32 @@ describe("Products' collapsed row wider than a phone", () => {
     expect(within(white).getByText("Not linked")).toBeInTheDocument();
   });
 
+  it("says when the catalog has dropped the linked color", async () => {
+    const link = BLACK.product.catalog_link!;
+    stock.getInventory.mockResolvedValue([
+      {
+        ...LOW_BLACK,
+        product: {
+          ...BLACK.product,
+          catalog_link: {
+            ...link,
+            uuid: null,
+            name: null,
+            line: null,
+            hexes: null,
+            in_catalog: false,
+            was_line: "PLA Basic",
+            was_name: "Black",
+          },
+        },
+      },
+    ]);
+    render(ProductsPage);
+
+    const [black] = await rows();
+    expect(within(black).getByText("No longer in the catalog")).toBeInTheDocument();
+  });
+
   it("flags a Low-stock product LOW, and only that one", async () => {
     render(ProductsPage);
 
