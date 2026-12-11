@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "#lib/api/client.ts";
 import type { Role } from "#lib/roles.ts";
 import { me, product, spoolDetail, summary } from "../test/fixtures.ts";
+import { open, valueOf } from "../test/products-list-fixtures.ts";
 
 const nav = vi.hoisted(() => ({
   page: { params: { id: "1" } as Record<string, string>, url: new URL("https://localhost/") },
@@ -177,6 +178,7 @@ describe("Default price on Products", () => {
     stock.getInventory.mockResolvedValue([summary()]);
     stock.updateProduct.mockResolvedValue(product());
     render(ProductsPage);
+    await open("Black PLA Basic");
 
     const field = await screen.findByLabelText("Default price ($) for Black PLA Basic");
     expect(field).toHaveValue("");
@@ -190,6 +192,7 @@ describe("Default price on Products", () => {
     stock.getInventory.mockResolvedValue([PRICED]);
     stock.updateProduct.mockResolvedValue(product());
     render(ProductsPage);
+    await open("Black PLA Basic");
 
     const field = await screen.findByLabelText("Default price ($) for Black PLA Basic");
     expect(field).toHaveValue("19.99");
@@ -203,6 +206,7 @@ describe("Default price on Products", () => {
     stock.getInventory.mockResolvedValue([PRICED]);
     stock.updateProduct.mockResolvedValue(product());
     render(ProductsPage);
+    await open("Black PLA Basic");
 
     const field = await screen.findByLabelText("Default price ($) for Black PLA Basic");
     await userEvent.clear(field);
@@ -214,6 +218,7 @@ describe("Default price on Products", () => {
   it("blocks saving a default price that is not an amount", async () => {
     stock.getInventory.mockResolvedValue([summary()]);
     render(ProductsPage);
+    await open("Black PLA Basic");
 
     await userEvent.type(await screen.findByLabelText(/Default price/), "abc");
 
@@ -227,9 +232,10 @@ describe("Default price on Products", () => {
     stock.getInventory.mockResolvedValue([PRICED, summary({ product: product({ id: 2 }) })]);
     render(ProductsPage);
 
-    const table = await screen.findByRole("table");
-    expect(within(table).getByRole("columnheader", { name: "Default price" })).toBeInTheDocument();
-    expect(within(table).getByText("$19.99")).toBeInTheDocument();
-    expect(within(table).queryByLabelText(/Default price/)).toBeNull();
+    const [priced] = await screen.findAllByRole("button", { name: /^Black PLA Basic/ });
+    await userEvent.click(priced);
+    const detail = document.getElementById(priced.getAttribute("aria-controls")!)!;
+    expect(valueOf(detail, "Default price ($)")).toHaveTextContent(/^\$19\.99$/);
+    expect(within(detail).queryByLabelText(/Default price/)).toBeNull();
   });
 });

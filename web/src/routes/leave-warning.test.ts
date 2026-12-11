@@ -10,6 +10,7 @@ import { browserBridge, setBridge } from "#lib/phone/bridge.ts";
 import { savePairing } from "#lib/phone/pairing-store.ts";
 import { fakeBridge, PAIRING, type FakeBridge } from "../test/fake-bridge.ts";
 import { fakeFetch, me, product, spoolDetail, spoolRow, summary } from "../test/fixtures.ts";
+import { header, open } from "../test/products-list-fixtures.ts";
 import { choice, request } from "../test/request-fixtures.ts";
 import DelayedSaveForm from "../test/DelayedSaveForm.svelte";
 
@@ -430,6 +431,7 @@ describe("Leaving the Products page, whose rows save themselves", () => {
 
   it("asks while a row holds an invalid value", async () => {
     await openAt("/products", me("editor"), ProductsPage);
+    await open("Gray PETG");
     await userEvent.type(await screen.findByLabelText(/Default price .* for Gray PETG/), "abc");
     await userEvent.tab();
 
@@ -440,6 +442,7 @@ describe("Leaving the Products page, whose rows save themselves", () => {
   it("asks while a row's save has failed", async () => {
     routes["PATCH /products/2"] = () => new Response(null, { status: 500 });
     await openAt("/products", me("editor"), ProductsPage);
+    await open("Gray PETG");
     await userEvent.type(await screen.findByDisplayValue("Gray PETG"), " HF");
     await userEvent.tab();
     await screen.findByText(/Not saved/);
@@ -450,6 +453,7 @@ describe("Leaving the Products page, whose rows save themselves", () => {
   it("doesn't ask once a row whose save failed is put back with Escape", async () => {
     routes["PATCH /products/2"] = () => new Response(null, { status: 500 });
     await openAt("/products", me("editor"), ProductsPage);
+    await open("Gray PETG");
     const name = await screen.findByDisplayValue("Gray PETG");
     await userEvent.type(name, " HF");
     await userEvent.tab();
@@ -474,6 +478,7 @@ describe("Leaving the Products page, whose rows save themselves", () => {
     routes["PATCH /products/2"] = () =>
       new Promise((done) => (land = () => done({ ...GRAY, display_name: "Gray PETG HF" })));
     await openAt("/products", me("editor"), ProductsPage);
+    await open("Gray PETG");
     await userEvent.type(await screen.findByDisplayValue("Gray PETG"), " HF");
     await userEvent.tab();
     await screen.findByText("Saving…");
@@ -490,6 +495,7 @@ describe("Leaving the Products page, whose rows save themselves", () => {
   it("doesn't ask once a save made by leaving a field lands", async () => {
     routes["PATCH /products/2"] = { ...GRAY, nearly_out_pct: 25 };
     await openAt("/products", me("editor"), ProductsPage);
+    await open("Gray PETG");
     const pct = await screen.findByLabelText(/Nearly-out % for Gray PETG/);
     await userEvent.clear(pct);
     await userEvent.type(pct, "25");
@@ -500,12 +506,18 @@ describe("Leaving the Products page, whose rows save themselves", () => {
     expect(warning()).toBeNull();
   });
 
-  it("doesn't ask after clicking from a changed row into another, which saves the first", async () => {
-    routes["PATCH /products/2"] = { ...GRAY, display_name: "Gray PETG HF" };
+  it("doesn't ask after expanding another row from a changed one, which saves the first", async () => {
+    const saved = { ...GRAY, display_name: "Gray PETG HF" };
+    routes["PATCH /products/2"] = () => {
+      routes["GET /inventory"] = [summary(), summary({ product: saved })];
+      return saved;
+    };
     await openAt("/products", me("editor"), ProductsPage);
+    await open("Gray PETG");
     await userEvent.type(await screen.findByDisplayValue("Gray PETG"), " HF");
-    await userEvent.click(screen.getByDisplayValue("Black PLA Basic"));
-    await screen.findByText("Saved");
+    await userEvent.click(header("Black PLA Basic"));
+    // The saved name shows on the collapsed row once the save lands.
+    await screen.findByRole("button", { name: /^Gray PETG HF/ });
 
     expect(navigate("link", "/")).toBe(true);
     expect(warning()).toBeNull();
@@ -513,6 +525,7 @@ describe("Leaving the Products page, whose rows save themselves", () => {
 
   it("doesn't ask when the rows are unchanged", async () => {
     await openAt("/products", me("editor"), ProductsPage);
+    await open("Gray PETG");
     await userEvent.click(await screen.findByDisplayValue("Gray PETG"));
     await userEvent.tab();
 

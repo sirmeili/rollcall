@@ -12,7 +12,6 @@
   } from "#lib/catalog-links.ts";
   import CatalogColorDialog from "#lib/components/products/CatalogColorDialog.svelte";
   import ProductList from "#lib/components/products/ProductList.svelte";
-  import ProductTable from "#lib/components/products/ProductTable.svelte";
   import { reportUnsaved } from "#lib/leave-warning.svelte.ts";
   import { type RowEditing, RowSaves } from "#lib/product-saves.svelte.ts";
   import {
@@ -75,15 +74,15 @@
     await showLinked();
   }
 
-  // On a phone, the product whose row is expanded.
+  // The product whose row is expanded.
   let expanded = $state<number | null>(null);
 
-  /** Inventory's Edit product opens this page at a product (?product=<id>). On a phone, that
-   * product's row is expanded and scrolled into view; nothing is searched for, so it shows.
-   * An id that matches no product, or a wider screen, leaves the page as it is. */
+  /** Inventory's Edit product opens this page at a product (?product=<id>). That product's
+   * row is expanded and scrolled into view; nothing is searched for, so it shows. An id that
+   * matches no product leaves the page as it is. */
   async function showLinked(): Promise<void> {
     const id = Number(route.url?.searchParams.get("product"));
-    if (!screen.phone || !items?.some((item) => item.product.id === id)) return;
+    if (!items?.some((item) => item.product.id === id)) return;
     expanded = id;
     await tick();
     document.getElementById(productRowId(id))?.scrollIntoView();
@@ -246,7 +245,7 @@
     <p class="muted">Loading…</p>
   {:else if items.length === 0}
     <p class="muted">No products yet. Scan a spool's tag to add its product.</p>
-  {:else if screen.phone}
+  {:else}
     <ProductList
       {items}
       bind:expanded
@@ -255,20 +254,9 @@
       onopen={canEdit ? openDialog : undefined}
       editing={canEdit ? editing : undefined}
     />
-  {:else}
-    <ProductTable
-      {items}
-      drafts={canEdit ? drafts : null}
-      entries={byUuid}
-      onopen={canEdit ? openDialog : undefined}
-      editing={canEdit ? editing : undefined}
-    />
     <p class="muted foot">
-      Low at: 0 turns the low-stock alert off. Nearly out: an open spool at or below this AMS % is
-      marked nearly out. Almost gone: a lower AMS %, for when a spool is about to run out; 0 turns
-      it off. Default price: what a spool of it costs, for its spools without a price of their own;
-      empty for none. A product added by hand is merged into the real one when one of its tags is
-      scanned. Catalog color: products get one from their tag's Bambu code; link the others by hand.
+      A product gets its catalog color from its tag's Bambu code; link the others by hand. A product
+      added by hand is merged into the real one when one of its tags is scanned.
     </p>
   {/if}
 </div>

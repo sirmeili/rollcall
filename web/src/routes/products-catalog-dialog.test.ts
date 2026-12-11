@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Catalog, CatalogColor } from "#lib/api/catalog.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
 import { product, summary } from "../test/fixtures.ts";
-import { header, signedInAs } from "../test/products-phone-fixtures.ts";
+import { atWidth, header, signedInAs, WIDTHS } from "../test/products-list-fixtures.ts";
 
 const nav = vi.hoisted(() => ({ page: { url: new URL("https://localhost/products") } }));
 vi.mock("$app/state", () => ({ page: nav.page }));
@@ -93,7 +93,6 @@ async function catalogControl(name: string): Promise<HTMLElement> {
 }
 
 beforeEach(() => {
-  viewport().phone = true;
   signedInAs("editor");
   stock.getInventory.mockResolvedValue([TEAL, UNLINKED]);
   stock.updateProduct.mockImplementation(async (id: number, changes: object) => ({
@@ -108,8 +107,9 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-describe("The Catalog color dialog on a phone", () => {
-  it("opens from the expanded row as a full-height sheet", async () => {
+describe("The Catalog color dialog's shape", () => {
+  it("opens from the expanded row as a full-height sheet on a phone", async () => {
+    atWidth(true);
     render(ProductsPage);
 
     await userEvent.click(await catalogControl("Mint PETG"));
@@ -117,42 +117,18 @@ describe("The Catalog color dialog on a phone", () => {
     expect(await screen.findByRole("dialog", { name: "Catalog color" })).toHaveClass("sheet");
   });
 
-  it("opens as a centred dialog wider than a phone", async () => {
-    viewport().phone = false;
-    render(ProductsPage);
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: /^Catalog color for Mint PETG:/ }),
-    );
-
-    expect(await screen.findByRole("dialog", { name: "Catalog color" })).not.toHaveClass("sheet");
-  });
-
-  it("saves a picked color as soon as the sheet's Save is pressed", async () => {
+  it("opens from the expanded row as a centred dialog wider than a phone", async () => {
+    atWidth(false);
     render(ProductsPage);
 
     await userEvent.click(await catalogControl("Mint PETG"));
-    const sheet = within(await screen.findByRole("dialog", { name: "Catalog color" }));
-    await userEvent.click(await sheet.findByRole("button", { name: /^White, PETG HF/ }));
-    expect(stock.updateProduct).not.toHaveBeenCalled();
-    await userEvent.click(sheet.getByRole("button", { name: "Save" }));
 
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(4, {
-      catalog_color: "var-petg-white",
-    });
+    expect(await screen.findByRole("dialog", { name: "Catalog color" })).not.toHaveClass("sheet");
   });
+});
 
-  it("saves the removal of a link by hand as soon as the sheet's Save is pressed", async () => {
-    render(ProductsPage);
-
-    await userEvent.click(await catalogControl("Teal PETG"));
-    const sheet = within(await screen.findByRole("dialog", { name: "Catalog color" }));
-    await userEvent.click(sheet.getByRole("button", { name: "Clear" }));
-    await userEvent.click(sheet.getByRole("button", { name: "Save" }));
-
-    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(3, { catalog_color: null });
-  });
+describe.each(WIDTHS)("The Catalog color dialog $width", ({ phone }) => {
+  beforeEach(() => atWidth(phone));
 
   it.each([
     [
@@ -194,7 +170,7 @@ describe("The Catalog color dialog on a phone", () => {
     expect(screen.getByRole("button", { name: /^Catalog color for Mint PETG:/ })).toHaveFocus();
   });
 
-  it("keeps Tab and Shift+Tab inside the sheet", async () => {
+  it("keeps Tab and Shift+Tab inside the dialog", async () => {
     render(ProductsPage);
 
     await userEvent.click(await catalogControl("Mint PETG"));
@@ -217,16 +193,5 @@ describe("The Catalog color dialog on a phone", () => {
     expect(screen.getByRole("dialog", { name: "Catalog color" })).toContainElement(
       document.activeElement as HTMLElement,
     );
-  });
-
-  it("offers a Viewer no way to open it", async () => {
-    signedInAs("viewer");
-    render(ProductsPage);
-
-    await screen.findByRole("list", { name: "Products" });
-    await userEvent.click(screen.getByRole("button", { name: /^Mint PETG/ }));
-
-    expect(screen.queryByRole("button", { name: /^Catalog color for/ })).toBeNull();
-    expect(screen.getByText("Not linked")).toBeInTheDocument();
   });
 });

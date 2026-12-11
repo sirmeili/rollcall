@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { viewport } from "#lib/viewport.svelte.ts";
 import { product, summary } from "../test/fixtures.ts";
-import { BLACK, signedInAs, WHITE } from "../test/products-phone-fixtures.ts";
+import { atWidth, BLACK, signedInAs, WHITE, WIDTHS } from "../test/products-list-fixtures.ts";
 
 const stock = vi.hoisted(() => ({ getInventory: vi.fn(), updateProduct: vi.fn() }));
 vi.mock("#lib/api/stock.ts", () => stock);
@@ -22,7 +22,6 @@ const RED = summary({
 });
 
 beforeEach(() => {
-  viewport().phone = true;
   signedInAs("viewer");
   stock.getInventory.mockResolvedValue([BLACK, WHITE, RED]);
   catalogApi.getCatalog.mockResolvedValue({ lines: [], store_address: null });
@@ -50,7 +49,9 @@ async function search(text: string): Promise<void> {
   await userEvent.type(box, text);
 }
 
-describe("Searching Products on a phone", () => {
+describe.each(WIDTHS)("Searching Products $width", ({ phone }) => {
+  beforeEach(() => atWidth(phone));
+
   it("shows a search box above the list", async () => {
     render(ProductsPage);
 
@@ -119,13 +120,5 @@ describe("Searching Products on a phone", () => {
     await userEvent.clear(screen.getByRole("searchbox", { name: "Search name or color" }));
     expect(listed()).toEqual(["Black PLA Basic", "Jade White PETG", "Scarlet Red"]);
     expect(screen.queryByText("No products match.")).toBeNull();
-  });
-
-  it("shows no search box wider than a phone", async () => {
-    viewport().phone = false;
-    render(ProductsPage);
-
-    await screen.findByRole("table");
-    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 });
