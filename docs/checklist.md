@@ -119,6 +119,13 @@ The emulator tests swap the flavors (42) on every release candidate, whatever ch
 
 A phone without MIFARE Classic support should say so on Scan. A Pixel cannot show this, so it is covered by the web tests only.
 
+**Sharing**
+
+73. `[either]` On a phone set up by signing in as a Requester, with the app closed, open a MakerWorld or Printables model page in the browser and share it: RollCall is in the share sheet. Pick it: the app asks Print request or Filament. Tap Print request: New request opens with the page's address in Link, the title empty, and the whole shared text above the form. Fill it in and submit: the request opens.
+74. `[either]` In the Photos or Files app, select two items and tap Share: RollCall is not in the share sheet.
+75. `[either]` With the app open on another page, such as a request, share a page from the browser again: the app comes to the front with Print request or Filament in place of that page.
+76. `[either]` Share a page again and press Back on Print request or Filament: the app shows its opening screen. Share once more, tap Print request, and press Back on New request: the opening screen again, and the shared address is gone from a New request opened by hand.
+
 **Web app**
 
 Every step here is now a release spec, run against the release candidate's image in the Release workflow ([web/README.md](../web/README.md)), so none is run by hand.

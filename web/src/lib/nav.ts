@@ -96,6 +96,7 @@ const TITLES: Record<string, string> = {
   "/account": "Account",
   [NEW_SPOOL_PATH]: "Add a spool",
   [NEW_REQUEST_PATH]: "New request",
+  "/share": "Share",
 };
 
 /** The title the phone layout's top bar shows for a path. */

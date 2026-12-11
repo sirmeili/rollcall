@@ -3,7 +3,7 @@
  * The plugin (android/app/src/main/java/.../RollCallPlugin.kt) reads tags, scans QR
  * codes and keeps values encrypted with the Android Keystore. The salt goes in; derived keys
  * never come back out. It also registers for phone notifications through the phone's route
- * and reports tapped ones. Capacitor's official App plugin reports Back presses and sends the
+ * and reports tapped ones, and passes on shares from other apps. Capacitor's official App plugin reports Back presses and sends the
  * app to the background.
  */
 
@@ -47,6 +47,10 @@ export interface RollCallPlugin {
   addListener(
     eventName: "notificationOpened",
     listener: (event: { path: string }) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: "shared",
+    listener: (event: { text: string }) => void,
   ): Promise<PluginListenerHandle>;
 }
 
@@ -111,6 +115,8 @@ export function nativeBridge(plugin: RollCallPlugin, version: string, app: AppPl
       stopping(plugin.addListener("pushEndpoint", ({ endpoint }) => listener(endpoint ?? null))),
     onNotificationOpen: (listener) =>
       stopping(plugin.addListener("notificationOpened", ({ path }) => listener(path))),
+    onShare: (listener) =>
+      stopping(plugin.addListener("shared", ({ text }) => listener({ kind: "text", text }))),
     notificationPermission: async () => (await plugin.notificationPermission()).permission,
     requestNotificationPermission: async () =>
       (await plugin.requestNotificationPermission()).permission,

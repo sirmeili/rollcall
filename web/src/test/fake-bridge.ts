@@ -1,7 +1,7 @@
 /** A fake Android bridge for tests: in-memory secure storage, scripted tag reads and QR
  * codes, Back presses, a record of being sent to the background, and a push route whose
- * endpoint changes and tapped notifications the test sends, and Android's notification
- * permission. */
+ * endpoint changes and tapped notifications the test sends, Android's notification
+ * permission, and shares from other apps. */
 
 import type {
   BackPress,
@@ -11,6 +11,7 @@ import type {
   PushEndpoint,
   PhoneNotificationPermission,
   PushRoute,
+  Share,
   TagRead,
 } from "#lib/phone/bridge.ts";
 
@@ -53,6 +54,9 @@ export interface FakeBridge extends PhoneBridge {
   permissionRequests: number;
   /** The route's name, as the distributor app is called. */
   routeName: string;
+  /** Share a file or text from another app. As the plugin's retained event, a share sent
+   * while nothing listens reaches the next listener, once. */
+  share(share: Share): void;
 }
 
 export function fakeBridge(status: NfcStatus = "ready"): FakeBridge {
@@ -60,6 +64,8 @@ export function fakeBridge(status: NfcStatus = "ready"): FakeBridge {
   const backListeners = new Set<(press: BackPress) => void>();
   const endpointListeners = new Set<(endpoint: PushEndpoint | null) => void>();
   const openListeners = new Set<(path: string) => void>();
+  const shareListeners = new Set<(share: Share) => void>();
+  let retained: Share | null = null;
   const fake: FakeBridge = {
     app: true,
     appVersion: "app-test",
@@ -135,6 +141,17 @@ export function fakeBridge(status: NfcStatus = "ready"): FakeBridge {
     changeEndpoint: (endpoint) => {
       fake.endpoint = endpoint;
       endpointListeners.forEach((listener) => listener(endpoint));
+    },
+    onShare: (listener) => {
+      shareListeners.add(listener);
+      const waiting = retained;
+      retained = null;
+      if (waiting) listener(waiting);
+      return () => void shareListeners.delete(listener);
+    },
+    share: (share) => {
+      if (shareListeners.size === 0) retained = share;
+      shareListeners.forEach((listener) => listener(share));
     },
     openNotification: (path) => openListeners.forEach((listener) => listener(path)),
     notificationPermission: () => Promise.resolve(fake.permission),

@@ -42,7 +42,7 @@ private const val NOTIFICATIONS = "notifications"
 /**
  * The phone app's native side: NFC tag reads, QR scanning, encrypted storage, and phone
  * notifications (Android's permission to show them and tapped notifications here; the push
- * route, registering and the endpoint in [PushBridge]).
+ * route, registering and the endpoint in [PushBridge]), and shares from other apps.
  *
  * Derived keys stay in [TagReader]; only the UID, data blocks and `readOk` reach the web view.
  * Nothing here logs tag contents, the salt or stored values.
@@ -212,11 +212,22 @@ class RollCallPlugin : Plugin() {
         super.load()
         push.listen { endpoint -> notifyListeners("pushEndpoint", endpoint) }
         opened(activity?.intent)
+        shared(activity?.intent)
     }
 
     override fun handleOnNewIntent(intent: Intent) {
         super.handleOnNewIntent(intent)
         opened(intent)
+        shared(intent)
+    }
+
+    /** Another app shared text to RollCall: tell the web app the text as shared, once, even
+     * if it isn't listening yet. The web app decides what it opens. */
+    private fun shared(intent: Intent?) {
+        if (intent == null || intent.action != Intent.ACTION_SEND) return
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: return
+        intent.removeExtra(Intent.EXTRA_TEXT)
+        notifyListeners("shared", JSObject().put("text", text), true)
     }
 
     /** A tapped phone notification opened the app: tell the web app its page, once, even if

@@ -1,6 +1,6 @@
 import { registerPlugin } from "@capacitor/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bridge, browserBridge, setBridge } from "#lib/phone/bridge.ts";
+import { bridge, browserBridge, setBridge, type Share } from "#lib/phone/bridge.ts";
 import {
   installNativeBridge,
   nativeBridge,
@@ -269,6 +269,22 @@ describe("phone notifications, through the plugin", () => {
 
     expect(paths).toEqual(["/requests/7"]);
   });
+
+  it("passes on each shared text, as shared", async () => {
+    const fake = fakePlugin();
+    const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
+    const shares: Share[] = [];
+
+    const stop = native.onShare((share) => shares.push(share));
+    await vi.waitFor(() => expect(fake.listeners.get("shared")?.size).toBe(1));
+    fake.emit("shared", { text: "Look at this https://makerworld.com/en/models/1" });
+    stop();
+    await vi.waitFor(() => expect(fake.listeners.get("shared")?.size).toBe(0));
+
+    expect(shares).toEqual([
+      { kind: "text", text: "Look at this https://makerworld.com/en/models/1" },
+    ]);
+  });
 });
 
 describe("Back and the background, through the App plugin", () => {
@@ -314,6 +330,7 @@ describe("the browser bridge", () => {
     await expect(browserBridge.pushUnregister()).rejects.toThrow(/Android app/);
     browserBridge.onPushEndpoint(() => {})();
     browserBridge.onNotificationOpen(() => {})();
+    browserBridge.onShare(() => {})();
     expect(await browserBridge.notificationPermission()).toBe("denied");
     expect(await browserBridge.requestNotificationPermission()).toBe("denied");
     expect(await browserBridge.pushRouteName()).toBeNull();
