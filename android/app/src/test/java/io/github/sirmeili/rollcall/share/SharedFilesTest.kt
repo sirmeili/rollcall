@@ -54,6 +54,19 @@ class SharedFilesTest {
     }
 
     @Test
+    fun deletesACopyThatFailsPartWayWithAnyError() {
+        val failing =
+            object : InputStream() {
+                private var sent = 0
+
+                override fun read(): Int = if (sent++ < 4) 'x'.code else throw SecurityException("revoked")
+            }
+
+        assertThrows(SecurityException::class.java) { SharedFiles(root()).copy(failing) }
+        assertEquals(emptyList<File>(), root().listFiles().orEmpty().toList())
+    }
+
+    @Test
     fun removesOneCopyAndLeavesTheOthers() {
         val files = SharedFiles(root())
         val used = files.copy(bytes("one"))

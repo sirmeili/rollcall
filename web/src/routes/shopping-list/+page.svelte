@@ -22,8 +22,7 @@
   } from "#lib/api/shopping.ts";
   import { session } from "#lib/auth/session.svelte.ts";
   import { backClosesWhile } from "#lib/phone/back-layer.svelte.ts";
-  import { heldShare, leaveShare } from "#lib/share/held-share.svelte.ts";
-  import { reminderOf } from "#lib/share/share.ts";
+  import { heldShare, leaveShare, sharedForm } from "#lib/share/held-share.svelte.ts";
   import AddToShoppingList from "#lib/components/shopping/AddToShoppingList.svelte";
   import DismissedItems from "#lib/components/shopping/DismissedItems.svelte";
   import ShoppingGroup from "#lib/components/shopping/ShoppingGroup.svelte";
@@ -147,8 +146,7 @@
         list = next;
         shared = null;
       }}
-      reminder={shared ? reminderOf(shared) : null}
-      oncancel={shared ? () => void leaveShare() : null}
+      shared={sharedForm(shared)}
     />
   {/if}
   {#if changeFailure}<p role="alert" class="error">{changeFailure}</p>{/if}

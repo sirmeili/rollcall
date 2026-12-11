@@ -11,6 +11,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.OpenableColumns
+import android.util.Log
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.nfc.tech.MifareClassic
@@ -34,6 +35,7 @@ import io.github.sirmeili.rollcall.nfc.TagReader
 import io.github.sirmeili.rollcall.push.Notifier
 import io.github.sirmeili.rollcall.push.PhoneNotification
 import io.github.sirmeili.rollcall.push.PushBridge
+import io.github.sirmeili.rollcall.share.SHARE_LOG_TAG
 import io.github.sirmeili.rollcall.share.SharedFiles
 import io.github.sirmeili.rollcall.storage.KeystoreKey
 import io.github.sirmeili.rollcall.storage.PrefsValues
@@ -230,20 +232,24 @@ class RollCallPlugin : Plugin() {
     }
 
     /** Another app shared a file or text to RollCall: tell the web app, once, even if it
-     * isn't listening yet. A file comes first when the share has both. The web app decides
-     * what it opens. */
+     * isn't listening yet. A file comes with any text shared alongside it; the web app
+     * chooses between them and decides what it opens. */
     private fun shared(intent: Intent?) {
         if (intent == null || intent.action != Intent.ACTION_SEND) return
         val file = sharedUri(intent)
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+        intent.removeExtra(Intent.EXTRA_TEXT)
         if (file != null) {
             intent.removeExtra(Intent.EXTRA_STREAM)
             intent.clipData = null
-            return sharedFile(file)
+            return sharedFile(file, text)
         }
-        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: return
-        intent.removeExtra(Intent.EXTRA_TEXT)
+        if (text == null) return
         notifyListeners("shared", JSObject().put("text", text), true)
     }
+
+    /** A shared file's event: its fields, with the text shared alongside it, if any. */
+    private fun sharedEvent(text: String?): JSObject = JSObject().apply { if (text != null) put("text", text) }
 
     /** The shared file's address: the stream, or the one item some apps send only as clip
      * data. */
@@ -262,20 +268,31 @@ class RollCallPlugin : Plugin() {
      * Copy a shared file into the app's cache, off the main thread (a model can be up to
      * 95 MB), then tell the web app where to fetch it from and its name. The web app clears
      * the copy once it has fetched it ([clearShared]). Only another app's content is taken.
+     * A file refused, or one that can't be copied, is sent as `unreadable`, so the web app
+     * can say so.
      */
-    private fun sharedFile(uri: Uri) {
-        if (!SharedFiles.fromAnotherApp(uri.scheme, uri.authority, context.packageName)) return
+    private fun sharedFile(uri: Uri, text: String?) {
+        if (!SharedFiles.fromAnotherApp(uri.scheme, uri.authority, context.packageName)) {
+            Log.w(SHARE_LOG_TAG, "Refused a shared file that isn't another app's content")
+            notifyListeners("shared", sharedEvent(text).put("unreadable", true), true)
+            return
+        }
         val resolver = context.contentResolver
         Thread {
             val copy =
                 runCatching {
                     sharedFiles.copy(resolver.openInputStream(uri) ?: error("no content"))
-                }.getOrNull() ?: return@Thread
-            val name = SharedFiles.fileName(displayName(uri))
+                }.onFailure {
+                    Log.w(SHARE_LOG_TAG, "Couldn't copy a shared file: ${it.javaClass.simpleName}")
+                }.getOrNull()
+            val event =
+                if (copy == null) {
+                    sharedEvent(text).put("unreadable", true)
+                } else {
+                    sharedEvent(text).put("path", copy.absolutePath).put("name", SharedFiles.fileName(displayName(uri)))
+                }
             // Listeners are added on the plugins' thread; tell them there.
-            bridge.execute {
-                notifyListeners("shared", JSObject().put("path", copy.absolutePath).put("name", name), true)
-            }
+            bridge.execute { notifyListeners("shared", event, true) }
         }.start()
     }
 

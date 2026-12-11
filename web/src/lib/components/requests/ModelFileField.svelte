@@ -11,11 +11,11 @@
     file: FileState;
     /** The form's problem with the file, once it has been checked. */
     problem: string | null;
-    /** A file picked before the field opened, as from a share: taken as if picked here. */
-    picked?: File | null;
+    /** A file a share brought: taken as if picked here. */
+    sharedFile?: File | null;
   }
 
-  let { file = $bindable(), problem, picked: pickedFirst = null }: Props = $props();
+  let { file = $bindable(), problem, sharedFile = null }: Props = $props();
 
   let input = $state<HTMLInputElement>();
   let over = $state(false);
@@ -85,7 +85,7 @@
   }
 
   // svelte-ignore state_referenced_locally
-  if (pickedFirst) take(pickedFirst);
+  if (sharedFile) take(sharedFile);
 
   function onpick(event: Event): void {
     const target = event.currentTarget as HTMLInputElement;

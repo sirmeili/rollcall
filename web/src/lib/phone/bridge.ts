@@ -43,10 +43,15 @@ export interface FirebaseClient {
  * permission refused, or notifications turned off for the app in Android's settings). */
 export type PhoneNotificationPermission = "granted" | "denied";
 
-/** One share (GLOSSARY.md): a single file or text sent to RollCall from another app through
+/** One share (GLOSSARY.md): a single file or text shared to RollCall from another app through
  * Android's share sheet. A file arrives as a browser `File`, with its name; text arrives as
- * the sharing app sent it, which may hold a link among other words. */
-export type Share = { kind: "file"; file: File } | { kind: "text"; text: string };
+ * the sharing app sent it, which may hold a link among other words. A shared file RollCall
+ * couldn't read arrives as `unreadable`. */
+export type Share =
+  { kind: "file"; file: File } | { kind: "text"; text: string } | { kind: "unreadable" };
+
+/** A share a form can open: a file or text. */
+export type OpenableShare = Exclude<Share, { kind: "unreadable" }>;
 
 export interface PhoneBridge {
   /** True only inside the Android app. */

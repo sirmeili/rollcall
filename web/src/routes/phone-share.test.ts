@@ -582,6 +582,37 @@ describe("a share on a phone that isn't paired", () => {
   });
 });
 
+describe("a shared file RollCall couldn't read", () => {
+  async function shareUnreadable(): Promise<void> {
+    nav.goto.mockReset();
+    native.share({ kind: "unreadable" });
+    await waitFor(() => expect(nav.goto).toHaveBeenCalledWith("/share"));
+    follow();
+  }
+
+  it.each([
+    { who: "a Requester", user: REQUESTER },
+    { who: "someone who isn't a Requester", user: me("editor", { requester: false }) },
+  ])("says RollCall couldn't read it to $who, and opens no form", async ({ user }) => {
+    signIn(user);
+    await shareUnreadable();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("RollCall couldn't read that file");
+    expect(screen.queryByRole("button", { name: "Print request" })).not.toBeInTheDocument();
+    expect(nav.goto).not.toHaveBeenCalledWith("/requests/new", expect.anything());
+    expect(nav.goto).not.toHaveBeenCalledWith("/shopping-list", expect.anything());
+  });
+
+  it("goes to the opening screen and drops the share on OK", async () => {
+    await shareUnreadable();
+
+    await userEvent.click(screen.getByRole("button", { name: "OK" }));
+
+    expect(wentTo()).toEqual(["/scan", { replaceState: true }]);
+    expectDropped();
+  });
+});
+
 describe("a print request from a shared file", () => {
   /** The model upload route, reached through XMLHttpRequest as the form uploads. The test
    * answers each upload as the server would. */
@@ -710,6 +741,16 @@ describe("a print request from a shared file", () => {
     expect(screen.getByRole("progressbar", { name: "Uploading castle.stl" })).toBeVisible();
     expect(UploadXhr.sent[1]?.body).toBe(other);
   });
+
+  it.each(["viewer", "editor", "admin"] as const)(
+    "opens the new request form for a %s who is a Requester",
+    async (role) => {
+      signIn(me(role, { requester: true }));
+      await openForm();
+
+      expect(screen.getByRole("progressbar", { name: "Uploading dragon.3mf" })).toBeVisible();
+    },
+  );
 
   it.each(["viewer", "editor", "admin"] as const)(
     "tells a %s who isn't a Requester they can't submit print requests",

@@ -338,21 +338,79 @@ describe("phone notifications, through the plugin", () => {
       await vi.waitFor(() => expect(shares).toHaveLength(1));
     });
 
-    it.each([
-      ["can't be read", () => Promise.resolve(new Response(null, { status: 404 }))],
-      ["fails to fetch", () => Promise.reject(new TypeError("Failed to fetch"))],
-    ])("is dropped, and cleared, when the copy %s", async (_why, answer) => {
-      serving(answer);
+    /** Emit `event` from the plugin and wait for the share it brings. */
+    async function shareFrom(event: object) {
       const fake = fakePlugin();
       const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
       const shares: Share[] = [];
-
       native.onShare((share) => shares.push(share));
       await vi.waitFor(() => expect(fake.listeners.get("shared")?.size).toBe(1));
-      fake.emit("shared", { path: PATH, name: "dragon.3mf" });
+      fake.emit("shared", event);
+      await vi.waitFor(() => expect(shares).toHaveLength(1));
+      return { share: shares[0], fake };
+    }
 
-      await vi.waitFor(() => expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH }));
-      expect(shares).toEqual([]);
+    const LINK = "Look at this https://makerworld.com/en/models/1";
+
+    it.each(["dragon.3mf", "Dragon.STL"])(
+      "is taken over the text when it's a model file (%s), even with a link",
+      async (name) => {
+        const fetch = serving(async () => new Response("solid dragon"));
+
+        const { share, fake } = await shareFrom({ path: PATH, name, text: LINK });
+
+        expect(share?.kind === "file" && share.file.name).toBe(name);
+        expect(fetch).toHaveBeenCalledWith(URL_OF_PATH);
+        expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH });
+      },
+    );
+
+    it("gives way to a link in the text when it isn't a model file, cleared unread", async () => {
+      const fetch = serving(async () => new Response("jpeg"));
+
+      const { share, fake } = await shareFrom({ path: PATH, name: "preview.jpg", text: LINK });
+
+      expect(share).toEqual({ kind: "text", text: LINK });
+      expect(fetch).not.toHaveBeenCalled();
+      expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH });
+    });
+
+    it("is taken when it isn't a model file and the text has no web address", async () => {
+      serving(async () => new Response("jpeg"));
+
+      const { share } = await shareFrom({ path: PATH, name: "preview.jpg", text: "A dragon" });
+
+      expect(share?.kind === "file" && share.file.name).toBe("preview.jpg");
+    });
+
+    it.each([
+      ["can't be read", () => Promise.resolve(new Response(null, { status: 404 }))],
+      ["fails to fetch", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ])("is unreadable, and cleared, when the copy %s", async (_why, answer) => {
+      serving(answer);
+
+      const { share, fake } = await shareFrom({ path: PATH, name: "dragon.3mf" });
+
+      expect(share).toEqual({ kind: "unreadable" });
+      expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH });
+    });
+
+    it("gives way to a link in the text when the copy can't be read", async () => {
+      serving(async () => new Response(null, { status: 404 }));
+
+      const { share } = await shareFrom({ path: PATH, name: "dragon.3mf", text: LINK });
+
+      expect(share).toEqual({ kind: "text", text: LINK });
+    });
+
+    it.each([
+      ["no text", {}, { kind: "unreadable" }],
+      ["a link in the text", { text: LINK }, { kind: "text", text: LINK }],
+      ["no web address in the text", { text: "A dragon" }, { kind: "unreadable" }],
+    ])("is unreadable when the plugin couldn't copy it, with %s", async (_with, more, expected) => {
+      const { share } = await shareFrom({ unreadable: true, ...more });
+
+      expect(share).toEqual(expected);
     });
   });
 });

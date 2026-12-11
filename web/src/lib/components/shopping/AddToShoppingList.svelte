@@ -11,20 +11,19 @@
   import { session } from "#lib/auth/session.svelte.ts";
   import HexRing from "#lib/components/catalog/HexRing.svelte";
   import ShareReminder from "#lib/components/share/ShareReminder.svelte";
+  import type { SharedForm } from "#lib/share/held-share.svelte.ts";
   import { wholeProblem } from "#lib/format.ts";
   import { type AddOption, addOptions, SPOOLS, searchAdd } from "#lib/shopping-add.ts";
 
   interface Props {
     /** The list once the spools are added or suggested. */
     onadded: (list: ShoppingList) => void;
-    /** What a share that opened the form shared, shown as a reminder and never sent. The
-     * form starts open when there is one. */
-    reminder?: string | null;
-    /** Cancel's action in place of closing the form, as for a form a share opened. */
-    oncancel?: (() => void) | null;
+    /** A share that opened the form: its reminder, and Cancel's action in place of closing
+     * the form. The form starts open when there is one. */
+    shared?: SharedForm | null;
   }
 
-  let { onadded, reminder = null, oncancel = null }: Props = $props();
+  let { onadded, shared = null }: Props = $props();
 
   let open = $state(false);
   let options = $state<AddOption[]>([]);
@@ -59,7 +58,7 @@
 
   // A share opens the form as the page shows it; the picker still starts empty.
   // svelte-ignore state_referenced_locally
-  if (reminder !== null) void start();
+  if (shared) void start();
 
   async function add(event: SubmitEvent): Promise<void> {
     event.preventDefault();
@@ -82,7 +81,7 @@
   <button type="button" class="primary" onclick={start}>Add to shopping list</button>
 {:else}
   <form class="add" aria-label="Add to shopping list" onsubmit={add}>
-    {#if reminder !== null}<ShareReminder text={reminder} />{/if}
+    {#if shared}<ShareReminder text={shared.reminder} />{/if}
     {#if loadFailure}<p role="alert" class="error">{loadFailure}</p>{/if}
     <label class="field">
       <span>Product or catalog color</span>
@@ -114,7 +113,7 @@
       <button type="submit" class="primary" disabled={!choice || problem !== null || saving}
         >{editor ? "Add" : "Suggest"}</button
       >
-      <button type="button" onclick={oncancel ?? (() => (open = false))}>Cancel</button>
+      <button type="button" onclick={shared?.oncancel ?? (() => (open = false))}>Cancel</button>
     </div>
   </form>
 {/if}
