@@ -456,3 +456,63 @@ describe("filament from a shared link", () => {
     expect(screen.queryByRole("note", { name: "Shared" })).not.toBeInTheDocument();
   });
 });
+
+describe("a share with no one signed in", () => {
+  /** Sign out, share `text`, and follow the app to the sign-in page it asks for. */
+  async function shareSignedOut(text: string = LINK_TEXT): Promise<void> {
+    cleanup();
+    session.user = null;
+    nav.goto.mockReset();
+    at("/scan");
+    render(Layout, { children });
+    native.share({ kind: "text", text });
+    await waitFor(() => expect(nav.goto).toHaveBeenCalledWith("/share"));
+    cleanup();
+
+    // The share page opened: signed out, the app asks to sign in and comes back to it.
+    nav.goto.mockReset();
+    at("/share");
+    render(Layout, { children });
+    await waitFor(() =>
+      expect(nav.goto).toHaveBeenCalledWith("/login?next=%2Fshare", { replaceState: true }),
+    );
+  }
+
+  it("asks to sign in, then carries on to the choice screen for a Requester", async () => {
+    await shareSignedOut();
+
+    signIn(me("editor", { requester: true }));
+    open("/share");
+
+    expect(screen.getByRole("button", { name: "Print request" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filament" })).toBeInTheDocument();
+  });
+
+  it("carries on as the user who signed in, following their Requester permission", async () => {
+    await shareSignedOut();
+
+    signIn(me("viewer", { requester: false }));
+    open("/share");
+
+    await waitFor(() => expect(wentTo()).toEqual(["/shopping-list", { replaceState: true }]));
+    follow();
+    expect(await screen.findByRole("form", { name: "Add to shopping list" })).toBeInTheDocument();
+    expect(screen.getByRole("note", { name: "Shared" })).toHaveTextContent(LINK_TEXT);
+  });
+
+  it("carries a message through sign-in", async () => {
+    await shareSignedOut("no address here");
+
+    signIn(REQUESTER);
+    open("/share");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("RollCall can take a file or a link");
+  });
+
+  it("keeps the share in memory only, never in the phone's storage", async () => {
+    await shareSignedOut();
+
+    const stored = [...native.storage.values(), JSON.stringify({ ...localStorage })].join("\n");
+    expect(stored).not.toContain("makerworld");
+  });
+});
