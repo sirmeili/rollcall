@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snapshot } from "@sveltejs/kit";
   import { describeError } from "#lib/api/errors.ts";
   import {
     listRequests,
@@ -33,6 +34,20 @@
   let mine = $state(false);
   let collection = $state<number | undefined>(undefined);
 
+  /**
+   * Back and Forward bring the tab, the status chips and Only mine back as they were, chips
+   * picked on Active included while another tab is shown; a fresh visit starts at the defaults.
+   */
+  export const snapshot: Snapshot<{ tab: RequestTab; statuses: RequestStatus[]; mine: boolean }> = {
+    capture: () => ({ tab, statuses: [...statuses], mine }),
+    restore: (value) => {
+      tab = value.tab;
+      statuses = value.statuses;
+      mine = value.mine;
+      requests = null;
+    },
+  };
+
   let requests = $state<RequestRow[] | null>(null);
   let failure = $state<string | null>(null);
 
@@ -48,6 +63,8 @@
     const controller = new AbortController();
     listRequests(query, controller.signal).then(
       (rows) => {
+        // An answer for filters since changed, say the defaults before a restore, is stale.
+        if (controller.signal.aborted) return;
         requests = rows;
         failure = null;
       },
