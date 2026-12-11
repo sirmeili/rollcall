@@ -6,6 +6,7 @@
    * back, and add or dismiss suggestions; Viewers suggest. A link to one item (from a
    * request's short choice) names it in the address, #shopping-item-<product ID>: the page
    * scrolls to it, expanded on a phone. */
+  import type { Snapshot } from "@sveltejs/kit";
   import { tick } from "svelte";
   import { describeError } from "#lib/api/errors.ts";
   import {
@@ -24,6 +25,7 @@
   import SuggestionsSection from "#lib/components/shopping/SuggestionsSection.svelte";
   import { shoppingBadge } from "#lib/shopping-badge.svelte.ts";
   import { shoppingGroups } from "#lib/shopping-list.ts";
+  import { notOnReload } from "#lib/snapshots.ts";
   import { viewport } from "#lib/viewport.svelte.ts";
 
   let list = $state<ShoppingList | null>(null);
@@ -37,6 +39,13 @@
   let deciding = $state(false);
   // The Dismissed filter: the dismissed items instead of the list.
   let showDismissed = $state(false);
+
+  // Back and Forward bring the Dismissed filter back; a fresh visit or a reload starts with it
+  // off.
+  export const snapshot: Snapshot<boolean> = notOnReload({
+    capture: () => showDismissed,
+    restore: (value) => (showDismissed = value),
+  });
 
   const screen = viewport();
   const groups = $derived(list ? shoppingGroups(list) : []);

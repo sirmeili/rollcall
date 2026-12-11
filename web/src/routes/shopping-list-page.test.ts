@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShoppingList } from "#lib/api/shopping.ts";
 import { session } from "#lib/auth/session.svelte.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
-import { fakeFetch, me } from "../test/fixtures.ts";
+import { documentReloaded, fakeFetch, me } from "../test/fixtures.ts";
 import { link, lowItem, shoppingList } from "../test/shopping-fixtures.ts";
 
 const ShoppingListPage = (await import("./shopping-list/+page.svelte")).default;
@@ -198,5 +198,57 @@ describe("the shopping list on a phone", () => {
 
     await userEvent.click(head);
     expect(screen.getByText("Jade White")).toBeInTheDocument();
+  });
+});
+
+describe("the shopping list after Back or Forward", () => {
+  const WITH_DISMISSED: ShoppingList = {
+    ...LIST,
+    dismissed: [{ ...lowItem(6, "Blue", 1, 0), dismissed_need: 3 }],
+  };
+
+  it("captures the Dismissed filter set on the page", async () => {
+    serve(WITH_DISMISSED);
+    const { component } = render(ShoppingListPage);
+
+    expect(component.snapshot.capture()).toBe(false);
+    await userEvent.click(await screen.findByRole("button", { name: "Dismissed (1)" }));
+
+    expect(component.snapshot.capture()).toBe(true);
+  });
+
+  it("restores the Dismissed filter and shows the dismissed items", async () => {
+    serve(WITH_DISMISSED);
+    const { component } = render(ShoppingListPage);
+
+    component.snapshot.restore(true);
+
+    const filter = await screen.findByRole("button", { name: "Dismissed (1)" });
+    expect(filter).toHaveAttribute("aria-pressed", "true");
+    const dismissed = screen.getByRole("region", { name: "Dismissed" });
+    expect(within(dismissed).getByText("Blue")).toBeInTheDocument();
+    expect(screen.queryByText("Jade White")).toBeNull();
+  });
+
+  it("starts a reload with Dismissed off", async () => {
+    documentReloaded();
+    serve(WITH_DISMISSED);
+    const { component } = render(ShoppingListPage);
+
+    component.snapshot.restore(true);
+
+    const filter = await screen.findByRole("button", { name: "Dismissed (1)" });
+    expect(filter).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("Jade White")).toBeInTheDocument();
+  });
+
+  it("starts with Dismissed off on a fresh visit", async () => {
+    serve(WITH_DISMISSED);
+    render(ShoppingListPage);
+
+    const filter = await screen.findByRole("button", { name: "Dismissed (1)" });
+    expect(filter).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("Jade White")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Dismissed" })).toBeNull();
   });
 });

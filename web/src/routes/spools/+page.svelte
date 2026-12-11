@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snapshot } from "@sveltejs/kit";
   import { describeError } from "#lib/api/errors.ts";
   import { getInventory, listSpools, moveSpools } from "#lib/api/stock.ts";
   import type { Page, ProductSummary, SpoolRow, SpoolState } from "#lib/api/types.ts";
@@ -10,6 +11,7 @@
   import SpoolTable from "#lib/components/spools/SpoolTable.svelte";
   import { page } from "$app/state";
   import { ALL_TYPES, filamentTypes } from "#lib/inventory.ts";
+  import { notOnReload } from "#lib/snapshots.ts";
   import {
     countText,
     knownLocations,
@@ -35,6 +37,28 @@
   let search = $state(page.url?.searchParams.get("q") ?? "");
   let offset = $state(0);
   let reloads = $state(0);
+
+  /** The filters and search Back and Forward bring back; a reload starts without them. Paging,
+   * the selection and the sheet are left out. */
+  interface SpoolFilterAndSearch extends SpoolFilter {
+    search: string;
+  }
+
+  export const snapshot: Snapshot<SpoolFilterAndSearch> = notOnReload({
+    capture: () => ({ state: stateFilter, type, search }),
+    restore: (left) =>
+      filter(() => {
+        // A restored search was typed before leaving: list it without the search delay. Only a
+        // change reruns the load, which clears this; with none it would hold for the next key.
+        restoring =
+          left.state !== stateFilter || left.type !== type || left.search !== search || offset > 0;
+        stateFilter = left.state;
+        type = left.type;
+        search = left.search;
+      }),
+  });
+  /** Set by `restore`: the next load goes at once. Not state, so the load does not rerun on it. */
+  let restoring = false;
 
   let selected = $state(new Set<number>());
   let moving = $state(false);
@@ -91,14 +115,24 @@
     const query = { ...queryFor(stateFilter, type), limit: PAGE_SIZE, offset };
     void reloads;
     const controller = new AbortController();
-    const timer = setTimeout(async () => {
+    async function load(): Promise<void> {
       try {
-        result = await listSpools(query, controller.signal);
+        const found = await listSpools(query, controller.signal);
+        // An answer for filters since replaced (by typing, or by a restore) is dropped.
+        if (controller.signal.aborted) return;
+        result = found;
         failure = null;
       } catch (error) {
         if (!controller.signal.aborted) failure = describeError(error);
       }
-    }, SEARCH_DELAY_MS);
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (restoring) {
+      restoring = false;
+      void load();
+    } else {
+      timer = setTimeout(load, SEARCH_DELAY_MS);
+    }
     return () => {
       clearTimeout(timer);
       controller.abort();

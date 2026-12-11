@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snapshot } from "@sveltejs/kit";
   import { describeError } from "#lib/api/errors.ts";
   import {
     listRequests,
@@ -20,6 +21,7 @@
     TABS,
     toggleStatus,
   } from "#lib/requests/list.ts";
+  import { notOnReload } from "#lib/snapshots.ts";
   import { viewport } from "#lib/viewport.svelte.ts";
 
   const screen = viewport();
@@ -32,6 +34,29 @@
   let statuses = $state<RequestStatus[]>([]);
   let mine = $state(false);
   let collection = $state<number | undefined>(undefined);
+
+  /**
+   * Back and Forward bring the tab, the status chips, Only mine and the collection back as
+   * they were, chips picked on Active included while another tab is shown; a fresh visit or a
+   * reload starts at the defaults.
+   */
+  interface RequestListFilters {
+    tab: RequestTab;
+    statuses: RequestStatus[];
+    mine: boolean;
+    collection: number | undefined;
+  }
+
+  export const snapshot: Snapshot<RequestListFilters> = notOnReload({
+    capture: () => ({ tab, statuses: [...statuses], mine, collection }),
+    restore: (value) => {
+      tab = value.tab;
+      statuses = value.statuses;
+      mine = value.mine;
+      collection = value.collection;
+      requests = null;
+    },
+  });
 
   let requests = $state<RequestRow[] | null>(null);
   let failure = $state<string | null>(null);
@@ -48,6 +73,8 @@
     const controller = new AbortController();
     listRequests(query, controller.signal).then(
       (rows) => {
+        // An answer for filters since changed, say the defaults before a restore, is stale.
+        if (controller.signal.aborted) return;
         requests = rows;
         failure = null;
       },

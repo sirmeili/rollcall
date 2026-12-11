@@ -1,5 +1,6 @@
 /** Made-up API data for the unit tests. */
 
+import { onTestFinished, vi } from "vitest";
 import type {
   EventOut,
   Me,
@@ -162,4 +163,12 @@ export function fakeFetch(
   }) as typeof fetch & { calls: typeof calls };
   fn.calls = calls;
   return fn;
+}
+
+/** Makes this test's document one the browser loaded by a reload. */
+export function documentReloaded(): void {
+  const entries = vi
+    .spyOn(performance, "getEntriesByType")
+    .mockReturnValue([{ type: "reload" } as PerformanceNavigationTiming]);
+  onTestFinished(() => entries.mockRestore());
 }

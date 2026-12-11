@@ -1,16 +1,26 @@
 import { render, screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
+import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "#lib/api/client.ts";
 import type { Role } from "#lib/roles.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
-import { event, me, product, spoolDetail, spoolRow, summary } from "../test/fixtures.ts";
+import { flush } from "../test/collection-fixtures.ts";
+import {
+  documentReloaded,
+  event,
+  me,
+  product,
+  spoolDetail,
+  spoolRow,
+  summary,
+} from "../test/fixtures.ts";
 import { open } from "../test/products-list-fixtures.ts";
 
 const nav = vi.hoisted(() => ({
   page: { params: { id: "1" } as Record<string, string>, url: new URL("https://localhost/") },
 }));
-vi.mock("$app/state", () => ({ page: nav.page }));
+vi.mock("$app/state", () => ({ page: nav.page, navigating: { type: null } }));
 
 const stock = vi.hoisted(() => ({
   getInventory: vi.fn(),
@@ -473,6 +483,180 @@ describe("Spools page", () => {
     render(SpoolsPage);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("boom.");
+  });
+
+  describe("after Back or Forward", () => {
+    it("captures the state filter, the type and the search set on the page", async () => {
+      stock.listSpools.mockResolvedValue(page());
+      const { component } = render(SpoolsPage);
+      await screen.findByText("Showing 1–2 of 2");
+
+      await userEvent.click(screen.getByRole("button", { name: "Empty" }));
+      await userEvent.selectOptions(screen.getByLabelText("Type"), "PETG");
+      await userEvent.type(screen.getByLabelText("Search spools"), "red");
+
+      expect(component.snapshot.capture()).toEqual({ state: "empty", type: "PETG", search: "red" });
+    });
+
+    it("restores the filters, then lists the first page of the spools they pick", async () => {
+      const unfiltered = page([spoolRow({ id: 1 }), spoolRow({ id: 2 })], 120);
+      const restored = page([spoolRow({ id: 7, state: "empty" })], 1);
+      stock.listSpools.mockImplementation(async (query: { q: string }) =>
+        query.q === "red" ? restored : unfiltered,
+      );
+      const { component } = render(SpoolsPage);
+      await screen.findByText("Showing 1–2 of 120");
+      await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      component.snapshot.restore({ state: "empty", type: "PETG", search: "red" });
+
+      expect(await screen.findByText("Showing 1–1 of 1")).toBeInTheDocument();
+      expect(screen.getByRole("checkbox", { name: "Select spool 7" })).toBeInTheDocument();
+      expect(screen.queryByRole("checkbox", { name: "Select spool 1" })).toBeNull();
+      expect(stock.listSpools).toHaveBeenLastCalledWith(
+        { states: ["empty"], type: "PETG", q: "red", limit: 50, offset: 0 },
+        expect.any(AbortSignal),
+      );
+      expect(screen.getByRole("button", { name: "Empty" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByLabelText("Type")).toHaveValue("PETG");
+      expect(screen.getByLabelText("Search spools")).toHaveValue("red");
+    });
+
+    it("lists a restored search at once, in place of Inventory's ?q=", async () => {
+      nav.page.url = new URL("https://localhost/spools?q=Gray+PETG");
+      try {
+        stock.listSpools.mockResolvedValue(page());
+        const { component } = render(SpoolsPage);
+        await screen.findByText("Showing 1–2 of 2");
+
+        component.snapshot.restore({ state: "all", type: "All", search: "red" });
+        await tick();
+
+        // No wait for the search delay: the query has gone already.
+        expect(stock.listSpools).toHaveBeenLastCalledWith(
+          { states: [], type: undefined, q: "red", limit: 50, offset: 0 },
+          expect.any(AbortSignal),
+        );
+        expect(screen.getByLabelText("Search spools")).toHaveValue("red");
+      } finally {
+        nav.page.url = new URL("https://localhost/");
+      }
+    });
+
+    it("still waits for a pause in typing after restoring the filters already shown", async () => {
+      stock.listSpools.mockResolvedValue(page());
+      const { component } = render(SpoolsPage);
+      await screen.findByText("Showing 1–2 of 2");
+
+      component.snapshot.restore({ state: "all", type: "All", search: "" });
+      await tick();
+      await userEvent.type(screen.getByLabelText("Search spools"), "r");
+      await tick();
+
+      expect(stock.listSpools).not.toHaveBeenCalledWith(
+        expect.objectContaining({ q: "r" }),
+        expect.any(AbortSignal),
+      );
+      await waitFor(() =>
+        expect(stock.listSpools).toHaveBeenLastCalledWith(
+          expect.objectContaining({ q: "r" }),
+          expect.any(AbortSignal),
+        ),
+      );
+    });
+
+    it("keeps the restored rows when the answer for the defaults comes in late", async () => {
+      let answerDefaults: (answer: ReturnType<typeof page>) => void = () => {};
+      stock.listSpools.mockImplementation((query: { q: string }) =>
+        query.q === "red"
+          ? Promise.resolve(page([spoolRow({ id: 7 })], 1))
+          : new Promise((resolve) => (answerDefaults = resolve)),
+      );
+      const { component } = render(SpoolsPage);
+      await waitFor(() => expect(stock.listSpools).toHaveBeenCalled());
+
+      component.snapshot.restore({ state: "all", type: "All", search: "red" });
+      await screen.findByText("Showing 1–1 of 1");
+      answerDefaults(page([spoolRow({ id: 1 }), spoolRow({ id: 2 })], 2));
+      await flush();
+
+      expect(screen.getByText("Showing 1–1 of 1")).toBeInTheDocument();
+      expect(screen.getByRole("checkbox", { name: "Select spool 7" })).toBeInTheDocument();
+      expect(screen.queryByRole("checkbox", { name: "Select spool 1" })).toBeNull();
+    });
+
+    it("keeps the filters applied on a phone, not a draft in the sheet, and restores with the sheet closed", async () => {
+      viewport().phone = true;
+      try {
+        stock.listSpools.mockResolvedValue(page());
+        const left = render(SpoolsPage);
+        await screen.findByText("Showing 1–2 of 2");
+        await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+        let sheet = screen.getByRole("dialog", { name: "Filter" });
+        await userEvent.click(within(sheet).getByRole("button", { name: "Open" }));
+        await userEvent.click(await within(sheet).findByRole("button", { name: "Show 2 spools" }));
+        // Half-edited, never applied: PETG.
+        await userEvent.click(screen.getByRole("button", { name: "Filter, 1 on" }));
+        sheet = screen.getByRole("dialog", { name: "Filter" });
+        await userEvent.click(within(sheet).getByRole("button", { name: "PETG" }));
+
+        const kept = left.component.snapshot.capture();
+        expect(kept).toEqual({ state: "open", type: "All", search: "" });
+        left.unmount();
+
+        const { component } = render(SpoolsPage);
+        component.snapshot.restore(kept);
+        await waitFor(() =>
+          expect(stock.listSpools).toHaveBeenLastCalledWith(
+            { states: ["open"], type: undefined, q: "", limit: 50, offset: 0 },
+            expect.any(AbortSignal),
+          ),
+        );
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(screen.getByRole("button", { name: "Filter, 1 on" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Open" })).toBeInTheDocument();
+      } finally {
+        viewport().phone = false;
+      }
+    });
+
+    it("starts a reload at the defaults, searched for Inventory's ?q= if the address has one", async () => {
+      documentReloaded();
+      nav.page.url = new URL("https://localhost/spools?q=Gray+PETG");
+      try {
+        stock.listSpools.mockResolvedValue(page());
+        const { component } = render(SpoolsPage);
+
+        component.snapshot.restore({ state: "empty", type: "PETG", search: "red" });
+        await screen.findByText("Showing 1–2 of 2");
+
+        expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getByLabelText("Type")).toHaveValue("All");
+        expect(screen.getByLabelText("Search spools")).toHaveValue("Gray PETG");
+        expect(stock.listSpools).toHaveBeenCalledExactlyOnceWith(
+          { states: [], type: undefined, q: "Gray PETG", limit: 50, offset: 0 },
+          expect.any(AbortSignal),
+        );
+      } finally {
+        nav.page.url = new URL("https://localhost/");
+      }
+    });
+
+    it("starts at the defaults on a fresh visit", async () => {
+      stock.listSpools.mockResolvedValue(page());
+      const { component } = render(SpoolsPage);
+      await screen.findByText("Showing 1–2 of 2");
+
+      expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByLabelText("Type")).toHaveValue("All");
+      expect(screen.getByLabelText("Search spools")).toHaveValue("");
+      expect(component.snapshot.capture()).toEqual({ state: "all", type: "All", search: "" });
+      expect(stock.listSpools).toHaveBeenLastCalledWith(
+        { states: [], type: undefined, q: "", limit: 50, offset: 0 },
+        expect.any(AbortSignal),
+      );
+    });
   });
 
   describe("on a phone", () => {

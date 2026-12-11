@@ -2,6 +2,7 @@
   /** The Catalog page: every Bambu Lab color, by filament line, from the local copy of the
    * Open Filament Database, with what is owned and a way to buy it. Search and filters run
    * here over the one catalog read. */
+  import type { Snapshot } from "@sveltejs/kit";
   import { type Catalog, getCatalog } from "#lib/api/catalog.ts";
   import { describeError } from "#lib/api/errors.ts";
   import { session } from "#lib/auth/session.svelte.ts";
@@ -18,6 +19,7 @@
   import CatalogFilterSheet from "#lib/components/catalog/CatalogFilterSheet.svelte";
   import LineGroup from "#lib/components/catalog/LineGroup.svelte";
   import { shortDate } from "#lib/format.ts";
+  import { notOnReload } from "#lib/snapshots.ts";
   import { viewport } from "#lib/viewport.svelte.ts";
 
   let catalog = $state<Catalog | null>(null);
@@ -27,6 +29,13 @@
   let sheetOpen = $state(false);
   // One catalog color at a time is expanded.
   let expanded = $state<string | null>(null);
+
+  // Back and Forward bring the filter back; collapsed lines and the expanded color are not
+  // kept (#389). A fresh visit or a reload starts with no filter.
+  export const snapshot: Snapshot<CatalogFilter> = notOnReload({
+    capture: () => $state.snapshot(filter),
+    restore: (value) => (filter = value),
+  });
 
   const screen = viewport();
   const lines = $derived(catalog?.lines ?? []);

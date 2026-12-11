@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snapshot } from "@sveltejs/kit";
   import { ACTIVITY_PAGE, groupByDay, SOURCE_FILTERS } from "#lib/activity.ts";
   import { listEvents } from "#lib/api/admin.ts";
   import { describeError } from "#lib/api/errors.ts";
@@ -7,6 +8,7 @@
   import { session } from "#lib/auth/session.svelte.ts";
   import EventRow from "#lib/components/activity/EventRow.svelte";
   import { eventTitle } from "#lib/format.ts";
+  import { notOnReload } from "#lib/snapshots.ts";
 
   let source = $state<EventSource | "all">("all");
   let events = $state<EventOut[] | null>(null);
@@ -15,22 +17,32 @@
   let message = $state<string | null>(null);
   let busy = $state(false);
 
+  // Back and Forward bring the source back, with its first batch of events; a fresh visit or
+  // a reload starts at all sources.
+  export const snapshot: Snapshot<EventSource | "all"> = notOnReload({
+    capture: () => source,
+    restore: (value) => (source = value),
+  });
+
   const canEdit = $derived(session.can("editor"));
   const days = $derived(groupByDay(events ?? []));
 
-  /** Load the first `count` events for the current filter. */
+  /** Load the first `count` events for the current filter. An answer that arrives after the
+   * filter has changed (as on a restore) is dropped. */
   async function load(count: number): Promise<void> {
+    const asked = source;
     try {
       const page = await listEvents({
-        source: source === "all" ? undefined : source,
+        source: asked === "all" ? undefined : asked,
         limit: count,
         offset: 0,
       });
+      if (asked !== source) return;
       events = page.items;
       total = page.total;
       failure = null;
     } catch (error) {
-      failure = describeError(error);
+      if (asked === source) failure = describeError(error);
     }
   }
 
