@@ -4,7 +4,7 @@
   // PhoneSpools.html, PhoneInventory-Filter.dc.html).
   import type { ProductSummary } from "#lib/api/types.ts";
   import type { CatalogEntry } from "#lib/catalog-links.ts";
-  import CatalogColorName from "#lib/components/products/CatalogColorName.svelte";
+  import ProductRowCells from "#lib/components/products/ProductRowCells.svelte";
   import ProductValues from "#lib/components/products/ProductValues.svelte";
   import Ring from "#lib/components/ui/Ring.svelte";
   import { hexText } from "#lib/format.ts";
@@ -14,10 +14,8 @@
     type Draft,
     draftFault,
     matchesSearch,
-    nearlyOutCount,
     productDetailId,
     productRowId,
-    spoolCount,
   } from "#lib/products.ts";
   import { viewport } from "#lib/viewport.svelte.ts";
 
@@ -114,8 +112,6 @@
     {/if}
     {#each shown as item (item.product.id)}
       {@const product = item.product}
-      {@const count = spoolCount(item)}
-      {@const nearly = nearlyOutCount(item)}
       {@const open = expanded === product.id}
       {@const detailId = productDetailId(product.id)}
       <li class:open id={productRowId(product.id)}>
@@ -134,27 +130,7 @@
               {#if product.provisional}<span class="badge-hand">By hand</span>{/if}
             </span>
           </span>
-          {#if !screen.phone}
-            <span class="catalog"
-              ><span class="sr-only">Catalog color:</span><CatalogColorName
-                link={product.catalog_link}
-              /></span
-            >
-            <span class="flags">
-              {#if item.low_stock}<span class="badge-low">LOW</span>{/if}
-              {#if nearly > 0}<span class="badge-low">{nearly} nearly out</span>{/if}
-            </span>
-          {/if}
-          <span class="count mono" aria-label="{count} {count === 1 ? 'spool' : 'spools'}"
-            >{count}</span
-          >
-          {#if !screen.phone}
-            <span
-              class="onorder mono"
-              class:none={item.on_order === 0}
-              aria-label="{item.on_order} on order">{item.on_order}</span
-            >
-          {/if}
+          <ProductRowCells {item} wide={!screen.phone} />
           <svg
             class="chev"
             width="16"
@@ -272,11 +248,6 @@
     padding: 0 6px;
   }
 
-  .count {
-    font-size: 16px;
-    font-weight: 700;
-  }
-
   /* Over phone width: more columns, named by the heading row. Below 900px the catalog color
    * and on order leave, so the row fits a tablet's 768px (both are in the expanded row). */
   .wide .row,
@@ -304,41 +275,20 @@
     font-weight: 700;
   }
 
-  .wide .count,
-  .onorder {
+  .heading .count,
+  .heading .onorder {
     text-align: center;
   }
 
-  .catalog {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  .flags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .onorder {
-    font-size: 16px;
-    font-weight: 700;
-  }
-
-  .onorder.none {
-    color: var(--muted);
-  }
-
+  /* ProductRowCells hides the row's catalog color and On order at the same width. */
   @media (max-width: 900px) {
     .wide .row,
     .heading {
       grid-template-columns: 30px minmax(0, 1fr) 170px 56px 16px;
     }
 
-    .catalog,
-    .onorder {
+    .heading .catalog,
+    .heading .onorder {
       display: none;
     }
   }
