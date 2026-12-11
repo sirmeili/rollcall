@@ -21,6 +21,10 @@ The rules every change in this repo follows. `/code-review` checks a branch agai
 - The Kotlin plugin is the contract for `RollCallPlugin` (`web/src/lib/phone/native-bridge.ts`): each method's return type covers every `call.resolve(...)` in `RollCallPlugin.kt`, and `call.resolve()` with no data reaches the web as `undefined`. The test's fake plugin resolves with what Kotlin sends, and a test covers each of those shapes.
 - Code is left out of coverage only as listed in [docs/testing.md, Coverage exclusions](docs/testing.md#coverage-exclusions): code that cannot run without real hardware, covered by a manual checklist instead. A change to an exclusion updates that page.
 
+## Events
+
+- A handler that waits for something before acting says what happens when a later event finishes first, and a test covers it.
+
 ## Dependencies
 
 These apply to npm, Python, Android (Gradle) packages and base images alike.
