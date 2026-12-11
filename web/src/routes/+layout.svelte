@@ -13,13 +13,12 @@
   import StartScreen from "#lib/components/phone/StartScreen.svelte";
   import PhoneNav from "#lib/components/shell/PhoneNav.svelte";
   import PhoneTopBar from "#lib/components/shell/PhoneTopBar.svelte";
-  import { mayOpen, pageTitle } from "#lib/nav.ts";
+  import { mayOpen, pageTitle, SHARE_PATH } from "#lib/nav.ts";
   import { listenForBack } from "#lib/phone/back.ts";
   import { bridge } from "#lib/phone/bridge.ts";
   import { isPhonePath, phone } from "#lib/phone/phone-state.svelte.ts";
   import { seesEveryRequest } from "#lib/requests/access.ts";
   import { heldShare } from "#lib/share/held-share.svelte.ts";
-  import { SHARE_PATH } from "#lib/share/share-step.ts";
   import { requestsBadge } from "#lib/requests-badge.svelte.ts";
   import { reviewBadge } from "#lib/review-badge.svelte.ts";
   import { shoppingBadge } from "#lib/shopping-badge.svelte.ts";
@@ -119,7 +118,7 @@
     } else if (phone.paired && openedAt === "/") {
       // The app opens where this phone was set to: Scan (the default) or Inventory.
       openedAt = "";
-      if (phone.openOn !== "stock") void goto("/scan", { replaceState: true });
+      if (phone.openingPath !== "/") void goto(phone.openingPath, { replaceState: true });
     }
   });
 

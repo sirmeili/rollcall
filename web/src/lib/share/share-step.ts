@@ -3,6 +3,7 @@
 
 import type { Me } from "#lib/api/types.ts";
 import type { Share } from "#lib/phone/bridge.ts";
+import { NEW_REQUEST_PATH } from "#lib/nav.ts";
 import { canSubmit } from "#lib/requests/access.ts";
 import { firstWebAddress } from "#lib/share/share.ts";
 
@@ -10,12 +11,9 @@ import { firstWebAddress } from "#lib/share/share.ts";
  * (Suggest for a Viewer). */
 export type ShareForm = "request" | "shopping";
 
-/** The share page: the choice screen, or a message, before any form opens. */
-export const SHARE_PATH = "/share";
-
 /** The page each form is on. */
 export const SHARE_FORM_PATHS: Record<ShareForm, string> = {
-  request: "/requests/new",
+  request: NEW_REQUEST_PATH,
   shopping: "/shopping-list",
 };
 
