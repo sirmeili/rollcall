@@ -38,7 +38,7 @@
 {/if}
 <div class="values">
   {#if !(draft && editing)}
-    <dl class="fields">
+    <dl class="fields field-grid">
       <div class="field name">
         <dt>{NAME_FIELD.label}</dt>
         <dd>{product.display_name}</dd>
@@ -116,8 +116,8 @@
     font-weight: 600;
   }
 
-  /* Over phone width a Viewer's five values sit side by side, in the columns of an
-     Editor's fields, the name across two, and wrap when they don't fit. */
+  /* Over phone width (just over PHONE_QUERY in lib/viewport.svelte.ts) a Viewer's five values
+     sit side by side in the columns of an Editor's fields: .field-grid in app.css. */
   @media (min-width: 601px) {
     .values {
       display: flex;
@@ -131,8 +131,6 @@
     }
 
     .fields {
-      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-      gap: 12px 14px;
       align-items: start;
     }
 
@@ -140,11 +138,6 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
-      min-width: 0;
-    }
-
-    .field.name {
-      grid-column: span 2;
     }
   }
 </style>
