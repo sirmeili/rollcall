@@ -151,6 +151,92 @@ describe("Requests list tabs", () => {
   });
 });
 
+describe("Requests list after Back and Forward", () => {
+  type Snap = { capture: () => unknown; restore: (value: unknown) => void };
+  const snapshotOf = (component: unknown): Snap => (component as { snapshot: Snap }).snapshot;
+
+  /** Leave the page as a user set it, and come back to a fresh copy restored from it. */
+  async function comeBack(set: () => Promise<void>): Promise<void> {
+    const left = render(ListPage);
+    await set();
+    const captured = snapshotOf(left.component).capture();
+    left.unmount();
+    api.listRequests.mockClear();
+
+    const back = render(ListPage);
+    snapshotOf(back.component).restore(captured);
+  }
+
+  const pressed = (name: string): HTMLElement => screen.getByRole("button", { name });
+
+  it("brings back the status chips and Only mine, and the requests they pick", async () => {
+    signIn(FRANK);
+    api.listRequests.mockImplementation(async (query: { statuses: string[] }) =>
+      query.statuses.includes("queued") ? [row({ id: 7, title: "Queued dice tower" })] : [row()],
+    );
+
+    await comeBack(async () => {
+      const filter = await screen.findByRole("group", { name: "Filter by status" });
+      await userEvent.click(within(filter).getByRole("button", { name: "Queued" }));
+      await userEvent.click(screen.getByRole("button", { name: "Only mine" }));
+    });
+
+    expect(await screen.findByText("Queued dice tower")).toBeVisible();
+    expect(screen.queryByText("Wingspan insert")).toBeNull();
+    expect(pressed("Active")).toHaveAttribute("aria-pressed", "true");
+    expect(pressed("Queued")).toHaveAttribute("aria-pressed", "true");
+    expect(pressed("Failed")).toHaveAttribute("aria-pressed", "false");
+    expect(pressed("Only mine")).toHaveAttribute("aria-pressed", "true");
+    expect(lastQuery()).toEqual({ tab: "active", statuses: ["queued"], mine: true });
+  });
+
+  it("brings back the tab and its requests", async () => {
+    signIn(DANA);
+    api.listRequests.mockImplementation(async (query: { tab: string }) =>
+      query.tab === "closed" ? [row({ id: 9, title: "Picked-up planter" })] : [row()],
+    );
+
+    await comeBack(async () => {
+      await userEvent.click(await screen.findByRole("button", { name: "Closed" }));
+    });
+
+    expect(await screen.findByText("Picked-up planter")).toBeVisible();
+    expect(screen.queryByText("Wingspan insert")).toBeNull();
+    expect(pressed("Closed")).toHaveAttribute("aria-pressed", "true");
+    expect(lastQuery()).toEqual({ ...ACTIVE, tab: "closed" });
+  });
+
+  it("keeps chips picked on Active while another tab was shown", async () => {
+    signIn(DANA);
+
+    await comeBack(async () => {
+      const filter = await screen.findByRole("group", { name: "Filter by status" });
+      await userEvent.click(within(filter).getByRole("button", { name: "Printing" }));
+      await userEvent.click(screen.getByRole("button", { name: "Closed" }));
+    });
+
+    await waitFor(() => expect(pressed("Closed")).toHaveAttribute("aria-pressed", "true"));
+    expect(screen.queryByRole("group", { name: "Filter by status" })).toBeNull();
+
+    await userEvent.click(pressed("Active"));
+    expect(pressed("Printing")).toHaveAttribute("aria-pressed", "true");
+    expect(lastQuery()).toEqual({ ...ACTIVE, statuses: ["printing"] });
+  });
+
+  it("starts a fresh visit on Active, with no chips and Only mine off", async () => {
+    signIn(FRANK);
+    render(ListPage);
+
+    const filter = await screen.findByRole("group", { name: "Filter by status" });
+    expect(pressed("Active")).toHaveAttribute("aria-pressed", "true");
+    for (const chip of within(filter).getAllByRole("button")) {
+      expect(chip).toHaveAttribute("aria-pressed", "false");
+    }
+    expect(pressed("Only mine")).toHaveAttribute("aria-pressed", "false");
+    expect(lastQuery()).toEqual(ACTIVE);
+  });
+});
+
 describe("Requests list empty states", () => {
   it.each([
     // The New request links: in the page head, and in an empty Active tab.
