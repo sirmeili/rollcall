@@ -131,6 +131,7 @@ A phone without MIFARE Classic support should say so on Scan. A Pixel cannot sho
 80. `[either]` Share a 3MF or STL of 80 to 95 MB from a file manager: New request opens with it uploading, and it uploads. Then on Android's Settings, Apps, RollCall, Storage and cache, the cache is not grown by the model's size.
 81. `[either]` On a phone paired with a code (a shared phone), with no one signed in, share a MakerWorld or Printables page from the browser to RollCall: the sign-in page opens. Sign in as a Requester: the app asks Print request or Filament. Sign out, share the page again and sign in as a Viewer who isn't a Requester: Add to shopping list opens as Suggest, with the whole shared text above it.
 82. `[either]` Unlink the phone on Pairing, so it isn't set up, and share a page from the browser to RollCall: the app says "Set up RollCall first" and opens no form. Tap OK: Pairing opens. Once the phone is set up again (28), the app shows its opening screen, not the share.
+83. `[either]` With the phone on USB, share RollCall a file it refuses (a `file:` address): `adb shell am start -a android.intent.action.SEND -t application/octet-stream --eu android.intent.extra.STREAM file:///sdcard/Download/dragon.3mf -n io.github.sirmeili.rollcall/.MainActivity`. The app says "RollCall couldn't read that file" and opens no form; tap OK: the opening screen. Run it again with `--es android.intent.extra.TEXT https://makerworld.com/en/models/1` added: the app asks Print request or Filament, and Print request opens New request with that address in Link.
 
 **Web app**
 
