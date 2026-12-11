@@ -53,10 +53,13 @@
     }
   }
 
+  // On a phone that isn't paired, the share page only says to set RollCall up first.
+  const unpairedShare = $derived(!phone.paired && page.url.pathname === SHARE_PATH);
   // In the phone app, Scan and Pairing work without signing in (the phone is a scanner),
   // and until a server is chosen or the phone is paired there is no server to sign in to.
   const phonePage = $derived(
-    phone.app && (isPhonePath(page.url.pathname) || (!phone.paired && !phone.server)),
+    phone.app &&
+      (isPhonePath(page.url.pathname) || (!phone.paired && !phone.server) || unpairedShare),
   );
   // A phone being set up by signing in needs the sign-in even on Pairing.
   const wantsSession = $derived(
@@ -106,10 +109,11 @@
 
   $effect(() => {
     if (!phone.app || !phone.loaded) return;
-    const onPair = page.url.pathname === "/pair";
-    if (!phone.paired && !phone.server && !onPair) {
+    // Pairing, or the share page saying to set RollCall up first.
+    const stay = page.url.pathname === "/pair" || unpairedShare;
+    if (!phone.paired && !phone.server && !stay) {
       void goto("/pair", { replaceState: true });
-    } else if (!phone.paired && phone.server && session.user && !onPair) {
+    } else if (!phone.paired && phone.server && session.user && !stay) {
       // Signed in: finish setting the phone up.
       void goto("/pair", { replaceState: true });
     } else if (phone.paired && openedAt === "/") {

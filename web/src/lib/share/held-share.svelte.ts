@@ -48,8 +48,8 @@ export function openShareForm(form: ShareForm): Promise<void> {
   return goto(SHARE_FORM_PATHS[form], { replaceState: true });
 }
 
-/** Drop the share and go to the opening screen. */
+/** Drop the share and go to the opening screen, or Pairing on a phone that isn't paired. */
 export function leaveShare(): Promise<void> {
   heldShare.drop();
-  return goto(phone.openingPath, { replaceState: true });
+  return goto(phone.paired ? phone.openingPath : "/pair", { replaceState: true });
 }

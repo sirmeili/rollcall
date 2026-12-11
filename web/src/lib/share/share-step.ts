@@ -21,6 +21,8 @@ export const SHARE_FORM_PATHS: Record<ShareForm, string> = {
 
 export const NO_ADDRESS = "RollCall can take a file or a link.";
 export const NOT_REQUESTER = "You can't submit print requests.";
+/** A share on a phone that isn't paired is dropped with this, not kept through Pairing. */
+export const SET_UP_FIRST = "Set up RollCall first.";
 
 export type ShareStep =
   /** Nothing opens; the message says why. */

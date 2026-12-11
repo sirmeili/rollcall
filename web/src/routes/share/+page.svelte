@@ -1,15 +1,19 @@
 <script lang="ts">
   /** The share page: where a share from another app lands, once someone is signed in. It
    * asks a Requester sharing a link whether it's a print request or filament, goes straight
-   * to a form when there is nothing to ask, or says why nothing can open. */
+   * to a form when there is nothing to ask, or says why nothing can open. On a phone that
+   * isn't paired, it says to set RollCall up first, without asking to sign in. */
   import { session } from "#lib/auth/session.svelte.ts";
   import { backCloses } from "#lib/phone/back-layer.svelte.ts";
+  import { phone } from "#lib/phone/phone-state.svelte.ts";
   import { heldShare, leaveShare, openShareForm } from "#lib/share/held-share.svelte.ts";
-  import { shareStep } from "#lib/share/share-step.ts";
+  import { SET_UP_FIRST, shareStep, type ShareStep } from "#lib/share/share-step.ts";
 
-  const step = $derived(
-    heldShare.share && session.user ? shareStep(heldShare.share, session.user) : null,
-  );
+  const step: ShareStep | null = $derived.by(() => {
+    if (!heldShare.share) return null;
+    if (!phone.paired) return { kind: "message", message: SET_UP_FIRST };
+    return session.user ? shareStep(heldShare.share, session.user) : null;
+  });
 
   // Nothing held (dropped already, or the page reached by Back): the opening screen.
   if (!heldShare.share) void leaveShare();

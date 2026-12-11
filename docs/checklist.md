@@ -129,6 +129,8 @@ A phone without MIFARE Classic support should say so on Scan. A Pixel cannot sho
 78. `[either]` In a file manager that labels 3MF files `application/octet-stream`, such as Files by Google, share a 3MF model: RollCall is in the share sheet. Pick it: New request opens straight away, with no Print request or Filament, the file uploading in the model file field and its name above the form. When it has uploaded, fill the form in and submit: the request opens with the file.
 79. `[either]` Share a photo from the Photos app to RollCall: New request opens with the photo's name above the form and "… isn't a 3MF or STL file. Choose a .3mf or .stl file." under the model file field, and nothing uploads. Press Back: the opening screen.
 80. `[either]` Share a 3MF or STL of 80 to 95 MB from a file manager: New request opens with it uploading, and it uploads. Then on Android's Settings, Apps, RollCall, Storage and cache, the cache is not grown by the model's size.
+81. `[either]` On a phone paired with a code (a shared phone), with no one signed in, share a MakerWorld or Printables page from the browser to RollCall: the sign-in page opens. Sign in as a Requester: the app asks Print request or Filament. Sign out, share the page again and sign in as a Viewer who isn't a Requester: Add to shopping list opens as Suggest, with the whole shared text above it.
+82. `[either]` Unlink the phone on Pairing, so it isn't set up, and share a page from the browser to RollCall: the app says "Set up RollCall first" and opens no form. Tap OK: Pairing opens. Once the phone is set up again (28), the app shows its opening screen, not the share.
 
 **Web app**
 

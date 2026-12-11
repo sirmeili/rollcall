@@ -457,6 +457,131 @@ describe("filament from a shared link", () => {
   });
 });
 
+describe("a share with no one signed in", () => {
+  /** Sign out, share `text`, and follow the app to the sign-in page it asks for. */
+  async function shareSignedOut(text: string = LINK_TEXT): Promise<void> {
+    cleanup();
+    session.user = null;
+    nav.goto.mockReset();
+    at("/scan");
+    render(Layout, { children });
+    native.share({ kind: "text", text });
+    await waitFor(() => expect(nav.goto).toHaveBeenCalledWith("/share"));
+    cleanup();
+
+    // The share page opened: signed out, the app asks to sign in and comes back to it.
+    nav.goto.mockReset();
+    at("/share");
+    render(Layout, { children });
+    await waitFor(() =>
+      expect(nav.goto).toHaveBeenCalledWith("/login?next=%2Fshare", { replaceState: true }),
+    );
+  }
+
+  it("asks to sign in, then carries on to the choice screen for a Requester", async () => {
+    await shareSignedOut();
+
+    signIn(me("editor", { requester: true }));
+    open("/share");
+
+    expect(screen.getByRole("button", { name: "Print request" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filament" })).toBeInTheDocument();
+  });
+
+  it("carries on as the user who signed in, following their Requester permission", async () => {
+    await shareSignedOut();
+
+    signIn(me("viewer", { requester: false }));
+    open("/share");
+
+    await waitFor(() => expect(wentTo()).toEqual(["/shopping-list", { replaceState: true }]));
+    follow();
+    expect(await screen.findByRole("form", { name: "Add to shopping list" })).toBeInTheDocument();
+    expect(screen.getByRole("note", { name: "Shared" })).toHaveTextContent(LINK_TEXT);
+  });
+
+  it("carries a message through sign-in", async () => {
+    await shareSignedOut("no address here");
+
+    signIn(REQUESTER);
+    open("/share");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("RollCall can take a file or a link");
+  });
+
+  it("keeps the share in memory only, never in the phone's storage", async () => {
+    await shareSignedOut();
+
+    const stored = [...native.storage.values(), JSON.stringify({ ...localStorage })].join("\n");
+    expect(stored).not.toContain("makerworld");
+  });
+});
+
+describe("a share on a phone that isn't paired", () => {
+  /** Unpair the phone (with `server` chosen to sign in to, and `user` signed in, while it is
+   * being set up), share a link from Pairing, and open the share page it leads to. */
+  async function shareUnpaired(server: string | null = null, user: Me | null = null) {
+    cleanup();
+    await phone.unpair();
+    if (server) await phone.chooseServer(server);
+    session.user = user;
+    nav.goto.mockReset();
+    at("/pair");
+    render(Layout, { children });
+    native.share({ kind: "text", text: LINK_TEXT });
+    await waitFor(() => expect(nav.goto).toHaveBeenCalledWith("/share"));
+    cleanup();
+
+    nav.goto.mockReset();
+    at("/share");
+    render(Layout, { children });
+    await screen.findByText("page content");
+    open("/share");
+  }
+
+  it.each([
+    { setup: "a new phone", server: null, user: null },
+    { setup: "a phone with a server chosen", server: PAIRING.url, user: null },
+    { setup: "a phone being set up by a signed-in user", server: PAIRING.url, user: REQUESTER },
+  ])("says to set RollCall up first on $setup, and opens no form", async ({ server, user }) => {
+    await shareUnpaired(server, user);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Set up RollCall first");
+    expect(screen.queryByRole("button", { name: "Print request" })).not.toBeInTheDocument();
+    expect(nav.goto).not.toHaveBeenCalledWith("/pair", { replaceState: true });
+    expect(nav.goto).not.toHaveBeenCalledWith(expect.stringMatching(/^\/login/), {
+      replaceState: true,
+    });
+  });
+
+  it("goes to Pairing on OK", async () => {
+    await shareUnpaired();
+
+    await userEvent.click(screen.getByRole("button", { name: "OK" }));
+
+    expect(wentTo()).toEqual(["/pair", { replaceState: true }]);
+  });
+
+  it("goes to Pairing on Back", async () => {
+    await shareUnpaired();
+
+    native.pressBack(true);
+
+    expect(wentTo()).toEqual(["/pair", { replaceState: true }]);
+  });
+
+  it("drops the share: finishing Pairing doesn't bring it back", async () => {
+    await shareUnpaired();
+    await userEvent.click(screen.getByRole("button", { name: "OK" }));
+
+    await savePairing(PAIRING, "AABB");
+    await phone.load();
+    signIn(REQUESTER);
+
+    expectDropped();
+  });
+});
+
 describe("a print request from a shared file", () => {
   /** The model upload route, reached through XMLHttpRequest as the form uploads. The test
    * answers each upload as the server would. */
