@@ -3,6 +3,7 @@
 
 import type { Me } from "#lib/api/types.ts";
 import type { Share } from "#lib/phone/bridge.ts";
+import { NEW_REQUEST_PATH } from "#lib/nav.ts";
 import { canSubmit } from "#lib/requests/access.ts";
 import { firstWebAddress } from "#lib/share/share.ts";
 
@@ -10,12 +11,9 @@ import { firstWebAddress } from "#lib/share/share.ts";
  * (Suggest for a Viewer). */
 export type ShareForm = "request" | "shopping";
 
-/** The share page: the choice screen, or a message, before any form opens. */
-export const SHARE_PATH = "/share";
-
 /** The page each form is on. */
 export const SHARE_FORM_PATHS: Record<ShareForm, string> = {
-  request: "/requests/new",
+  request: NEW_REQUEST_PATH,
   shopping: "/shopping-list",
 };
 
@@ -23,7 +21,8 @@ export const NO_ADDRESS = "RollCall can take a file or a link.";
 export const NOT_REQUESTER = "You can't submit print requests.";
 /** A share on a phone that isn't paired is dropped with this, not kept through Pairing. */
 export const SET_UP_FIRST = "Set up RollCall first.";
-/** A shared file RollCall couldn't read, with no link in the share to fall back on. */
+/** A shared file RollCall couldn't read, with no link in the share to fall back on. Only a
+ * Requester sees it: anyone else couldn't submit the file anyway. */
 export const UNREADABLE = "RollCall couldn't read that file.";
 
 export type ShareStep =
@@ -35,11 +34,11 @@ export type ShareStep =
   | { kind: "open"; form: ShareForm };
 
 export function shareStep(share: Share, user: Me): ShareStep {
-  if (share.kind === "unreadable") return { kind: "message", message: UNREADABLE };
-  if (share.kind === "file") {
-    return canSubmit(user)
+  if (share.kind !== "text") {
+    if (!canSubmit(user)) return { kind: "message", message: NOT_REQUESTER };
+    return share.kind === "file"
       ? { kind: "open", form: "request" }
-      : { kind: "message", message: NOT_REQUESTER };
+      : { kind: "message", message: UNREADABLE };
   }
   if (firstWebAddress(share.text) === null) return { kind: "message", message: NO_ADDRESS };
   return canSubmit(user) ? { kind: "choose" } : { kind: "open", form: "shopping" };

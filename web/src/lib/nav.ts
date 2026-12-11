@@ -20,6 +20,9 @@ export const ACCOUNT_PATH = "/account";
 /** The request form. */
 export const NEW_REQUEST_PATH = "/requests/new";
 
+/** The share page: what a share from another app opens, before any form. */
+export const SHARE_PATH = "/share";
+
 /** The Add a spool form. */
 export const NEW_SPOOL_PATH = "/spools/new";
 
@@ -93,10 +96,10 @@ export function mayOpen(user: Me | null | undefined, pathname: string): boolean 
 
 /** Titles for pages that are not in the nav (or are sub-pages with their own name). */
 const TITLES: Record<string, string> = {
-  "/account": "Account",
+  [ACCOUNT_PATH]: "Account",
   [NEW_SPOOL_PATH]: "Add a spool",
   [NEW_REQUEST_PATH]: "New request",
-  "/share": "Share",
+  [SHARE_PATH]: "Share",
 };
 
 /** The title the phone layout's top bar shows for a path. */
