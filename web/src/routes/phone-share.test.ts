@@ -1,6 +1,6 @@
 // Shares from other apps in the phone app: a link shared to RollCall, the choice between a
 // print request and filament, the new request form it opens, and leaving it.
-import { cleanup, render, screen, waitFor } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { createRawSnippet, type Component } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -578,6 +578,158 @@ describe("a share on a phone that isn't paired", () => {
     await phone.load();
     signIn(REQUESTER);
 
+    expectDropped();
+  });
+});
+
+describe("a print request from a shared file", () => {
+  /** The model upload route, reached through XMLHttpRequest as the form uploads. The test
+   * answers each upload as the server would. */
+  class UploadXhr {
+    static sent: UploadXhr[] = [];
+    url = "";
+    body: unknown = null;
+    status = 0;
+    responseText = "";
+    withCredentials = false;
+    upload: { onprogress: ((event: ProgressEvent) => void) | null } = { onprogress: null };
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    onabort: (() => void) | null = null;
+
+    open(_method: string, url: string): void {
+      this.url = url;
+    }
+
+    setRequestHeader(): void {}
+
+    send(body: unknown): void {
+      this.body = body;
+      UploadXhr.sent.push(this);
+    }
+
+    abort(): void {
+      this.onabort?.();
+    }
+
+    /** Answer the upload as uploaded. */
+    uploaded(name: string): void {
+      this.status = 201;
+      this.responseText = JSON.stringify({ id: "u1", name, size: 12, kind: "3mf", details: null });
+      this.onload?.();
+    }
+  }
+
+  beforeEach(() => {
+    UploadXhr.sent = [];
+    vi.stubGlobal("XMLHttpRequest", UploadXhr);
+  });
+
+  function modelFile(name: string): File {
+    return new File(["solid dragon"], name);
+  }
+
+  /** Share `file` with the app open, and open the page the share page leads to. */
+  async function shareFile(file: File): Promise<void> {
+    nav.goto.mockReset();
+    native.share({ kind: "file", file });
+    await waitFor(() => expect(nav.goto).toHaveBeenCalledWith("/share"));
+    follow();
+  }
+
+  async function openForm(file: File = modelFile("dragon.3mf")): Promise<void> {
+    await shareFile(file);
+    await waitFor(() => expect(wentTo()).toEqual(["/requests/new", { replaceState: true }]));
+    follow();
+    await screen.findByLabelText("Title");
+  }
+
+  it("opens the new request form straight away, uploading the file as if picked", async () => {
+    const file = modelFile("dragon.3mf");
+    await openForm(file);
+
+    expect(screen.getByRole("progressbar", { name: "Uploading dragon.3mf" })).toBeVisible();
+    expect(UploadXhr.sent).toHaveLength(1);
+    expect(UploadXhr.sent[0]?.url).toContain("/api/v1/requests/uploads?name=dragon.3mf");
+    expect(UploadXhr.sent[0]?.body).toBe(file);
+    expect(screen.getByRole("note", { name: "Shared" })).toHaveTextContent("dragon.3mf");
+  });
+
+  it("submits the uploaded file as the form does today, without the reminder", async () => {
+    await openForm();
+
+    UploadXhr.sent[0]?.uploaded("dragon.3mf");
+    expect(await screen.findByText("1 KB · uploaded")).toBeVisible();
+    await userEvent.type(screen.getByLabelText("Title"), "Dragon");
+    await userEvent.click(screen.getByRole("button", { name: "Add Blue PLA" }));
+    await userEvent.click(screen.getByRole("button", { name: "Submit request" }));
+
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    expect(submitted[0]).toEqual({
+      title: "Dragon",
+      notes: "",
+      quantity: 1,
+      needed_by: null,
+      priority: "normal",
+      link: null,
+      choices: [{ product_id: 7, note: "", model_filament: null }],
+      upload_id: "u1",
+    });
+    await waitFor(() => expect(wentTo()).toEqual(["/requests/43", { replaceState: true }]));
+  });
+
+  it("gives a file that isn't a 3MF or STL the upload's own error", async () => {
+    await openForm(modelFile("IMG_2041.jpg"));
+
+    expect(
+      screen.getByText("IMG_2041.jpg isn't a 3MF or STL file. Choose a .3mf or .stl file."),
+    ).toBeVisible();
+    expect(UploadXhr.sent).toHaveLength(0);
+    expect(screen.getByRole("note", { name: "Shared" })).toHaveTextContent("IMG_2041.jpg");
+  });
+
+  it("lets the file be removed and a link added", async () => {
+    await openForm();
+    UploadXhr.sent[0]?.uploaded("dragon.3mf");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Remove dragon.3mf" }));
+    await userEvent.type(screen.getByLabelText(/Link/), "https://example.com/dragon");
+
+    expect(screen.getByText("Drag a 3MF or STL file here")).toBeVisible();
+    expect(screen.getByLabelText(/Link/)).toHaveValue("https://example.com/dragon");
+  });
+
+  it("lets the file be replaced", async () => {
+    await openForm();
+    UploadXhr.sent[0]?.uploaded("dragon.3mf");
+    await screen.findByRole("button", { name: "Replace dragon.3mf" });
+
+    const other = modelFile("castle.stl");
+    await fireEvent.change(screen.getByLabelText("Model file"), { target: { files: [other] } });
+
+    expect(screen.getByRole("progressbar", { name: "Uploading castle.stl" })).toBeVisible();
+    expect(UploadXhr.sent[1]?.body).toBe(other);
+  });
+
+  it.each(["viewer", "editor", "admin"] as const)(
+    "tells a %s who isn't a Requester they can't submit print requests",
+    async (role) => {
+      signIn(me(role, { requester: false }));
+      await shareFile(modelFile("dragon.3mf"));
+
+      expect(screen.getByRole("alert")).toHaveTextContent("You can't submit print requests");
+      expect(nav.goto).not.toHaveBeenCalledWith("/requests/new", expect.anything());
+      await userEvent.click(screen.getByRole("button", { name: "OK" }));
+      expect(wentTo()).toEqual(["/scan", { replaceState: true }]);
+    },
+  );
+
+  it("goes to the opening screen and drops the share on Cancel", async () => {
+    await openForm();
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(wentTo()).toEqual(["/scan", { replaceState: true }]);
     expectDropped();
   });
 });

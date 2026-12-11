@@ -20,6 +20,7 @@ export const SHARE_FORM_PATHS: Record<ShareForm, string> = {
 };
 
 export const NO_ADDRESS = "RollCall can take a file or a link.";
+export const NOT_REQUESTER = "You can't submit print requests.";
 /** A share on a phone that isn't paired is dropped with this, not kept through Pairing. */
 export const SET_UP_FIRST = "Set up RollCall first.";
 
@@ -32,7 +33,11 @@ export type ShareStep =
   | { kind: "open"; form: ShareForm };
 
 export function shareStep(share: Share, user: Me): ShareStep {
-  if (share.kind === "file") return { kind: "open", form: "request" };
+  if (share.kind === "file") {
+    return canSubmit(user)
+      ? { kind: "open", form: "request" }
+      : { kind: "message", message: NOT_REQUESTER };
+  }
   if (firstWebAddress(share.text) === null) return { kind: "message", message: NO_ADDRESS };
   return canSubmit(user) ? { kind: "choose" } : { kind: "open", form: "shopping" };
 }

@@ -17,8 +17,14 @@ import {
   type PushEndpoint,
   type PhoneNotificationPermission,
   type PushRoute,
+  type Share,
   type TagRead,
 } from "#lib/phone/bridge.ts";
+
+/** What the plugin sends for a share: the text, or a file it copied into the app's cache,
+ * with the path to fetch it from and its display name. A model can be up to 95 MB, so the
+ * bytes never cross the bridge. */
+export type SharedEvent = { text: string } | { path: string; name: string };
 
 export interface RollCallPlugin {
   appInfo(): Promise<{ version: string }>;
@@ -40,6 +46,8 @@ export interface RollCallPlugin {
   notificationPermission(): Promise<{ permission: PhoneNotificationPermission }>;
   requestNotificationPermission(): Promise<{ permission: PhoneNotificationPermission }>;
   pushRouteName(): Promise<{ name?: string | null }>;
+  /** Delete a shared file's copy from the app's cache. */
+  clearShared(options: { path: string }): Promise<void>;
   addListener(
     eventName: "pushEndpoint",
     listener: (event: { endpoint?: PushEndpoint | null }) => void,
@@ -50,7 +58,7 @@ export interface RollCallPlugin {
   ): Promise<PluginListenerHandle>;
   addListener(
     eventName: "shared",
-    listener: (event: { text: string }) => void,
+    listener: (event: SharedEvent) => void,
   ): Promise<PluginListenerHandle>;
 }
 
@@ -66,6 +74,22 @@ export interface AppPlugin {
     listener: (event: { canGoBack: boolean }) => void,
   ): Promise<PluginListenerHandle>;
   minimizeApp(): Promise<void>;
+}
+
+/** The share a `shared` event brings, or null when a shared file's copy can't be read. A
+ * file's copy is fetched into memory and then cleared from the cache, read or not. */
+async function shareOf(plugin: RollCallPlugin, event: SharedEvent): Promise<Share | null> {
+  if ("text" in event) return { kind: "text", text: event.text };
+  try {
+    const response = await fetch(Capacitor.convertFileSrc(event.path));
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    return { kind: "file", file: new File([blob], event.name, { type: blob.type }) };
+  } catch {
+    return null;
+  } finally {
+    void plugin.clearShared({ path: event.path }).catch(() => {});
+  }
 }
 
 function aborted(): Error {
@@ -116,7 +140,11 @@ export function nativeBridge(plugin: RollCallPlugin, version: string, app: AppPl
     onNotificationOpen: (listener) =>
       stopping(plugin.addListener("notificationOpened", ({ path }) => listener(path))),
     onShare: (listener) =>
-      stopping(plugin.addListener("shared", ({ text }) => listener({ kind: "text", text }))),
+      stopping(
+        plugin.addListener("shared", (event) => {
+          void shareOf(plugin, event).then((share) => share && listener(share));
+        }),
+      ),
     notificationPermission: async () => (await plugin.notificationPermission()).permission,
     requestNotificationPermission: async () =>
       (await plugin.requestNotificationPermission()).permission,
