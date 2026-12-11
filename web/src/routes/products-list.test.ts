@@ -34,6 +34,15 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
+/** Asserts the elements come in this order in the page, each after the one before. */
+function expectInOrder(elements: Element[]): void {
+  for (const [i, element] of elements.slice(1).entries()) {
+    expect(
+      elements[i].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  }
+}
+
 describe.each(WIDTHS)("Products $width", ({ phone }) => {
   beforeEach(() => atWidth(phone));
 
@@ -141,6 +150,41 @@ describe.each(WIDTHS)("Products $width", ({ phone }) => {
     expect(valueOf(detail, "On order")).toHaveTextContent(/^—$/);
     expect(valueOf(detail, "Source")).toHaveTextContent(/^Added by hand$/);
     expect(valueOf(detail, "Catalog color")).toHaveTextContent("Not linked");
+  });
+
+  it("orders a Viewer's expanded row: the five values, then On order, Source, catalog color and View spools", async () => {
+    signedInAs("viewer");
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    expectInOrder([
+      valueOf(detail, "Display name"),
+      valueOf(detail, "Low-stock threshold"),
+      valueOf(detail, "Nearly-out %"),
+      valueOf(detail, "Almost-gone %"),
+      valueOf(detail, "Default price ($)"),
+      valueOf(detail, "On order"),
+      valueOf(detail, "Source"),
+      valueOf(detail, "Catalog color"),
+      within(detail).getByRole("link", { name: "View spools" }),
+    ]);
+  });
+
+  it("orders an Editor's expanded row: the five fields and their status, then On order, Source, catalog color and View spools", async () => {
+    signedInAs("editor");
+    render(ProductsPage);
+
+    const detail = await expand("Black PLA Basic");
+    const inputs = [...detail.querySelectorAll("input")];
+    expect(inputs).toHaveLength(5);
+    expectInOrder([
+      ...inputs,
+      within(detail).getByRole("status"),
+      valueOf(detail, "On order"),
+      valueOf(detail, "Source"),
+      valueOf(detail, "Catalog color"),
+      within(detail).getByRole("link", { name: "View spools" }),
+    ]);
   });
 
   it("shows the catalog color without its link control to a Viewer", async () => {
