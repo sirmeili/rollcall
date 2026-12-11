@@ -24,6 +24,18 @@ const LOW_BLACK = {
   ],
 };
 
+/** Black's catalog link, after the catalog dropped its color. */
+const DROPPED_LINK = {
+  ...BLACK.product.catalog_link!,
+  uuid: null,
+  name: null,
+  line: null,
+  hexes: null,
+  in_catalog: false,
+  was_line: "PLA Basic",
+  was_name: "Black",
+};
+
 /** Jade White PETG: not Low stock, no open spools. */
 const CALM_WHITE = { ...WHITE, low_stock: false, open_spools: [] };
 
@@ -79,6 +91,19 @@ describe("Products' collapsed row wider than a phone", () => {
 
     const [black] = await rows();
     expect(within(black).getByText("No longer in the catalog")).toBeInTheDocument();
+  });
+
+  it("shows a dropped catalog color as plain muted text, as Not linked looks, not a flag", async () => {
+    stock.getInventory.mockResolvedValue([
+      { ...LOW_BLACK, product: { ...BLACK.product, catalog_link: DROPPED_LINK } },
+      CALM_WHITE,
+    ]);
+    render(ProductsPage);
+
+    const [black, white] = await rows();
+    const dropped = within(black).getByText("No longer in the catalog");
+    expect(dropped).not.toHaveClass("badge-low");
+    expect(dropped.className).toBe(within(white).getByText("Not linked").className);
   });
 
   it("flags a Low-stock product LOW, and only that one", async () => {

@@ -15,7 +15,7 @@
 {#if !link}
   <span class="muted">Not linked</span>
 {:else if !link.in_catalog}
-  <span class="badge-low">No longer in the catalog</span>
+  <span class="muted">No longer in the catalog</span>
 {:else}
   {#if link.hexes}<Ring rgba="{link.hexes[0]}FF" size="sm" />{/if}
   <span class="n">{linkName(link.line, link.name)}</span>
