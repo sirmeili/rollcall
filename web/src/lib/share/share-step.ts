@@ -20,6 +20,7 @@ export const SHARE_FORM_PATHS: Record<ShareForm, string> = {
 };
 
 export const NO_ADDRESS = "RollCall can take a file or a link.";
+export const NOT_REQUESTER = "You can't submit print requests.";
 
 export type ShareStep =
   /** Nothing opens; the message says why. */
@@ -30,7 +31,11 @@ export type ShareStep =
   | { kind: "open"; form: ShareForm };
 
 export function shareStep(share: Share, user: Me): ShareStep {
-  if (share.kind === "file") return { kind: "open", form: "request" };
+  if (share.kind === "file") {
+    return canSubmit(user)
+      ? { kind: "open", form: "request" }
+      : { kind: "message", message: NOT_REQUESTER };
+  }
   if (firstWebAddress(share.text) === null) return { kind: "message", message: NO_ADDRESS };
   return canSubmit(user) ? { kind: "choose" } : { kind: "open", form: "shopping" };
 }

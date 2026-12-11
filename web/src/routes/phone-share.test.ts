@@ -1,6 +1,6 @@
 // Shares from other apps in the phone app: a link shared to RollCall, the choice between a
 // print request and filament, the new request form it opens, and leaving it.
-import { cleanup, render, screen, waitFor } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { createRawSnippet, type Component } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -399,5 +399,83 @@ describe("a print request from a shared file", () => {
     expect(UploadXhr.sent[0]?.url).toContain("/api/v1/requests/uploads?name=dragon.3mf");
     expect(UploadXhr.sent[0]?.body).toBe(file);
     expect(screen.getByRole("note", { name: "Shared" })).toHaveTextContent("dragon.3mf");
+  });
+
+  it("submits the uploaded file as the form does today, without the reminder", async () => {
+    await openForm();
+
+    UploadXhr.sent[0]?.uploaded("dragon.3mf");
+    expect(await screen.findByText("1 KB · uploaded")).toBeVisible();
+    await userEvent.type(screen.getByLabelText("Title"), "Dragon");
+    await userEvent.click(screen.getByRole("button", { name: "Add Blue PLA" }));
+    await userEvent.click(screen.getByRole("button", { name: "Submit request" }));
+
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    expect(submitted[0]).toEqual({
+      title: "Dragon",
+      notes: "",
+      quantity: 1,
+      needed_by: null,
+      priority: "normal",
+      link: null,
+      choices: [{ product_id: 7, note: "", model_filament: null }],
+      upload_id: "u1",
+    });
+    await waitFor(() => expect(wentTo()).toEqual(["/requests/43", { replaceState: true }]));
+  });
+
+  it("gives a file that isn't a 3MF or STL the upload's own error", async () => {
+    await openForm(modelFile("IMG_2041.jpg"));
+
+    expect(
+      screen.getByText("IMG_2041.jpg isn't a 3MF or STL file. Choose a .3mf or .stl file."),
+    ).toBeVisible();
+    expect(UploadXhr.sent).toHaveLength(0);
+    expect(screen.getByRole("note", { name: "Shared" })).toHaveTextContent("IMG_2041.jpg");
+  });
+
+  it("lets the file be removed and a link added", async () => {
+    await openForm();
+    UploadXhr.sent[0]?.uploaded("dragon.3mf");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Remove dragon.3mf" }));
+    await userEvent.type(screen.getByLabelText(/Link/), "https://example.com/dragon");
+
+    expect(screen.getByText("Drag a 3MF or STL file here")).toBeVisible();
+    expect(screen.getByLabelText(/Link/)).toHaveValue("https://example.com/dragon");
+  });
+
+  it("lets the file be replaced", async () => {
+    await openForm();
+    UploadXhr.sent[0]?.uploaded("dragon.3mf");
+    await screen.findByRole("button", { name: "Replace dragon.3mf" });
+
+    const other = modelFile("castle.stl");
+    await fireEvent.change(screen.getByLabelText("Model file"), { target: { files: [other] } });
+
+    expect(screen.getByRole("progressbar", { name: "Uploading castle.stl" })).toBeVisible();
+    expect(UploadXhr.sent[1]?.body).toBe(other);
+  });
+
+  it.each(["viewer", "editor", "admin"] as const)(
+    "tells a %s who isn't a Requester they can't submit print requests",
+    async (role) => {
+      signIn(me(role, { requester: false }));
+      await shareFile(modelFile("dragon.3mf"));
+
+      expect(screen.getByRole("alert")).toHaveTextContent("You can't submit print requests");
+      expect(nav.goto).not.toHaveBeenCalledWith("/requests/new", expect.anything());
+      await userEvent.click(screen.getByRole("button", { name: "OK" }));
+      expect(wentTo()).toEqual(["/scan", { replaceState: true }]);
+    },
+  );
+
+  it("goes to the opening screen and drops the share on Cancel", async () => {
+    await openForm();
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(wentTo()).toEqual(["/scan", { replaceState: true }]);
+    expectDropped();
   });
 });
