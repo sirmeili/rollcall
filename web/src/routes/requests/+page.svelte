@@ -36,20 +36,25 @@
   let collection = $state<number | undefined>(undefined);
 
   /**
-   * Back and Forward bring the tab, the status chips and Only mine back as they were, chips
-   * picked on Active included while another tab is shown; a fresh visit or a reload starts at
-   * the defaults.
+   * Back and Forward bring the tab, the status chips, Only mine and the collection back as
+   * they were, chips picked on Active included while another tab is shown; a fresh visit or a
+   * reload starts at the defaults.
    */
-  export const snapshot: Snapshot<{ tab: RequestTab; statuses: RequestStatus[]; mine: boolean }> =
-    notOnReload({
-      capture: () => ({ tab, statuses: [...statuses], mine }),
-      restore: (value) => {
-        tab = value.tab;
-        statuses = value.statuses;
-        mine = value.mine;
-        requests = null;
-      },
-    });
+  export const snapshot: Snapshot<{
+    tab: RequestTab;
+    statuses: RequestStatus[];
+    mine: boolean;
+    collection: number | undefined;
+  }> = notOnReload({
+    capture: () => ({ tab, statuses: [...statuses], mine, collection }),
+    restore: (value) => {
+      tab = value.tab;
+      statuses = value.statuses;
+      mine = value.mine;
+      collection = value.collection;
+      requests = null;
+    },
+  });
 
   let requests = $state<RequestRow[] | null>(null);
   let failure = $state<string | null>(null);
