@@ -125,6 +125,7 @@ A phone without MIFARE Classic support should say so on Scan. A Pixel cannot sho
 74. `[either]` In the Photos or Files app, select two items and tap Share: RollCall is not in the share sheet.
 75. `[either]` With the app open on another page, such as a request, share a page from the browser again: the app comes to the front with Print request or Filament in place of that page.
 76. `[either]` Share a page again and press Back on Print request or Filament: the app shows its opening screen. Share once more, tap Print request, and press Back on New request: the opening screen again, and the shared address is gone from a New request opened by hand.
+77. `[either]` Open a Bambu Lab store page for a filament in the browser, share it to RollCall and tap Filament: the shopping list opens with Add to shopping list open (Suggest for a Viewer), nothing picked, and the whole shared text above it. Pick a product or catalog color and tap Add (or Suggest): it is on the shopping list. Share the page again, tap Filament and press Back: the app shows its opening screen.
 
 **Web app**
 
