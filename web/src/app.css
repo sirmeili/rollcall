@@ -345,3 +345,24 @@ tbody tr:last-child td {
   align-items: center;
   gap: 12px;
 }
+
+/* A product's five editable values in its expanded row (ProductFields for Editors,
+ * ProductValues for Viewers): over phone width they sit side by side in columns, the name
+ * across two, and wrap when they don't fit. 601px is just over PHONE_QUERY
+ * (lib/viewport.svelte.ts). The class is doubled to outrank the components' own scoped
+ * layout for a phone. */
+@media (min-width: 601px) {
+  .field-grid.field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px 14px;
+  }
+
+  .field-grid.field-grid > * {
+    min-width: 0;
+  }
+
+  .field-grid.field-grid > .name {
+    grid-column: span 2;
+  }
+}

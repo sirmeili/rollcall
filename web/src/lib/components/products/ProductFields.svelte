@@ -27,7 +27,7 @@
   const id = $derived(productRowId(product.id));
 </script>
 
-<div class="fields">
+<div class="fields field-grid">
   <div class="field name">
     <label for="{id}-name">{NAME_FIELD.label}</label>
     <input
@@ -83,10 +83,14 @@
 </div>
 
 <style>
-  .fields {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+  /* On a phone (PHONE_QUERY in lib/viewport.svelte.ts) the fields stack. Over phone width
+     they sit side by side: .field-grid in app.css. */
+  @media (max-width: 600px) {
+    .fields {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
   }
 
   .field {
@@ -128,23 +132,9 @@
     min-height: 1lh;
   }
 
-  /* Over phone width the fields sit side by side in columns, the name across two, and wrap
-     when they don't fit; the status line stays on a line of its own under them. */
+  /* Over phone width (just over PHONE_QUERY in lib/viewport.svelte.ts) the status line stays
+     on a line of its own under the fields' columns. */
   @media (min-width: 601px) {
-    .fields {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-      gap: 12px 14px;
-    }
-
-    .field {
-      min-width: 0;
-    }
-
-    .field.name {
-      grid-column: span 2;
-    }
-
     .rowstatus {
       grid-column: 1 / -1;
     }
