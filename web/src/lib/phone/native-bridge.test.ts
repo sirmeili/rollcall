@@ -1,4 +1,4 @@
-import { registerPlugin } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bridge, browserBridge, setBridge, type Share } from "#lib/phone/bridge.ts";
 import {
@@ -54,6 +54,7 @@ function fakePlugin() {
       permission: "granted" as "granted" | "denied",
     })),
     pushRouteName: vi.fn(async () => ({ name: "ntfy" as string | null })),
+    clearShared: vi.fn(async (_options: { path: string }) => {}),
     addListener: vi.fn(async (event: string, listener: (event: never) => void) => {
       const set = listeners.get(event) ?? new Set();
       set.add(listener);
@@ -92,7 +93,11 @@ function fakeApp() {
   };
 }
 
-afterEach(() => setBridge(browserBridge));
+afterEach(() => {
+  setBridge(browserBridge);
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("native bridge", () => {
   it("passes the salt in and returns only the read", async () => {
@@ -284,6 +289,71 @@ describe("phone notifications, through the plugin", () => {
     expect(shares).toEqual([
       { kind: "text", text: "Look at this https://makerworld.com/en/models/1" },
     ]);
+  });
+
+  describe("a shared file", () => {
+    const PATH = "/data/user/0/app.example/cache/shared/1/dragon.3mf";
+    const URL_OF_PATH = `https://localhost/_capacitor_file_${PATH}`;
+
+    function serving(answer: () => Promise<Response>) {
+      vi.spyOn(Capacitor, "convertFileSrc").mockImplementation(
+        (path) => `https://localhost/_capacitor_file_${path}`,
+      );
+      const fetch = vi.fn(answer);
+      vi.stubGlobal("fetch", fetch);
+      return fetch;
+    }
+
+    it("is fetched from the app's cache into a file with its name, then cleared", async () => {
+      const fetch = serving(async () => new Response("solid dragon"));
+      const fake = fakePlugin();
+      const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
+      const shares: Share[] = [];
+
+      native.onShare((share) => shares.push(share));
+      await vi.waitFor(() => expect(fake.listeners.get("shared")?.size).toBe(1));
+      fake.emit("shared", { path: PATH, name: "dragon.3mf" });
+
+      await vi.waitFor(() => expect(shares).toHaveLength(1));
+      expect(fetch).toHaveBeenCalledWith(URL_OF_PATH);
+      const [share] = shares;
+      expect(share?.kind).toBe("file");
+      const file = share?.kind === "file" ? share.file : null;
+      expect(file?.name).toBe("dragon.3mf");
+      expect(await file?.text()).toBe("solid dragon");
+      expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH });
+    });
+
+    it("still passes the file on when its copy can't be cleared", async () => {
+      serving(async () => new Response("solid dragon"));
+      const fake = fakePlugin();
+      fake.plugin.clearShared.mockRejectedValue(new Error("busy"));
+      const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
+      const shares: Share[] = [];
+
+      native.onShare((share) => shares.push(share));
+      await vi.waitFor(() => expect(fake.listeners.get("shared")?.size).toBe(1));
+      fake.emit("shared", { path: PATH, name: "dragon.3mf" });
+
+      await vi.waitFor(() => expect(shares).toHaveLength(1));
+    });
+
+    it.each([
+      ["can't be read", () => Promise.resolve(new Response(null, { status: 404 }))],
+      ["fails to fetch", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ])("is dropped, and cleared, when the copy %s", async (_why, answer) => {
+      serving(answer);
+      const fake = fakePlugin();
+      const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
+      const shares: Share[] = [];
+
+      native.onShare((share) => shares.push(share));
+      await vi.waitFor(() => expect(fake.listeners.get("shared")?.size).toBe(1));
+      fake.emit("shared", { path: PATH, name: "dragon.3mf" });
+
+      await vi.waitFor(() => expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH }));
+      expect(shares).toEqual([]);
+    });
   });
 });
 
