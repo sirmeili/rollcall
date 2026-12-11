@@ -475,6 +475,60 @@ describe("Spools page", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("boom.");
   });
 
+  describe("after Back or Forward", () => {
+    it("captures the state filter, the type and the search set on the page", async () => {
+      stock.listSpools.mockResolvedValue(page());
+      const { component } = render(SpoolsPage);
+      await screen.findByText("Showing 1–2 of 2");
+
+      await userEvent.click(screen.getByRole("button", { name: "Empty" }));
+      await userEvent.selectOptions(screen.getByLabelText("Type"), "PETG");
+      await userEvent.type(screen.getByLabelText("Search spools"), "red");
+
+      expect(component.snapshot.capture()).toEqual({ state: "empty", type: "PETG", search: "red" });
+    });
+
+    it("restores the filters, then lists the first page of the spools they pick", async () => {
+      const unfiltered = page([spoolRow({ id: 1 }), spoolRow({ id: 2 })], 120);
+      const restored = page([spoolRow({ id: 7, state: "empty" })], 1);
+      stock.listSpools.mockImplementation(async (query: { q: string }) =>
+        query.q === "red" ? restored : unfiltered,
+      );
+      const { component } = render(SpoolsPage);
+      await screen.findByText("Showing 1–2 of 120");
+      await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      component.snapshot.restore({ state: "empty", type: "PETG", search: "red" });
+
+      expect(await screen.findByText("Showing 1–1 of 1")).toBeInTheDocument();
+      expect(screen.getByRole("checkbox", { name: "Select spool 7" })).toBeInTheDocument();
+      expect(screen.queryByRole("checkbox", { name: "Select spool 1" })).toBeNull();
+      expect(stock.listSpools).toHaveBeenLastCalledWith(
+        { states: ["empty"], type: "PETG", q: "red", limit: 50, offset: 0 },
+        expect.any(AbortSignal),
+      );
+      expect(screen.getByRole("button", { name: "Empty" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByLabelText("Type")).toHaveValue("PETG");
+      expect(screen.getByLabelText("Search spools")).toHaveValue("red");
+    });
+
+    it("starts at the defaults on a fresh visit", async () => {
+      stock.listSpools.mockResolvedValue(page());
+      const { component } = render(SpoolsPage);
+      await screen.findByText("Showing 1–2 of 2");
+
+      expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByLabelText("Type")).toHaveValue("All");
+      expect(screen.getByLabelText("Search spools")).toHaveValue("");
+      expect(component.snapshot.capture()).toEqual({ state: "all", type: "All", search: "" });
+      expect(stock.listSpools).toHaveBeenLastCalledWith(
+        { states: [], type: undefined, q: "", limit: 50, offset: 0 },
+        expect.any(AbortSignal),
+      );
+    });
+  });
+
   describe("on a phone", () => {
     beforeEach(() => (viewport().phone = true));
     afterEach(() => (viewport().phone = false));

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snapshot } from "@sveltejs/kit";
   import { describeError } from "#lib/api/errors.ts";
   import { getInventory, listSpools, moveSpools } from "#lib/api/stock.ts";
   import type { Page, ProductSummary, SpoolRow, SpoolState } from "#lib/api/types.ts";
@@ -35,6 +36,23 @@
   let search = $state(page.url?.searchParams.get("q") ?? "");
   let offset = $state(0);
   let reloads = $state(0);
+
+  /** The filters Back and Forward bring back. Paging, the selection and the sheet are left out. */
+  interface Kept {
+    state: SpoolState | "all";
+    type: string;
+    search: string;
+  }
+
+  export const snapshot: Snapshot<Kept> = {
+    capture: () => ({ state: stateFilter, type, search }),
+    restore: (kept) =>
+      filter(() => {
+        stateFilter = kept.state;
+        type = kept.type;
+        search = kept.search;
+      }),
+  };
 
   let selected = $state(new Set<number>());
   let moving = $state(false);
