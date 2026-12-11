@@ -51,8 +51,12 @@
         stateFilter = kept.state;
         type = kept.type;
         search = kept.search;
+        // A restored search was typed before leaving: list it without the search delay.
+        restoring = true;
       }),
   };
+  /** Set by `restore`: the next load goes at once. Not state, so the load does not rerun on it. */
+  let restoring = false;
 
   let selected = $state(new Set<number>());
   let moving = $state(false);
@@ -109,14 +113,21 @@
     const query = { ...queryFor(stateFilter, type), limit: PAGE_SIZE, offset };
     void reloads;
     const controller = new AbortController();
-    const timer = setTimeout(async () => {
+    async function load(): Promise<void> {
       try {
         result = await listSpools(query, controller.signal);
         failure = null;
       } catch (error) {
         if (!controller.signal.aborted) failure = describeError(error);
       }
-    }, SEARCH_DELAY_MS);
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (restoring) {
+      restoring = false;
+      void load();
+    } else {
+      timer = setTimeout(load, SEARCH_DELAY_MS);
+    }
     return () => {
       clearTimeout(timer);
       controller.abort();

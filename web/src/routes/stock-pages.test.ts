@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
+import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "#lib/api/client.ts";
 import type { Role } from "#lib/roles.ts";
@@ -511,6 +512,27 @@ describe("Spools page", () => {
       expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false");
       expect(screen.getByLabelText("Type")).toHaveValue("PETG");
       expect(screen.getByLabelText("Search spools")).toHaveValue("red");
+    });
+
+    it("lists a restored search at once, in place of Inventory's ?q=", async () => {
+      nav.page.url = new URL("https://localhost/spools?q=Gray+PETG");
+      try {
+        stock.listSpools.mockResolvedValue(page());
+        const { component } = render(SpoolsPage);
+        await screen.findByText("Showing 1–2 of 2");
+
+        component.snapshot.restore({ state: "all", type: "All", search: "red" });
+        await tick();
+
+        // No wait for the search delay: the query has gone already.
+        expect(stock.listSpools).toHaveBeenLastCalledWith(
+          { states: [], type: undefined, q: "red", limit: 50, offset: 0 },
+          expect.any(AbortSignal),
+        );
+        expect(screen.getByLabelText("Search spools")).toHaveValue("red");
+      } finally {
+        nav.page.url = new URL("https://localhost/");
+      }
     });
 
     it("starts at the defaults on a fresh visit", async () => {
