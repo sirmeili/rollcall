@@ -1,6 +1,6 @@
 <script lang="ts">
-  /** A product's values in its expanded row on a phone: what the Products table shows in its
-   * columns, one per line. Editors get the table's inputs and open the Catalog color dialog
+  /** A product's values in its expanded row, one per line on a phone; over phone width the
+   * five editable ones sit side by side. Editors get inputs and open the Catalog color dialog
    * from its catalog color; Viewers see the values read-only. */
   import type { ProductSummary } from "#lib/api/types.ts";
   import type { CatalogEntry } from "#lib/catalog-links.ts";
@@ -36,41 +36,65 @@
 {#if draft && editing}
   <ProductFields {product} {draft} {editing} />
 {/if}
-<dl>
+<div class="values">
   {#if !(draft && editing)}
-    <dt>{NAME_FIELD.label}</dt>
-    <dd class="name">{product.display_name}</dd>
-    {#each NUMBER_FIELD_KEYS as key (key)}
-      <dt>{NUMBER_FIELDS[key].label}</dt>
-      <dd class="mono">{numberText(product, key)}</dd>
-    {/each}
-    <dt>{priceLabel()}</dt>
-    <dd class={product.default_price_minor === null ? "muted" : "mono"}>{priceText(product)}</dd>
+    <dl class="fields field-grid">
+      <div class="field name">
+        <dt>{NAME_FIELD.label}</dt>
+        <dd>{product.display_name}</dd>
+      </div>
+      {#each NUMBER_FIELD_KEYS as key (key)}
+        <div class="field">
+          <dt>{NUMBER_FIELDS[key].label}</dt>
+          <dd class="mono">{numberText(product, key)}</dd>
+        </div>
+      {/each}
+      <div class="field">
+        <dt>{priceLabel()}</dt>
+        <dd class={product.default_price_minor === null ? "muted" : "mono"}>
+          {priceText(product)}
+        </dd>
+      </div>
+    </dl>
   {/if}
-  <dt>On order</dt>
-  <dd class="mono" class:muted={item.on_order === 0}>{onOrderCell(item)}</dd>
-  <dt>Source</dt>
-  <dd>{sourceText(product)}</dd>
-  <dt>Catalog color</dt>
-  <dd>
-    <CatalogColorCell
-      productName={product.display_name}
-      link={product.catalog_link}
-      staged={draft?.catalog_color}
-      stagedEntry={draft?.catalog_color ? entries.get(draft.catalog_color) : undefined}
-      {onopen}
-    />
-  </dd>
-</dl>
+  <dl>
+    <dt>On order</dt>
+    <dd class="mono" class:muted={item.on_order === 0}>{onOrderCell(item)}</dd>
+    <dt>Source</dt>
+    <dd>{sourceText(product)}</dd>
+    <dt>Catalog color</dt>
+    <dd>
+      <CatalogColorCell
+        productName={product.display_name}
+        link={product.catalog_link}
+        staged={draft?.catalog_color}
+        stagedEntry={draft?.catalog_color ? entries.get(draft.catalog_color) : undefined}
+        {onopen}
+      />
+    </dd>
+  </dl>
+</div>
 
 <style>
-  dl {
+  /* On a phone the values are one grid of terms and values, one per line. */
+  .values {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: 6px 14px;
-    margin: 0;
     font-size: 14px;
+  }
+
+  dl {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    row-gap: 6px;
+    margin: 0;
     align-items: center;
+  }
+
+  .field {
+    display: contents;
   }
 
   dt {
@@ -87,8 +111,33 @@
     overflow-wrap: anywhere;
   }
 
-  .name {
+  .name dd {
     font-family: var(--font-head);
     font-weight: 600;
+  }
+
+  /* Over phone width (just over PHONE_QUERY in lib/viewport.svelte.ts) a Viewer's five values
+     sit side by side in the columns of an Editor's fields: .field-grid in app.css. */
+  @media (min-width: 601px) {
+    .values {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    dl {
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 14px;
+    }
+
+    .fields {
+      align-items: start;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
   }
 </style>

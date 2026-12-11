@@ -3,9 +3,14 @@
    * or a warning for a color the catalog has dropped. A change from the Catalog color dialog
    * shows as "Not saved yet" until its row saves. Editors press it to open the dialog. */
   import type { CatalogLink } from "#lib/api/types.ts";
-  import { type CatalogEntry, cellLabel, linkName, type LinkPick } from "#lib/catalog-links.ts";
+  import {
+    type CatalogEntry,
+    cellLabel,
+    DROPPED_LABEL,
+    type LinkPick,
+  } from "#lib/catalog-links.ts";
   import { howText } from "#lib/catalog.ts";
-  import Ring from "#lib/components/ui/Ring.svelte";
+  import CatalogColorName from "#lib/components/products/CatalogColorName.svelte";
 
   interface Props {
     productName: string;
@@ -20,18 +25,21 @@
   let { productName, link, staged, stagedEntry, onopen }: Props = $props();
 </script>
 
+{#snippet pending()}<span class="pending">Not saved yet</span>{/snippet}
+
 {#snippet inner()}
-  {#if staged !== undefined}
-    {#if stagedEntry}<Ring rgba="{stagedEntry.color.hexes[0]}FF" size="sm" />{/if}
+  {#if staged !== undefined && stagedEntry}
+    <CatalogColorName
+      hex={stagedEntry.color.hexes[0]}
+      line={stagedEntry.line}
+      name={stagedEntry.color.name}
+      fit="nowrap"
+      sub={pending}
+    />
+  {:else if staged !== undefined}
     <span class="t">
-      <span class="n"
-        >{stagedEntry
-          ? linkName(stagedEntry.line, stagedEntry.color.name)
-          : link?.tag_link_exists
-            ? "From its tag"
-            : "Not linked"}</span
-      >
-      <span class="pending">Not saved yet</span>
+      <span class="n">{link?.tag_link_exists ? "From its tag" : "Not linked"}</span>
+      {@render pending()}
     </span>
   {:else if !link}
     <span class="t"><span class="notlinked">Not linked</span></span>
@@ -49,15 +57,13 @@
           ><path
             d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"
           ></path></svg
-        >No longer in the catalog</span
+        >{DROPPED_LABEL}</span
       ></span
     >
   {:else}
-    {#if link.hexes}<Ring rgba="{link.hexes[0]}FF" size="sm" />{/if}
-    <span class="t">
-      <span class="n">{linkName(link.line, link.name)}</span>
-      <span class="h">{howText(link.how)}</span>
-    </span>
+    <CatalogColorName hex={link.hexes?.[0]} line={link.line} name={link.name} fit="nowrap">
+      {#snippet sub()}<span class="h">{howText(link.how)}</span>{/snippet}
+    </CatalogColorName>
   {/if}
 {/snippet}
 

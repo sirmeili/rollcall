@@ -79,15 +79,92 @@ test("editors move spools and edit notes", async ({ page }) => {
 test("editors change a product's settings", async ({ page }) => {
   await signInAt(page, "/products", "e2e-editor");
 
+  await page.getByRole("button", { name: /^Dark Gray PETG HF/ }).click();
   const nearlyOut = page.getByLabel("Nearly-out % for Dark Gray PETG HF");
   await nearlyOut.fill("20");
   await nearlyOut.press("Tab");
 
-  const row = page.getByRole("row").filter({ has: nearlyOut });
-  await expect(row.getByRole("status")).toHaveText("Saved");
+  const item = page.getByRole("listitem").filter({ has: nearlyOut });
+  await expect(item.getByRole("status")).toHaveText("Saved");
   await page.reload();
+  await page.getByRole("button", { name: /^Dark Gray PETG HF/ }).click();
   await expect(page.getByLabel("Nearly-out % for Dark Gray PETG HF")).toHaveValue("20");
 });
+
+for (const width of [768, 1280]) {
+  test(`Products fits a ${width}px wide window, with a row expanded`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signInAt(page, "/products", "e2e-editor");
+
+    const list = page.getByRole("list", { name: "Products" });
+    await page.getByRole("button", { name: /^Dark Gray PETG HF/ }).click();
+    await expect(page.getByLabel("Nearly-out % for Dark Gray PETG HF")).toBeVisible();
+
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(scrollWidth).toBeLessThanOrEqual(width);
+    // The list takes the page's full content width, as Inventory and Spools do.
+    const listBox = await list.boundingBox();
+    const pageBox = await page.locator("main .page").boundingBox();
+    expect(listBox!.width).toBeCloseTo(pageBox!.width, 0);
+  });
+
+  for (const [role, who] of [
+    ["editor", "an Editor"],
+    ["viewer", "a Viewer"],
+  ] as const) {
+    test(`Products lays out an expanded row's five values for a ${width}px wide window, for ${who}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await signInAt(page, "/products", `e2e-${role}`);
+
+      const header = page.getByRole("button", { name: /^Dark Gray PETG HF/ });
+      await header.click();
+      const detail = page.locator(`#${await header.getAttribute("aria-controls")}`);
+      // An Editor's fields are labelled inputs; a Viewer's values are terms of a list.
+      const fields = [
+        "Display name",
+        "Low-stock threshold",
+        "Nearly-out %",
+        "Almost-gone %",
+        /^Default price/,
+      ].map((term) => detail.locator("label, dt").filter({ hasText: term }).locator(".."));
+      const boxes = await Promise.all(fields.map(async (field) => (await field.boundingBox())!));
+
+      const tops = new Set(boxes.map((box) => Math.round(box.y)));
+      // On one line at a desktop's width, and on two at a tablet's.
+      expect(tops.size).toBe(width === 1280 ? 1 : 2);
+      const [name, ...numbers] = boxes;
+      if (width === 1280) {
+        for (const box of numbers) expect(name.width).toBeGreaterThan(box.width);
+      }
+
+      // Nothing is cut off: no field's content spills over into the next, nothing in the
+      // expanded row lies outside it, and nothing in it clips its content.
+      for (const field of fields) {
+        expect(await field.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(
+          0,
+        );
+      }
+      const cut = await detail.evaluate((root) => {
+        const outer = root.getBoundingClientRect();
+        return [...root.querySelectorAll("*")]
+          .filter((el) => {
+            const box = el.getBoundingClientRect();
+            if (box.width === 0 && box.height === 0) return false;
+            const clips = getComputedStyle(el).overflowX !== "visible";
+            return (
+              box.left < outer.left - 0.5 ||
+              box.right > outer.right + 0.5 ||
+              (clips && el.scrollWidth > el.clientWidth)
+            );
+          })
+          .map((el) => el.outerHTML.slice(0, 80));
+      });
+      expect(cut).toEqual([]);
+    });
+  }
+}
 
 test("the theme choice on Account is remembered", async ({ page }) => {
   await signInAt(page, "/account", "e2e-viewer");

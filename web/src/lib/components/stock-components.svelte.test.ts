@@ -6,7 +6,7 @@ import InventoryCard from "#lib/components/inventory/InventoryCard.svelte";
 import InventoryTable from "#lib/components/inventory/InventoryTable.svelte";
 import TotalsLine from "#lib/components/inventory/TotalsLine.svelte";
 import Nav from "#lib/components/Nav.svelte";
-import ProductTable from "#lib/components/products/ProductTable.svelte";
+import ProductList from "#lib/components/products/ProductList.svelte";
 import ActionCard from "#lib/components/spool/ActionCard.svelte";
 import History from "#lib/components/spool/History.svelte";
 import LeftOnSpool from "#lib/components/spool/LeftOnSpool.svelte";
@@ -532,33 +532,55 @@ describe("spool detail", () => {
 });
 
 describe("products", () => {
-  it("edits names and settings, and flags bad values", async () => {
-    const items = [summary(), summary({ product: product({ id: 2, provisional: true }) })];
-    const drafts = $state(Object.fromEntries(items.map((i) => [i.product.id, draftOf(i.product)])));
-    render(ProductTable, { items, drafts });
+  const editing = { save: vi.fn(), revert: vi.fn(), status: () => undefined };
 
-    const [name] = screen.getAllByLabelText(/Display name for/);
+  /** Expands a product's row in the list and returns its detail. */
+  async function expandRow(name: string): Promise<HTMLElement> {
+    const header = screen.getByRole("button", { name: new RegExp(`^${name}`) });
+    await userEvent.click(header);
+    return document.getElementById(header.getAttribute("aria-controls")!)!;
+  }
+
+  it("edits names and settings, and flags bad values", async () => {
+    const items = [
+      summary(),
+      summary({ product: product({ id: 2, display_name: "Gray PETG", provisional: true }) }),
+    ];
+    const drafts = $state(Object.fromEntries(items.map((i) => [i.product.id, draftOf(i.product)])));
+    render(ProductList, { items, drafts, editing });
+
+    let detail = await expandRow("Black PLA Basic");
+    const name = within(detail).getByLabelText(/Display name for/);
     await userEvent.clear(name);
     expect(drafts[1].display_name).toBe("");
-    expect(await screen.findByText("Enter a name.")).toBeInTheDocument();
+    expect(await within(detail).findByText("Enter a name.")).toBeInTheDocument();
+    await userEvent.type(name, "Black PLA Basic");
 
-    const [threshold] = screen.getAllByLabelText(/Low-stock threshold/);
+    const threshold = within(detail).getByLabelText(/Low-stock threshold for/);
     await userEvent.clear(threshold);
     await userEvent.type(threshold, "0");
     expect(drafts[1].low_stock_threshold).toBe(0);
-    expect(screen.getByText("off")).toBeInTheDocument();
-    expect(screen.getByText("Added by hand")).toBeInTheDocument();
-    expect(screen.getByText("From tag")).toBeInTheDocument();
+    expect(threshold).toHaveAccessibleDescription(/0 turns the low-stock alert off/);
+    expect(within(detail).getByText("From tag")).toBeInTheDocument();
+
+    detail = await expandRow("Gray PETG");
+    expect(within(detail).getByText("Added by hand")).toBeInTheDocument();
   });
 
-  it("is read-only for viewers", () => {
-    render(ProductTable, {
-      items: [summary(), summary({ product: product({ id: 2, low_stock_threshold: 0 }) })],
+  it("is read-only for viewers", async () => {
+    render(ProductList, {
+      items: [
+        summary(),
+        summary({ product: product({ id: 2, display_name: "Gray PETG", low_stock_threshold: 0 }) }),
+      ],
       drafts: null,
     });
 
+    let detail = await expandRow("Black PLA Basic");
+    expect(within(detail).getByText("15%")).toBeInTheDocument();
+    detail = await expandRow("Gray PETG");
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(screen.getByText("off")).toBeInTheDocument();
-    expect(screen.getAllByText("15%")).toHaveLength(2);
+    expect(within(detail).getByText("off")).toBeInTheDocument();
+    expect(within(detail).getByText("15%")).toBeInTheDocument();
   });
 });

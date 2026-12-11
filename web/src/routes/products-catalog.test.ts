@@ -7,6 +7,7 @@ import type { ProductChanges } from "#lib/api/stock.ts";
 import { setTimeZone } from "#lib/format.ts";
 import type { Role } from "#lib/roles.ts";
 import { me, product, summary } from "../test/fixtures.ts";
+import { atWidth, open, valueOf, WIDTHS } from "../test/products-list-fixtures.ts";
 
 const stock = vi.hoisted(() => ({ getInventory: vi.fn(), updateProduct: vi.fn() }));
 vi.mock("#lib/api/stock.ts", () => stock);
@@ -135,15 +136,9 @@ function signedInAs(role: Role): void {
   session.loaded = true;
 }
 
-/** The Catalog color cell of a product's row. */
-function cell(name: string) {
-  const row = screen
-    .getAllByRole("row")
-    .find((r) => r.textContent?.includes(name) || within(r).queryByDisplayValue(name));
-  const index = screen
-    .getAllByRole("columnheader")
-    .findIndex((h) => h.textContent === "Catalog color");
-  return within(within(row!).getAllByRole("cell")[index]);
+/** The catalog color in a product's expanded row, expanding it first unless it already is. */
+async function cell(name: string) {
+  return within(valueOf(await open(name), "Catalog color"));
 }
 
 /** The server: a product update applies the changes, a catalog color linking the product by
@@ -179,7 +174,8 @@ function saveLikeTheServer(): void {
 
 /** Makes a row invalid, with a default price that is not an amount, so its changes wait. */
 async function block(name: string): Promise<void> {
-  await userEvent.type(await screen.findByLabelText(`Default price ($) for ${name}`), "abc");
+  await open(name);
+  await userEvent.type(screen.getByLabelText(`Default price ($) for ${name}`), "abc");
 }
 
 /** Fixes the blocked row's default price and leaves the field, which saves the row. */
@@ -190,9 +186,11 @@ async function unblock(name: string): Promise<void> {
   await userEvent.tab();
 }
 
+/** Opens the Catalog color dialog from a product's expanded row. */
 async function openDialog(name: string) {
+  const detail = await open(name);
   await userEvent.click(
-    await screen.findByRole("button", { name: new RegExp(`^Catalog color for ${name}:`) }),
+    within(detail).getByRole("button", { name: new RegExp(`^Catalog color for ${name}:`) }),
   );
   return within(await screen.findByRole("dialog", { name: "Catalog color" }));
 }
@@ -210,21 +208,21 @@ afterEach(() => {
   vi.useRealTimers();
   vi.resetAllMocks();
   setTimeZone(undefined);
+  atWidth(false);
 });
 
-describe("Products page, Catalog color column", () => {
-  it("shows each product's catalog color and how it was linked, after its color", async () => {
+describe("Products page, the expanded row's catalog color", () => {
+  it("shows each product's catalog color and how it was linked, after its source", async () => {
     render(ProductsPage);
 
-    await screen.findByDisplayValue("White PLA");
-    const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);
-    expect(headers.indexOf("Catalog color")).toBe(headers.indexOf("Color") + 1);
-    expect(cell("Black PLA Basic").getByText("PLA Basic · Black")).toBeInTheDocument();
-    expect(cell("Black PLA Basic").getByText("From its tag")).toBeInTheDocument();
-    expect(cell("White PLA").getByText("PLA Basic · Jade White")).toBeInTheDocument();
-    expect(cell("White PLA").getByText("Linked by hand")).toBeInTheDocument();
-    expect(cell("Teal PETG").getByText("Not linked")).toBeInTheDocument();
-    expect(cell("Glow green").getByText("No longer in the catalog")).toBeInTheDocument();
+    const terms = [...(await open("White PLA")).querySelectorAll("dt")].map((dt) => dt.textContent);
+    expect(terms.slice(-3)).toEqual(["On order", "Source", "Catalog color"]);
+    expect((await cell("Black PLA Basic")).getByText("PLA Basic · Black")).toBeInTheDocument();
+    expect((await cell("Black PLA Basic")).getByText("From its tag")).toBeInTheDocument();
+    expect((await cell("White PLA")).getByText("PLA Basic · Jade White")).toBeInTheDocument();
+    expect((await cell("White PLA")).getByText("Linked by hand")).toBeInTheDocument();
+    expect((await cell("Teal PETG")).getByText("Not linked")).toBeInTheDocument();
+    expect((await cell("Glow green")).getByText("No longer in the catalog")).toBeInTheDocument();
   });
 
   it('shows "From the catalog" for a product made from a catalog color', async () => {
@@ -235,28 +233,35 @@ describe("Products page, Catalog color column", () => {
     stock.getInventory.mockResolvedValue([BY_HAND, fromCatalog]);
     render(ProductsPage);
 
-    const row = (await screen.findByDisplayValue("Jade White PLA Basic")).closest("tr")!;
-    expect(within(row).getByText("From the catalog")).toBeInTheDocument();
-    const hand = screen.getByDisplayValue("White PLA").closest("tr")!;
-    expect(within(hand).getByText("Added by hand")).toBeInTheDocument();
+    expect(valueOf(await open("Jade White PLA Basic"), "Source")).toHaveTextContent(
+      /^From the catalog$/,
+    );
+    expect(valueOf(await open("White PLA"), "Source")).toHaveTextContent(/^Added by hand$/);
   });
 
-  it("shows Viewers the column without a way to change it", async () => {
-    signedInAs("viewer");
+  it.each(WIDTHS)(
+    "shows Viewers the catalog color without a way to change it $width",
+    async ({ phone }) => {
+      atWidth(phone);
+      signedInAs("viewer");
+      render(ProductsPage);
+
+      expect((await cell("White PLA")).getByText("PLA Basic · Jade White")).toBeInTheDocument();
+      expect((await cell("Teal PETG")).getByText("Not linked")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Catalog color for/ })).toBeNull();
+    },
+  );
+
+  it("names each catalog color's link for screen readers", async () => {
     render(ProductsPage);
 
-    expect(await screen.findByText("PLA Basic · Jade White")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Catalog color for/ })).toBeNull();
-  });
-
-  it("names each cell's link for screen readers", async () => {
-    render(ProductsPage);
-
+    await open("White PLA");
     expect(
-      await screen.findByRole("button", {
+      screen.getByRole("button", {
         name: "Catalog color for White PLA: PLA Basic · Jade White, linked by hand. Change",
       }),
     ).toHaveAttribute("aria-haspopup", "dialog");
+    await open("Teal PETG");
     expect(
       screen.getByRole("button", { name: "Catalog color for Teal PETG: not linked. Change" }),
     ).toBeInTheDocument();
@@ -332,25 +337,29 @@ describe("Products page, Catalog color dialog", () => {
     expect(dialog.getByText('No catalog colors match "mauve".')).toBeInTheDocument();
   });
 
-  it("saves a picked color as soon as the dialog's Save is pressed", async () => {
-    render(ProductsPage);
+  it.each(WIDTHS)(
+    "saves a picked color as soon as the dialog's Save is pressed $width",
+    async ({ phone }) => {
+      atWidth(phone);
+      render(ProductsPage);
 
-    const dialog = await openDialog("Teal PETG");
-    await userEvent.click(await dialog.findByRole("button", { name: /^Black, PETG HF/ }));
-    expect(dialog.getByText("Linked by hand by frank when you save")).toBeInTheDocument();
-    expect(dialog.getByText("Not saved yet")).toBeInTheDocument();
-    expect(stock.updateProduct).not.toHaveBeenCalled();
-    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+      const dialog = await openDialog("Teal PETG");
+      await userEvent.click(await dialog.findByRole("button", { name: /^Black, PETG HF/ }));
+      expect(dialog.getByText("Linked by hand by frank when you save")).toBeInTheDocument();
+      expect(dialog.getByText("Not saved yet")).toBeInTheDocument();
+      expect(stock.updateProduct).not.toHaveBeenCalled();
+      await userEvent.click(dialog.getByRole("button", { name: "Save" }));
 
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(3, {
-      catalog_color: "var-petg-black",
-    });
-    const row = screen.getByDisplayValue("Teal PETG").closest("tr")!;
-    expect(await within(row).findByText("Saved")).toBeInTheDocument();
-    expect(cell("Teal PETG").getByText("PETG HF · Black")).toBeInTheDocument();
-    expect(cell("Teal PETG").queryByText("Not saved yet")).toBeNull();
-  });
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(3, {
+        catalog_color: "var-petg-black",
+      });
+      const row = screen.getByDisplayValue("Teal PETG").closest("li")!;
+      expect(await within(row).findByText("Saved")).toBeInTheDocument();
+      expect((await cell("Teal PETG")).getByText("PETG HF · Black")).toBeInTheDocument();
+      expect((await cell("Teal PETG")).queryByText("Not saved yet")).toBeNull();
+    },
+  );
 
   it("waits to save a pick while another field on its row is invalid", async () => {
     render(ProductsPage);
@@ -361,9 +370,9 @@ describe("Products page, Catalog color dialog", () => {
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
 
     expect(stock.updateProduct).not.toHaveBeenCalled();
-    expect(cell("Teal PETG").getByText("PETG HF · Black")).toBeInTheDocument();
-    expect(cell("Teal PETG").getByText("Not saved yet")).toBeInTheDocument();
-    const row = screen.getByDisplayValue("Teal PETG").closest("tr")!;
+    expect((await cell("Teal PETG")).getByText("PETG HF · Black")).toBeInTheDocument();
+    expect((await cell("Teal PETG")).getByText("Not saved yet")).toBeInTheDocument();
+    const row = screen.getByDisplayValue("Teal PETG").closest("li")!;
     expect(within(row).getByRole("status")).toHaveTextContent(
       "Default price: an amount like 24.99.",
     );
@@ -383,12 +392,13 @@ describe("Products page, Catalog color dialog", () => {
     await userEvent.click(await dialog.findByRole("button", { name: /^Black, PETG HF/ }));
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
 
-    const row = screen.getByDisplayValue("Teal PETG").closest("tr")!;
+    const row = screen.getByDisplayValue("Teal PETG").closest("li")!;
     expect(await within(row).findByText(/^Not saved\./)).toBeInTheDocument();
-    expect(cell("Teal PETG").getByText("Not saved yet")).toBeInTheDocument();
+    expect((await cell("Teal PETG")).getByText("Not saved yet")).toBeInTheDocument();
   });
 
-  it("clears a manual link back to none", async () => {
+  it.each(WIDTHS)("clears a manual link back to none $width", async ({ phone }) => {
+    atWidth(phone);
     render(ProductsPage);
 
     const dialog = await openDialog("White PLA");
@@ -412,7 +422,7 @@ describe("Products page, Catalog color dialog", () => {
     await userEvent.keyboard("{Escape}");
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(cell("Teal PETG").getByText("Not linked")).toBeInTheDocument();
+    expect((await cell("Teal PETG")).getByText("Not linked")).toBeInTheDocument();
     expect(stock.updateProduct).not.toHaveBeenCalled();
   });
 
@@ -513,7 +523,7 @@ describe("Products page, staging the catalog name", () => {
     await userEvent.type(screen.getByDisplayValue("Black PETG HF"), "{Escape}");
 
     expect(screen.getByDisplayValue("PETG HF #008080")).toBeInTheDocument();
-    expect(cell("PETG HF #008080").getByText("Not linked")).toBeInTheDocument();
+    expect((await cell("PETG HF #008080")).getByText("Not linked")).toBeInTheDocument();
     await unblock("PETG HF #008080");
     expect(stock.updateProduct).toHaveBeenCalledExactlyOnceWith(5, { default_price_minor: 2000 });
   });

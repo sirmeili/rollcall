@@ -5,6 +5,7 @@ import { ApiError } from "#lib/api/client.ts";
 import type { Role } from "#lib/roles.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
 import { event, me, product, spoolDetail, spoolRow, summary } from "../test/fixtures.ts";
+import { open } from "../test/products-list-fixtures.ts";
 
 const nav = vi.hoisted(() => ({
   page: { params: { id: "1" } as Record<string, string>, url: new URL("https://localhost/") },
@@ -901,7 +902,8 @@ describe("Products page", () => {
     stock.updateProduct.mockResolvedValue({ ...PETG.product, nearly_out_pct: 25 });
     render(ProductsPage);
 
-    const [, petgPct] = await screen.findAllByLabelText(/Nearly-out %/);
+    await open("Gray PETG");
+    const petgPct = screen.getByLabelText(/Nearly-out % for Gray PETG/);
     await userEvent.clear(petgPct);
     await userEvent.type(petgPct, "25");
 
@@ -915,6 +917,7 @@ describe("Products page", () => {
   it("edits the almost-gone % next to the nearly-out %", async () => {
     stock.updateProduct.mockResolvedValue(product());
     render(ProductsPage);
+    await open("Black PLA Basic");
 
     const [blackPct] = await screen.findAllByLabelText(/Almost-gone % for/);
     expect(blackPct).toHaveValue(5);
@@ -927,6 +930,7 @@ describe("Products page", () => {
 
   it("says why an almost-gone % not lower than the nearly-out % is refused", async () => {
     render(ProductsPage);
+    await open("Black PLA Basic");
 
     const [nearlyOut] = await screen.findAllByLabelText(/Nearly-out % for/);
     await userEvent.clear(nearlyOut);
@@ -941,6 +945,7 @@ describe("Products page", () => {
 
   it("blocks saving bad values", async () => {
     render(ProductsPage);
+    await open("Black PLA Basic");
 
     const [name] = await screen.findAllByLabelText(/Display name for/);
     await userEvent.clear(name);
@@ -953,6 +958,7 @@ describe("Products page", () => {
   it("keeps unsaved edits and says which failed", async () => {
     stock.updateProduct.mockRejectedValue(new ApiError(422, "too long"));
     render(ProductsPage);
+    await open("Black PLA Basic");
 
     const [name] = await screen.findAllByLabelText(/Display name for/);
     await userEvent.type(name, " v2");
@@ -965,6 +971,7 @@ describe("Products page", () => {
   it("reports a failed reload after saving", async () => {
     stock.updateProduct.mockResolvedValue(product());
     render(ProductsPage);
+    await open("Black PLA Basic");
 
     const [threshold] = await screen.findAllByLabelText(/Low-stock threshold/);
     await userEvent.type(threshold, "0");
@@ -978,10 +985,11 @@ describe("Products page", () => {
     signedInAs("viewer");
     render(ProductsPage);
 
-    const table = await screen.findByRole("table");
-    expect(within(table).queryByRole("textbox")).toBeNull();
-    expect(within(table).queryByRole("spinbutton")).toBeNull();
-    expect(within(table).queryByRole("status")).toBeNull();
+    await open("Black PLA Basic");
+    const list = screen.getByRole("list", { name: "Products" });
+    expect(within(list).queryByRole("textbox")).toBeNull();
+    expect(within(list).queryByRole("spinbutton")).toBeNull();
+    expect(within(list).queryByRole("status")).toBeNull();
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
   });
 

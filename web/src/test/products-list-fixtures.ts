@@ -1,10 +1,11 @@
-/** Shared setup for the tests of Products on a phone: who is signed in, two products, and
- * finding a product's row. */
+/** Shared setup for the tests of the Products list: who is signed in, two products, the
+ * widths the list is tested at, and finding and expanding a product's row. */
 
-import { screen } from "@testing-library/svelte";
+import { screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { session } from "#lib/auth/session.svelte.ts";
 import type { Role } from "#lib/roles.ts";
+import { viewport } from "#lib/viewport.svelte.ts";
 import { me, product, summary } from "./fixtures.ts";
 
 export function signedInAs(role: Role): void {
@@ -77,4 +78,28 @@ export async function expand(name: string): Promise<HTMLElement> {
   await screen.findByRole("list", { name: "Products" });
   await userEvent.click(header(name));
   return detailOf(name);
+}
+
+/** The expanded detail of a product's row, expanding it first unless it already is. */
+export async function open(name: string): Promise<HTMLElement> {
+  await screen.findByRole("list", { name: "Products" });
+  if (header(name).getAttribute("aria-expanded") !== "true") await userEvent.click(header(name));
+  return detailOf(name);
+}
+
+/** The value shown for a term in an expanded row. */
+export function valueOf(detail: HTMLElement, term: string): HTMLElement {
+  const dt = within(detail).getByText(term, { selector: "dt" });
+  return dt.nextElementSibling as HTMLElement;
+}
+
+/** The widths the list is tested at: a phone, and anything wider (a tablet or a desktop). */
+export const WIDTHS = [
+  { width: "on a phone", phone: true },
+  { width: "wider than a phone", phone: false },
+];
+
+/** Sets the viewport's phone flag for one of WIDTHS. */
+export function atWidth(phone: boolean): void {
+  viewport().phone = phone;
 }

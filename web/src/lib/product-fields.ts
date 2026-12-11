@@ -1,4 +1,4 @@
-/** A product's fields as Products shows them, in the table and on a phone: the words that
+/** A product's fields as Products shows them, in its list at every width: the words that
  * name each input, its limits and hint, and how a value reads when it can't be edited. */
 
 import type { Product } from "#lib/api/types.ts";

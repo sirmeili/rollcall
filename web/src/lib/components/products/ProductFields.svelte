@@ -1,7 +1,7 @@
 <script lang="ts">
-  /** A product's editable values in its expanded row on a phone, for Editors: the inputs of
-   * the Products table's row, one under another, each with a short hint. Each saves its row
-   * when it is left, as in the table. */
+  /** A product's editable values in its expanded row, for Editors: one input per value, each
+   * with a short hint, one under another on a phone and side by side over phone width. Each
+   * saves its row when it is left. */
   import type { Product } from "#lib/api/types.ts";
   import { hexText } from "#lib/format.ts";
   import {
@@ -27,8 +27,8 @@
   const id = $derived(productRowId(product.id));
 </script>
 
-<div class="fields">
-  <div class="field">
+<div class="fields field-grid">
+  <div class="field name">
     <label for="{id}-name">{NAME_FIELD.label}</label>
     <input
       id="{id}-name"
@@ -83,10 +83,14 @@
 </div>
 
 <style>
-  .fields {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+  /* On a phone (PHONE_QUERY in lib/viewport.svelte.ts) the fields stack. Over phone width
+     they sit side by side: .field-grid in app.css. */
+  @media (max-width: 600px) {
+    .fields {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
   }
 
   .field {
@@ -126,5 +130,13 @@
     margin: 0;
     font-size: 13px;
     min-height: 1lh;
+  }
+
+  /* Over phone width (just over PHONE_QUERY in lib/viewport.svelte.ts) the status line stays
+     on a line of its own under the fields' columns. */
+  @media (min-width: 601px) {
+    .rowstatus {
+      grid-column: 1 / -1;
+    }
   }
 </style>

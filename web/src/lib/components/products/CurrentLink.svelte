@@ -4,12 +4,12 @@
   import type { CatalogLink } from "#lib/api/types.ts";
   import {
     type CatalogEntry,
+    DROPPED_LABEL,
     droppedText,
     handText,
-    linkName,
     type LinkPick,
   } from "#lib/catalog-links.ts";
-  import Ring from "#lib/components/ui/Ring.svelte";
+  import CatalogColorName from "#lib/components/products/CatalogColorName.svelte";
 
   interface Props {
     /** The saved link. */
@@ -28,14 +28,16 @@
 <div class="cur" role="group" aria-labelledby="cc-current-l">
   {#if change !== undefined}
     {#if entry}
-      <Ring rgba="{entry.color.hexes[0]}FF" size="sm" />
-      <span class="t">
-        <span class="n"
-          >{linkName(entry.line, entry.color.name)}
-          {#if entry.color.bambu_code}<span class="mono">{entry.color.bambu_code}</span>{/if}</span
-        >
-        <span class="h">Linked by hand by {me} when you save</span>
-      </span>
+      <CatalogColorName
+        hex={entry.color.hexes[0]}
+        line={entry.line}
+        name={entry.color.name}
+        fit="wrap"
+        gap={2}
+      >
+        {#if entry.color.bambu_code}<span class="mono">{entry.color.bambu_code}</span>{/if}
+        {#snippet sub()}<span class="h">Linked by hand by {me} when you save</span>{/snippet}
+      </CatalogColorName>
     {:else}
       <span class="t">
         <span class="n" class:quiet={!link?.tag_link_exists}
@@ -48,18 +50,15 @@
     <span class="t"><span class="n quiet">Not linked</span></span>
   {:else if !link.in_catalog}
     <span class="t">
-      <span><span class="gone">No longer in the catalog</span></span>
+      <span><span class="gone">{DROPPED_LABEL}</span></span>
       <span class="h">{droppedText(link)}</span>
     </span>
   {:else}
-    {#if link.hexes}<Ring rgba="{link.hexes[0]}FF" size="sm" />{/if}
-    <span class="t">
-      <span class="n"
-        >{linkName(link.line, link.name)}
-        {#if link.bambu_code}<span class="mono">{link.bambu_code}</span>{/if}</span
-      >
-      <span class="h">{link.how === "hand" ? handText(link) : "From its tag"}</span>
-    </span>
+    <CatalogColorName hex={link.hexes?.[0]} line={link.line} name={link.name} fit="wrap" gap={2}>
+      {#if link.bambu_code}<span class="mono">{link.bambu_code}</span>{/if}
+      {#snippet sub()}<span class="h">{link.how === "hand" ? handText(link) : "From its tag"}</span
+        >{/snippet}
+    </CatalogColorName>
   {/if}
 </div>
 
