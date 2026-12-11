@@ -43,8 +43,8 @@ run_order = [
     # A phone set up by signing in: as a Viewer, unlinked, then as an Editor over the plain LAN
     # address (68), with its notifications (52, 53 and 55 on the google phone, 54 on the foss
     # one). 49 uninstalls ntfy, so it comes after the steps that use it.
-    # 73 to 79 share to it as a Requester.
-    28, 25, 68, 47, 27, 43, 44, 45, 73, 74, 75, 76, 77, 78, 79, 51, 52, 53, 55, 54, 49,
+    # 73 to 80 share to it as a Requester.
+    28, 25, 68, 47, 27, 43, 44, 45, 73, 74, 75, 76, 77, 78, 79, 80, 51, 52, 53, 55, 54, 49,
     # Away from home (mobile data): 50 unlinks the phone, and 29 then tries setting up there.
     22, 23, 50, 29,
     # The fresh install empties the test server, so it runs last.
@@ -419,6 +419,8 @@ web = [
     "lib/phone/native-bridge.ts",
     "routes/requests/new/",
     "lib/components/requests/RequestFormView.svelte",
+    "routes/shopping-list/",
+    "lib/components/shopping/AddToShoppingList.svelte",
     "lib/components/requests/ModelFileField.svelte",
 ]
 
@@ -430,6 +432,7 @@ web = [
 77 = "either"
 78 = "either"
 79 = "either"
+80 = "either"
 
 [[sections]]
 name = "Web app"

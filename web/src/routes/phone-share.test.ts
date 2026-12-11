@@ -10,6 +10,7 @@ import { savePairing } from "#lib/phone/pairing-store.ts";
 import { fakeBridge, fakeFetch, PAIRING, type FakeBridge } from "../test/fake-bridge.ts";
 import { me, product, summary } from "../test/fixtures.ts";
 import { request } from "../test/request-fixtures.ts";
+import { shoppingList } from "../test/shopping-fixtures.ts";
 
 const nav = vi.hoisted(() => ({
   page: { url: new URL("https://localhost/") },
@@ -23,11 +24,13 @@ const { phone } = await import("#lib/phone/phone-state.svelte.ts");
 const Layout = (await import("./+layout.svelte")).default;
 const SharePage = (await import("./share/+page.svelte")).default;
 const NewRequestPage = (await import("./requests/new/+page.svelte")).default;
+const ShoppingListPage = (await import("./shopping-list/+page.svelte")).default;
 
 /** The pages a share leads to, by path. */
 const PAGES: Record<string, Component> = {
   "/share": SharePage,
   "/requests/new": NewRequestPage,
+  "/shopping-list": ShoppingListPage,
 };
 
 const children = createRawSnippet(() => ({ render: () => "<p>page content</p>" }));
@@ -36,6 +39,8 @@ const REQUESTER = me("viewer", { id: 2, username: "sam", requester: true });
 
 let native: FakeBridge;
 let submitted: unknown[];
+/** What the shopping list's Add form sent, by path. */
+let shopped: { path: string; body: unknown }[];
 /** The page on screen, inside the Layout's place. */
 let shown: { unmount: () => void } | null;
 
@@ -88,6 +93,7 @@ beforeEach(async () => {
   setBridge(native);
   nav.goto.mockReset();
   submitted = [];
+  shopped = [];
   shown = null;
   vi.stubGlobal(
     "fetch",
@@ -99,6 +105,19 @@ beforeEach(async () => {
         body: [summary({ product: product({ id: 7, display_name: "Blue PLA" }) })],
       }),
       "GET /api/v1/catalog": () => ({ status: 503, body: { detail: "No catalog" } }),
+      "GET /api/v1/shopping-list": () => ({ status: 200, body: shoppingList() }),
+      "GET /api/v1/products": () => ({
+        status: 200,
+        body: [product({ id: 7, display_name: "Blue PLA" })],
+      }),
+      "POST /api/v1/shopping-list/hand-reasons": (body) => {
+        shopped.push({ path: "hand-reasons", body });
+        return { status: 201, body: shoppingList() };
+      },
+      "POST /api/v1/shopping-list/suggestions": (body) => {
+        shopped.push({ path: "suggestions", body });
+        return { status: 201, body: shoppingList() };
+      },
       "POST /api/v1/requests": (body) => {
         submitted.push(body);
         return { status: 201, body: request({ id: 43 }) };
@@ -325,6 +344,116 @@ describe("a print request from a shared link", () => {
     expect(await screen.findByLabelText(/Link/)).toHaveValue("");
     expect(screen.queryByRole("note", { name: "Shared" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Cancel" })).toHaveAttribute("href", "/requests");
+  });
+});
+
+describe("filament from a shared link", () => {
+  const ROLES = [
+    { role: "viewer", requester: true, button: "Suggest", path: "suggestions" },
+    { role: "viewer", requester: false, button: "Suggest", path: "suggestions" },
+    { role: "editor", requester: true, button: "Add", path: "hand-reasons" },
+    { role: "editor", requester: false, button: "Add", path: "hand-reasons" },
+    { role: "admin", requester: true, button: "Add", path: "hand-reasons" },
+    { role: "admin", requester: false, button: "Add", path: "hand-reasons" },
+  ] as const;
+
+  /** Share a link as filament: Filament on the choice screen for a Requester, or straight
+   * to the shopping list for anyone else. */
+  async function openForm(requester = true): Promise<HTMLElement> {
+    await share(LINK_TEXT);
+    if (requester) await userEvent.click(screen.getByRole("button", { name: "Filament" }));
+    await waitFor(() => expect(wentTo()).toEqual(["/shopping-list", { replaceState: true }]));
+    follow();
+    return screen.findByRole("form", { name: "Add to shopping list" });
+  }
+
+  /** Pick Blue PLA in the open Add form and send it with `button`. */
+  async function pickAndSend(button: string): Promise<void> {
+    await userEvent.type(screen.getByRole("searchbox"), "Blue");
+    await userEvent.click(await screen.findByRole("radio", { name: /Blue PLA/ }));
+    await userEvent.click(screen.getByRole("button", { name: button }));
+    await waitFor(() => expect(shopped).toHaveLength(1));
+  }
+
+  it.each(ROLES)(
+    "opens the $button form for a $role (Requester: $requester), and submits as it does today",
+    async ({ role, requester, button, path }) => {
+      signIn(me(role, { requester }));
+      await openForm(requester);
+
+      await pickAndSend(button);
+
+      expect(shopped[0]).toEqual({ path, body: { product_id: 7, spools: 1 } });
+      expect(JSON.stringify(shopped[0])).not.toContain("Check out this model");
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("form", { name: "Add to shopping list" }),
+        ).not.toBeInTheDocument(),
+      );
+    },
+  );
+
+  it.each(ROLES.filter((r) => !r.requester))(
+    "gives a $role who isn't a Requester no choice screen",
+    async ({ role }) => {
+      signIn(me(role, { requester: false }));
+      await share(LINK_TEXT);
+
+      expect(screen.queryByRole("button", { name: "Filament" })).not.toBeInTheDocument();
+      await waitFor(() => expect(wentTo()).toEqual(["/shopping-list", { replaceState: true }]));
+    },
+  );
+
+  it("starts with nothing picked and shows the full shared text as a reminder", async () => {
+    await openForm();
+
+    expect(screen.getByRole("searchbox")).toHaveValue("");
+    expect(screen.queryByRole("radio", { checked: true })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Suggest" })).toBeDisabled();
+    expect(screen.getByRole("note", { name: "Shared" })).toHaveTextContent(LINK_TEXT);
+  });
+
+  it("goes to the opening screen and drops the share on Cancel", async () => {
+    await openForm();
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(wentTo()).toEqual(["/scan", { replaceState: true }]);
+    expectDropped();
+  });
+
+  it("goes to the opening screen and drops the share on Back", async () => {
+    await openForm();
+
+    native.pressBack(true);
+
+    expect(wentTo()).toEqual(["/scan", { replaceState: true }]);
+    expectDropped();
+  });
+
+  it("leaves Back to go back a page once the form is submitted", async () => {
+    const back = vi.spyOn(history, "back").mockImplementation(() => {});
+    await openForm();
+    await pickAndSend("Suggest");
+    await waitFor(() =>
+      expect(screen.queryByRole("note", { name: "Shared" })).not.toBeInTheDocument(),
+    );
+    nav.goto.mockReset();
+
+    native.pressBack(true);
+
+    expect(back).toHaveBeenCalled();
+    expect(nav.goto).not.toHaveBeenCalled();
+    back.mockRestore();
+  });
+
+  it("has no form open, and no reminder, when the shopping list is opened by hand", async () => {
+    await share(LINK_TEXT);
+    open("/shopping-list");
+
+    expect(await screen.findByRole("button", { name: "Add to shopping list" })).toBeInTheDocument();
+    expect(screen.queryByRole("form", { name: "Add to shopping list" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("note", { name: "Shared" })).not.toBeInTheDocument();
   });
 });
 

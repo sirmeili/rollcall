@@ -2,7 +2,7 @@
   /** Add to shopping list on the list page: search every product and the catalog colors no
    * product is linked to, pick one, and add a number of spools. Editors and Admins add them
    * by hand, a catalog color getting its "From the catalog" product on the server; Viewers
-   * make a suggestion. */
+   * make a suggestion. A share opens it straight away, with what was shared as a reminder. */
   import { listProducts } from "#lib/api/admin.ts";
   import { getCatalog, type Catalog } from "#lib/api/catalog.ts";
   import { describeError } from "#lib/api/errors.ts";
@@ -10,15 +10,21 @@
   import type { Product } from "#lib/api/types.ts";
   import { session } from "#lib/auth/session.svelte.ts";
   import HexRing from "#lib/components/catalog/HexRing.svelte";
+  import ShareReminder from "#lib/components/share/ShareReminder.svelte";
   import { wholeProblem } from "#lib/format.ts";
   import { type AddOption, addOptions, SPOOLS, searchAdd } from "#lib/shopping-add.ts";
 
   interface Props {
     /** The list once the spools are added or suggested. */
     onadded: (list: ShoppingList) => void;
+    /** What a share that opened the form shared, shown as a reminder and never sent. The
+     * form starts open when there is one. */
+    reminder?: string | null;
+    /** Cancel's action in place of closing the form, as for a form a share opened. */
+    oncancel?: (() => void) | null;
   }
 
-  let { onadded }: Props = $props();
+  let { onadded, reminder = null, oncancel = null }: Props = $props();
 
   let open = $state(false);
   let options = $state<AddOption[]>([]);
@@ -51,6 +57,10 @@
     );
   }
 
+  // A share opens the form as the page shows it; the picker still starts empty.
+  // svelte-ignore state_referenced_locally
+  if (reminder !== null) void start();
+
   async function add(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (!choice || problem || spools === null) return;
@@ -72,6 +82,7 @@
   <button type="button" class="primary" onclick={start}>Add to shopping list</button>
 {:else}
   <form class="add" aria-label="Add to shopping list" onsubmit={add}>
+    {#if reminder !== null}<ShareReminder text={reminder} />{/if}
     {#if loadFailure}<p role="alert" class="error">{loadFailure}</p>{/if}
     <label class="field">
       <span>Product or catalog color</span>
@@ -103,7 +114,7 @@
       <button type="submit" class="primary" disabled={!choice || problem !== null || saving}
         >{editor ? "Add" : "Suggest"}</button
       >
-      <button type="button" onclick={() => (open = false)}>Cancel</button>
+      <button type="button" onclick={oncancel ?? (() => (open = false))}>Cancel</button>
     </div>
   </form>
 {/if}

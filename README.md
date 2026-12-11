@@ -33,7 +33,7 @@ Each spool carries two tags with different UIDs but the same tray UID. The tray 
 | Component | Role | Planned stack |
 | --- | --- | --- |
 | Scanner | Reads tags, derives keys and posts raw tag data; shows the spool and takes the action | ESP32 "Cheap Yellow Display", PN532 reader, three soft-key buttons; PlatformIO, Arduino, LVGL |
-| Phone scanner | An Android phone as a scanner (on phones whose NFC supports MIFARE Classic), plus the full web app; set up by signing in (or paired by a QR code from the Devices page); in Android's share sheet, a link or a 3MF or STL file shared from another app opens a new print request with it | Capacitor around the web app, with a Kotlin NFC plugin |
+| Phone scanner | An Android phone as a scanner (on phones whose NFC supports MIFARE Classic), plus the full web app; set up by signing in (or paired by a QR code from the Devices page); in Android's share sheet, a link or a 3MF or STL file shared from another app opens a new print request with it, and a link can open the shopping list's Add form for filament instead | Capacitor around the web app, with a Kotlin NFC plugin |
 | Server | Decodes tags, stores every change as an immutable event, derives spool state and serves the API | Python 3.12, FastAPI, SQLAlchemy, SQLite, Alembic |
 | Web UI | Check stock, fix mistakes and manage products, devices and users | SvelteKit (TypeScript), built to static files served by the server |
 | Printer link | Reads AMS trays and print jobs read-only to detect opened spools, track remaining % and record each print the printer runs | Local MQTT from the P1S |
