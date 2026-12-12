@@ -15,6 +15,7 @@ export class Session {
   /** The household currency a paired phone was handed with its device token, for when no
    * one is signed in on it (a phone paired with a code); null in a browser. */
   deviceCurrency = $state<string | null>(null);
+  #signInListeners = new Set<() => void>();
 
   get user(): Me | null {
     return this.#user;
@@ -24,6 +25,13 @@ export class Session {
   set user(user: Me | null) {
     this.#user = user;
     if (user) setTimeZone(user.time_zone);
+    if (user) this.#signInListeners.forEach((listener) => listener());
+  }
+
+  /** Told each time a signed-in user becomes known, until the returned function is called. */
+  onSignedIn(listener: () => void): () => void {
+    this.#signInListeners.add(listener);
+    return () => this.#signInListeners.delete(listener);
   }
 
   constructor() {
