@@ -1,7 +1,7 @@
 """Register scanners, issue or revoke their tokens and delete revoked ones that have no
 history (Admin role or the admin token), and receive their heartbeats. A scanner can also
-revoke its own token when it is unlinked, and a signed-in user at home can set up their own
-phone."""
+revoke its own token when it is unlinked, a signed-in user at home can set up their own
+phone, and a user's phone away from home reports its app version through the session."""
 
 import logging
 import secrets
@@ -22,11 +22,13 @@ from rollcall.api.schemas import (
     Heartbeat,
     OwnDevice,
     Provisioning,
+    Seen,
 )
 from rollcall.auth import (
     LOCAL_NETWORK_ONLY,
     REFUSED_HEADER,
     Admin,
+    DbSession,
     ScannerDevice,
     SignedInUser,
     forbidden,
@@ -44,10 +46,22 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["devices"])
 SessionDep = Annotated[Session, Depends(get_session)]
 
+NOT_YOUR_PHONE = "no such phone of yours"
+
 # Scanners send a heartbeat every 5 minutes; three missed ones mark a scanner offline.
 ONLINE_WINDOW = timedelta(minutes=15)
 # Phones one user may have set up at once; unlinking or revoking one frees its place.
 MAX_OWN_DEVICES = 5
+
+
+def own_phone(session: DbSession, caller: SignedInUser, device_id: str) -> Device:
+    """The signed-in user's phone `device_id`, if it isn't revoked; 404 otherwise, so a
+    shared phone, another user's phone or a revoked one answers as a missing one does."""
+    assert caller.user is not None  # noqa: S101 - guaranteed by SignedInUser
+    device = session.get(Device, device_id)
+    if device is None or device.user_id != caller.user.id or device.revoked_at is not None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_YOUR_PHONE)
+    return device
 
 
 def _stop_phone_notifications(session: Session, device: Device) -> None:
@@ -179,6 +193,20 @@ def set_up_own_device(
     session.commit()
     logger.info("user %s set up phone %s", caller.user.id, device.id)
     return DeviceCreated(**_out(device, has_history=False).model_dump(), token=token)
+
+
+@router.post("/devices/mine/{device_id}/seen", status_code=status.HTTP_204_NO_CONTENT)
+def own_phone_seen(
+    device_id: str, body: Seen, caller: SignedInUser, session: DbSession
+) -> Response:
+    """A user's phone away from home reports its app version through the signed-in session,
+    and learns from the 204 that it is a user's phone. Unlike device-token routes this
+    answers from outside the home network (ADR 0006). The newest version reported wins,
+    wherever from; the last-seen time stays, so the phone is not shown online."""
+    device = own_phone(session, caller, device_id)
+    device.fw_version = body.app_version
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/devices", response_model=list[DeviceOut])
