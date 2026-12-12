@@ -741,6 +741,32 @@ describe("a user's phone reporting in away from home", () => {
     session.stop();
   });
 
+  it("lets provisioning at home win while the report's answer is being saved", async () => {
+    const server = awayServer();
+    const secureSet = native.secureSet;
+    let saved = () => {};
+    native.secureSet = (key, value) => {
+      const done = secureSet(key, value);
+      if (key !== "user_phone" || value !== "true") return done;
+      // Stored, but the save finishes only after provisioning answers at home.
+      native.secureSet = secureSet;
+      return new Promise<void>((resolve) => (saved = resolve)).then(() => done);
+    };
+    const session = await started(server.fetch);
+
+    server.where.home = true; // provisioning: not a user's phone
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(0);
+    saved();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(await loadUserPhone()).toBe(false);
+    expect(session.userPhone).toBe(false);
+    expect(native.registrations).toEqual([]);
+    expect(native.permissionRequests).toBe(0);
+    session.stop();
+  });
+
   it("lets provisioning at home win over a report answered before it", async () => {
     const server = awayServer();
     const session = await started(server.fetch);
