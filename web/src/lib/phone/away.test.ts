@@ -413,14 +413,17 @@ describe("a user's phone reporting in away from home", () => {
   const ENDPOINT = { url: "https://ntfy.example.com/upAbc", p256dh: "BPhoneKey", auth: "a" };
   const SEEN = `POST /api/v1/devices/mine/${PAIRING.deviceId}/seen`;
 
-  /** A server that refuses the device token (away from home) but answers the signed-in
-   * session, recording the versions reported and the endpoints sent. */
+  /** A server that refuses the device token (away from home, unless the test moves the
+   * phone home) but answers the signed-in session, recording the versions reported and the
+   * endpoints sent. */
   function awayServer(seen: () => FakeAnswer | Error = () => ({ status: 204 })) {
+    const where = { home: false };
     const reported: unknown[] = [];
     const sent: unknown[] = [];
     const fetch = fakeFetch({
-      "POST /api/v1/devices/heartbeat": () => AWAY,
-      "GET /api/v1/devices/provisioning": () => AWAY,
+      "POST /api/v1/devices/heartbeat": () => (where.home ? { status: 204 } : AWAY),
+      "GET /api/v1/devices/provisioning": () =>
+        where.home ? { status: 200, body: { kdf_salt: "AA" } } : AWAY,
       [SEEN]: (body) => {
         reported.push(body);
         return seen();
@@ -431,7 +434,7 @@ describe("a user's phone reporting in away from home", () => {
         return { status: 200, body: {} };
       },
     });
-    return { fetch, reported, sent };
+    return { fetch, reported, sent, where };
   }
 
   async function started(fetch: typeof globalThis.fetch): Promise<PhoneSession> {
@@ -585,6 +588,111 @@ describe("a user's phone reporting in away from home", () => {
     expect(await loadUserPhone()).toBe(false);
     expect(native.permissionRequests).toBe(0);
     session.stop();
+  });
+
+  it("reports in once the sign-in is known, after an away refusal on start", async () => {
+    auth.user = null;
+    const { fetch, reported } = awayServer();
+    const session = await started(fetch);
+    expect(reported).toEqual([]);
+
+    auth.user = me("viewer");
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(reported).toEqual([{ app_version: "app-test" }]);
+    expect(await loadUserPhone()).toBe(true);
+    expect(native.permissionRequests).toBe(1);
+
+    auth.user = null; // signed out and in again: already reported
+    auth.user = me("viewer");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reported).toHaveLength(1);
+    session.stop();
+  });
+
+  it("reports in once the sign-in is known, after an away refusal on coming back to the front", async () => {
+    auth.user = null;
+    const { fetch, reported, where } = awayServer();
+    where.home = true;
+    const session = await started(fetch);
+
+    where.home = false;
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reported).toEqual([]);
+
+    auth.user = me("viewer");
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(reported).toEqual([{ app_version: "app-test" }]);
+    expect(await loadUserPhone()).toBe(true);
+    session.stop();
+  });
+
+  it("sends nothing on a sign-in with no away refusal waiting", async () => {
+    auth.user = null;
+    const { fetch, reported, where } = awayServer();
+    where.home = true;
+    const session = await started(fetch); // at home
+    auth.user = me("viewer");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reported).toEqual([]);
+
+    // Refused away on start, then back to the front at home: no longer waiting.
+    auth.user = null;
+    where.home = false;
+    session.stop();
+    session.start();
+    await vi.advanceTimersByTimeAsync(0);
+    where.home = true;
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(0);
+    auth.user = me("viewer");
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(reported).toEqual([]);
+    session.stop();
+  });
+
+  it("does not count a 5-minute heartbeat refused as away as start or front", async () => {
+    auth.user = null;
+    const { fetch, reported, where } = awayServer();
+    where.home = true;
+    const session = await started(fetch); // at home
+
+    where.home = false;
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_MS);
+    expect(session.reach).toBe("away");
+    auth.user = me("viewer");
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(reported).toEqual([]);
+    session.stop();
+  });
+
+  it("still reports in on sign-in after a 5-minute heartbeat, when start was refused", async () => {
+    auth.user = null;
+    const { fetch, reported } = awayServer();
+    const session = await started(fetch);
+
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_MS);
+    auth.user = me("viewer");
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(reported).toEqual([{ app_version: "app-test" }]);
+    session.stop();
+  });
+
+  it("stops waiting for the sign-in once stopped", async () => {
+    auth.user = null;
+    const { fetch, reported } = awayServer();
+    const session = await started(fetch);
+
+    session.stop();
+    auth.user = me("viewer");
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(reported).toEqual([]);
   });
 
   it("sends no report with no one signed in", async () => {
