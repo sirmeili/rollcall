@@ -121,27 +121,38 @@ async function readJson(response: Response): Promise<unknown> {
   return parseAnswer(await response.text());
 }
 
+/** The method, credentials, headers and JSON body of a request to the API at `url`, as
+ * every API request sends them. */
+export function requestInit(
+  url: string,
+  method: NonNullable<RequestOptions["method"]>,
+  body?: unknown,
+): RequestInit {
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    ...CSRF_HEADER,
+    ...accessHeaders(url),
+  };
+  const init: RequestInit = {
+    method,
+    credentials: apiBase ? "include" : "same-origin",
+    headers,
+  };
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    init.body = JSON.stringify(body);
+  }
+  return init;
+}
+
 export async function api<T>(
   path: string,
   options: RequestOptions = {},
   fetchFn: typeof fetch = fetch,
 ): Promise<T> {
-  const headers: Record<string, string> = {
-    Accept: "application/json",
-    ...CSRF_HEADER,
-    ...accessHeaders(apiUrl(path)),
-  };
-  const init: RequestInit = {
-    method: options.method ?? "GET",
-    credentials: apiBase ? "include" : "same-origin",
-    headers,
-    signal: options.signal,
-  };
-  const accepted = init.method === "GET" ? [] : [...writeListeners].map((listener) => listener());
-  if (options.body !== undefined) {
-    headers["Content-Type"] = "application/json";
-    init.body = JSON.stringify(options.body);
-  }
+  const method = options.method ?? "GET";
+  const accepted = method === "GET" ? [] : [...writeListeners].map((listener) => listener());
+  const init = requestInit(apiUrl(path), method, options.body);
 
   // A server that never answers (an address the phone cannot reach, a dropped
   // connection) would otherwise leave the page loading until the OS gives up. The timer
