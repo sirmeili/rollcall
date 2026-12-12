@@ -12,6 +12,10 @@
  * The currency is kept, so prices show in it offline too. A user's phone also
  * registers for phone notifications (push.ts), and asks once for Android's permission to show
  * them (permission.ts).
+ *
+ * Away from home that heartbeat is refused, so with a user signed in the phone reports its
+ * app version through the session instead (own-phone.ts), and learns from the answer that it
+ * is a user's phone, with the same registering and asking.
  */
 
 import { setAccessToken, type AccessToken } from "#lib/api/client.ts";
@@ -32,6 +36,7 @@ import {
   saveUserPhone,
   type Pairing,
 } from "#lib/phone/pairing-store.ts";
+import { reportSeen } from "#lib/phone/own-phone.ts";
 import { askPermissionOnce } from "#lib/phone/permission.ts";
 import { PhonePush } from "#lib/phone/push.ts";
 import { OfflineQueue, type QueueStore } from "#lib/phone/queue.ts";
@@ -66,6 +71,9 @@ export class PhoneSession {
   private reachListeners = new Set<(reach: Reach) => void>();
   private answerListeners = new Set<(eventId: string, result: ScanResult) => void>();
   private refreshDue = true;
+  /** Whether the next heartbeat is the one on start or on coming back to the front, which
+   * reports in through the signed-in session if it is refused as away from home. */
+  private reportDue = false;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private unsubscribe: (() => void) | null = null;
@@ -73,7 +81,7 @@ export class PhoneSession {
   private asking: Promise<void> | null = null;
   private readonly onVisible = () => {
     if (document.visibilityState !== "visible") return;
-    this.refreshDue = true;
+    this.refreshDue = this.reportDue = true;
     void this.beat();
   };
 
@@ -83,7 +91,7 @@ export class PhoneSession {
     readonly api: DeviceApi,
     readonly queue: OfflineQueue,
     private readonly native: PhoneBridge,
-    fetchFn?: typeof fetch,
+    private readonly fetchFn?: typeof fetch,
   ) {
     this.push = new PhonePush(native, pairing.deviceId, () => this.userPhone, fetchFn);
     this.flow = new ScanFlow({
@@ -140,6 +148,7 @@ export class PhoneSession {
     setAccessToken(this.access);
     auth.deviceCurrency = this.currency;
     this.unsubscribe = this.queue.subscribe(() => this.scheduleRetry());
+    this.reportDue = true;
     void this.beat();
     this.heartbeatTimer = setInterval(() => void this.beat(), HEARTBEAT_MS);
     this.scheduleRetry();
@@ -165,15 +174,40 @@ export class PhoneSession {
 
   /** Send a heartbeat, then retry the queue if the server answered. */
   async beat(): Promise<void> {
+    const reporting = this.reportDue;
+    this.reportDue = false;
     try {
       await this.api.heartbeat(this.native.appVersion, this.queue.size);
     } catch (error) {
-      this.reached(reachOf(error));
+      const reach = reachOf(error);
+      this.reached(reach);
+      if (reach === "away" && reporting) await this.reportIn();
       return; // The next heartbeat tries again.
     }
     this.reached("online");
     await this.refresh();
     await this.retry(true);
+  }
+
+  /** Away from home, with a user signed in: report the app version through the session,
+   * and learn from the answer that this is a user's phone. Any other answer changes
+   * nothing; a phone stops being a user's phone only through provisioning at home. */
+  private async reportIn(): Promise<void> {
+    if (!auth.user) return;
+    if (!(await reportSeen(this.pairing.deviceId, this.native.appVersion, this.fetchFn))) return;
+    await this.learnedUserPhone(true);
+  }
+
+  /** Keep whether this is a user's phone; on first learning it is, register for phone
+   * notifications and ask once for Android's permission. */
+  private async learnedUserPhone(userPhone: boolean): Promise<void> {
+    await saveUserPhone(userPhone);
+    const learned = userPhone && !this.userPhone;
+    this.userPhone = userPhone;
+    if (learned) {
+      void this.push.sync();
+      this.askPermission();
+    }
   }
 
   /** Fetch the tag key constant and the Access token again, once per start or return to the
@@ -186,16 +220,10 @@ export class PhoneSession {
       await saveSalt(fresh.salt);
       await saveAccess(fresh.access);
       await saveRecords(fresh.records);
-      await saveUserPhone(fresh.userPhone);
+      await this.learnedUserPhone(fresh.userPhone);
       await saveCurrency(fresh.currency);
       this.records = fresh.records;
       this.currency = auth.deviceCurrency = fresh.currency;
-      const learned = fresh.userPhone && !this.userPhone;
-      this.userPhone = fresh.userPhone;
-      if (learned) {
-        void this.push.sync();
-        this.askPermission();
-      }
       this.salt = fresh.salt;
       this.access = fresh.access;
       setAccessToken(fresh.access);

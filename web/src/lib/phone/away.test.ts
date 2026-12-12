@@ -3,6 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { accessHeaders, api, ApiError, setAccessToken, setApiBase } from "#lib/api/client.ts";
+import { session as auth } from "#lib/auth/session.svelte.ts";
 import { browserBridge, setBridge } from "#lib/phone/bridge.ts";
 import {
   AwayError,
@@ -14,11 +15,18 @@ import {
   type ScanEvent,
   type ScanResult,
 } from "#lib/phone/device-api.ts";
-import { loadAccess, loadSalt, saveAccess, savePairing } from "#lib/phone/pairing-store.ts";
+import {
+  loadAccess,
+  loadSalt,
+  loadUserPhone,
+  saveAccess,
+  savePairing,
+  saveUserPhone,
+} from "#lib/phone/pairing-store.ts";
 import { phone } from "#lib/phone/phone-state.svelte.ts";
 import { OfflineQueue, type QueueStore } from "#lib/phone/queue.ts";
 import { ScanFlow } from "#lib/phone/scan-flow.ts";
-import { PhoneSession } from "#lib/phone/session.ts";
+import { HEARTBEAT_MS, PhoneSession } from "#lib/phone/session.ts";
 import {
   fakeBridge,
   fakeFetch,
@@ -27,6 +35,7 @@ import {
   type FakeAnswer,
   type FakeBridge,
 } from "../../test/fake-bridge.ts";
+import { me } from "../../test/fixtures.ts";
 import tags from "../../test/tags.json";
 
 // A made-up Access service token, in Cloudflare's format.
@@ -396,5 +405,196 @@ describe("keeping the Access token current", () => {
     expect(await loadAccess()).toBeNull();
     native.storage.set("cf_access", JSON.stringify({ clientId: 1 }));
     expect(await loadAccess()).toBeNull();
+  });
+});
+
+describe("a user's phone reporting in away from home", () => {
+  const VAPID = "BVapidPublicKey";
+  const ENDPOINT = { url: "https://ntfy.example.com/upAbc", p256dh: "BPhoneKey", auth: "a" };
+  const SEEN = `POST /api/v1/devices/mine/${PAIRING.deviceId}/seen`;
+
+  /** A server that refuses the device token (away from home) but answers the signed-in
+   * session, recording the versions reported and the endpoints sent. */
+  function awayServer(seen: () => FakeAnswer | Error = () => ({ status: 204 })) {
+    const reported: unknown[] = [];
+    const sent: unknown[] = [];
+    const fetch = fakeFetch({
+      "POST /api/v1/devices/heartbeat": () => AWAY,
+      "GET /api/v1/devices/provisioning": () => AWAY,
+      [SEEN]: (body) => {
+        reported.push(body);
+        return seen();
+      },
+      "GET /api/v1/push/config": () => ({ status: 200, body: { vapid_public_key: VAPID } }),
+      [`PUT /api/v1/push/devices/${PAIRING.deviceId}`]: (body) => {
+        sent.push(body);
+        return { status: 200, body: {} };
+      },
+    });
+    return { fetch, reported, sent };
+  }
+
+  async function started(fetch: typeof globalThis.fetch): Promise<PhoneSession> {
+    await savePairing(PAIRING, "AA");
+    const session = (await PhoneSession.open(native, fetch))!;
+    session.start();
+    await vi.advanceTimersByTimeAsync(0);
+    return session;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setApiBase(PAIRING.url);
+    auth.user = me("viewer");
+    auth.expired = false;
+    native.endpoint = ENDPOINT;
+    native.permission = "denied";
+  });
+
+  afterEach(() => {
+    auth.user = null;
+    auth.expired = false;
+  });
+
+  it("on start, reports its app version and learns it is a user's phone", async () => {
+    const { fetch, reported, sent } = awayServer();
+
+    const session = await started(fetch);
+
+    expect(reported).toEqual([{ app_version: "app-test" }]);
+    expect(await loadUserPhone()).toBe(true);
+    expect(native.registrations).toEqual([VAPID]);
+    expect(sent).toHaveLength(1);
+    expect(native.permissionRequests).toBe(1);
+    expect(session.reach).toBe("away");
+    expect(fetch.calls.some((call) => call.url.endsWith("/provisioning"))).toBe(false);
+    session.stop();
+  });
+
+  it("reports in on coming back to the front, not on the 5-minute heartbeat", async () => {
+    const { fetch, reported } = awayServer();
+    const session = await started(fetch);
+
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_MS);
+    expect(reported).toHaveLength(1);
+
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reported).toHaveLength(2);
+    session.stop();
+  });
+
+  it("learns on coming back to the front, when the report on start went unanswered", async () => {
+    let answer: FakeAnswer = { status: 404 };
+    const { fetch, sent } = awayServer(() => answer);
+    const session = await started(fetch);
+    expect(await loadUserPhone()).toBe(false);
+
+    answer = { status: 204 };
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(await loadUserPhone()).toBe(true);
+    expect(sent).toHaveLength(1);
+    expect(native.permissionRequests).toBe(1);
+    session.stop();
+  });
+
+  it("does not report in when offline", async () => {
+    const fetch = fakeFetch({
+      "POST /api/v1/devices/heartbeat": () => new TypeError("down"),
+      [SEEN]: () => ({ status: 204 }),
+    });
+
+    const session = await started(fetch);
+
+    expect(session.reach).toBe("offline");
+    expect(fetch.calls.filter((call) => call.url.endsWith("/seen"))).toEqual([]);
+    session.stop();
+  });
+
+  it("does not report in at home, where provisioning says it is a user's phone", async () => {
+    const fetch = fakeFetch({
+      "POST /api/v1/devices/heartbeat": () => ({ status: 204 }),
+      "GET /api/v1/devices/provisioning": () => ({
+        status: 200,
+        body: { kdf_salt: "AA", user_phone: true },
+      }),
+      "GET /api/v1/push/config": () => ({ status: 200, body: { vapid_public_key: VAPID } }),
+      [`PUT /api/v1/push/devices/${PAIRING.deviceId}`]: () => ({ status: 200, body: {} }),
+    });
+
+    const session = await started(fetch);
+
+    expect(fetch.calls.filter((call) => call.url.endsWith("/seen"))).toEqual([]);
+    expect(await loadUserPhone()).toBe(true);
+    session.stop();
+  });
+
+  it("still reports in on a phone that knows it is a user's phone", async () => {
+    await saveUserPhone(true);
+    const { fetch, reported } = awayServer();
+
+    const session = await started(fetch);
+
+    expect(reported).toEqual([{ app_version: "app-test" }]);
+    expect(await loadUserPhone()).toBe(true);
+    expect(native.registrations).toEqual([VAPID]); // on start, as before: not twice
+    session.stop();
+  });
+
+  it.each([404, 401])("changes nothing when the report is refused with %i", async (status) => {
+    const { fetch, reported, sent } = awayServer(() => ({
+      status,
+      body: { detail: "no such phone of yours" },
+    }));
+
+    const session = await started(fetch);
+
+    expect(reported).toHaveLength(1);
+    expect(await loadUserPhone()).toBe(false);
+    expect(native.registrations).toEqual([]);
+    expect(sent).toEqual([]);
+    expect(native.permissionRequests).toBe(0);
+    expect(auth.user).not.toBeNull();
+    expect(auth.expired).toBe(false);
+    session.stop();
+  });
+
+  it.each([404, 401])(
+    "keeps a user's phone one when the report is refused with %i",
+    async (status) => {
+      await saveUserPhone(true);
+      const { fetch } = awayServer(() => ({ status }));
+
+      const session = await started(fetch);
+
+      expect(await loadUserPhone()).toBe(true);
+      expect(session.userPhone).toBe(true);
+      expect(auth.expired).toBe(false);
+      session.stop();
+    },
+  );
+
+  it("changes nothing when the report gets no answer", async () => {
+    const { fetch, reported } = awayServer(() => new TypeError("dropped"));
+
+    const session = await started(fetch);
+
+    expect(reported).toHaveLength(1);
+    expect(await loadUserPhone()).toBe(false);
+    expect(native.permissionRequests).toBe(0);
+    session.stop();
+  });
+
+  it("sends no report with no one signed in", async () => {
+    auth.user = null;
+    const { fetch, reported } = awayServer();
+
+    const session = await started(fetch);
+
+    expect(reported).toEqual([]);
+    expect(await loadUserPhone()).toBe(false);
+    session.stop();
   });
 });
