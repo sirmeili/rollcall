@@ -72,12 +72,11 @@ export class PhoneSession {
   private reachListeners = new Set<(reach: Reach) => void>();
   private answerListeners = new Set<(eventId: string, result: ScanResult) => void>();
   private refreshDue = true;
-  /** Whether the next heartbeat is the one on start or on coming back to the front, which
-   * reports in through the signed-in session if it is refused as away from home. */
-  private reportDue = false;
-  /** Whether that heartbeat was refused as away from home before a signed-in user was
-   * known: the phone then reports in once one is, until the next start or front. */
-  private reportPending = false;
+  /** Reporting in through the signed-in session: "due" when the next heartbeat is the one
+   * on start or on coming back to the front, which reports in if it is refused as away from
+   * home; "waitingForSignIn" when that heartbeat was refused as away before a signed-in user
+   * was known, so the phone reports in once one is, until the next start or front. */
+  private report: "idle" | "due" | "waitingForSignIn" = "idle";
   private stopSignIn: (() => void) | null = null;
   /** Counts stops and answers to provisioning, so a report answered after either is
    * known to be late. */
@@ -89,7 +88,8 @@ export class PhoneSession {
   private asking: Promise<void> | null = null;
   private readonly onVisible = () => {
     if (document.visibilityState !== "visible") return;
-    this.refreshDue = this.reportDue = true;
+    this.refreshDue = true;
+    this.report = "due";
     void this.beat();
   };
 
@@ -156,10 +156,10 @@ export class PhoneSession {
     setAccessToken(this.access);
     auth.deviceCurrency = this.currency;
     this.unsubscribe = this.queue.subscribe(() => this.scheduleRetry());
-    this.reportDue = true;
+    this.report = "due";
     this.stopSignIn = auth.onSignedIn(() => {
-      if (!this.reportPending) return;
-      this.reportPending = false;
+      if (this.report !== "waitingForSignIn") return;
+      this.report = "idle";
       void this.reportIn();
     });
     void this.beat();
@@ -190,9 +190,8 @@ export class PhoneSession {
 
   /** Send a heartbeat, then retry the queue if the server answered. */
   async beat(): Promise<void> {
-    const reporting = this.reportDue;
-    this.reportDue = false;
-    if (reporting) this.reportPending = false;
+    const reporting = this.report === "due";
+    if (reporting) this.report = "idle";
     try {
       await this.api.heartbeat(this.native.appVersion, this.queue.size);
     } catch (error) {
@@ -214,7 +213,7 @@ export class PhoneSession {
    * is the newer word. */
   private async reportIn(): Promise<void> {
     if (!auth.user) {
-      this.reportPending = true;
+      this.report = "waitingForSignIn";
       return;
     }
     const turn = this.turn;
