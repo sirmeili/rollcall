@@ -2,7 +2,7 @@
  * asks the server for a device token of its own. Away from home, a user's phone reports in
  * through the signed-in session instead, to learn it is one. */
 
-import { accessHeaders, api, ApiError, apiUrl, CSRF_HEADER } from "#lib/api/client.ts";
+import { api, ApiError, apiUrl, requestInit } from "#lib/api/client.ts";
 import type { PairingFields } from "#lib/pairing.ts";
 
 const FALLBACK_NAME = "Android phone";
@@ -63,8 +63,8 @@ export function setUpError(error: unknown): { away: boolean; text: string } {
 
 /** Report this phone's app version as the signed-in user's phone, from anywhere (#471):
  * true when the server says it is that user's own phone (204), false for any other answer
- * or none. It uses its own request, not `api`, so a 401 never marks the web session
- * expired: this runs in the background. */
+ * or none. It sends what `api` sends but not through it, so a 401 never marks the web
+ * session expired: this runs in the background. */
 export async function reportSeen(
   deviceId: string,
   appVersion: string,
@@ -72,17 +72,7 @@ export async function reportSeen(
 ): Promise<boolean> {
   const url = apiUrl(`/devices/mine/${encodeURIComponent(deviceId)}/seen`);
   try {
-    const response = await fetchFn(url, {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        ...CSRF_HEADER,
-        ...accessHeaders(url),
-      },
-      body: JSON.stringify({ app_version: appVersion }),
-    });
+    const response = await fetchFn(url, requestInit(url, "POST", { app_version: appVersion }));
     return response.status === 204;
   } catch {
     return false;

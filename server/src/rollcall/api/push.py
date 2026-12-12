@@ -12,7 +12,7 @@ from dataclasses import asdict
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
-from rollcall.api.devices import own_phone
+from rollcall.api.own_phone import own_phone
 from rollcall.api.push_schemas import (
     FirebaseClientOut,
     PushConfigOut,
