@@ -695,6 +695,66 @@ describe("a user's phone reporting in away from home", () => {
     expect(reported).toEqual([]);
   });
 
+  /** `fetch` with the report held until `answer` is called, as on a slow connection. */
+  function heldReport(fetch: typeof globalThis.fetch) {
+    let answer = () => {};
+    const gate = new Promise<void>((resolve) => (answer = resolve));
+    const held = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/seen")) await gate;
+      return fetch(input, init);
+    }) as typeof globalThis.fetch;
+    return { fetch: held, answer: () => answer() };
+  }
+
+  it("changes nothing when the report is answered after the phone stopped", async () => {
+    const server = awayServer();
+    const { fetch, answer } = heldReport(server.fetch);
+    const session = await started(fetch);
+
+    session.stop();
+    answer();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(server.reported).toHaveLength(1);
+    expect(await loadUserPhone()).toBe(false);
+    expect(session.userPhone).toBe(false);
+    expect(native.registrations).toEqual([]);
+    expect(native.permissionRequests).toBe(0);
+  });
+
+  it("lets provisioning at home win over a report answered after it", async () => {
+    const server = awayServer();
+    const { fetch, answer } = heldReport(server.fetch);
+    const session = await started(fetch);
+
+    server.where.home = true; // provisioning: not a user's phone
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(0);
+    answer();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(server.reported).toHaveLength(1);
+    expect(await loadUserPhone()).toBe(false);
+    expect(session.userPhone).toBe(false);
+    expect(native.registrations).toEqual([]);
+    expect(native.permissionRequests).toBe(0);
+    session.stop();
+  });
+
+  it("lets provisioning at home win over a report answered before it", async () => {
+    const server = awayServer();
+    const session = await started(server.fetch);
+    expect(await loadUserPhone()).toBe(true);
+
+    server.where.home = true; // provisioning: not a user's phone
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(await loadUserPhone()).toBe(false);
+    expect(session.userPhone).toBe(false);
+    session.stop();
+  });
+
   it("sends no report with no one signed in", async () => {
     auth.user = null;
     const { fetch, reported } = awayServer();
