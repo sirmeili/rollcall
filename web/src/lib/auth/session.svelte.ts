@@ -24,8 +24,10 @@ export class Session {
   /** The signed-in user; their time zone becomes the one every time is shown in. */
   set user(user: Me | null) {
     this.#user = user;
-    if (user) setTimeZone(user.time_zone);
-    if (user) this.#signInListeners.forEach((listener) => listener());
+    if (user) {
+      setTimeZone(user.time_zone);
+      this.#signInListeners.forEach((listener) => listener());
+    }
   }
 
   /** Told each time a signed-in user becomes known, until the returned function is called. */
