@@ -1,7 +1,8 @@
 /** Setting the phone up as the signed-in user's phone: after signing in at home, the app
- * asks the server for a device token of its own. */
+ * asks the server for a device token of its own. Away from home, a user's phone reports in
+ * through the signed-in session instead, to learn it is one. */
 
-import { api, ApiError } from "#lib/api/client.ts";
+import { api, ApiError, apiUrl, requestInit } from "#lib/api/client.ts";
 import type { PairingFields } from "#lib/pairing.ts";
 
 const FALLBACK_NAME = "Android phone";
@@ -58,4 +59,22 @@ export function setUpError(error: unknown): { away: boolean; text: string } {
     }
   }
   return { away: false, text: "Setting up this phone failed. Try again." };
+}
+
+/** Report this phone's app version as the signed-in user's phone, from anywhere (#471):
+ * true when the server says it is that user's own phone (204), false for any other answer
+ * or none. It sends what `api` sends but not through it, so a 401 never marks the web
+ * session expired: this runs in the background. */
+export async function reportSeen(
+  deviceId: string,
+  appVersion: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<boolean> {
+  const url = apiUrl(`/devices/mine/${encodeURIComponent(deviceId)}/seen`);
+  try {
+    const response = await fetchFn(url, requestInit(url, "POST", { app_version: appVersion }));
+    return response.status === 204;
+  } catch {
+    return false;
+  }
 }

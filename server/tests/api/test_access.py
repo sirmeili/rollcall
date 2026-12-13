@@ -115,6 +115,7 @@ USER_ROUTES = [
     ("put", "/api/v1/push/devices/phone-9", Role.VIEWER),
     ("delete", "/api/v1/push/devices/phone-9", Role.VIEWER),
     ("post", "/api/v1/push/devices/phone-9/test", Role.VIEWER),
+    ("post", "/api/v1/devices/mine/phone-9/seen", Role.VIEWER),
     ("put", "/api/v1/print-jobs/1/person", Role.EDITOR),
 ]
 

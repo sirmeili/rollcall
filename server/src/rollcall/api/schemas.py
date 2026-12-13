@@ -138,11 +138,21 @@ class OwnDevice(Strict):
     ]
 
 
+# A scanner's firmware version, or the phone app's version.
+VersionString = Annotated[str, StringConstraints(min_length=1, max_length=32)]
+
+
 class Heartbeat(Strict):
     """Sent by a scanner every 5 minutes."""
 
-    fw_version: Annotated[str, StringConstraints(min_length=1, max_length=32)]
+    fw_version: VersionString
     queue_length: Annotated[int, Field(ge=0, le=100_000)]
+
+
+class AppVersionReport(Strict):
+    """Sent by a user's phone away from home, through the signed-in session."""
+
+    app_version: VersionString
 
 
 class AccessToken(BaseModel):

@@ -1,7 +1,7 @@
 """Register scanners, issue or revoke their tokens and delete revoked ones that have no
 history (Admin role or the admin token), and receive their heartbeats. A scanner can also
-revoke its own token when it is unlinked, and a signed-in user at home can set up their own
-phone."""
+revoke its own token when it is unlinked, a signed-in user at home can set up their own
+phone, and a user's phone away from home reports its app version through the session."""
 
 import logging
 import secrets
@@ -14,8 +14,10 @@ from sqlalchemy.orm import InstrumentedAttribute, Session
 from sqlalchemy.sql.expression import Exists
 
 from rollcall.api.deps import get_session
+from rollcall.api.own_phone import own_phone
 from rollcall.api.schemas import (
     AccessToken,
+    AppVersionReport,
     DeviceCreate,
     DeviceCreated,
     DeviceOut,
@@ -27,6 +29,7 @@ from rollcall.auth import (
     LOCAL_NETWORK_ONLY,
     REFUSED_HEADER,
     Admin,
+    DbSession,
     ScannerDevice,
     SignedInUser,
     forbidden,
@@ -179,6 +182,20 @@ def set_up_own_device(
     session.commit()
     logger.info("user %s set up phone %s", caller.user.id, device.id)
     return DeviceCreated(**_out(device, has_history=False).model_dump(), token=token)
+
+
+@router.post("/devices/mine/{device_id}/seen", status_code=status.HTTP_204_NO_CONTENT)
+def own_phone_seen(
+    device_id: str, body: AppVersionReport, caller: SignedInUser, session: DbSession
+) -> Response:
+    """A user's phone away from home reports its app version through the signed-in session,
+    and learns from the 204 that it is a user's phone. Unlike device-token routes this
+    answers from outside the home network (ADR 0006). The newest version reported wins,
+    wherever from; the last-seen time stays, so the phone is not shown online."""
+    device = own_phone(session, caller, device_id)
+    device.fw_version = body.app_version
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/devices", response_model=list[DeviceOut])

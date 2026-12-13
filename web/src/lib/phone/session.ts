@@ -12,6 +12,11 @@
  * The currency is kept, so prices show in it offline too. A user's phone also
  * registers for phone notifications (push.ts), and asks once for Android's permission to show
  * them (permission.ts).
+ *
+ * Away from home that heartbeat is refused, so with a user signed in the phone reports its
+ * app version through the session instead (own-phone.ts), and learns from the answer that it
+ * is a user's phone, with the same registering and asking. If no user is known yet, it
+ * reports in once one signs in, until the next start or return to the front.
  */
 
 import { setAccessToken, type AccessToken } from "#lib/api/client.ts";
@@ -32,6 +37,7 @@ import {
   saveUserPhone,
   type Pairing,
 } from "#lib/phone/pairing-store.ts";
+import { reportSeen } from "#lib/phone/own-phone.ts";
 import { askPermissionOnce } from "#lib/phone/permission.ts";
 import { PhonePush } from "#lib/phone/push.ts";
 import { OfflineQueue, type QueueStore } from "#lib/phone/queue.ts";
@@ -66,6 +72,15 @@ export class PhoneSession {
   private reachListeners = new Set<(reach: Reach) => void>();
   private answerListeners = new Set<(eventId: string, result: ScanResult) => void>();
   private refreshDue = true;
+  /** Reporting in through the signed-in session: "due" when the next heartbeat is the one
+   * on start or on coming back to the front, which reports in if it is refused as away from
+   * home; "waitingForSignIn" when that heartbeat was refused as away before a signed-in user
+   * was known, so the phone reports in once one is, until the next start or front. */
+  private report: "idle" | "due" | "waitingForSignIn" = "idle";
+  private stopSignIn: (() => void) | null = null;
+  /** Counts stops and answers to provisioning, so a report answered after either is
+   * known to be late. */
+  private turn = 0;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private unsubscribe: (() => void) | null = null;
@@ -74,6 +89,7 @@ export class PhoneSession {
   private readonly onVisible = () => {
     if (document.visibilityState !== "visible") return;
     this.refreshDue = true;
+    this.report = "due";
     void this.beat();
   };
 
@@ -83,7 +99,7 @@ export class PhoneSession {
     readonly api: DeviceApi,
     readonly queue: OfflineQueue,
     private readonly native: PhoneBridge,
-    fetchFn?: typeof fetch,
+    private readonly fetchFn?: typeof fetch,
   ) {
     this.push = new PhonePush(native, pairing.deviceId, () => this.userPhone, fetchFn);
     this.flow = new ScanFlow({
@@ -140,6 +156,12 @@ export class PhoneSession {
     setAccessToken(this.access);
     auth.deviceCurrency = this.currency;
     this.unsubscribe = this.queue.subscribe(() => this.scheduleRetry());
+    this.report = "due";
+    this.stopSignIn = auth.onSignedIn(() => {
+      if (this.report !== "waitingForSignIn") return;
+      this.report = "idle";
+      void this.reportIn();
+    });
     void this.beat();
     this.heartbeatTimer = setInterval(() => void this.beat(), HEARTBEAT_MS);
     this.scheduleRetry();
@@ -154,7 +176,10 @@ export class PhoneSession {
   }
 
   stop(): void {
+    this.turn++;
     document.removeEventListener("visibilitychange", this.onVisible);
+    this.stopSignIn?.();
+    this.stopSignIn = null;
     if (this.heartbeatTimer !== null) clearInterval(this.heartbeatTimer);
     if (this.retryTimer !== null) clearTimeout(this.retryTimer);
     this.heartbeatTimer = this.retryTimer = null;
@@ -165,15 +190,46 @@ export class PhoneSession {
 
   /** Send a heartbeat, then retry the queue if the server answered. */
   async beat(): Promise<void> {
+    const reporting = this.report === "due";
+    if (reporting) this.report = "idle";
     try {
       await this.api.heartbeat(this.native.appVersion, this.queue.size);
     } catch (error) {
-      this.reached(reachOf(error));
+      const reach = reachOf(error);
+      this.reached(reach);
+      if (reach === "away" && reporting) await this.reportIn();
       return; // The next heartbeat tries again.
     }
     this.reached("online");
     await this.refresh();
     await this.retry(true);
+  }
+
+  /** Away from home, with a user signed in (or once one is): report the app version
+   * through the session, and learn from a 204 that this is a user's phone, if it did not
+   * know already. Any other answer changes nothing; a phone stops being a user's phone only
+   * through provisioning at home. If the phone stops, or provisioning at home answers,
+   * while the report is on its way, its late answer changes nothing either: provisioning
+   * is the newer word. */
+  private async reportIn(): Promise<void> {
+    if (!auth.user) {
+      this.report = "waitingForSignIn";
+      return;
+    }
+    const turn = this.turn;
+    if (!(await reportSeen(this.pairing.deviceId, this.native.appVersion, this.fetchFn))) return;
+    if (this.turn !== turn || this.userPhone) return;
+    await saveUserPhone(true);
+    if (this.turn !== turn) return;
+    this.becameUserPhone();
+  }
+
+  /** On first learning this is a user's phone: register for phone notifications and ask
+   * once for Android's permission. */
+  private becameUserPhone(): void {
+    this.userPhone = true;
+    void this.push.sync();
+    this.askPermission();
   }
 
   /** Fetch the tag key constant and the Access token again, once per start or return to the
@@ -183,6 +239,7 @@ export class PhoneSession {
     this.refreshDue = false;
     try {
       const fresh = await this.api.provisioning();
+      this.turn++;
       await saveSalt(fresh.salt);
       await saveAccess(fresh.access);
       await saveRecords(fresh.records);
@@ -190,12 +247,8 @@ export class PhoneSession {
       await saveCurrency(fresh.currency);
       this.records = fresh.records;
       this.currency = auth.deviceCurrency = fresh.currency;
-      const learned = fresh.userPhone && !this.userPhone;
-      this.userPhone = fresh.userPhone;
-      if (learned) {
-        void this.push.sync();
-        this.askPermission();
-      }
+      if (fresh.userPhone && !this.userPhone) this.becameUserPhone();
+      else this.userPhone = fresh.userPhone;
       this.salt = fresh.salt;
       this.access = fresh.access;
       setAccessToken(fresh.access);
