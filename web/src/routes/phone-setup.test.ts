@@ -244,6 +244,22 @@ describe("layout while setting up", () => {
     await waitFor(() => expect(nav.goto).toHaveBeenCalledWith("/pair", { replaceState: true }));
   });
 
+  it("keeps a phone set up on a fresh install on Pairing, to ask where it opens", async () => {
+    await saveServer(PAIRING.url);
+    signedIn(BOB);
+    at("/");
+    render(Layout, { children });
+    await waitFor(() => expect(nav.goto).toHaveBeenCalledWith("/pair", { replaceState: true }));
+    at("/pair");
+    nav.goto.mockClear();
+
+    await phone.setUp();
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(phone.paired).toBe(true);
+    expect(nav.goto).not.toHaveBeenCalled();
+  });
+
   it("checks the sign-in on Pairing too", async () => {
     await saveServer(PAIRING.url);
     session.loaded = false;
