@@ -29,25 +29,29 @@ class StartScreenTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private var nightMode: String? = null
     private var navigation: String? = null
+    private var animations: List<String> = emptyList()
 
     /**
      * The dark theme, and three-button navigation, the mode the reference is taken in: the
      * navigation bar's height, cropped off, and what it shows depend on the mode, and another
-     * test class may have left a different one.
+     * test class may have left a different one. Animations on, so the intro plays and stands
+     * still.
      */
     @Before
     fun darkThemeAndThreeButtonNavigation() {
         nightMode = app.nightMode()
         navigation = app.navigation()
+        animations = app.turnOnAnimations()
         app.useNightMode("yes")
         app.useNavigation(RollCallApp.THREE_BUTTON_NAVIGATION)
     }
 
-    /** Puts back the emulator's dark theme setting and navigation mode. */
+    /** Puts back the emulator's dark theme setting, navigation mode and animations. */
     @After
     fun restoreTheEmulator() {
         app.useNavigation(navigation)
         nightMode?.let(app::useNightMode)
+        app.restoreAnimations(animations)
     }
 
     @Test

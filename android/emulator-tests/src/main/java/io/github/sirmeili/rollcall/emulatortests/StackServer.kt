@@ -56,6 +56,20 @@ class StackServer(private val url: String) {
         api("PUT", "/settings/scanners", body)
     }
 
+    /**
+     * Unlinks every phone [username] set up, as an Admin revoking them on Devices: the server
+     * lets a user have only 5 phones set up, and each setup by signing in adds one.
+     */
+    fun unlinkPhonesOf(username: String) {
+        val devices = JSONArray(api("GET", "/devices"))
+        for (i in 0 until devices.length()) {
+            val device = devices.getJSONObject(i)
+            if (device.optString("owner") == username && !device.getBoolean("revoked")) {
+                api("POST", "/devices/${device.getString("id")}/revoke")
+            }
+        }
+    }
+
     /** Whether Devices lists the device as revoked. */
     fun isRevoked(deviceId: String): Boolean {
         val devices = JSONArray(api("GET", "/devices"))

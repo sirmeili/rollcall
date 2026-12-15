@@ -41,9 +41,7 @@ class BackButtonTest(private val way: Back) {
     /** Puts back the animations step 33 turned on. */
     @After
     fun restoreAnimations() {
-        ANIMATION_SCALES.zip(animations).forEach { (scale, value) ->
-            app.adb(if (value == "null") "settings delete global $scale" else "settings put global $scale $value")
-        }
+        app.restoreAnimations(animations)
     }
 
     @Test
@@ -83,10 +81,7 @@ class BackButtonTest(private val way: Back) {
 
     @Test
     fun step33_backOnTheStartScreenDoesNothing() {
-        // The start screen's animation sets how long it shows; the emulator may have animations
-        // off, which would cut it short.
-        animations = ANIMATION_SCALES.map { app.adb("settings get global $it").trim() }
-        ANIMATION_SCALES.forEach { app.adb("settings put global $it 1") }
+        animations = app.turnOnAnimations()
         app.setUpBySigningIn(ADMIN, RollCallApp.LOOKING_AT_STOCK)
         app.waitForContaining(INVENTORY)
 
@@ -367,6 +362,5 @@ class BackButtonTest(private val way: Back) {
         const val CLOSE_THE_FILTERS = "Close the filters"
         const val REJECT_DIALOG = "Reject this request?"
         const val LEAVE_WITHOUT_SAVING = "Leave without saving?"
-        val ANIMATION_SCALES = listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
     }
 }

@@ -58,9 +58,11 @@ class RollCallApp {
 
     /**
      * Sets the app up, on a fresh install, by signing in to the stack's server as [username],
-     * and answers what the phone is mainly for: [LOOKING_AT_STOCK] or [SCANNING].
+     * and answers what the phone is mainly for: [LOOKING_AT_STOCK] or [SCANNING]. It unlinks the
+     * user's earlier phones first, so the server's limit on a user's phones never refuses it.
      */
     fun setUpBySigningIn(username: String, mainlyFor: String) {
+        StackServer(serverUrl).unlinkPhonesOf(username)
         // Android would ask whether RollCall may show notifications, over the screen (step 47,
         // still checked by hand): allow them first.
         adb("pm grant $packageName android.permission.POST_NOTIFICATIONS")
@@ -68,7 +70,7 @@ class RollCallApp {
         fill(serverUrl)
         tap("Continue")
         signIn(username)
-        tap(mainlyFor)
+        tapStartingWith(mainlyFor)
     }
 
     /** Signs in as [username], with the stack's password, once the Sign in page shows. */
@@ -128,6 +130,24 @@ class RollCallApp {
     fun useNightMode(mode: String) {
         adb("cmd uimode night $mode")
         device.waitForIdle()
+    }
+
+    /**
+     * Turns the emulator's animations on, and returns their settings before, for
+     * [restoreAnimations]. The start screen's animation sets how long it shows, and an emulator
+     * with animations off, as the Release workflow's is, cuts it short.
+     */
+    fun turnOnAnimations(): List<String> {
+        val before = ANIMATION_SCALES.map { adb("settings get global $it").trim() }
+        ANIMATION_SCALES.forEach { adb("settings put global $it 1") }
+        return before
+    }
+
+    /** Puts back the animation settings [turnOnAnimations] returned. */
+    fun restoreAnimations(before: List<String>) {
+        ANIMATION_SCALES.zip(before).forEach { (scale, value) ->
+            adb(if (value == "null") "settings delete global $scale" else "settings put global $scale $value")
+        }
     }
 
     /** Waits until the app has gone to the background, and checks that it is still running. */
@@ -251,6 +271,31 @@ class RollCallApp {
         (findButton(label) ?: shown).click()
     }
 
+    /**
+     * Taps the control whose text starts with [label] and a space, once it shows, scrolling it
+     * clear of the bottom bar: a choice that holds its hint, such as "Looking at stock Opens on
+     * Inventory", or a row that holds its state, such as "This phone Paired".
+     */
+    fun tapStartingWith(label: String) {
+        val starting = By.pkg(packageName).text(Pattern.compile("^${Pattern.quote(label)}( .*)?$", Pattern.DOTALL))
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        var scrolls = 0
+        while (System.currentTimeMillis() < deadline) {
+            val found = device.wait(Until.findObject(starting), LOOK_MS)
+            if (found != null && found.visibleBounds.centerY() < device.displayHeight * 3 / 4) {
+                found.click()
+                return
+            }
+            // Below the screen, or still loading: scroll down a little, up to MAX_SCROLLS times.
+            if (scrolls++ < MAX_SCROLLS) {
+                val x = device.displayWidth / 2
+                device.swipe(x, device.displayHeight * 3 / 5, x, device.displayHeight * 2 / 5, SWIPE_STEPS)
+                device.waitForIdle()
+            }
+        }
+        throw AssertionError("nothing starting \"$label\" showed; the screen shows: ${screenText()}")
+    }
+
     private fun findButton(label: String): UiObject2? =
         device.findObject(By.pkg(packageName).clazz(Button::class.java).text(label))
 
@@ -282,7 +327,10 @@ class RollCallApp {
         const val STACK_URL = "http://10.0.2.2:18000"
         /** Scan's way to Pairing, which only Scan shows. */
         const val PHONE_PAIRING = "Phone pairing"
-        /** What a phone set up by signing in is mainly for: it opens on Inventory or on Scan. */
+        /**
+         * What a phone set up by signing in is mainly for, the start of its choice (tap it with
+         * [tapStartingWith]): it opens on Inventory or on Scan.
+         */
         const val LOOKING_AT_STOCK = "Looking at stock"
         const val SCANNING = "Scanning"
         /** Scan's way to the full app, which only Scan shows. */
@@ -297,6 +345,8 @@ class RollCallApp {
         private const val NAVIGATION_OVERLAY = "com.android.internal.systemui.navbar."
         const val GESTURE_NAVIGATION = "${NAVIGATION_OVERLAY}gestural"
         const val THREE_BUTTON_NAVIGATION = "${NAVIGATION_OVERLAY}threebutton"
+        private val ANIMATION_SCALES =
+            listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
         private val NIGHT_MODE = Regex("Night mode: (\\w+)")
 
         /** Where the swipe-back gesture starts: at the screen's left edge. */
@@ -309,6 +359,8 @@ class RollCallApp {
         /** How long a page is watched for something that mustn't happen. */
         const val SETTLE_MS = 3_000L
         private const val POLL_MS = 250L
+        /** How long [tapStartingWith] looks before it scrolls. */
+        private const val LOOK_MS = 2_000L
     }
 }
 
