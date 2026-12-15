@@ -1,14 +1,17 @@
 package io.github.sirmeili.rollcall.emulatortests
 
 import android.graphics.Rect
+import android.os.Build
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import android.webkit.WebView
 import android.widget.Button
 import android.widget.EditText
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.SearchCondition
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
@@ -40,7 +43,7 @@ class RollCallApp {
     /** Opens the app from its launcher activity, and waits until it is shown. */
     fun launch() {
         adb("am start -W -n $packageName/$MAIN_ACTIVITY")
-        device.wait(Until.hasObject(By.pkg(packageName).depth(0)), TIMEOUT_MS)
+        waitFresh(Until.hasObject(By.pkg(packageName).depth(0)), TIMEOUT_MS)
     }
 
     /** Closes the app fully, as from the recent apps, and opens it again. */
@@ -109,7 +112,9 @@ class RollCallApp {
     }
 
     /** Whether the keyboard shows. */
-    fun keyboardShows(): Boolean = adb("dumpsys input_method").contains("mInputShown=true")
+    fun keyboardShows(): Boolean =
+        InstrumentationRegistry.getInstrumentation().uiAutomation.windows
+            .any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
 
     /**
      * The system navigation overlay turned on now, such as [GESTURE_NAVIGATION], or null when
@@ -171,22 +176,22 @@ class RollCallApp {
 
     /** Waits until the app has gone to the background, and checks that it is still running. */
     fun waitForBackground() {
-        if (!device.wait(Until.gone(By.pkg(packageName).depth(0)), TIMEOUT_MS)) {
+        if (!waitFresh(Until.gone(By.pkg(packageName).depth(0)), TIMEOUT_MS)) {
             throw AssertionError("the app is still in front; the screen shows: ${screenText()}")
         }
         check(adb("pidof $packageName").isNotBlank()) { "the app closed instead of going to the background" }
     }
 
     /** Whether the app is in front. */
-    fun inFront(): Boolean = device.hasObject(By.pkg(packageName).depth(0))
+    fun inFront(): Boolean = freshView().hasObject(By.pkg(packageName).depth(0))
 
     /** Whether the app stays in front for [settleMs]. */
     fun stillInFront(settleMs: Long = SETTLE_MS): Boolean =
-        !device.wait(Until.gone(By.pkg(packageName).depth(0)), settleMs)
+        !waitFresh(Until.gone(By.pkg(packageName).depth(0)), settleMs)
 
     /** Whether text holding [part] shows within [settleMs]. */
     fun showsWithin(part: String, settleMs: Long = SETTLE_MS): Boolean =
-        device.wait(Until.hasObject(By.pkg(packageName).textContains(part)), settleMs) == true
+        waitFresh(Until.hasObject(By.pkg(packageName).textContains(part)), settleMs) == true
 
     /** Whether text holding [part] stays away for [settleMs]. */
     fun staysAway(part: String, settleMs: Long = SETTLE_MS): Boolean = !showsWithin(part, settleMs)
@@ -195,10 +200,10 @@ class RollCallApp {
     fun openFromRecents() {
         device.pressRecentApps()
         // The app's card, which the recent apps label with its name, once they show.
-        val card = device.wait(Until.findObject(By.desc(APP_NAME)), TIMEOUT_MS)
+        val card = waitFresh(Until.findObject(By.desc(APP_NAME)), TIMEOUT_MS)
             ?: throw AssertionError("the recent apps showed no RollCall card")
         card.click()
-        if (!device.wait(Until.hasObject(By.pkg(packageName).depth(0)), TIMEOUT_MS)) {
+        if (!waitFresh(Until.hasObject(By.pkg(packageName).depth(0)), TIMEOUT_MS)) {
             throw AssertionError("the app didn't open from the recent apps")
         }
     }
@@ -306,7 +311,7 @@ class RollCallApp {
     }
 
     /** Whether a text field holds the value. */
-    fun fieldHolds(value: String): Boolean = device.findObjects(textFields()).any { it.text == value }
+    fun fieldHolds(value: String): Boolean = freshView().findObjects(textFields()).any { it.text == value }
 
     /**
      * Waits for the dialog or sheet named [name], such as the menu ("Menu"), to show. A sheet
@@ -314,27 +319,49 @@ class RollCallApp {
      * look for the sheet itself.
      */
     fun waitForDialog(name: String) {
-        if (!device.wait(Until.hasObject(dialog(name)), TIMEOUT_MS)) {
+        if (!waitFresh(Until.hasObject(dialog(name)), TIMEOUT_MS)) {
             throw AssertionError("no \"$name\" dialog showed; the screen shows: ${screenText()}")
         }
     }
 
     /** Whether the dialog or sheet named [name] shows now. */
-    fun showsDialog(name: String): Boolean = device.hasObject(dialog(name))
+    fun showsDialog(name: String): Boolean = freshView().hasObject(dialog(name))
 
     /** Waits until the dialog or sheet named [name] has gone. */
     fun waitUntilDialogGone(name: String) {
-        if (!device.wait(Until.gone(dialog(name)), TIMEOUT_MS)) {
+        if (!waitFresh(Until.gone(dialog(name)), TIMEOUT_MS)) {
             throw AssertionError("the \"$name\" dialog still shows; the screen shows: ${screenText()}")
         }
     }
 
     private fun dialog(name: String) = By.pkg(packageName).clazz(DIALOG_CLASS).text(name)
 
+    /**
+     * The device, with the test's view of the screen fetched afresh. On Android 16 the web view
+     * doesn't report its scrolling to accessibility, so the view kept from before a scroll still
+     * holds the old positions, and the rows scrolled to count as off the screen.
+     */
+    private fun freshView(): UiDevice {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+        return device
+    }
+
+    /** As [UiDevice.wait], looking at the screen afresh each time ([freshView]). */
+    private fun <R> waitFresh(condition: SearchCondition<R>, timeoutMs: Long): R {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (true) {
+            val result = condition.apply(freshView())
+            if ((result != null && result != false) || System.currentTimeMillis() >= deadline) return result
+            SystemClock.sleep(POLL_MS)
+        }
+    }
+
     /** Waits until the text (or a control labelled with it) has gone. */
     fun waitUntilGone(text: String) {
-        val gone = device.wait(Until.gone(By.pkg(packageName).text(text)), TIMEOUT_MS) &&
-            device.wait(Until.gone(By.pkg(packageName).desc(text)), TIMEOUT_MS)
+        val gone = waitFresh(Until.gone(By.pkg(packageName).text(text)), TIMEOUT_MS) &&
+            waitFresh(Until.gone(By.pkg(packageName).desc(text)), TIMEOUT_MS)
         if (!gone) throw AssertionError("\"$text\" still shows; the screen shows: ${screenText()}")
     }
 
@@ -353,7 +380,7 @@ class RollCallApp {
 
     /** Waits for text that holds [part] to show, such as a long message, and returns it. */
     fun waitForContaining(part: String, timeoutMs: Long = TIMEOUT_MS): UiObject2 =
-        device.wait(Until.findObject(By.pkg(packageName).textContains(part)), timeoutMs)
+        waitFresh(Until.findObject(By.pkg(packageName).textContains(part)), timeoutMs)
             ?: throw AssertionError("no text holding \"$part\" showed; the screen shows: ${screenText()}")
 
     /** Whether the text (or a control labelled with it) shows now. */
@@ -394,20 +421,20 @@ class RollCallApp {
         val starting = By.pkg(packageName).text(Pattern.compile("^${Pattern.quote(label)}( .*)?$", Pattern.DOTALL))
         // Not a text field that holds the label, such as a search box.
         scrollUntil("text starting \"$label\"") {
-            device.findObjects(starting).firstOrNull { it.className != EditText::class.java.name }
+            freshView().findObjects(starting).firstOrNull { it.className != EditText::class.java.name }
         }.click()
     }
 
     private fun findButton(label: String): UiObject2? =
-        device.findObject(By.pkg(packageName).clazz(Button::class.java).text(label))
+        freshView().findObject(By.pkg(packageName).clazz(Button::class.java).text(label))
 
     /**
      * Fills the screen's text fields, top to bottom, with the values given, in order. It sets
      * each field's text as an accessibility service does, so no keyboard covers the screen.
      */
     fun fill(vararg values: String) {
-        device.wait(Until.hasObject(textFields()), TIMEOUT_MS)
-        val fields = device.findObjects(textFields()).sortedBy { it.visibleBounds.top }
+        waitFresh(Until.hasObject(textFields()), TIMEOUT_MS)
+        val fields = freshView().findObjects(textFields()).sortedBy { it.visibleBounds.top }
         check(fields.size >= values.size) {
             "expected ${values.size} text fields, found ${fields.size}; the screen shows: ${screenText()}"
         }
@@ -417,10 +444,10 @@ class RollCallApp {
     private fun textFields() = By.pkg(packageName).clazz(EditText::class.java)
 
     private fun find(text: String): UiObject2? =
-        device.findObject(By.pkg(packageName).text(text)) ?: device.findObject(By.pkg(packageName).desc(text))
+        freshView().findObject(By.pkg(packageName).text(text)) ?: device.findObject(By.pkg(packageName).desc(text))
 
     private fun screenText(): String =
-        device.findObjects(By.pkg(packageName).textStartsWith(""))
+        freshView().findObjects(By.pkg(packageName).textStartsWith(""))
             .mapNotNull { it.text?.takeIf(String::isNotBlank) }
             .joinToString(" | ")
 
@@ -449,8 +476,11 @@ class RollCallApp {
         private const val NAVIGATION_OVERLAY = "com.android.internal.systemui.navbar."
         const val GESTURE_NAVIGATION = "${NAVIGATION_OVERLAY}gestural"
         const val THREE_BUTTON_NAVIGATION = "${NAVIGATION_OVERLAY}threebutton"
-        /** The class a WebView gives a dialog, such as a sheet, in its accessibility tree. */
-        private const val DIALOG_CLASS = "android.app.AlertDialog"
+        /**
+         * The class a WebView gives a dialog, such as a sheet, in its accessibility tree: a
+         * modal one is an AlertDialog on Android 17, a Dialog on Android 16.
+         */
+        private val DIALOG_CLASS = Pattern.compile("android\\.app\\.(Alert)?Dialog")
         private val ANIMATION_SCALES =
             listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
         private val NIGHT_MODE = Regex("Night mode: (\\w+)")
