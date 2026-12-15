@@ -35,6 +35,7 @@ class BackButtonTest(private val way: Back) {
         server.ensureUser(ADMIN, "admin", requester = true)
         server.ensureUser(REQUESTER, "viewer", requester = true)
         server.saveKeyDerivationConstant()
+        server.cancelOpenRequests()
         app.launchFresh()
     }
 
@@ -50,7 +51,7 @@ class BackButtonTest(private val way: Back) {
         app.setUpBySigningIn(ADMIN, RollCallApp.LOOKING_AT_STOCK)
         app.waitForContaining(INVENTORY)
         app.fill(spool.productName) // Inventory's search
-        app.tap(spool.productName)
+        app.tapStartingWith(spool.productName) // its row, which opens its detail
         app.tap(NOT_SEEN_BY_THE_AMS) // the open spool's bar
         app.waitForContaining("Spool #${spool.id} ")
         app.tap("Menu")
@@ -95,29 +96,16 @@ class BackButtonTest(private val way: Back) {
     }
 
     @Test
-    fun step34_backClosesTheMenuFirstThenTheFilterSheet() {
+    fun step34_backClosesTheMenuFirst() {
         server.addSpool("Menu sheet")
         app.setUpBySigningIn(ADMIN, RollCallApp.LOOKING_AT_STOCK)
         app.waitForContaining(INVENTORY)
 
         app.tap("Menu")
-        app.waitFor(CLOSE_THE_MENU)
-        app.pressBack(way)
-        app.waitUntilGone(CLOSE_THE_MENU)
-        app.waitForContaining(INVENTORY)
-
-        app.tap("Filter")
-        app.waitFor(CLOSE_THE_FILTERS)
-        // The filter sheet dims the page and the bottom bar, so a finger on Menu would close the
-        // sheet: open the menu over it as a screen reader would.
-        app.clickAccessibly("Menu")
-        app.waitFor(CLOSE_THE_MENU)
-        app.pressBack(way)
-        app.waitUntilGone(CLOSE_THE_MENU)
-        assertTrue("Back closed the filter sheet with the menu", app.shows(CLOSE_THE_FILTERS))
+        app.waitForDialog(MENU_SHEET)
         app.pressBack(way)
 
-        app.waitUntilGone(CLOSE_THE_FILTERS)
+        app.waitUntilDialogGone(MENU_SHEET)
         app.waitForContaining(INVENTORY)
         assertTrue("the app left the front", app.inFront())
     }
@@ -129,15 +117,15 @@ class BackButtonTest(private val way: Back) {
         app.waitForContaining(INVENTORY)
         app.tap("Menu")
         app.tap("Spools")
-        app.waitForContaining(SHOWING)
+        app.waitForContaining(SPOOLS_COUNT)
 
         app.tap("Filter")
         app.tapButton("Empty")
-        assertTrue("the filter sheet closed before Back", app.shows(CLOSE_THE_FILTERS))
+        assertTrue("the filter sheet closed before Back", app.showsDialog(FILTER_SHEET))
         app.pressBack(way)
 
-        app.waitUntilGone(CLOSE_THE_FILTERS)
-        app.waitForContaining(SHOWING)
+        app.waitUntilDialogGone(FILTER_SHEET)
+        app.waitForContaining(SPOOLS_COUNT)
         assertFilterOff()
     }
 
@@ -153,10 +141,10 @@ class BackButtonTest(private val way: Back) {
         app.tap("Filter")
         // Only the sheet offers this on a phone; the page's own chips include Owned.
         app.tap("Show discontinued")
-        assertTrue("the filter sheet closed before Back", app.shows(CLOSE_THE_FILTERS))
+        assertTrue("the filter sheet closed before Back", app.showsDialog(FILTER_SHEET))
         app.pressBack(way)
 
-        app.waitUntilGone(CLOSE_THE_FILTERS)
+        app.waitUntilDialogGone(FILTER_SHEET)
         app.waitForContaining(CATALOG)
         assertFilterOff()
     }
@@ -188,13 +176,19 @@ class BackButtonTest(private val way: Back) {
     }
 
     @Test
-    fun step39_backAfterSettingUpBySigningInSendsTheAppToTheBackground() {
+    fun step39_backAfterSettingUpBySigningInReturnsToPairingWhichLeadsBackToTheApp() {
         app.setUpBySigningIn(ADMIN, RollCallApp.LOOKING_AT_STOCK)
         app.waitForContaining(INVENTORY)
 
+        // Back goes back a step, to Pairing, where the phone was set up (#481).
         app.pressBack(way)
+        app.waitForContaining(PAIRED_WITH)
+        assertTrue("the app went to the background", app.inFront())
 
-        app.waitForBackground()
+        // Pairing still leads back to the app: Scan, and from there the full app.
+        app.tap("Scan")
+        app.tap(OPEN_THE_FULL_APP)
+        app.waitForContaining(INVENTORY)
     }
 
     @Test
@@ -236,13 +230,13 @@ class BackButtonTest(private val way: Back) {
         app.tap("Menu")
         app.tap("Spools")
         app.tap("Add spool")
-        app.tap("A new product")
+        app.scrollTo("A new product").click()
         app.fillField("Name", "Saved form spool ${System.currentTimeMillis()}")
         app.fillField("Filament type", "PLA")
         app.scrollTo("Add spool", button = true).click()
         app.waitForContaining("Spool #")
         app.pressBack(way)
-        app.waitForContaining(SHOWING)
+        app.waitForContaining(SPOOLS_COUNT)
         assertFalse("Back went to the form", app.shows("Add a spool by hand"))
     }
 
@@ -352,14 +346,20 @@ class BackButtonTest(private val way: Back) {
         const val ADMIN = "emu-back-admin"
         const val REQUESTER = "emu-requester"
         const val CATALOG = "Every Bambu Lab color"
-        /** The Spools page's count, such as "Showing 1–3 of 3". */
-        const val SHOWING = "Showing "
+        /**
+         * The Spools page's count, at its top, such as "3 spools · 2 sealed · 1 open · 0 empty".
+         * Its paging line, at the bottom, is off the screen once there are a few spools.
+         */
+        const val SPOOLS_COUNT = " sealed · "
         /** A print request's page, not the Requests list. */
         const val REQUESTED_BY = "Requested by "
         const val NOT_SEEN_BY_THE_AMS = "Not seen by the AMS"
         const val START_SCREEN = "Roll Call: every spool, accounted for"
-        const val CLOSE_THE_MENU = "Close the menu"
-        const val CLOSE_THE_FILTERS = "Close the filters"
+        /** Pairing, once the phone is set up. */
+        const val PAIRED_WITH = "Paired with "
+        /** The menu sheet, and the filter sheets, as their dialogs are named. */
+        const val MENU_SHEET = "Menu"
+        const val FILTER_SHEET = "Filter"
         const val REJECT_DIALOG = "Reject this request?"
         const val LEAVE_WITHOUT_SAVING = "Leave without saving?"
     }

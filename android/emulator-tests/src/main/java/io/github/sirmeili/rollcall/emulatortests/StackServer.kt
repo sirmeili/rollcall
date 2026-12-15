@@ -121,6 +121,20 @@ class StackServer(private val url: String) {
         return JSONObject(send("POST", "$apiUrl/requests", body, cookie = session).text).getInt("id")
     }
 
+    /**
+     * Cancels every open print request, as an Admin can: earlier tests' requests would
+     * otherwise pile up on Requests, which the tests scroll through to find theirs.
+     */
+    fun cancelOpenRequests() {
+        val open = JSONArray(api("GET", "/requests"))
+        for (i in 0 until open.length()) {
+            val request = open.getJSONObject(i)
+            val move = JSONObject().put("from_status", request.getString("status")).put("to_status", "cancelled")
+                .put("note", "Emulator tests: tidying up")
+            api("POST", "/requests/${request.getInt("id")}/moves", move)
+        }
+    }
+
     /** The print request's status, such as `submitted`. */
     fun requestStatus(id: Int): String = JSONObject(api("GET", "/requests/$id")).getString("status")
 

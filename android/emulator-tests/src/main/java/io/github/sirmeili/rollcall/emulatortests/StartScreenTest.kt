@@ -68,11 +68,12 @@ class StartScreenTest {
             val frame = appArea(instrumentation.uiAutomation.takeScreenshot() ?: continue)
             if (reference != null && differingPixels(frame, reference) <= allowed(frame)) return
             run = if (previous != null && differingPixels(frame, previous) == 0) run + 1 else 0
-            if (run >= STILL_FRAMES) still = frame
+            // A blank frame, before the intro draws, stands still too, but shows nothing to check.
+            if (run >= STILL_FRAMES && !blank(frame)) still = frame
             previous = frame
         }
 
-        val saved = still?.let(::save) ?: "not saved: no frame stood still"
+        val saved = still?.let(::save) ?: "not saved: no frame with the intro drawn stood still"
         throw AssertionError(
             if (reference == null) {
                 "There is no reference screenshot, $REFERENCE in the emulator tests' assets. " +
@@ -103,6 +104,13 @@ class StartScreenTest {
         val resources = Resources.getSystem()
         val id = resources.getIdentifier(name, "dimen", "android")
         return if (id == 0) 0 else resources.getDimensionPixelSize(id)
+    }
+
+    /** Whether every pixel is the first one's color, within [CHANNEL_TOLERANCE]: nothing drawn yet. */
+    private fun blank(frame: Bitmap): Boolean {
+        val all = pixels(frame)
+        val first = all[0]
+        return all.all { !channel(it, first, 16) && !channel(it, first, 8) && !channel(it, first, 0) }
     }
 
     /**

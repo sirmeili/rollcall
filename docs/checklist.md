@@ -81,12 +81,12 @@ Run each step with the swipe-back gesture and, where the phone has one, the Back
 31. Retired: covered by `BackButtonTest.step31_backReturnsToTheSpoolThenToInventory`.
 32. Retired: covered by `BackButtonTest.step32_backOnTheOpeningScreenSendsTheAppToTheBackgroundKeepingScan`, and by 72.
 33. Retired: covered by `BackButtonTest.step33_backOnTheStartScreenDoesNothing`.
-34. Retired: covered by `BackButtonTest.step34_backClosesTheMenuFirstThenTheFilterSheet`.
+34. Retired: covered by `BackButtonTest.step34_backClosesTheMenuFirst`.
 35. Retired: covered by `BackButtonTest.step35_backClosesTheSpoolsFilterSheetLeavingTheFilters` and `BackButtonTest.step35_backClosesTheCatalogFilterSheetLeavingTheFilters`.
 36. Retired: covered by `BackButtonTest.step36_backClosesTheRejectDialogLeavingTheRequestSubmitted`.
 37. `[either]` A scan card before choosing an action: on Scan tap a spool, then press Back. The card closes, Scan is back at Ready, and nothing is recorded: Activity has no new event. Do the same with Delivery on: Delivery stays on and its list is unchanged.
 38. `[either]` A scan card after choosing an action: on Scan tap a spool and choose an action, then press Back. The card closes and Scan is back at Ready, with the action kept, not undone: Activity shows it. Do the same with Delivery on: Delivery stays on and the spool stays in its list.
-39. Retired: covered by `BackButtonTest.step39_backAfterTypedPairingSendsTheAppToTheBackground` and `BackButtonTest.step39_backAfterSettingUpBySigningInSendsTheAppToTheBackground`.
+39. Retired: covered by `BackButtonTest.step39_backAfterTypedPairingSendsTheAppToTheBackground` and `BackButtonTest.step39_backAfterSettingUpBySigningInReturnsToPairingWhichLeadsBackToTheApp`.
 40. Retired: covered by `BackButtonTest.step40_backAfterSavingARequestOrASpoolSkipsTheForm`.
 41. Retired: covered by `BackButtonTest.step41_backOnAChangedFormAsksFirst` and `BackButtonTest.step41_backOnTheRejectDialogWithAReasonAsksFirst`.
 
