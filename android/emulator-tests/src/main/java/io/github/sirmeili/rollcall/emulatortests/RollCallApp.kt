@@ -219,7 +219,9 @@ class RollCallApp {
      * Fills the text field under the label [label], such as "Title", or a label that starts
      * with it and a space, such as "Link (optional)". It focuses the field first, as a person
      * tapping it does, so the form knows it was started on, and leaves it once it is filled,
-     * which puts the keyboard away.
+     * which puts the keyboard away. It finds the field again if the page redraws it between
+     * finding and filling it, as a form can while it loads; whether the value took is still
+     * for the caller to check.
      */
     fun fillField(label: String, value: String) {
         // The page may redraw under the field as it is found: find it again.
