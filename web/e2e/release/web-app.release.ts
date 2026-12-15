@@ -42,10 +42,13 @@ test("step 57: an Admin signs in, every page opens with its data, and signs out"
   await expect(page.getByRole("link", { name: new RegExp(`${RED.name} #`) }).first()).toBeVisible();
 
   await open(page, "Products");
-  const threshold = (name: string) =>
-    page.getByRole("spinbutton", { name: `Low-stock threshold for ${name}` });
-  await expect(threshold(BLACK.name)).toHaveValue(String(BLACK.threshold));
-  await expect(threshold(RED.name)).toBeVisible();
+  // Each product is a row that expands to show its fields.
+  const row = (name: string) => page.getByRole("button", { name: new RegExp(`^${name}`) });
+  await row(BLACK.name).click();
+  await expect(
+    page.getByRole("spinbutton", { name: `Low-stock threshold for ${BLACK.name}` }),
+  ).toHaveValue(String(BLACK.threshold));
+  await expect(row(RED.name)).toBeVisible();
 
   await open(page, "Catalog");
 
