@@ -68,7 +68,7 @@ Run on each release candidate: the phone steps on the release-signed APK install
 27. `[either]` Scan a spool and record an action: Activity shows it as "user (phone model)".
 28. `[either]` Set up a phone as a Viewer: tapping a spool shows its card with Info and Cancel only and "Your account can look spools up but not record them", online and with the server stopped.
 29. `[either]` Try setting up away from home (mobile data): the app says to finish setting up at home. "Use a different server" goes back to the address.
-30. Retired: covered by `FullAppAndUnpairingTest.step30_unlinkingAPhoneSetUpBySigningInSignsItOutBackAtTheAddressStep`.
+30. `[either]` Unlink a phone set up by signing in: it is signed out and back at the address step.
 
 <!-- A new list, so Markdown keeps the step ids that follow: a step added later takes the next free number. -->
 
@@ -83,12 +83,12 @@ Run each step with the swipe-back gesture and, where the phone has one, the Back
 33. Retired: covered by `BackButtonTest.step33_backOnTheStartScreenDoesNothing`.
 34. Retired: covered by `BackButtonTest.step34_backClosesTheMenuFirst`.
 35. Retired: covered by `BackButtonTest.step35_backClosesTheSpoolsFilterSheetLeavingTheFilters` and `BackButtonTest.step35_backClosesTheCatalogFilterSheetLeavingTheFilters`.
-36. Retired: covered by `BackButtonTest.step36_backClosesTheRejectDialogLeavingTheRequestSubmitted`.
+36. `[either]` A dialog closes first: as an Admin, open a submitted print request, tap Reject, then press Back. The dialog closes, the request stays Submitted, and Back again leaves the page.
 37. `[either]` A scan card before choosing an action: on Scan tap a spool, then press Back. The card closes, Scan is back at Ready, and nothing is recorded: Activity has no new event. Do the same with Delivery on: Delivery stays on and its list is unchanged.
 38. `[either]` A scan card after choosing an action: on Scan tap a spool and choose an action, then press Back. The card closes and Scan is back at Ready, with the action kept, not undone: Activity shows it. Do the same with Delivery on: Delivery stays on and the spool stays in its list.
 39. Retired: covered by `BackButtonTest.step39_backAfterTypedPairingSendsTheAppToTheBackground` and `BackButtonTest.step39_backAfterSettingUpBySigningInReturnsToPairingWhichLeadsBackToTheApp`.
-40. Retired: covered by `BackButtonTest.step40_backAfterSavingARequestOrASpoolSkipsTheForm`.
-41. Retired: covered by `BackButtonTest.step41_backOnAChangedFormAsksFirst` and `BackButtonTest.step41_backOnTheRejectDialogWithAReasonAsksFirst`.
+40. `[either]` After saving a form (a new print request, an edited request, a new spool), Back from the page it opens skips the form.
+41. `[either]` The leave warning: start a new print request and type a title, then press Back. "Leave without saving?" shows: Back on it, or Stay, keeps the form with the title. Press Back again and choose Leave: the previous page shows. Open a submitted request as an Admin, tap Reject, type a reason and press Back: the warning shows, Stay keeps the dialog and the reason, and Leave closes it.
 
 <!-- A new list, so Markdown keeps the step ids that follow: a step added later takes the next free number. -->
 
