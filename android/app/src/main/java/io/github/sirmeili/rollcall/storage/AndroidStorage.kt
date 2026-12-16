@@ -1,8 +1,10 @@
 package io.github.sirmeili.rollcall.storage
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import java.io.IOException
 import java.security.KeyStore
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -31,17 +33,24 @@ object KeystoreKey {
     }
 }
 
-/** Values in a private SharedPreferences file: the encrypted ones by default. */
-class PrefsValues(context: Context, file: String = "secure-store") : KeyValues {
-    private val prefs = context.getSharedPreferences(file, Context.MODE_PRIVATE)
+/**
+ * Values in a private SharedPreferences file: the encrypted ones by default.
+ *
+ * Each change is on disk before [put] or [remove] returns, so a value the app shows as saved
+ * is still there when Android ends the app straight afterwards (#484); apply() would write it
+ * later, in the background. A change that is not written throws, rather than seeming saved.
+ */
+class PrefsValues(private val prefs: SharedPreferences) : KeyValues {
+    constructor(context: Context, file: String = "secure-store") :
+        this(context.getSharedPreferences(file, Context.MODE_PRIVATE))
 
     override fun get(name: String): String? = prefs.getString(name, null)
 
     override fun put(name: String, value: String) {
-        prefs.edit().putString(name, value).apply()
+        if (!prefs.edit().putString(name, value).commit()) throw IOException("$name was not saved")
     }
 
     override fun remove(name: String) {
-        prefs.edit().remove(name).apply()
+        if (!prefs.edit().remove(name).commit()) throw IOException("$name was not removed")
     }
 }
