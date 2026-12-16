@@ -108,6 +108,9 @@
 
   $effect(() => {
     if (!phone.app || !phone.loaded) return;
+    // The opening screen is for a phone already set up when the app opened. One set up now
+    // stays on Pairing, which asks where it opens.
+    if (!phone.paired) openedAt = "";
     // Pairing, or the share page saying to set RollCall up first.
     const stay = page.url.pathname === "/pair" || unpairedShare;
     if (!phone.paired && !phone.server && !stay) {

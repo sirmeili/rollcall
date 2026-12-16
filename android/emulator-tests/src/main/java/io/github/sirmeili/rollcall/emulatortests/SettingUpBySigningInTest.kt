@@ -32,8 +32,8 @@ class SettingUpBySigningInTest {
 
         // Pairing, from Account (the signed-in user in the bottom bar).
         app.tap(EDITOR)
-        app.tap("This phone")
-        app.tap(RollCallApp.SCANNING)
+        app.tapStartingWith("This phone")
+        app.tapStartingWith(RollCallApp.SCANNING)
         // The choice is saved in the background, quickly: give it time before closing the app.
         SystemClock.sleep(SAVE_MS)
         app.reopen()

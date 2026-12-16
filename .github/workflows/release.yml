@@ -379,6 +379,9 @@ jobs:
           api-level: 36
           target: google_apis
           arch: x86_64
+          # The action's options, plus a navigation bar: its emulator has the hardware keys
+          # of a phone with no back gesture, which BackButtonTest's GESTURE runs need.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -prop qemu.hw.mainkeys=0
           script: |
             android/scripts/run-emulator-tests.sh "$RUNNER_TEMP/emulator-tests/emulator-tests-debug.apk" "$RUNNER_TEMP/app/rollcall-$VERSION-google.apk" "$RUNNER_TEMP/app/rollcall-$VERSION-foss.apk" -- -e notClass io.github.sirmeili.rollcall.emulatortests.EncryptedStorageTest
             android/scripts/run-emulator-tests.sh "$RUNNER_TEMP/emulator-tests/emulator-tests-debug.apk" "$RUNNER_TEMP/emulator-tests/app-google-debug.apk" -- -e class io.github.sirmeili.rollcall.emulatortests.EncryptedStorageTest

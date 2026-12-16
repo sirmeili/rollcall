@@ -56,6 +56,20 @@ class StackServer(private val url: String) {
         api("PUT", "/settings/scanners", body)
     }
 
+    /**
+     * Unlinks every phone [username] set up, as an Admin revoking them on Devices: the server
+     * lets a user have only 5 phones set up, and each setup by signing in adds one.
+     */
+    fun unlinkPhonesOf(username: String) {
+        val devices = JSONArray(api("GET", "/devices"))
+        for (i in 0 until devices.length()) {
+            val device = devices.getJSONObject(i)
+            if (device.optString("owner") == username && !device.getBoolean("revoked")) {
+                api("POST", "/devices/${device.getString("id")}/revoke")
+            }
+        }
+    }
+
     /** Whether Devices lists the device as revoked. */
     fun isRevoked(deviceId: String): Boolean {
         val devices = JSONArray(api("GET", "/devices"))
@@ -105,6 +119,20 @@ class StackServer(private val url: String) {
             JSONObject().put("title", title).put("link", "https://example.com/models/release-check")
                 .put("choices", JSONArray().put(JSONObject().put("product_id", spool.productId)))
         return JSONObject(send("POST", "$apiUrl/requests", body, cookie = session).text).getInt("id")
+    }
+
+    /**
+     * Cancels every open print request, as an Admin can: earlier tests' requests would
+     * otherwise pile up on Requests, which the tests scroll through to find theirs.
+     */
+    fun cancelOpenRequests() {
+        val open = JSONArray(api("GET", "/requests"))
+        for (i in 0 until open.length()) {
+            val request = open.getJSONObject(i)
+            val move = JSONObject().put("from_status", request.getString("status")).put("to_status", "cancelled")
+                .put("note", "Emulator tests: tidying up")
+            api("POST", "/requests/${request.getInt("id")}/moves", move)
+        }
     }
 
     /** The print request's status, such as `submitted`. */
