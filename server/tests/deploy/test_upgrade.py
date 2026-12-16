@@ -17,7 +17,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from compose_stacks import CSRF, DEPLOY, Stack, signed_in
+from compose_stacks import CSRF, DEPLOY, OLD_CSRF, Stack, signed_in
 
 from rollcall.simulator.cli import main as rc_sim
 
@@ -94,6 +94,14 @@ def _setting(browser: httpx.Client, group: str, key: str) -> dict:
     return found
 
 
+def _previous_csrf() -> dict[str, str]:
+    """The header value the previous image accepts: images before the RollCall names have
+    ft-admin and accept only the old value, later ones have rc-admin."""
+    has = "command -v rc-admin >/dev/null && echo rc-admin || echo ft-admin"
+    names = PREVIOUS.run_in("rollcall", "sh", "-c", has).split()
+    return CSRF if "rc-admin" in names else OLD_CSRF
+
+
 def use_the_previous_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     """Data added through the previous image's API, and what it should keep and lose; its
     backup is in its backup volume. Returns the tokens it handed out."""
@@ -101,7 +109,8 @@ def use_the_previous_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> d
     http = httpx.Client(base_url=PREVIOUS.api, timeout=10, headers=ADMIN)
     [code] = CODE.findall(PREVIOUS.logs("rollcall"))
     setup = {"code": code, "username": "frank", "password": PASSWORD}
-    _created(httpx.post(f"{PREVIOUS.api}/setup", json=setup, headers=CSRF))
+    csrf = _previous_csrf()
+    _created(httpx.post(f"{PREVIOUS.api}/setup", json=setup, headers=csrf))
 
     # An account that asks for prints.
     rita = {"username": "rita", "password": PASSWORD, "role": "viewer", "requester": True}
@@ -119,7 +128,7 @@ def use_the_previous_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> d
     [product] = http.get("/products").json()
 
     # Rita's print request, and her phone, registered for phone notifications.
-    browser = signed_in(PREVIOUS, "rita", PASSWORD)
+    browser = signed_in(PREVIOUS, "rita", PASSWORD, csrf)
     choice = {"product_id": product["id"], "note": ""}
     request = {
         "title": "Upgrade test lamp shade",
