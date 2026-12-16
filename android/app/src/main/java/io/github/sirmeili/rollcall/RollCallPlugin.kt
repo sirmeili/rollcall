@@ -41,6 +41,7 @@ import io.github.sirmeili.rollcall.storage.KeystoreKey
 import io.github.sirmeili.rollcall.storage.PrefsValues
 import io.github.sirmeili.rollcall.storage.SecureStore
 import java.io.File
+import java.io.IOException
 
 /** Android 13's permission to show notifications, as the plugin names it to Capacitor. */
 private const val NOTIFICATIONS = "notifications"
@@ -412,14 +413,23 @@ class RollCallPlugin : Plugin() {
     fun secureSet(call: PluginCall) {
         val name = call.getString("key") ?: return call.reject("key required")
         val value = call.getString("value") ?: return call.reject("value required")
-        store.set(name, value)
+        // On disk before the web app hears it is saved (#484).
+        try {
+            store.set(name, value)
+        } catch (_: IOException) {
+            return call.reject("not saved")
+        }
         call.resolve()
     }
 
     @PluginMethod
     fun secureRemove(call: PluginCall) {
         val name = call.getString("key") ?: return call.reject("key required")
-        store.remove(name)
+        try {
+            store.remove(name)
+        } catch (_: IOException) {
+            return call.reject("not removed")
+        }
         call.resolve()
     }
 }
