@@ -36,7 +36,7 @@ Edit `.env`. At least:
   python3 -c "import base64, secrets; print(base64.b64encode(secrets.token_bytes(32)).decode())"
   ```
 
-- `COOKIE_SECURE`: `true` when you sign in through the HTTPS reverse proxy. To sign in over plain HTTP on the LAN (`http://server:8000`), for example before the proxy is ready, set `false`; browsers drop secure cookies over plain HTTP, so signing in would not stick.
+- `COOKIE_SECURE`: `true` when you sign in through the HTTPS reverse proxy. To sign in over plain HTTP on the LAN (`http://server:8000`), for example before the proxy is ready, set `false`; browsers drop secure cookies over plain HTTP, so while it is `true` RollCall refuses sign-in there with a message to use the `https://` address.
 - `TZ` and `BAMBU_KDF_SALT`: optional. Setup asks for them if they are not set here.
 - Home Assistant and printer settings: optional, and easier to enter in the app later. Use IP addresses, not `.local` names, which the container may not resolve.
 
@@ -129,7 +129,7 @@ Then check:
 - From outside your LAN (a phone on mobile data), `https://<hostname>/api/v1/setup` and `/docs` answer 404 (`{"detail":"Not Found"}`). From the LAN, `http://<server>:8000/api/v1/setup` answers `{"open": false, ...}`.
 - Signing in through the `https://` hostname stays signed in after a reload.
 
-With `COOKIE_SECURE=true`, browsers drop the sign-in cookie on `http://<server>:8000`, so sign in through the `https://` hostname. Without the next section, that sends you through Cloudflare even at home. Scanners and Home Assistant keep using `http://<server>:8000` on the LAN with their tokens. The name `rollcall` resolves only inside Docker.
+With `COOKIE_SECURE=true`, browsers drop the sign-in cookie on `http://<server>:8000`, so RollCall refuses sign-in there and says to use the `https://` hostname. Without the next section, that sends you through Cloudflare even at home. Scanners and Home Assistant keep using `http://<server>:8000` on the LAN with their tokens. The name `rollcall` resolves only inside Docker.
 
 ### HTTPS at home with Traefik and split DNS
 
