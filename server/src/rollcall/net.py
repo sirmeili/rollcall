@@ -15,6 +15,8 @@ from rollcall.config import Network, Settings
 
 Address = IPv4Address | IPv6Address
 
+LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
 
 def parse_ip(value: str | None) -> Address | None:
     if not value:
@@ -29,9 +31,19 @@ def _within(address: Address, networks: Iterable[Network]) -> bool:
     return any(address.version == net.version and address in net for net in networks)
 
 
+def _peer(request: HTTPConnection) -> Address | None:
+    return parse_ip(request.client.host if request.client else None)
+
+
+def _from_proxy(request: HTTPConnection, settings: Settings) -> bool:
+    """True if the direct peer is a configured proxy, whose forwarded headers are believed."""
+    peer = _peer(request)
+    return peer is not None and _within(peer, settings.forwarded_allow_ips)
+
+
 def client_ip(request: HTTPConnection, settings: Settings) -> Address | None:
     """The real client address, or None if it cannot be determined."""
-    peer = parse_ip(request.client.host if request.client else None)
+    peer = _peer(request)
     if peer is None or not _within(peer, settings.forwarded_allow_ips):
         return peer
     forwarded = request.headers.get("x-forwarded-for")
@@ -47,24 +59,16 @@ def client_ip(request: HTTPConnection, settings: Settings) -> Address | None:
     return parse_ip(hops[0])
 
 
-LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
-
-
-def _from_proxy(request: HTTPConnection, settings: Settings) -> bool:
-    peer = parse_ip(request.client.host if request.client else None)
-    return peer is not None and _within(peer, settings.forwarded_allow_ips)
-
-
 def keeps_secure_cookies(request: HTTPConnection, settings: Settings) -> bool:
     """True if the client reached the app over HTTPS, or at a loopback host, where browsers
     keep Secure cookies. A configured proxy's `X-Forwarded-Proto` gives the client's scheme;
-    its leftmost entry is the scheme the client itself used."""
+    as with `X-Forwarded-For`, only its rightmost entry, which that proxy set, is believed."""
     if request.url.hostname in LOOPBACK_HOSTS:
         return True
     scheme = request.url.scheme
     forwarded = request.headers.get("x-forwarded-proto")
     if forwarded and _from_proxy(request, settings):
-        scheme = forwarded.split(",")[0].strip().lower()
+        scheme = forwarded.split(",")[-1].strip().lower()
     return scheme == "https"
 
 

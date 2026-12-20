@@ -70,7 +70,8 @@ def test_plain_http_sign_in_is_refused_with_the_https_message(db_url: str) -> No
 def test_refusals_are_not_counted_by_the_throttle(db_url: str) -> None:
     with server(db_url) as app:
         for _ in range(25):
-            assert _login(app, "http://rollcall.lan", password="wrong!")  # noqa: S106 - test value.status_code == 403
+            wrong = _login(app, "http://rollcall.lan", password="wrong!")  # noqa: S106 - test value
+            assert wrong.status_code == 403
 
         assert _login(app, "https://rollcall.lan").status_code == 200
 
@@ -81,6 +82,7 @@ def test_refusals_are_not_counted_by_the_throttle(db_url: str) -> None:
         ("https://rollcall.lan", LAN_CLIENT, None),
         ("http://rollcall:8000", PROXY, "https"),
         ("http://rollcall:8000", PROXY, "HTTPS"),
+        ("http://rollcall:8000", PROXY, "http, https"),
         ("http://localhost:8000", LAN_CLIENT, None),
         ("http://127.0.0.1:8001", LAN_CLIENT, None),
         ("http://[::1]:8001", LAN_CLIENT, None),
@@ -101,6 +103,7 @@ def test_https_and_loopback_sign_in_still_works(
     [
         (LAN_CLIENT, "https"),  # not a configured proxy: the header is not believed
         (PROXY, "http"),
+        (PROXY, "https, http"),  # the left entry may have come from the client
         (PROXY, None),
     ],
 )

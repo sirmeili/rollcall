@@ -36,7 +36,7 @@ The pull request that adds, removes or changes a setting in `server/src/rollcall
 | `TRUSTED_NETWORKS` | `192.168.0.0/16,10.0.0.0/8` | LAN ranges allowed to use bearer tokens, scanner routes, the API docs and first-start setup; defaults to the private ranges | No |
 | `FORWARDED_ALLOW_IPS` | `192.168.1.5` | Address of the reverse proxy whose `X-Forwarded-For` and `X-Forwarded-Proto` are trusted. Unset: none | No |
 | `SESSION_DAYS` | `30` | How long a web sign-in lasts, in days (1 to 365); defaults to 30 | Yes |
-| `COOKIE_SECURE` | `true` | Set `false` only to sign in over plain HTTP on the LAN during development; production is HTTPS. While `true`, sign-in over plain HTTP (other than at `localhost` or `127.0.0.1`) is refused with a message to use the `https://` address. Defaults to `true` | No |
+| `COOKIE_SECURE` | `true` | Set `false` only to sign in over plain HTTP on the LAN during development; production is HTTPS. While `true`, sign-in over plain HTTP (other than at `localhost`, `127.0.0.1` or `[::1]`) is refused with a message to use the `https://` address. Defaults to `true` | No |
 | `WEB_DIR` | `/app/web` | The built web app; defaults to `web/build` in a source checkout | No |
 | `DATABASE_URL` | `sqlite:////data/rollcall.db` | The SQLite database; defaults to `data/rollcall.db` beside the server. A `rollcall.db` that does not exist yet is moved from a `filament.db` in the same folder, with its `-wal` and `-shm` files, on first start | No |
 | `BACKUP_DIR` | `/backups` | Where the nightly backups go (03:00 in `TZ`, 14 kept). Unset: no backups (the Docker image sets it) | No |

@@ -48,7 +48,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 LOGIN_FAILED = "invalid username or password"
 TOO_MANY = "too many failed attempts; try again later"
-HTTPS_ONLY = "sign-in needs https"
+HTTPS_ONLY = "sign-in needs https"  # the web app's sign-in form matches on this text
 
 
 def _throttle(request: Request) -> LoginThrottle:
@@ -86,9 +86,8 @@ def me_out(request: Request, session: Session, user: User) -> Me:
 @router.post("/login", response_model=Me)
 def login(body: LoginRequest, request: Request, response: Response, session: DbSession) -> Me:
     check_csrf(request)
-    if settings_of(request).cookie_secure and not keeps_secure_cookies(
-        request, settings_of(request)
-    ):
+    settings = settings_of(request)
+    if settings.cookie_secure and not keeps_secure_cookies(request, settings):
         # The client would drop the Secure session cookie, and look signed out on its next
         # request: refuse, so the form can say to use the HTTPS address.
         raise forbidden(HTTPS_ONLY)
