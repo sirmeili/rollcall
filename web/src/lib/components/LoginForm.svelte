@@ -10,6 +10,9 @@
 
   let { session, expired = false }: Props = $props();
 
+  /** The server's refusal when it marks the cookie Secure and the request came over HTTP. */
+  const HTTPS_ONLY = "sign-in needs https";
+
   let username = $state("");
   let password = $state("");
   let busy = $state(false);
@@ -18,6 +21,8 @@
   function messageFor(failure: unknown): string {
     if (failure instanceof ApiError) {
       if (failure.status === 401) return "Wrong username or password.";
+      if (failure.status === 403 && failure.message === HTTPS_ONLY)
+        return "This server accepts sign-in only over HTTPS. Use its https:// address.";
       if (failure.status === 429) return "Too many failed attempts. Try again in a few minutes.";
       return failure.message;
     }
