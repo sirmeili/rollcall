@@ -2,7 +2,8 @@
 
 `X-Forwarded-For` is believed only when the direct peer is a configured proxy
 (`FORWARDED_ALLOW_IPS`). The header is read from the right, skipping proxy addresses,
-so a client cannot pretend to be on the LAN by sending its own header.
+so a client cannot pretend to be on the LAN by sending its own header. `X-Forwarded-Proto`
+is believed on the same terms.
 """
 
 from collections.abc import Iterable
@@ -44,6 +45,27 @@ def client_ip(request: HTTPConnection, settings: Settings) -> Address | None:
         if not _within(address, settings.forwarded_allow_ips):
             return address
     return parse_ip(hops[0])
+
+
+LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def _from_proxy(request: HTTPConnection, settings: Settings) -> bool:
+    peer = parse_ip(request.client.host if request.client else None)
+    return peer is not None and _within(peer, settings.forwarded_allow_ips)
+
+
+def keeps_secure_cookies(request: HTTPConnection, settings: Settings) -> bool:
+    """True if the client reached the app over HTTPS, or at a loopback host, where browsers
+    keep Secure cookies. A configured proxy's `X-Forwarded-Proto` gives the client's scheme;
+    its leftmost entry is the scheme the client itself used."""
+    if request.url.hostname in LOOPBACK_HOSTS:
+        return True
+    scheme = request.url.scheme
+    forwarded = request.headers.get("x-forwarded-proto")
+    if forwarded and _from_proxy(request, settings):
+        scheme = forwarded.split(",")[0].strip().lower()
+    return scheme == "https"
 
 
 def is_trusted(request: HTTPConnection, settings: Settings) -> bool:

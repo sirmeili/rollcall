@@ -26,7 +26,7 @@ from rollcall.auth import (
 )
 from rollcall.db.models import User
 from rollcall.db.types import utcnow
-from rollcall.net import client_ip
+from rollcall.net import client_ip, keeps_secure_cookies
 from rollcall.notifications.phone import has_phone
 from rollcall.notifications.settings import (
     Choice,
@@ -48,6 +48,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 LOGIN_FAILED = "invalid username or password"
 TOO_MANY = "too many failed attempts; try again later"
+HTTPS_ONLY = "sign-in needs https"
 
 
 def _throttle(request: Request) -> LoginThrottle:
@@ -85,6 +86,12 @@ def me_out(request: Request, session: Session, user: User) -> Me:
 @router.post("/login", response_model=Me)
 def login(body: LoginRequest, request: Request, response: Response, session: DbSession) -> Me:
     check_csrf(request)
+    if settings_of(request).cookie_secure and not keeps_secure_cookies(
+        request, settings_of(request)
+    ):
+        # The client would drop the Secure session cookie, and look signed out on its next
+        # request: refuse, so the form can say to use the HTTPS address.
+        raise forbidden(HTTPS_ONLY)
     throttle, address = _throttle(request), _address(request)
     if throttle.blocked(body.username, address):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, TOO_MANY)
