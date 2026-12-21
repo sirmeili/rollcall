@@ -12,11 +12,13 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.OpenableColumns
 import android.util.Log
+import android.webkit.CookieManager
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.nfc.tech.MifareClassic
 import androidx.activity.result.ActivityResult
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
@@ -40,8 +42,13 @@ import io.github.sirmeili.rollcall.share.SharedFiles
 import io.github.sirmeili.rollcall.storage.KeystoreKey
 import io.github.sirmeili.rollcall.storage.PrefsValues
 import io.github.sirmeili.rollcall.storage.SecureStore
+import io.github.sirmeili.rollcall.upload.ModelUpload
+import io.github.sirmeili.rollcall.upload.UPLOAD_LOG_TAG
+import io.github.sirmeili.rollcall.upload.UploadCancelled
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.util.concurrent.ConcurrentHashMap
 
 /** Android 13's permission to show notifications, as the plugin names it to Capacitor. */
 private const val NOTIFICATIONS = "notifications"
@@ -49,8 +56,9 @@ private const val NOTIFICATIONS = "notifications"
 /**
  * The phone app's native side: NFC tag reads, QR scanning, encrypted storage, and phone
  * notifications (Android's permission to show them and tapped notifications here; the push
- * route, registering and the endpoint in [PushBridge]), and shares from other apps (shared
- * files' copies in [SharedFiles]).
+ * route, registering and the endpoint in [PushBridge]), shares from other apps (shared
+ * files' copies in [SharedFiles]), and model files: picked in Android's document picker and
+ * uploaded by streaming them ([ModelUpload]), never through the bridge.
  *
  * Derived keys stay in [TagReader]; only the UID, data blocks and `readOk` reach the web view.
  * Nothing here logs tag contents, the salt or stored values.
@@ -64,6 +72,13 @@ class RollCallPlugin : Plugin() {
     private val push by lazy { PushBridge(context) }
     private val sharedFiles by lazy { SharedFiles(File(context.cacheDir, "shared")) }
     private var pending: PluginCall? = null
+
+    /** Model uploads under way, by the web app's id for each. */
+    private val uploads = ConcurrentHashMap<String, ModelUpload>()
+
+    /** The documents picked with [pickModel], with their sizes: the only content addresses
+     * [uploadModel] reads. */
+    private val picked = ConcurrentHashMap<String, Long>()
     private var salt: ByteArray? = null
 
     private companion object {
@@ -71,6 +86,7 @@ class RollCallPlugin : Plugin() {
         const val TONE_MS = 150
         val READ_OK_BUZZ = longArrayOf(0, 80)
         val READ_FAILED_BUZZ = longArrayOf(0, 60, 80, 60)
+        const val COUNT_BUFFER_BYTES = 64 * 1024
     }
 
     @PluginMethod
@@ -267,8 +283,9 @@ class RollCallPlugin : Plugin() {
 
     /**
      * Copy a shared file into the app's cache, off the main thread (a model can be up to
-     * 95 MB), then tell the web app where to fetch it from and its name. The web app clears
-     * the copy once it has fetched it ([clearShared]). Only another app's content is taken.
+     * 95 MB), then tell the web app its path, name and size, to upload it from
+     * ([uploadModel]). The web app clears the copy once its upload succeeds or it lets go of
+     * the file ([clearShared]). Only another app's content is taken.
      * A file refused, or one that can't be copied, is sent as `unreadable`, so the web app
      * can say so.
      */
@@ -290,7 +307,10 @@ class RollCallPlugin : Plugin() {
                 if (copy == null) {
                     sharedEvent(text).put("unreadable", true)
                 } else {
-                    sharedEvent(text).put("path", copy.absolutePath).put("name", SharedFiles.fileName(displayName(uri)))
+                    sharedEvent(text)
+                        .put("path", copy.absolutePath)
+                        .put("name", SharedFiles.fileName(displayName(uri)))
+                        .put("size", copy.length())
                 }
             // Listeners are added on the plugins' thread; tell them there.
             bridge.execute { notifyListeners("shared", event, true) }
@@ -305,11 +325,116 @@ class RollCallPlugin : Plugin() {
             }
         }.getOrNull() ?: uri.lastPathSegment
 
-    /** The web app has fetched a shared file, or couldn't: delete its copy. */
+    /** The web app is done with a shared file (uploaded, let go, or not taken): delete its
+     * copy. */
     @PluginMethod
     fun clearShared(call: PluginCall) {
         val path = call.getString("path") ?: return call.reject("path required")
         runCatching { sharedFiles.remove(path) }
+        call.resolve()
+    }
+
+    /** Choose a model file in Android's document picker. The web app gets its address, name
+     * and size, never its bytes; an unanswered pick resolves with nothing. Any type is offered,
+     * since 3MF and STL files rarely carry a type of their own; the web app checks the name. */
+    @PluginMethod
+    fun pickModel(call: PluginCall) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        startActivityForResult(call, intent, "modelPicked")
+    }
+
+    @ActivityCallback
+    private fun modelPicked(call: PluginCall?, result: ActivityResult) {
+        call ?: return
+        val uri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || uri == null) return call.resolve(JSObject())
+        // Counting a document's bytes, when its app gives no size, reads the whole file.
+        Thread {
+            val size = sizeOf(uri)
+            if (size == null) {
+                Log.w(UPLOAD_LOG_TAG, "Couldn't read a picked file")
+                return@Thread call.resolve(JSObject())
+            }
+            picked[uri.toString()] = size
+            call.resolve(
+                JSObject()
+                    .put("source", uri.toString())
+                    .put("name", SharedFiles.fileName(displayName(uri)))
+                    .put("size", size),
+            )
+        }.start()
+    }
+
+    /** A document's size: as its app gives it, else counted by reading it through; null when
+     * it can't be read. */
+    private fun sizeOf(uri: Uri): Long? {
+        val given =
+            runCatching {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
+                }
+            }.getOrNull()
+        return given ?: runCatching { context.contentResolver.openInputStream(uri)?.use { count(it) } }.getOrNull()
+    }
+
+    private fun count(input: InputStream): Long {
+        val buffer = ByteArray(COUNT_BUFFER_BYTES)
+        var total = 0L
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) return total
+            total += read
+        }
+    }
+
+    /**
+     * Upload a model file to `url` (#493): a shared file's copy (its path) or a picked document
+     * (its address), streamed off the plugins' thread with the web app's headers and the
+     * session cookie, reporting `uploadProgress` events for its `id`. Resolves with the
+     * server's status and body; rejects `cancelled` after [cancelUpload], or `dropped` when
+     * the file can't be read, the connection fails or the upload stalls.
+     */
+    @PluginMethod
+    fun uploadModel(call: PluginCall) {
+        val id = call.getString("id") ?: return call.reject("id required")
+        val url = call.getString("url") ?: return call.reject("url required")
+        val source = call.getString("source")?.let(::uploadSource) ?: return call.reject("dropped", "dropped")
+        val given = call.getObject("headers") ?: JSObject()
+        val headers = given.keys().asSequence().associateWith { given.getString(it).orEmpty() }
+        val cookie = runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
+        val upload =
+            ModelUpload(url, ModelUpload.headers(headers, cookie), source.first, source.second, { percent ->
+                bridge.execute { notifyListeners("uploadProgress", JSObject().put("id", id).put("percent", percent)) }
+            })
+        uploads[id] = upload
+        Thread {
+            runCatching { upload.run() }
+                .onSuccess { call.resolve(JSObject().put("status", it.status).put("body", it.body)) }
+                .onFailure {
+                    val why = if (it is UploadCancelled) "cancelled" else "dropped"
+                    if (why == "dropped") Log.w(UPLOAD_LOG_TAG, "A model upload failed: ${it.javaClass.simpleName}")
+                    call.reject(why, why)
+                }
+            uploads.remove(id)
+        }.start()
+    }
+
+    /** What to upload from `source`, with its length: one of the shared files' copies, or a
+     * document picked here; null for anything else. */
+    private fun uploadSource(source: String): Pair<Long, () -> InputStream>? {
+        if (source.startsWith("content:")) {
+            val size = picked[source] ?: return null
+            val uri = source.toUri()
+            return size to { context.contentResolver.openInputStream(uri) ?: throw IOException("no content") }
+        }
+        val copy = sharedFiles.held(source) ?: return null
+        return copy.length() to { copy.inputStream() }
+    }
+
+    /** Stop the upload with `id`, if it is still under way. */
+    @PluginMethod
+    fun cancelUpload(call: PluginCall) {
+        call.getString("id")?.let { uploads[it]?.cancel() }
         call.resolve()
     }
 
