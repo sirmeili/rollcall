@@ -930,12 +930,15 @@ describe("a model file the phone uploads itself", () => {
     });
 
     it("does nothing when nothing is picked, or the picker fails", async () => {
+      let asked = 0;
+      native.pickFile = () =>
+        ++asked === 1 ? Promise.resolve(null) : Promise.reject(new Error("no picker"));
       await openByHand();
 
       await userEvent.click(screen.getByRole("button", { name: /Choose file/ }));
-      native.pickFile = () => Promise.reject(new Error("no picker"));
       await userEvent.click(screen.getByRole("button", { name: /Choose file/ }));
 
+      expect(asked).toBe(2);
       expect(native.uploads).toHaveLength(0);
       expect(screen.getByText("Drag a 3MF or STL file here")).toBeVisible();
     });

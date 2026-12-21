@@ -343,8 +343,11 @@ describe("phone notifications, through the plugin", () => {
     it("has its copy deleted once let go of, even when that fails", async () => {
       const { share, fake, native } = await shareFrom({ path: PATH, name: "dragon.3mf", size: 3 });
       fake.plugin.clearShared.mockRejectedValue(new Error("busy"));
+      expect(fake.plugin.clearShared).not.toHaveBeenCalled();
+      const file = share?.kind === "file" ? share.file : null;
+      if (!file || !isPhoneFile(file)) throw new Error("not the phone's copy");
 
-      if (share?.kind === "file" && isPhoneFile(share.file)) native.letGo(share.file);
+      native.letGo(file);
 
       expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH });
     });
