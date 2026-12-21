@@ -3,6 +3,7 @@
  * endpoint changes and tapped notifications the test sends, Android's notification
  * permission, and shares from other apps. */
 
+import { MARKER, MARKER_HEADER } from "#lib/phone/device-api.ts";
 import type {
   BackPress,
   NfcStatus,
@@ -211,7 +212,8 @@ export function fakeFetch(
       : { status: 404 };
     if (answer instanceof Error) throw answer;
     const text = answer.text ?? (answer.body === undefined ? null : JSON.stringify(answer.body));
-    const marker: Record<string, string> = answer.server === false ? {} : { "X-RollCall": "1" };
+    const marker: Record<string, string> =
+      answer.server === false ? {} : { [MARKER_HEADER]: MARKER };
     return new Response(text, { status: answer.status, headers: { ...marker, ...answer.headers } });
   }) as typeof fetch & { calls: { url: string; init: RequestInit }[] };
   fn.calls = calls;
