@@ -892,6 +892,23 @@ describe("a model file the phone uploads itself", () => {
     await waitFor(() => expect(native.letGoOf).toEqual([SHARED]));
   });
 
+  it("deletes the copy when New request is left before its form shows", async () => {
+    nav.goto.mockReset();
+    native.share({ kind: "file", file: SHARED });
+    await waitFor(() => expect(nav.goto).toHaveBeenCalledWith("/share"));
+    follow();
+    await waitFor(() => expect(wentTo()).toEqual(["/requests/new", { replaceState: true }]));
+    // The form's options never load, so it never shows.
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    follow();
+    expect(screen.getByText("Loading…")).toBeVisible();
+
+    shown?.unmount();
+    shown = null;
+
+    expect(native.letGoOf).toEqual([SHARED]);
+  });
+
   describe("Choose file", () => {
     async function openByHand(): Promise<void> {
       open("/requests/new");
@@ -921,6 +938,20 @@ describe("a model file the phone uploads itself", () => {
 
       expect(native.uploads).toHaveLength(0);
       expect(screen.getByText("Drag a 3MF or STL file here")).toBeVisible();
+    });
+
+    it("lets go of a file picked after the form was left, and uploads nothing", async () => {
+      let answer: (file: PhoneFile | null) => void = () => {};
+      native.pickFile = () => new Promise((resolve) => (answer = resolve));
+      await openByHand();
+      await userEvent.click(screen.getByRole("button", { name: /Choose file/ }));
+
+      shown?.unmount();
+      shown = null;
+      answer({ ...PICKED, size: 3 });
+
+      await waitFor(() => expect(native.letGoOf).toEqual([{ ...PICKED, size: 3 }]));
+      expect(native.uploads).toHaveLength(0);
     });
 
     it("checks the picked file's size before uploading", async () => {

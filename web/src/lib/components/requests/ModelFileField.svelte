@@ -38,12 +38,15 @@
     else input?.click();
   }
 
+  let left = false;
+
+  /** Open Android's picker. A file picked after the form was left is let go of, unused. */
   async function pickOnPhone(): Promise<void> {
-    take(
-      (await bridge()
-        .pickFile()
-        .catch(() => null)) ?? undefined,
-    );
+    const chosen = await bridge()
+      .pickFile()
+      .catch(() => null);
+    if (left) return letGo(chosen);
+    take(chosen ?? undefined);
   }
 
   /** Done with `done`: a shared file's copy is deleted from the phone. */
@@ -52,7 +55,7 @@
   }
 
   /** Let go of the file being uploaded or that failed to, if any. */
-  function release(): void {
+  function letGoOfPicked(): void {
     letGo(picked);
     picked = null;
   }
@@ -80,7 +83,7 @@
         handle = null;
         file = { status: "uploaded", upload: done };
         said = `${name} uploaded.`;
-        release();
+        letGoOfPicked();
       },
       (error) => {
         if (handle !== current) return;
@@ -96,7 +99,7 @@
     const current = handle;
     handle = null;
     current?.cancel();
-    release();
+    letGoOfPicked();
     file = before;
     said = "Upload cancelled.";
   }
@@ -106,7 +109,7 @@
   }
 
   function remove(): void {
-    release();
+    letGoOfPicked();
     file = { status: "none" };
     refused = null;
     said = "File removed.";
@@ -116,7 +119,10 @@
   if (sharedFile) take(sharedFile);
 
   // Leaving the form lets go of a file still uploading or that failed to.
-  onDestroy(release);
+  onDestroy(() => {
+    left = true;
+    letGoOfPicked();
+  });
 
   function onpick(event: Event): void {
     const target = event.currentTarget as HTMLInputElement;

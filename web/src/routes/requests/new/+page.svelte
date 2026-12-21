@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { goto } from "$app/navigation";
   import { submitRequest } from "#lib/api/requests.ts";
   import { session } from "#lib/auth/session.svelte.ts";
   import RequestFormView from "#lib/components/requests/RequestFormView.svelte";
+  import { bridge, isPhoneFile } from "#lib/phone/bridge.ts";
   import { canSubmit } from "#lib/requests/access.ts";
   import { blankForm, requestBody, type RequestForm } from "#lib/requests/form.ts";
   import { loadOptions, type LoadedOptions } from "#lib/requests/load-options.ts";
@@ -15,6 +17,16 @@
   // Opened by a share: filled in with it, and Cancel or Back drops it for the opening screen.
   const shared = heldShare.take("request");
   if (shared) backLeavesShare();
+  // A shared file is the form's to let go of once it shows; left before then (still loading,
+  // or no longer allowed), the page lets go of it.
+  let formShown = false;
+  $effect(() => {
+    if (allowed && loaded) formShown = true;
+  });
+  onDestroy(() => {
+    if (formShown || shared?.kind !== "file" || !isPhoneFile(shared.file)) return;
+    bridge().letGo(shared.file);
+  });
 
   $effect(() => {
     if (allowed) void loadOptions().then((result) => (loaded = result));

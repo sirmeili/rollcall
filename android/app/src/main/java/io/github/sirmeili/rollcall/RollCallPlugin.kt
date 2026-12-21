@@ -44,10 +44,11 @@ import io.github.sirmeili.rollcall.storage.PrefsValues
 import io.github.sirmeili.rollcall.storage.SecureStore
 import io.github.sirmeili.rollcall.upload.ModelUpload
 import io.github.sirmeili.rollcall.upload.UPLOAD_LOG_TAG
-import io.github.sirmeili.rollcall.upload.UploadCancelled
+import io.github.sirmeili.rollcall.upload.UploadFailure
+import io.github.sirmeili.rollcall.upload.UploadSource
+import io.github.sirmeili.rollcall.upload.countBytes
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 
 /** Android 13's permission to show notifications, as the plugin names it to Capacitor. */
@@ -78,7 +79,7 @@ class RollCallPlugin : Plugin() {
 
     /** The documents picked with [pickModel], with their sizes: the only content addresses
      * [uploadModel] reads. */
-    private val picked = ConcurrentHashMap<String, Long>()
+    private val pickedSizes = ConcurrentHashMap<String, Long>()
     private var salt: ByteArray? = null
 
     private companion object {
@@ -86,7 +87,6 @@ class RollCallPlugin : Plugin() {
         const val TONE_MS = 150
         val READ_OK_BUZZ = longArrayOf(0, 80)
         val READ_FAILED_BUZZ = longArrayOf(0, 60, 80, 60)
-        const val COUNT_BUFFER_BYTES = 64 * 1024
     }
 
     @PluginMethod
@@ -355,7 +355,7 @@ class RollCallPlugin : Plugin() {
                 Log.w(UPLOAD_LOG_TAG, "Couldn't read a picked file")
                 return@Thread call.resolve(JSObject())
             }
-            picked[uri.toString()] = size
+            pickedSizes[uri.toString()] = size
             call.resolve(
                 JSObject()
                     .put("source", uri.toString())
@@ -374,17 +374,7 @@ class RollCallPlugin : Plugin() {
                     if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
                 }
             }.getOrNull()
-        return given ?: runCatching { context.contentResolver.openInputStream(uri)?.use { count(it) } }.getOrNull()
-    }
-
-    private fun count(input: InputStream): Long {
-        val buffer = ByteArray(COUNT_BUFFER_BYTES)
-        var total = 0L
-        while (true) {
-            val read = input.read(buffer)
-            if (read < 0) return total
-            total += read
-        }
+        return given ?: runCatching { context.contentResolver.openInputStream(uri)?.use { countBytes(it) } }.getOrNull()
     }
 
     /**
@@ -398,12 +388,17 @@ class RollCallPlugin : Plugin() {
     fun uploadModel(call: PluginCall) {
         val id = call.getString("id") ?: return call.reject("id required")
         val url = call.getString("url") ?: return call.reject("url required")
-        val source = call.getString("source")?.let(::uploadSource) ?: return call.reject("dropped", "dropped")
+        val source =
+            call.getString("source")?.let { named ->
+                UploadSource.of(named, pickedSizes::get, sharedFiles::held) {
+                    context.contentResolver.openInputStream(it.toUri()) ?: throw IOException("no content")
+                }
+            } ?: return call.reject(UploadFailure.DROPPED, UploadFailure.DROPPED)
         val given = call.getObject("headers") ?: JSObject()
         val headers = given.keys().asSequence().associateWith { given.getString(it).orEmpty() }
         val cookie = runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
         val upload =
-            ModelUpload(url, ModelUpload.headers(headers, cookie), source.first, source.second, { percent ->
+            ModelUpload(url, ModelUpload.headers(headers, cookie), source.length, source.open, { percent ->
                 bridge.execute { notifyListeners("uploadProgress", JSObject().put("id", id).put("percent", percent)) }
             })
         uploads[id] = upload
@@ -411,24 +406,12 @@ class RollCallPlugin : Plugin() {
             runCatching { upload.run() }
                 .onSuccess { call.resolve(JSObject().put("status", it.status).put("body", it.body)) }
                 .onFailure {
-                    val why = if (it is UploadCancelled) "cancelled" else "dropped"
-                    if (why == "dropped") Log.w(UPLOAD_LOG_TAG, "A model upload failed: ${it.javaClass.simpleName}")
-                    call.reject(why, why)
+                    val reason = UploadFailure.of(it)
+                    if (reason == UploadFailure.DROPPED) Log.w(UPLOAD_LOG_TAG, "A model upload failed: ${it.javaClass.simpleName}")
+                    call.reject(reason, reason)
                 }
             uploads.remove(id)
         }.start()
-    }
-
-    /** What to upload from `source`, with its length: one of the shared files' copies, or a
-     * document picked here; null for anything else. */
-    private fun uploadSource(source: String): Pair<Long, () -> InputStream>? {
-        if (source.startsWith("content:")) {
-            val size = picked[source] ?: return null
-            val uri = source.toUri()
-            return size to { context.contentResolver.openInputStream(uri) ?: throw IOException("no content") }
-        }
-        val copy = sharedFiles.held(source) ?: return null
-        return copy.length() to { copy.inputStream() }
     }
 
     /** Stop the upload with `id`, if it is still under way. */
