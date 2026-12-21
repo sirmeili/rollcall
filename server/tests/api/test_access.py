@@ -408,6 +408,18 @@ def test_security_headers_are_on_every_response(client: TestClient) -> None:
         assert "script-src 'self';" in headers["content-security-policy"]
 
 
+def test_every_response_says_it_is_rollcall(app: FastAPI, client: TestClient) -> None:
+    for response in (
+        client.get("/api/v1/health"),
+        client.get("/api/v1/devices"),
+        client.post("/api/v1/scans", content=b"x" * 20_000),
+        client.get("/api/v1/no-such-route"),
+        browser(app, INTERNET_CLIENT).get("/docs"),
+        browser(app, INTERNET_CLIENT).post("/api/v1/devices/heartbeat", headers=admin()),
+    ):
+        assert response.headers["x-rollcall"] == "1"
+
+
 def test_the_docs_get_a_policy_that_allows_their_cdn(client: TestClient) -> None:
     policy = client.get("/docs").headers["content-security-policy"]
 
