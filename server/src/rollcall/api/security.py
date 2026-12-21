@@ -1,5 +1,8 @@
 """Security headers on every response, and the API docs kept on the LAN (see ADR-0006).
 
+Every response also carries `X-RollCall: 1`, so a paired phone can tell the server's own
+refusals from a proxy's answer while the server is down (#490).
+
 The docs pages load Swagger UI and ReDoc from a CDN, so they get a looser policy; they
 are only served to clients on `TRUSTED_NETWORKS`, and everyone else gets 404.
 """
@@ -41,6 +44,7 @@ DOCS_CONTENT_SECURITY_POLICY = "; ".join(
     ]
 )
 COMMON_HEADERS = {
+    "X-RollCall": "1",
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
@@ -58,9 +62,6 @@ class SecurityHeadersMiddleware:
             return
 
         is_docs = scope["path"] in DOCS_PATHS
-        if is_docs and not is_trusted(HTTPConnection(scope), self.settings):
-            await JSONResponse({"detail": "Not Found"}, status_code=404)(scope, receive, send)
-            return
         policy = DOCS_CONTENT_SECURITY_POLICY if is_docs else CONTENT_SECURITY_POLICY
 
         async def send_with_headers(message: Message) -> None:
@@ -71,4 +72,8 @@ class SecurityHeadersMiddleware:
                 headers.setdefault("Content-Security-Policy", policy)
             await send(message)
 
+        if is_docs and not is_trusted(HTTPConnection(scope), self.settings):
+            not_found = JSONResponse({"detail": "Not Found"}, status_code=404)
+            await not_found(scope, receive, send_with_headers)
+            return
         await self.app(scope, receive, send_with_headers)

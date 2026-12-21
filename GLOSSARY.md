@@ -78,6 +78,10 @@ A phone forgets its server.
 A phone that reaches the server, but not from the home network. It can browse and get phone notifications, but its scans wait until it is home.
 _Avoid_: Remote, off-LAN, offline (a phone that can't reach the server at all)
 
+**Offline**:
+A phone that can't reach the server: nothing answers, or something other than the server answers. Its scans are decoded on the phone and queued.
+_Avoid_: Away (the server answered, from outside the home network)
+
 **Share**:
 Sending one file or link from another app on the phone to RollCall, which opens a print request or shopping list form filled in with it. Nothing is saved until the form is submitted. Only the phone app takes shares.
 _Avoid_: Import, send to, shopping list suggestion (a Suggestion is a Viewer's ask)

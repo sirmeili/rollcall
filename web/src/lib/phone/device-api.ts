@@ -94,6 +94,10 @@ export const REQUEST_TIMEOUT_MS = 5000;
 export const REFUSED_HEADER = "X-Rollcall-Refused";
 export const LOCAL_NETWORK_ONLY = "local-network-only";
 
+/** The header and value the server puts on every answer, its refusals included. */
+export const MARKER_HEADER = "X-RollCall";
+export const MARKER = "1";
+
 /** The server refused the phone's token because the phone is not on the home network. */
 export class AwayError extends ApiError {
   constructor(message: string) {
@@ -203,6 +207,12 @@ export class DeviceApi {
     // Not the server's JSON (Cloudflare Access's sign-in page, a proxy's error page): the
     // server was not reached, so a queued scan must stay queued.
     if (parsed === NOT_THE_SERVER) throw new ApiError(0, "Cannot reach the server");
+    // A refusal without the server's marker came from something in front of it, such as a
+    // proxy's default route while the server is down (#490): the server was not reached.
+    const refusal = response.status >= 400 && response.status < 500;
+    if (refusal && response.headers.get(MARKER_HEADER) !== MARKER) {
+      throw new ApiError(0, "Cannot reach the server");
+    }
     if (response.status === 403 && response.headers.get(REFUSED_HEADER) === LOCAL_NETWORK_ONLY) {
       throw new AwayError(errorMessage(parsed, "Away from the home network"));
     }
