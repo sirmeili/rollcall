@@ -52,6 +52,11 @@ describe("LoginForm", () => {
 
   it.each([
     [new ApiError(401, "invalid username or password"), "Wrong username or password."],
+    [
+      new ApiError(403, "sign-in needs https"),
+      "This server accepts sign-in only over HTTPS. Use its https:// address.",
+    ],
+    [new ApiError(403, "missing X-Requested-With header"), "missing X-Requested-With header"],
     [new ApiError(429, "too many"), "Too many failed attempts. Try again in a few minutes."],
     [new ApiError(0, "Cannot reach the server"), "Cannot reach the server"],
     [new Error("odd"), "Something went wrong. Try again."],

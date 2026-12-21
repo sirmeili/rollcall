@@ -34,9 +34,9 @@ The pull request that adds, removes or changes a setting in `server/src/rollcall
 | `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`, `FIREBASE_API_KEY`, `FIREBASE_SENDER_ID` | `rollcall-12345`, `1:123456789012:android:0123456789abcdef`, `AIza…`, `123456789012` | The Firebase project's client settings, for phone notifications through Google's push service (FCM) to the `google` app flavor. Handed to signed-in users' phones, which start Firebase from them. Unset: phones use a UnifiedPush distributor such as ntfy. See [deploy.md, Firebase](deploy.md#firebase-optional) | Yes |
 | `FIREBASE_SERVICE_ACCOUNT` | the service-account key file's JSON | The key the server sends FCM notifications with (HTTP v1 API). Needed, with the four above, for FCM. Stored encrypted, never returned or logged | Yes |
 | `TRUSTED_NETWORKS` | `192.168.0.0/16,10.0.0.0/8` | LAN ranges allowed to use bearer tokens, scanner routes, the API docs and first-start setup; defaults to the private ranges | No |
-| `FORWARDED_ALLOW_IPS` | `192.168.1.5` | Address of the reverse proxy whose `X-Forwarded-For` is trusted. Unset: none | No |
+| `FORWARDED_ALLOW_IPS` | `192.168.1.5` | Address of the reverse proxy whose `X-Forwarded-For` and `X-Forwarded-Proto` are trusted. Unset: none | No |
 | `SESSION_DAYS` | `30` | How long a web sign-in lasts, in days (1 to 365); defaults to 30 | Yes |
-| `COOKIE_SECURE` | `true` | Set `false` only to sign in over plain HTTP on the LAN during development; production is HTTPS. Defaults to `true` | No |
+| `COOKIE_SECURE` | `true` | Set `false` only to sign in over plain HTTP on the LAN during development; production is HTTPS. While `true`, sign-in over plain HTTP (other than at `localhost`, `127.0.0.1` or `[::1]`) is refused with a message to use the `https://` address. Defaults to `true` | No |
 | `WEB_DIR` | `/app/web` | The built web app; defaults to `web/build` in a source checkout | No |
 | `DATABASE_URL` | `sqlite:////data/rollcall.db` | The SQLite database; defaults to `data/rollcall.db` beside the server. A `rollcall.db` that does not exist yet is moved from a `filament.db` in the same folder, with its `-wal` and `-shm` files, on first start | No |
 | `BACKUP_DIR` | `/backups` | Where the nightly backups go (03:00 in `TZ`, 14 kept). Unset: no backups (the Docker image sets it) | No |
