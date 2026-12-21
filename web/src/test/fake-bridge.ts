@@ -191,6 +191,9 @@ export interface FakeAnswer {
   body?: unknown;
   text?: string;
   headers?: Record<string, string>;
+  /** False when something in front of the server answers, so the answer has no
+   * `X-RollCall` marker. The server's own answers carry it. */
+  server?: boolean;
 }
 
 /** A fetch that answers from a route table, recording what was asked. */
@@ -208,7 +211,8 @@ export function fakeFetch(
       : { status: 404 };
     if (answer instanceof Error) throw answer;
     const text = answer.text ?? (answer.body === undefined ? null : JSON.stringify(answer.body));
-    return new Response(text, { status: answer.status, headers: answer.headers });
+    const marker: Record<string, string> = answer.server === false ? {} : { "X-RollCall": "1" };
+    return new Response(text, { status: answer.status, headers: { ...marker, ...answer.headers } });
   }) as typeof fetch & { calls: { url: string; init: RequestInit }[] };
   fn.calls = calls;
   return fn;

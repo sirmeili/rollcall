@@ -121,6 +121,74 @@ describe("the server's away refusal", () => {
   });
 });
 
+describe("an answer from something in front of the server", () => {
+  // What Traefik's default route answers for the test hostname while the server is stopped.
+  const PROXY_REFUSAL: FakeAnswer = {
+    status: 400,
+    body: { error: "Host validation failed. See logs for more details." },
+    server: false,
+  };
+  const lookup = (fetch: typeof globalThis.fetch) =>
+    new DeviceApi(PAIRING, fetch)
+      .scan(scanEvent(PAIRING, tagRead(), "lookup", "1"))
+      .catch((e: unknown) => e);
+
+  it("reads a 4xx without the server's marker as offline", async () => {
+    const error = await lookup(fakeFetch({ "POST /api/v1/scans": () => PROXY_REFUSAL }));
+
+    expect(reachOf(error)).toBe("offline");
+    expect(keepQueued(error)).toBe(true);
+  });
+
+  it("still reads the server's own 4xx as its refusal", async () => {
+    const error = await lookup(
+      fakeFetch({ "POST /api/v1/scans": () => ({ status: 400, body: { detail: "no" } }) }),
+    );
+
+    expect(error).toMatchObject({ status: 400, message: "no" });
+    expect(reachOf(error)).toBe("online");
+    expect(keepQueued(error)).toBe(false);
+  });
+
+  it("judges 2xx and 5xx answers without the marker as before", async () => {
+    const ok = await lookup(
+      fakeFetch({ "POST /api/v1/scans": () => ({ status: 200, body: {}, server: false }) }),
+    );
+    const down = await lookup(
+      fakeFetch({ "POST /api/v1/scans": () => ({ status: 502, body: {}, server: false }) }),
+    );
+
+    expect(ok).toEqual({});
+    expect(down).toMatchObject({ status: 502 });
+    expect(reachOf(down)).toBe("offline");
+  });
+
+  it("decodes a tapped spool on the phone and queues the choice", async () => {
+    vi.useFakeTimers();
+    const reached: string[] = [];
+    const fetch = fakeFetch({ "POST /api/v1/scans": () => PROXY_REFUSAL });
+    const queue = await OfflineQueue.open({ load: async () => null, save: async () => {} });
+    const flow = new ScanFlow({
+      api: new DeviceApi(PAIRING, fetch),
+      queue,
+      pairing: PAIRING,
+      appVersion: "app-1",
+      onReach: (reach) => reached.push(reach),
+    });
+
+    await flow.tapped(tagRead(tags[0].blocks));
+    expect(flow.view).toMatchObject({
+      phase: "choosing",
+      actions: ["received", "opened", "empty"],
+      card: { offline: true },
+    });
+    await flow.choose("opened");
+
+    expect(queue.size).toBe(1);
+    expect(reached).toEqual(["offline"]);
+  });
+});
+
 describe("the Access token", () => {
   it("reads it from provisioning", async () => {
     const fetch = fakeFetch({
