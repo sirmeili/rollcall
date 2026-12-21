@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { createRawSnippet, type Component } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "#lib/api/types.ts";
-import { browserBridge, setBridge } from "#lib/phone/bridge.ts";
+import { browserBridge, setBridge, type PhoneFile } from "#lib/phone/bridge.ts";
 import { savePairing } from "#lib/phone/pairing-store.ts";
 import { fakeBridge, fakeFetch, PAIRING, type FakeBridge } from "../test/fake-bridge.ts";
 import { me, product, summary } from "../test/fixtures.ts";
@@ -776,5 +776,176 @@ describe("a print request from a shared file", () => {
 
     expect(wentTo()).toEqual(["/scan", { replaceState: true }]);
     expectDropped();
+  });
+});
+
+describe("a model file the phone uploads itself", () => {
+  const SHARED: PhoneFile = {
+    source: "/data/cache/shared/1",
+    name: "dragon.3mf",
+    size: 84_397_671,
+    shared: true,
+  };
+  const PICKED: PhoneFile = {
+    source: "content://docs/document/7",
+    name: "castle.stl",
+    size: 104_857_600,
+    shared: false,
+  };
+  const UPLOADED = JSON.stringify({ id: "u1", name: "dragon.3mf", size: 3, kind: "3mf" });
+
+  beforeEach(() => {
+    // The phone app never uploads a model through XMLHttpRequest, which its native HTTP carries.
+    vi.stubGlobal("XMLHttpRequest", function refused() {
+      throw new Error("XMLHttpRequest used");
+    });
+  });
+
+  async function openShared(file: PhoneFile = SHARED): Promise<void> {
+    nav.goto.mockReset();
+    native.share({ kind: "file", file });
+    await waitFor(() => expect(nav.goto).toHaveBeenCalledWith("/share"));
+    follow();
+    await waitFor(() => expect(wentTo()).toEqual(["/requests/new", { replaceState: true }]));
+    follow();
+    await screen.findByLabelText("Title");
+  }
+
+  it("uploads a shared file from the phone's copy, with its progress", async () => {
+    await openShared();
+
+    expect(native.uploads).toHaveLength(1);
+    expect(native.uploads[0]?.file).toEqual(SHARED);
+    expect(native.uploads[0]?.url).toBe(
+      "https://filament.example.com/api/v1/requests/uploads?name=dragon.3mf",
+    );
+    native.uploads[0]?.progress(37);
+    expect(await screen.findByText("Uploading… 37% · 80.5 MB")).toBeVisible();
+    expect(native.letGoOf).toEqual([]);
+  });
+
+  it("deletes the shared copy once it has uploaded", async () => {
+    await openShared();
+
+    native.uploads[0]?.end({ status: 201, body: UPLOADED });
+
+    expect(await screen.findByText("1 KB · uploaded")).toBeVisible();
+    expect(native.letGoOf).toEqual([SHARED]);
+  });
+
+  it("says an upload that dropped failed, keeps the copy for Try again, and deletes it on Remove", async () => {
+    await openShared();
+    native.uploads[0]?.progress(52);
+
+    native.uploads[0]?.end({ failed: "dropped" });
+
+    expect(await screen.findByText("Upload failed at 52%: Cannot reach the server.")).toBeVisible();
+    expect(native.letGoOf).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Try uploading dragon.3mf again" }));
+    expect(native.uploads).toHaveLength(2);
+    expect(native.uploads[1]?.file).toEqual(SHARED);
+    native.uploads[1]?.end({
+      status: 422,
+      body: JSON.stringify({ detail: { problems: { file: "That isn't a 3MF or STL file." } } }),
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Remove dragon.3mf" }));
+    expect(native.letGoOf).toEqual([SHARED]);
+  });
+
+  it("cancels the phone's upload and deletes the copy", async () => {
+    await openShared();
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancel uploading dragon.3mf" }));
+
+    expect(native.uploads[0]?.cancelled).toBe(true);
+    expect(native.letGoOf).toEqual([SHARED]);
+    expect(screen.getByText("Drag a 3MF or STL file here")).toBeVisible();
+  });
+
+  it("deletes the copy when the form is left before it uploads", async () => {
+    await openShared();
+
+    shown?.unmount();
+    shown = null;
+
+    expect(native.letGoOf).toEqual([SHARED]);
+  });
+
+  it("deletes the copy of a shared file that isn't a 3MF or STL", async () => {
+    const photo = { ...SHARED, name: "IMG_2041.jpg" };
+    await openShared(photo);
+
+    expect(
+      screen.getByText("IMG_2041.jpg isn't a 3MF or STL file. Choose a .3mf or .stl file."),
+    ).toBeVisible();
+    expect(native.uploads).toHaveLength(0);
+    expect(native.letGoOf).toEqual([photo]);
+  });
+
+  it("deletes the copy of a shared file replaced by a newer share before a form took it", async () => {
+    nav.goto.mockReset();
+    native.share({ kind: "file", file: SHARED });
+    await waitFor(() => expect(nav.goto).toHaveBeenCalledWith("/share"));
+
+    native.share({ kind: "text", text: LINK_TEXT });
+
+    await waitFor(() => expect(native.letGoOf).toEqual([SHARED]));
+  });
+
+  describe("Choose file", () => {
+    async function openByHand(): Promise<void> {
+      open("/requests/new");
+      await screen.findByLabelText("Title");
+    }
+
+    it("opens Android's document picker and uploads the picked file from the phone", async () => {
+      native.picks = [{ ...PICKED, size: 3_000_000 }];
+      await openByHand();
+
+      await userEvent.click(screen.getByRole("button", { name: /Choose file/ }));
+
+      expect(
+        await screen.findByRole("progressbar", { name: "Uploading castle.stl" }),
+      ).toBeVisible();
+      expect(native.uploads[0]?.file).toEqual({ ...PICKED, size: 3_000_000 });
+      native.uploads[0]?.end({ status: 201, body: UPLOADED });
+      expect(await screen.findByText("1 KB · uploaded")).toBeVisible();
+    });
+
+    it("does nothing when nothing is picked, or the picker fails", async () => {
+      await openByHand();
+
+      await userEvent.click(screen.getByRole("button", { name: /Choose file/ }));
+      native.pickFile = () => Promise.reject(new Error("no picker"));
+      await userEvent.click(screen.getByRole("button", { name: /Choose file/ }));
+
+      expect(native.uploads).toHaveLength(0);
+      expect(screen.getByText("Drag a 3MF or STL file here")).toBeVisible();
+    });
+
+    it("checks the picked file's size before uploading", async () => {
+      native.picks = [PICKED];
+      await openByHand();
+
+      await userEvent.click(screen.getByRole("button", { name: /Choose file/ }));
+
+      expect(
+        await screen.findByText("castle.stl is 100.0 MB. Files can be up to 95 MB."),
+      ).toBeVisible();
+      expect(native.uploads).toHaveLength(0);
+    });
+
+    it("replaces an uploaded file with one picked", async () => {
+      await openShared();
+      native.uploads[0]?.end({ status: 201, body: UPLOADED });
+      native.picks = [{ ...PICKED, size: 3 }];
+
+      await userEvent.click(await screen.findByRole("button", { name: "Replace dragon.3mf" }));
+
+      expect(
+        await screen.findByRole("progressbar", { name: "Uploading castle.stl" }),
+      ).toBeVisible();
+      expect(native.uploads[1]?.file.name).toBe("castle.stl");
+    });
   });
 });

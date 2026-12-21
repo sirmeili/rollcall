@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "#lib/api/client.ts";
+import { ApiError, onUnauthorized, setAccessToken, setApiBase } from "#lib/api/client.ts";
 import {
   addPhotos,
   changePriority,
@@ -19,6 +19,12 @@ import {
   uploadPhoto,
   type RequestEdit,
 } from "#lib/api/requests.ts";
+import {
+  browserBridge,
+  setBridge,
+  type PhoneFile,
+  type PhoneUploadResult,
+} from "#lib/phone/bridge.ts";
 import { fakeFetch } from "../../test/fixtures.ts";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -199,6 +205,126 @@ describe("uploadModel", () => {
     cancelled.handle.cancel();
     expect(cancelled.xhr.abort).toHaveBeenCalled();
     await expect(cancelled.handle.done).rejects.toMatchObject({ message: "Upload cancelled" });
+  });
+});
+
+describe("uploadModel in the phone app", () => {
+  const FILE: PhoneFile = {
+    source: "/data/cache/shared/1",
+    name: "my part.stl",
+    size: 84_397_671,
+    shared: true,
+  };
+
+  /** The phone's upload: what it was asked, and the test ends it. */
+  function phoneUpload() {
+    let end: (result: PhoneUploadResult) => void = () => {};
+    const cancel = vi.fn();
+    const upload = vi.fn(
+      (
+        _file: PhoneFile,
+        _url: string,
+        _headers: Record<string, string>,
+        _onprogress: (percent: number) => void,
+      ) => ({
+        done: new Promise<PhoneUploadResult>((resolve) => (end = resolve)),
+        cancel,
+      }),
+    );
+    setBridge({ ...browserBridge, app: true, upload });
+    const onprogress = vi.fn();
+    const handle = uploadModel(FILE, onprogress, Xhr);
+    return { handle, upload, cancel, onprogress, end: (result: PhoneUploadResult) => end(result) };
+  }
+
+  afterEach(() => {
+    setBridge(browserBridge);
+    setApiBase("");
+    setAccessToken(null);
+  });
+
+  it("hands the file to the phone to stream, with the browser's headers, not to XMLHttpRequest", async () => {
+    setApiBase("https://rollcall.example.com");
+    setAccessToken({ clientId: "id", clientSecret: "secret" });
+    FakeXhr.last = undefined as unknown as FakeXhr;
+
+    const { handle, upload, end } = phoneUpload();
+
+    expect(FakeXhr.last).toBeUndefined();
+    expect(upload).toHaveBeenCalledWith(
+      FILE,
+      "https://rollcall.example.com/api/v1/requests/uploads?name=my%20part.stl",
+      {
+        Accept: "application/json",
+        "Content-Type": "application/octet-stream",
+        "X-Requested-With": "rollcall",
+        "CF-Access-Client-Id": "id",
+        "CF-Access-Client-Secret": "secret",
+      },
+      expect.any(Function),
+    );
+    end({ status: 201, body: JSON.stringify({ id: "u1", name: "my part.stl" }) });
+    await expect(handle.done).resolves.toEqual({ id: "u1", name: "my part.stl" });
+  });
+
+  it("passes the phone's progress on", () => {
+    const { upload, onprogress } = phoneUpload();
+
+    upload.mock.calls[0]?.[3](42);
+
+    expect(onprogress).toHaveBeenCalledWith(42);
+  });
+
+  it("rejects with the server's message about the file, or the status", async () => {
+    const refused = phoneUpload();
+    refused.end({
+      status: 422,
+      body: JSON.stringify({ detail: { problems: { file: "That isn't a 3MF or STL file." } } }),
+    });
+    await expect(refused.handle.done).rejects.toMatchObject({
+      status: 422,
+      message: "That isn't a 3MF or STL file.",
+    });
+
+    const proxy = phoneUpload();
+    proxy.end({ status: 502, body: "<html>Bad gateway</html>" });
+    await expect(proxy.handle.done).rejects.toMatchObject({
+      status: 502,
+      message: "Upload failed (502)",
+    });
+  });
+
+  it("tells the unauthorized listeners about a 401", async () => {
+    const listener = vi.fn();
+    const stop = onUnauthorized(listener);
+    const { handle, end } = phoneUpload();
+
+    end({ status: 401, body: JSON.stringify({ detail: "Not signed in" }) });
+
+    await expect(handle.done).rejects.toMatchObject({ status: 401 });
+    expect(listener).toHaveBeenCalledOnce();
+    stop();
+  });
+
+  it("rejects as the browser does when the connection drops", async () => {
+    const { handle, end } = phoneUpload();
+
+    end({ failed: "dropped" });
+
+    await expect(handle.done).rejects.toMatchObject({
+      status: 0,
+      message: "The connection dropped",
+    });
+  });
+
+  it("cancels the phone's upload, and rejects as cancelled", async () => {
+    const { handle, cancel, end } = phoneUpload();
+
+    handle.cancel();
+    end({ failed: "cancelled" });
+
+    expect(cancel).toHaveBeenCalled();
+    await expect(handle.done).rejects.toMatchObject({ status: 0, message: "Upload cancelled" });
   });
 });
 

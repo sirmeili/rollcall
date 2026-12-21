@@ -1,8 +1,12 @@
 <script lang="ts">
   /** The request's model file: drop or choose one, watch it upload, then replace or remove
-   * it. The type and size are checked here before uploading; the server checks again. */
+   * it. The type and size are checked here before uploading; the server checks again. In the
+   * phone app, Choose file opens Android's document picker, and the phone uploads the file
+   * itself (ADR-0032). */
+  import { onDestroy } from "svelte";
   import { describeError } from "#lib/api/errors.ts";
   import { uploadModel, type UploadHandle } from "#lib/api/requests.ts";
+  import { bridge, isPhoneFile, type UploadFile } from "#lib/phone/bridge.ts";
   import { fileProblem, type FileState } from "#lib/requests/form.ts";
   import { sizeText } from "#lib/requests/labels.ts";
   import "#lib/requests/requests.css";
@@ -12,7 +16,7 @@
     /** The form's problem with the file, once it has been checked. */
     problem: string | null;
     /** A file a share brought: taken as if picked here. */
-    sharedFile?: File | null;
+    sharedFile?: UploadFile | null;
   }
 
   let { file = $bindable(), problem, sharedFile = null }: Props = $props();
@@ -22,26 +26,47 @@
   let refused = $state<string | null>(null);
   let said = $state("");
   let handle: UploadHandle | null = null;
-  let picked: File | null = null;
+  // The file being uploaded, or that failed to: kept for Retry until the field lets go of it.
+  let picked: UploadFile | null = null;
   // What the field showed before an upload, to go back to if it is cancelled.
   let before: FileState = { status: "none" };
 
   const shown = $derived(refused ?? problem);
 
   function choose(): void {
-    input?.click();
+    if (bridge().app) void pickOnPhone();
+    else input?.click();
   }
 
-  function take(chosen: File | undefined): void {
+  async function pickOnPhone(): Promise<void> {
+    take(
+      (await bridge()
+        .pickFile()
+        .catch(() => null)) ?? undefined,
+    );
+  }
+
+  /** Done with `done`: a shared file's copy is deleted from the phone. */
+  function letGo(done: UploadFile | null): void {
+    if (done && isPhoneFile(done)) bridge().letGo(done);
+  }
+
+  /** Let go of the file being uploaded or that failed to, if any. */
+  function release(): void {
+    letGo(picked);
+    picked = null;
+  }
+
+  function take(chosen: UploadFile | undefined): void {
     if (!chosen) return;
     refused = fileProblem(chosen.name, chosen.size);
-    if (refused) return;
+    if (refused) return letGo(chosen);
     if (file.status !== "uploading" && file.status !== "failed") before = file;
     picked = chosen;
     upload(chosen);
   }
 
-  function upload(chosen: File): void {
+  function upload(chosen: UploadFile): void {
     const { name, size } = chosen;
     file = { status: "uploading", name, size, percent: 0 };
     said = `Uploading ${name}.`;
@@ -55,6 +80,7 @@
         handle = null;
         file = { status: "uploaded", upload: done };
         said = `${name} uploaded.`;
+        release();
       },
       (error) => {
         if (handle !== current) return;
@@ -70,6 +96,7 @@
     const current = handle;
     handle = null;
     current?.cancel();
+    release();
     file = before;
     said = "Upload cancelled.";
   }
@@ -79,6 +106,7 @@
   }
 
   function remove(): void {
+    release();
     file = { status: "none" };
     refused = null;
     said = "File removed.";
@@ -86,6 +114,9 @@
 
   // svelte-ignore state_referenced_locally
   if (sharedFile) take(sharedFile);
+
+  // Leaving the form lets go of a file still uploading or that failed to.
+  onDestroy(release);
 
   function onpick(event: Event): void {
     const target = event.currentTarget as HTMLInputElement;

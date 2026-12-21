@@ -4,12 +4,13 @@
  * A share arrives (`hold`), the share page chooses the form it opens (`openIn`), and that
  * form takes it once as it opens (`take`). Cancel or Back on the share page or a form opened
  * by a share drops it and goes to the opening screen (`leaveShare`). A newer share replaces
- * the one held.
+ * the one held. A shared file dropped or replaced before a form takes it is let go of, so its
+ * copy leaves the phone's cache; once taken, the form lets go of it.
  */
 
 import { goto } from "$app/navigation";
 import { backCloses } from "#lib/phone/back-layer.svelte.ts";
-import type { OpenableShare, Share } from "#lib/phone/bridge.ts";
+import { bridge, isPhoneFile, type OpenableShare, type Share } from "#lib/phone/bridge.ts";
 import { phone } from "#lib/phone/phone-state.svelte.ts";
 import { SHARE_FORM_PATHS, type ShareForm } from "#lib/share/share-step.ts";
 import { reminderOf } from "#lib/share/share.ts";
@@ -20,6 +21,7 @@ class HeldShare {
   private form: ShareForm | null = null;
 
   hold(share: Share): void {
+    this.letGo();
     this.share = share;
     this.form = null;
   }
@@ -33,13 +35,20 @@ class HeldShare {
   take(form: ShareForm): OpenableShare | null {
     const share = this.share;
     if (this.form !== form || share?.kind === "unreadable") return null;
-    this.drop();
+    this.share = null;
+    this.form = null;
     return share;
   }
 
   drop(): void {
+    this.letGo();
     this.share = null;
     this.form = null;
+  }
+
+  private letGo(): void {
+    const share = this.share;
+    if (share?.kind === "file" && isPhoneFile(share.file)) bridge().letGo(share.file);
   }
 }
 

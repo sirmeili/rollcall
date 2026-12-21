@@ -7,12 +7,14 @@ import {
   apiUrl,
   CSRF_HEADER,
   errorMessage,
+  notifyUnauthorized,
   parseAnswer,
 } from "#lib/api/client.ts";
 import type { SimilarColor } from "#lib/api/catalog.ts";
 import type { SpoolUsage } from "#lib/api/job-usage.ts";
 import type { PrintJobResult } from "#lib/api/print-jobs.ts";
 import type { FilamentCost } from "#lib/api/stats.ts";
+import { bridge, isPhoneFile, type PhoneFile, type UploadFile } from "#lib/phone/bridge.ts";
 
 export type Priority = "urgent" | "normal" | "no_rush";
 export type RequestStatus =
@@ -603,6 +605,36 @@ export interface UploadHandle<T = Upload> {
   cancel: () => void;
 }
 
+const DROPPED = "The connection dropped";
+const CANCELLED = "Upload cancelled";
+
+/** Where a file named `name` is uploaded to under `path`, and the headers it is sent with. */
+function uploadRequest(path: string, name: string) {
+  const url = apiUrl(`${path}?name=${encodeURIComponent(name)}`);
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    "Content-Type": "application/octet-stream",
+    ...CSRF_HEADER,
+    ...accessHeaders(url),
+  };
+  return { url, headers };
+}
+
+/** An upload's answer: its body on a 2xx, else an ApiError whose message is the problem named
+ * `field`, if there is one. */
+function uploadAnswer<T>(status: number, text: string, field: string): T {
+  const body = parseAnswer(text);
+  if (status >= 200 && status < 300) return body as T;
+  const detail =
+    body && typeof body === "object" ? (body as { detail?: unknown }).detail : undefined;
+  const problems =
+    detail && typeof detail === "object" && "problems" in detail
+      ? (detail as { problems: Record<string, string> }).problems
+      : null;
+  const message = problems?.[field] ?? errorMessage(body, `Upload failed (${status})`);
+  throw new ApiError(status, message, detail);
+}
+
 /** Send a file as the request body to `path`, reporting progress (0 to 100). XMLHttpRequest
  * rather than fetch, because only it reports upload progress. A refusal's message is the
  * problem named `field`, if there is one. */
@@ -614,45 +646,58 @@ function sendFile<T>(
   Xhr: typeof XMLHttpRequest,
 ): UploadHandle<T> {
   const xhr = new Xhr();
-  const url = apiUrl(`${path}?name=${encodeURIComponent(file.name)}`);
+  const { url, headers } = uploadRequest(path, file.name);
   const done = new Promise<T>((resolve, reject) => {
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onprogress(Math.round((event.loaded / event.total) * 100));
     };
     xhr.onload = () => {
-      const body = parseAnswer(xhr.responseText);
-      if (xhr.status >= 200 && xhr.status < 300) return resolve(body as T);
-      const detail =
-        body && typeof body === "object" ? (body as { detail?: unknown }).detail : undefined;
-      const problems =
-        detail && typeof detail === "object" && "problems" in detail
-          ? (detail as { problems: Record<string, string> }).problems
-          : null;
-      const message = problems?.[field] ?? errorMessage(body, `Upload failed (${xhr.status})`);
-      reject(new ApiError(xhr.status, message, detail));
+      try {
+        resolve(uploadAnswer<T>(xhr.status, xhr.responseText, field));
+      } catch (error) {
+        reject(error);
+      }
     };
-    xhr.onerror = () => reject(new ApiError(0, "The connection dropped"));
-    xhr.onabort = () => reject(new ApiError(0, "Upload cancelled"));
+    xhr.onerror = () => reject(new ApiError(0, DROPPED));
+    xhr.onabort = () => reject(new ApiError(0, CANCELLED));
   });
   xhr.open("POST", url);
   xhr.withCredentials = true;
-  const headers: Record<string, string> = {
-    Accept: "application/json",
-    "Content-Type": "application/octet-stream",
-    ...CSRF_HEADER,
-    ...accessHeaders(url),
-  };
   for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
   xhr.send(file);
   return { done, cancel: () => xhr.abort() };
 }
 
-/** Upload a model file as the request body, reporting progress (0 to 100). */
+/** Send a file the phone app holds through the phone's own streamed upload (ADR-0032), with
+ * the same results as `sendFile`. Capacitor's native HTTP, which carries XMLHttpRequest in
+ * the app, would pass the whole file across the bridge in memory. */
+function sendPhoneFile<T>(
+  path: string,
+  file: PhoneFile,
+  field: string,
+  onprogress: (percent: number) => void,
+): UploadHandle<T> {
+  const { url, headers } = uploadRequest(path, file.name);
+  const upload = bridge().upload(file, url, headers, onprogress);
+  const done = upload.done.then((result) => {
+    if ("failed" in result) {
+      throw new ApiError(0, result.failed === "cancelled" ? CANCELLED : DROPPED);
+    }
+    if (result.status === 401) notifyUnauthorized();
+    return uploadAnswer<T>(result.status, result.body, field);
+  });
+  return { done, cancel: () => upload.cancel() };
+}
+
+/** Upload a model file as the request body, reporting progress (0 to 100): a browser `File`
+ * through XMLHttpRequest, or a file the phone app holds through the phone. */
 export function uploadModel(
-  file: File,
+  file: UploadFile,
   onprogress: (percent: number) => void,
   Xhr: typeof XMLHttpRequest = XMLHttpRequest,
 ): UploadHandle {
+  if (isPhoneFile(file))
+    return sendPhoneFile<Upload>("/requests/uploads", file, "file", onprogress);
   return sendFile<Upload>("/requests/uploads", file, "file", onprogress, Xhr);
 }
 

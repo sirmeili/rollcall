@@ -43,12 +43,43 @@ export interface FirebaseClient {
  * permission refused, or notifications turned off for the app in Android's settings). */
 export type PhoneNotificationPermission = "granted" | "denied";
 
+/** A file the phone app reads and uploads itself (#493, ADR-0032): a shared file's copy in the
+ * app's cache, or a document picked in Android's document picker. Only where it is, its name
+ * and its size cross the bridge, never its bytes, so a model of up to 95 MB uploads without
+ * being held in memory. */
+export interface PhoneFile {
+  /** The copy's path, or the picked document's content address. */
+  source: string;
+  name: string;
+  size: number;
+  /** A shared file's copy, which is deleted once the web app lets go of it (`letGo`). */
+  shared: boolean;
+}
+
+/** A model file: a browser `File` (chosen or dropped in a browser), or one the phone app
+ * holds. */
+export type UploadFile = File | PhoneFile;
+
+export function isPhoneFile(file: UploadFile): file is PhoneFile {
+  return !(file instanceof File);
+}
+
+/** How a phone upload ended: the server's status and body, or cancelled, or the connection
+ * dropped, timed out or the file couldn't be read. */
+export type PhoneUploadResult =
+  { status: number; body: string } | { failed: "cancelled" | "dropped" };
+
+export interface PhoneUpload {
+  done: Promise<PhoneUploadResult>;
+  cancel(): void;
+}
+
 /** One share (GLOSSARY.md): a single file or text shared to RollCall from another app through
- * Android's share sheet. A file arrives as a browser `File`, with its name; text arrives as
- * the sharing app sent it, which may hold a link among other words. A shared file RollCall
- * couldn't read arrives as `unreadable`. */
+ * Android's share sheet. A file arrives as the phone app's copy of it, with its name; text
+ * arrives as the sharing app sent it, which may hold a link among other words. A shared file
+ * RollCall couldn't read arrives as `unreadable`. */
 export type Share =
-  { kind: "file"; file: File } | { kind: "text"; text: string } | { kind: "unreadable" };
+  { kind: "file"; file: UploadFile } | { kind: "text"; text: string } | { kind: "unreadable" };
 
 /** A share a form can open: a file or text. */
 export type OpenableShare = Exclude<Share, { kind: "unreadable" }>;
@@ -100,6 +131,18 @@ export interface PhoneBridge {
   /** The name people know the route by, such as the distributor app's ("ntfy"); null when
    * there is no route or no name. */
   pushRouteName(): Promise<string | null>;
+  /** Choose a file in Android's document picker; null when none is chosen. */
+  pickFile(): Promise<PhoneFile | null>;
+  /** Stream `file` to `url` as the request body with `headers` and the session cookie,
+   * reporting progress (0 to 100). */
+  upload(
+    file: PhoneFile,
+    url: string,
+    headers: Record<string, string>,
+    onprogress: (percent: number) => void,
+  ): PhoneUpload;
+  /** Done with `file`: a shared file's copy is deleted. */
+  letGo(file: PhoneFile): void;
 }
 
 function notInApp(): Promise<never> {
@@ -131,6 +174,9 @@ export const browserBridge: PhoneBridge = {
   notificationPermission: () => Promise.resolve("denied"),
   requestNotificationPermission: () => Promise.resolve("denied"),
   pushRouteName: () => Promise.resolve(null),
+  pickFile: notInApp,
+  upload: () => ({ done: Promise.resolve({ failed: "dropped" }), cancel: () => {} }),
+  letGo: () => {},
 };
 
 let current: PhoneBridge = browserBridge;
