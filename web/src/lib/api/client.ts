@@ -76,6 +76,11 @@ export function onUnauthorized(listener: Listener): () => void {
   return () => unauthorizedListeners.delete(listener);
 }
 
+/** Tell the unauthorized listeners that a request came back 401. */
+export function notifyUnauthorized(): void {
+  unauthorizedListeners.forEach((listener) => listener());
+}
+
 /** Told as each write (any request but a GET) starts; returns what to call if the server
  * accepts that write. */
 export type WriteListener = () => () => void;
@@ -182,7 +187,7 @@ export async function api<T>(
   }
   if (body === NOT_THE_SERVER) throw new ApiError(0, "Cannot reach the server");
   if (!response.ok) {
-    if (response.status === 401) unauthorizedListeners.forEach((listener) => listener());
+    if (response.status === 401) notifyUnauthorized();
     const detail =
       body && typeof body === "object" ? (body as { detail?: unknown }).detail : undefined;
     throw new ApiError(

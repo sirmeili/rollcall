@@ -6,6 +6,7 @@ import java.io.InputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -91,6 +92,29 @@ class SharedFilesTest {
 
         assertTrue(outside.exists())
         assertTrue(copy.exists())
+    }
+
+    @Test
+    fun findsOneOfItsCopiesToUpload() {
+        val files = SharedFiles(root())
+        val copy = files.copy(bytes("solid dragon"))
+
+        assertEquals(copy.canonicalFile, files.held(copy.path))
+        assertEquals(copy.canonicalFile, files.held(File(root(), "../shared/${copy.name}").path))
+    }
+
+    @Test
+    fun findsNothingToUploadOutsideItsCopies() {
+        val files = SharedFiles(root())
+        val outside = File(temp.root, "keep.txt").apply { writeText("keep") }
+        val copy = files.copy(bytes("one"))
+
+        assertNull(files.held(outside.path))
+        assertNull(files.held(File(root(), "../keep.txt").path))
+        assertNull(files.held(root().path))
+        assertNull(files.held("/"))
+        copy.delete()
+        assertNull(files.held(copy.path))
     }
 
     @Test

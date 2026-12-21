@@ -3,8 +3,9 @@
  * The plugin (android/app/src/main/java/.../RollCallPlugin.kt) reads tags, scans QR
  * codes and keeps values encrypted with the Android Keystore. The salt goes in; derived keys
  * never come back out. It also registers for phone notifications through the phone's route
- * and reports tapped ones, and passes on shares from other apps. Capacitor's official App
- * plugin reports Back presses and sends the app to the background.
+ * and reports tapped ones, passes on shares from other apps, and picks and uploads model
+ * files itself. Capacitor's official App plugin reports Back presses and sends the app to the
+ * background.
  */
 
 import { App } from "@capacitor/app";
@@ -15,7 +16,9 @@ import {
   type FirebaseClient,
   type PhoneBridge,
   type PushEndpoint,
+  type PhoneFile,
   type PhoneNotificationPermission,
+  type PhoneUploadResult,
   type PushRoute,
   type Share,
   type TagRead,
@@ -24,12 +27,12 @@ import { isModelFileName } from "#lib/requests/form.ts";
 import { firstWebAddress } from "#lib/share/share.ts";
 
 /** What the plugin sends for a share: the text, a file it copied into the app's cache, with
- * the path to fetch it from and its display name, or that it couldn't copy the file. A model
+ * the copy's path, its display name and its size, or that it couldn't copy the file. A model
  * can be up to 95 MB, so the bytes never cross the bridge. A file comes with any text shared
  * alongside it; the web app chooses between them (`shareOf`). */
 export type SharedEvent =
   | { text: string }
-  | { path: string; name: string; text?: string }
+  | { path: string; name: string; size: number; text?: string }
   | { unreadable: true; text?: string };
 
 export interface RollCallPlugin {
@@ -54,6 +57,21 @@ export interface RollCallPlugin {
   pushRouteName(): Promise<{ name?: string | null }>;
   /** Delete a shared file's copy from the app's cache. */
   clearShared(options: { path: string }): Promise<void>;
+  /** Choose a document in Android's picker: its address, name and size, or nothing. */
+  pickModel(): Promise<{ source?: string; name?: string; size?: number }>;
+  /** Stream a shared file's copy or a picked document to `url`, reporting `uploadProgress`
+   * for `id`. Rejects when cancelled or when it fails. */
+  uploadModel(options: {
+    id: string;
+    source: string;
+    url: string;
+    headers: Record<string, string>;
+  }): Promise<{ status: number; body: string }>;
+  cancelUpload(options: { id: string }): Promise<void>;
+  addListener(
+    eventName: "uploadProgress",
+    listener: (event: { id: string; percent: number }) => void,
+  ): Promise<PluginListenerHandle>;
   addListener(
     eventName: "pushEndpoint",
     listener: (event: { endpoint?: PushEndpoint | null }) => void,
@@ -87,10 +105,11 @@ const UNREADABLE: Share = { kind: "unreadable" };
 /**
  * The share a `shared` event brings. When a file comes with text, a 3MF or STL is taken;
  * any other file gives way to a link in the text, and is taken only when the text has no web
- * address. A file that can't be read gives way to a link in the text too, or is unreadable.
- * A file's copy is cleared from the cache, fetched into memory first when it is taken.
+ * address. A file that couldn't be copied gives way to a link in the text too, or is
+ * unreadable. A file taken stays in the cache, to upload from, until it is let go of
+ * (`letGo`); one not taken is cleared.
  */
-async function shareOf(plugin: RollCallPlugin, event: SharedEvent): Promise<Share> {
+function shareOf(plugin: RollCallPlugin, event: SharedEvent): Share {
   const link: Share | null =
     event.text !== undefined && firstWebAddress(event.text) !== null
       ? { kind: "text", text: event.text }
@@ -98,29 +117,18 @@ async function shareOf(plugin: RollCallPlugin, event: SharedEvent): Promise<Shar
   if ("unreadable" in event) return link ?? UNREADABLE;
   if (!("path" in event)) return { kind: "text", text: event.text };
   if (link && !isModelFileName(event.name)) {
-    void plugin.clearShared({ path: event.path }).catch(() => {});
+    clearCopy(plugin, event.path);
     return link;
   }
-  return (await fetchCopy(plugin, event)) ?? link ?? UNREADABLE;
+  const file: PhoneFile = { source: event.path, name: event.name, size: event.size, shared: true };
+  return { kind: "file", file };
 }
 
-/** A shared file's copy, fetched from the cache and then cleared; null when it can't be
- * read. */
-async function fetchCopy(
-  plugin: RollCallPlugin,
-  event: { path: string; name: string },
-): Promise<Share | null> {
-  try {
-    const response = await fetch(Capacitor.convertFileSrc(event.path));
-    if (!response.ok) return null;
-    const blob = await response.blob();
-    return { kind: "file", file: new File([blob], event.name, { type: blob.type }) };
-  } catch {
-    return null;
-  } finally {
-    void plugin.clearShared({ path: event.path }).catch(() => {});
-  }
+function clearCopy(plugin: RollCallPlugin, path: string): void {
+  void plugin.clearShared({ path }).catch(() => {});
 }
+
+let uploads = 0;
 
 function aborted(): Error {
   return new DOMException("The read was cancelled", "AbortError");
@@ -169,23 +177,52 @@ export function nativeBridge(plugin: RollCallPlugin, version: string, app: AppPl
       stopping(plugin.addListener("pushEndpoint", ({ endpoint }) => listener(endpoint ?? null))),
     onNotificationOpen: (listener) =>
       stopping(plugin.addListener("notificationOpened", ({ path }) => listener(path))),
-    onShare: (listener) => {
-      // A file share is passed on once its copy is fetched, which can take longer than a later
-      // share: only the latest share is passed on.
-      let latest = 0;
-      return stopping(
-        plugin.addListener("shared", (event) => {
-          const arrival = ++latest;
-          void shareOf(plugin, event).then((share) => {
-            if (arrival === latest) listener(share);
-          });
-        }),
-      );
-    },
+    onShare: (listener) =>
+      stopping(plugin.addListener("shared", (event) => listener(shareOf(plugin, event)))),
     notificationPermission: async () => (await plugin.notificationPermission()).permission,
     requestNotificationPermission: async () =>
       (await plugin.requestNotificationPermission()).permission,
     pushRouteName: async () => (await plugin.pushRouteName()).name ?? null,
+    pickFile: async () => {
+      const { source, name, size } = await plugin.pickModel();
+      if (source === undefined || name === undefined || size === undefined) return null;
+      return { source, name, size, shared: false };
+    },
+    upload: (file, url, headers, onprogress) => {
+      const id = String(++uploads);
+      let cancelled = false;
+      const progress = plugin.addListener("uploadProgress", (event) => {
+        if (event.id === id) onprogress(event.percent);
+      });
+      const done = (async (): Promise<PhoneUploadResult> => {
+        try {
+          await progress;
+          // Cancelled before the plugin heard of it: it would not know the id to cancel.
+          if (cancelled) return { failed: "cancelled" };
+          const { status, body } = await plugin.uploadModel({
+            id,
+            source: file.source,
+            url,
+            headers,
+          });
+          return { status, body };
+        } catch {
+          return { failed: cancelled ? "cancelled" : "dropped" };
+        } finally {
+          void progress.then((listening) => listening.remove());
+        }
+      })();
+      return {
+        done,
+        cancel: () => {
+          cancelled = true;
+          void plugin.cancelUpload({ id }).catch(() => {});
+        },
+      };
+    },
+    letGo: (file) => {
+      if (file.shared) clearCopy(plugin, file.source);
+    },
   };
 }
 

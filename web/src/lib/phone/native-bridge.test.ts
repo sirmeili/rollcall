@@ -1,6 +1,6 @@
-import { Capacitor, registerPlugin } from "@capacitor/core";
+import { registerPlugin } from "@capacitor/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bridge, browserBridge, setBridge, type Share } from "#lib/phone/bridge.ts";
+import { bridge, browserBridge, isPhoneFile, setBridge, type Share } from "#lib/phone/bridge.ts";
 import {
   installNativeBridge,
   nativeBridge,
@@ -20,6 +20,10 @@ const ENDPOINT = { url: "https://ntfy.example.com/upAbc", p256dh: "BKey", auth: 
 
 function fakePlugin() {
   let finishRead: { resolve: (r: typeof READ) => void; reject: (e: unknown) => void } | null = null;
+  let finishUpload: {
+    resolve: (answer: { status: number; body: string }) => void;
+    reject: (e: unknown) => void;
+  } | null = null;
   const storage = new Map<string, string>();
   const listeners = new Map<string, Set<(event: never) => void>>();
   const plugin = {
@@ -55,6 +59,18 @@ function fakePlugin() {
     })),
     pushRouteName: vi.fn(async () => ({ name: "ntfy" as string | null })),
     clearShared: vi.fn(async (_options: { path: string }) => {}),
+    pickModel: vi.fn(async (): Promise<{ source?: string; name?: string; size?: number }> => ({
+      source: "content://docs/1",
+      name: "dragon.3mf",
+      size: 95,
+    })),
+    uploadModel: vi.fn(
+      (_options: { id: string; source: string; url: string; headers: Record<string, string> }) =>
+        new Promise<{ status: number; body: string }>((resolve, reject) => {
+          finishUpload = { resolve, reject };
+        }),
+    ),
+    cancelUpload: vi.fn(async (_options: { id: string }) => {}),
     addListener: vi.fn(async (event: string, listener: (event: never) => void) => {
       const set = listeners.get(event) ?? new Set();
       set.add(listener);
@@ -71,6 +87,8 @@ function fakePlugin() {
       listeners.get(event)?.forEach((listener) => listener(data as never)),
     finish: (read: typeof READ) => finishRead?.resolve(read),
     fail: (error: unknown) => finishRead?.reject(error),
+    endUpload: (answer: { status: number; body: string }) => finishUpload?.resolve(answer),
+    failUpload: (error: unknown) => finishUpload?.reject(error),
   };
 }
 
@@ -292,51 +310,7 @@ describe("phone notifications, through the plugin", () => {
   });
 
   describe("a shared file", () => {
-    const PATH = "/data/user/0/app.example/cache/shared/1/dragon.3mf";
-    const URL_OF_PATH = `https://localhost/_capacitor_file_${PATH}`;
-
-    function serving(answer: () => Promise<Response>) {
-      vi.spyOn(Capacitor, "convertFileSrc").mockImplementation(
-        (path) => `https://localhost/_capacitor_file_${path}`,
-      );
-      const fetch = vi.fn(answer);
-      vi.stubGlobal("fetch", fetch);
-      return fetch;
-    }
-
-    it("is fetched from the app's cache into a file with its name, then cleared", async () => {
-      const fetch = serving(async () => new Response("solid dragon"));
-      const fake = fakePlugin();
-      const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
-      const shares: Share[] = [];
-
-      native.onShare((share) => shares.push(share));
-      await vi.waitFor(() => expect(fake.listeners.get("shared")?.size).toBe(1));
-      fake.emit("shared", { path: PATH, name: "dragon.3mf" });
-
-      await vi.waitFor(() => expect(shares).toHaveLength(1));
-      expect(fetch).toHaveBeenCalledWith(URL_OF_PATH);
-      const [share] = shares;
-      expect(share?.kind).toBe("file");
-      const file = share?.kind === "file" ? share.file : null;
-      expect(file?.name).toBe("dragon.3mf");
-      expect(await file?.text()).toBe("solid dragon");
-      expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH });
-    });
-
-    it("still passes the file on when its copy can't be cleared", async () => {
-      serving(async () => new Response("solid dragon"));
-      const fake = fakePlugin();
-      fake.plugin.clearShared.mockRejectedValue(new Error("busy"));
-      const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
-      const shares: Share[] = [];
-
-      native.onShare((share) => shares.push(share));
-      await vi.waitFor(() => expect(fake.listeners.get("shared")?.size).toBe(1));
-      fake.emit("shared", { path: PATH, name: "dragon.3mf" });
-
-      await vi.waitFor(() => expect(shares).toHaveLength(1));
-    });
+    const PATH = "/data/user/0/app.example/cache/shared/1";
 
     /** Emit `event` from the plugin and wait for the share it brings. */
     async function shareFrom(event: object) {
@@ -347,78 +321,68 @@ describe("phone notifications, through the plugin", () => {
       await vi.waitFor(() => expect(fake.listeners.get("shared")?.size).toBe(1));
       fake.emit("shared", event);
       await vi.waitFor(() => expect(shares).toHaveLength(1));
-      return { share: shares[0], fake };
+      return { share: shares[0], fake, native };
     }
 
     const LINK = "Look at this https://makerworld.com/en/models/1";
 
+    it("is passed on as the phone's copy, with its name and size, never read into memory", async () => {
+      const fetch = vi.fn();
+      vi.stubGlobal("fetch", fetch);
+
+      const { share, fake } = await shareFrom({ path: PATH, name: "dragon.3mf", size: 84_397_671 });
+
+      expect(share).toEqual({
+        kind: "file",
+        file: { source: PATH, name: "dragon.3mf", size: 84_397_671, shared: true },
+      });
+      expect(fetch).not.toHaveBeenCalled();
+      expect(fake.plugin.clearShared).not.toHaveBeenCalled();
+    });
+
+    it("has its copy deleted once let go of, even when that fails", async () => {
+      const { share, fake, native } = await shareFrom({ path: PATH, name: "dragon.3mf", size: 3 });
+      fake.plugin.clearShared.mockRejectedValue(new Error("busy"));
+      expect(fake.plugin.clearShared).not.toHaveBeenCalled();
+      const file = share?.kind === "file" ? share.file : null;
+      if (!file || !isPhoneFile(file)) throw new Error("not the phone's copy");
+
+      native.letGo(file);
+
+      expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH });
+    });
+
     it.each(["dragon.3mf", "Dragon.STL"])(
       "is taken over the text when it's a model file (%s), even with a link",
       async (name) => {
-        const fetch = serving(async () => new Response("solid dragon"));
-
-        const { share, fake } = await shareFrom({ path: PATH, name, text: LINK });
+        const { share, fake } = await shareFrom({ path: PATH, name, size: 3, text: LINK });
 
         expect(share?.kind === "file" && share.file.name).toBe(name);
-        expect(fetch).toHaveBeenCalledWith(URL_OF_PATH);
-        expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH });
+        expect(fake.plugin.clearShared).not.toHaveBeenCalled();
       },
     );
 
-    it("gives way to a link in the text when it isn't a model file, cleared unread", async () => {
-      const fetch = serving(async () => new Response("jpeg"));
-
-      const { share, fake } = await shareFrom({ path: PATH, name: "preview.jpg", text: LINK });
+    it("gives way to a link in the text when it isn't a model file, its copy deleted", async () => {
+      const { share, fake } = await shareFrom({
+        path: PATH,
+        name: "preview.jpg",
+        size: 3,
+        text: LINK,
+      });
 
       expect(share).toEqual({ kind: "text", text: LINK });
-      expect(fetch).not.toHaveBeenCalled();
       expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH });
     });
 
     it("is taken when it isn't a model file and the text has no web address", async () => {
-      serving(async () => new Response("jpeg"));
-
-      const { share } = await shareFrom({ path: PATH, name: "preview.jpg", text: "A dragon" });
+      const { share } = await shareFrom({
+        path: PATH,
+        name: "preview.jpg",
+        size: 3,
+        text: "A dragon",
+      });
 
       expect(share?.kind === "file" && share.file.name).toBe("preview.jpg");
-    });
-
-    it.each([
-      ["can't be read", () => Promise.resolve(new Response(null, { status: 404 }))],
-      ["fails to fetch", () => Promise.reject(new TypeError("Failed to fetch"))],
-    ])("is unreadable, and cleared, when the copy %s", async (_why, answer) => {
-      serving(answer);
-
-      const { share, fake } = await shareFrom({ path: PATH, name: "dragon.3mf" });
-
-      expect(share).toEqual({ kind: "unreadable" });
-      expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH });
-    });
-
-    it("gives way to a link in the text when the copy can't be read", async () => {
-      serving(async () => new Response(null, { status: 404 }));
-
-      const { share } = await shareFrom({ path: PATH, name: "dragon.3mf", text: LINK });
-
-      expect(share).toEqual({ kind: "text", text: LINK });
-    });
-
-    it("is dropped, and cleared, when a later share arrives before its copy is fetched", async () => {
-      let answer: (response: Response) => void = () => {};
-      serving(() => new Promise((resolve) => (answer = resolve)));
-      const fake = fakePlugin();
-      const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
-      const shares: Share[] = [];
-      native.onShare((share) => shares.push(share));
-      await vi.waitFor(() => expect(fake.listeners.get("shared")?.size).toBe(1));
-
-      fake.emit("shared", { path: PATH, name: "dragon.3mf" });
-      fake.emit("shared", { text: LINK });
-      await vi.waitFor(() => expect(shares).toHaveLength(1));
-      answer(new Response("solid dragon"));
-
-      await vi.waitFor(() => expect(fake.plugin.clearShared).toHaveBeenCalledWith({ path: PATH }));
-      expect(shares).toEqual([{ kind: "text", text: LINK }]);
     });
 
     it.each([
@@ -429,6 +393,119 @@ describe("phone notifications, through the plugin", () => {
       const { share } = await shareFrom({ unreadable: true, ...more });
 
       expect(share).toEqual(expected);
+    });
+  });
+
+  describe("a picked file", () => {
+    it("is the document Android's picker gave, or null when none was picked", async () => {
+      const fake = fakePlugin();
+      const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
+
+      expect(await native.pickFile()).toEqual({
+        source: "content://docs/1",
+        name: "dragon.3mf",
+        size: 95,
+        shared: false,
+      });
+      fake.plugin.pickModel.mockResolvedValue({});
+      expect(await native.pickFile()).toBeNull();
+    });
+
+    it("is never deleted when let go of", () => {
+      const fake = fakePlugin();
+      const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
+
+      native.letGo({ source: "content://docs/1", name: "dragon.3mf", size: 95, shared: false });
+
+      expect(fake.plugin.clearShared).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("an upload", () => {
+    const FILE = { source: "/cache/shared/1", name: "dragon.3mf", size: 95, shared: true };
+    const URL = "https://rollcall.example.com/api/v1/requests/uploads?name=dragon.3mf";
+    const HEADERS = { Accept: "application/json" };
+
+    function uploading() {
+      const fake = fakePlugin();
+      const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
+      const onprogress = vi.fn();
+      const upload = native.upload(FILE, URL, HEADERS, onprogress);
+      return { fake, upload, onprogress };
+    }
+
+    it("streams the file from where the phone holds it, and gives the server's answer", async () => {
+      const { fake, upload } = uploading();
+
+      await vi.waitFor(() => expect(fake.plugin.uploadModel).toHaveBeenCalled());
+      expect(fake.plugin.uploadModel).toHaveBeenCalledWith({
+        id: expect.any(String),
+        source: FILE.source,
+        url: URL,
+        headers: HEADERS,
+      });
+      fake.endUpload({ status: 201, body: "{}" });
+
+      await expect(upload.done).resolves.toEqual({ status: 201, body: "{}" });
+    });
+
+    it("passes on only its own progress, and stops listening once it ends", async () => {
+      const { fake, onprogress } = uploading();
+      await vi.waitFor(() => expect(fake.plugin.uploadModel).toHaveBeenCalled());
+      const id = fake.plugin.uploadModel.mock.calls[0]?.[0].id;
+
+      fake.emit("uploadProgress", { id, percent: 40 });
+      fake.emit("uploadProgress", { id: `${id}-other`, percent: 90 });
+      fake.endUpload({ status: 201, body: "{}" });
+
+      expect(onprogress.mock.calls).toEqual([[40]]);
+      await vi.waitFor(() => expect(fake.listeners.get("uploadProgress")?.size).toBe(0));
+    });
+
+    it("has dropped when the plugin fails it", async () => {
+      const { fake, upload } = uploading();
+      await vi.waitFor(() => expect(fake.plugin.uploadModel).toHaveBeenCalled());
+
+      fake.failUpload(new Error("dropped"));
+
+      await expect(upload.done).resolves.toEqual({ failed: "dropped" });
+    });
+
+    it("is cancelled in the plugin, and ends as cancelled", async () => {
+      const { fake, upload } = uploading();
+      await vi.waitFor(() => expect(fake.plugin.uploadModel).toHaveBeenCalled());
+      const id = fake.plugin.uploadModel.mock.calls[0]?.[0].id;
+
+      upload.cancel();
+      fake.failUpload(new Error("cancelled"));
+
+      expect(fake.plugin.cancelUpload).toHaveBeenCalledWith({ id });
+      await expect(upload.done).resolves.toEqual({ failed: "cancelled" });
+    });
+
+    it("never starts when cancelled before the plugin is asked", async () => {
+      const fake = fakePlugin();
+      fake.plugin.cancelUpload.mockRejectedValue(new Error("unknown upload"));
+      const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
+
+      const upload = native.upload(FILE, URL, HEADERS, vi.fn());
+      upload.cancel();
+
+      await expect(upload.done).resolves.toEqual({ failed: "cancelled" });
+      expect(fake.plugin.uploadModel).not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(fake.listeners.get("uploadProgress")?.size).toBe(0));
+    });
+
+    it("gives each upload its own id", async () => {
+      const fake = fakePlugin();
+      const native = nativeBridge(fake.plugin, "1.0", fakeApp().app);
+
+      native.upload(FILE, URL, HEADERS, vi.fn());
+      native.upload(FILE, URL, HEADERS, vi.fn());
+
+      await vi.waitFor(() => expect(fake.plugin.uploadModel).toHaveBeenCalledTimes(2));
+      const [first, second] = fake.plugin.uploadModel.mock.calls.map(([options]) => options.id);
+      expect(first).not.toBe(second);
     });
   });
 });

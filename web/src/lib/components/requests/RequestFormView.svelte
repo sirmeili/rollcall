@@ -12,6 +12,7 @@
   import FilamentField from "#lib/components/requests/FilamentField.svelte";
   import ShareReminder from "#lib/components/share/ShareReminder.svelte";
   import type { SharedForm } from "#lib/share/held-share.svelte.ts";
+  import type { UploadFile } from "#lib/phone/bridge.ts";
   import StatusChip from "#lib/components/requests/StatusChip.svelte";
   import { calendarDay } from "#lib/format.ts";
   import {
@@ -46,7 +47,7 @@
      * back to the requests. */
     shared?: SharedForm | null;
     /** A file a share brought, put in the model file field as if picked by hand. */
-    sharedFile?: File | null;
+    sharedFile?: UploadFile | null;
   }
 
   let {

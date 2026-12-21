@@ -1,7 +1,7 @@
 /** A fake Android bridge for tests: in-memory secure storage, scripted tag reads and QR
  * codes, Back presses, a record of being sent to the background, and a push route whose
  * endpoint changes and tapped notifications the test sends, Android's notification
- * permission, and shares from other apps. */
+ * permission, shares from other apps, and files picked, uploaded and let go of. */
 
 import { MARKER, MARKER_HEADER } from "#lib/phone/device-api.ts";
 import type {
@@ -9,6 +9,8 @@ import type {
   NfcStatus,
   FirebaseClient,
   PhoneBridge,
+  PhoneFile,
+  PhoneUploadResult,
   PushEndpoint,
   PhoneNotificationPermission,
   PushRoute,
@@ -58,6 +60,23 @@ export interface FakeBridge extends PhoneBridge {
   /** Share a file or text from another app. As the plugin's retained event, a share sent
    * while nothing listens reaches the next listener, once. */
   share(share: Share): void;
+  /** What the document picker gives each time it opens, in order; null when nothing is
+   * picked, as when the queue is empty. */
+  picks: (PhoneFile | null)[];
+  /** Each upload the phone was asked for, in order. */
+  uploads: FakePhoneUpload[];
+  /** Each file let go of, in order. */
+  letGoOf: PhoneFile[];
+}
+
+/** One upload the fake phone was asked for: the test reports progress and ends it. */
+export interface FakePhoneUpload {
+  file: PhoneFile;
+  url: string;
+  headers: Record<string, string>;
+  progress(percent: number): void;
+  end(result: PhoneUploadResult): void;
+  cancelled: boolean;
 }
 
 export function fakeBridge(status: NfcStatus = "ready"): FakeBridge {
@@ -162,6 +181,31 @@ export function fakeBridge(status: NfcStatus = "ready"): FakeBridge {
       return Promise.resolve(fake.permission);
     },
     pushRouteName: () => Promise.resolve(fake.route === "none" ? null : fake.routeName),
+    picks: [],
+    uploads: [],
+    letGoOf: [],
+    pickFile: () => Promise.resolve(fake.picks.shift() ?? null),
+    upload: (file, url, headers, onprogress) => {
+      let end: (result: PhoneUploadResult) => void = () => {};
+      const done = new Promise<PhoneUploadResult>((resolve) => (end = resolve));
+      const upload: FakePhoneUpload = {
+        file,
+        url,
+        headers,
+        progress: onprogress,
+        end: (result) => end(result),
+        cancelled: false,
+      };
+      fake.uploads.push(upload);
+      return {
+        done,
+        cancel: () => {
+          upload.cancelled = true;
+          end({ failed: "cancelled" });
+        },
+      };
+    },
+    letGo: (file) => void fake.letGoOf.push(file),
     tap: (read) => {
       const current = pending;
       pending = null;

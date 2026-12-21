@@ -5,11 +5,11 @@ import java.io.InputStream
 import java.util.UUID
 
 /**
- * Shared files' copies in the app's cache, under [root], for the web app to fetch. A model
- * can be up to 95 MB, so the bytes never cross the bridge. Each copy has a random name, so
- * its path is safe in a URL whatever the file is called; the web app gets the name apart.
- * The web app clears a copy once it has fetched it, and anything left over is cleared at
- * start.
+ * Shared files' copies in the app's cache, under [root], for the phone app to upload from
+ * (ModelUpload). A model can be up to 95 MB, so the bytes never cross the bridge. Each copy
+ * has a random name, so its path is safe to pass to the web app whatever the file is called;
+ * the web app gets the name apart. The web app clears a copy once its upload succeeds or it
+ * lets go of the file, and anything left over is cleared at start.
  */
 class SharedFiles(private val root: File) {
     /** Copy a shared file in, returning the copy. A copy that fails part way, for any reason, is
@@ -26,10 +26,13 @@ class SharedFiles(private val root: File) {
         return copy
     }
 
+    /** The copy at [path], to upload; null for a path outside [root] or a copy that is gone,
+     * so the web app can't have RollCall send any other file. */
+    fun held(path: String): File? = File(path).canonicalFile.takeIf { it.parentFile == root.canonicalFile && it.isFile }
+
     /** Delete the copy at [path]. Paths outside [root] are left alone. */
     fun remove(path: String) {
-        val copy = File(path).canonicalFile
-        if (copy.parentFile == root.canonicalFile) copy.delete()
+        held(path)?.delete()
     }
 
     /** Delete every copy. */
