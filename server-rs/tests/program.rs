@@ -1,0 +1,183 @@
+//! The `rollcall` program with the real Python server as its child. `uvicorn` must be on the
+//! PATH, from server/'s environment (README.md).
+
+mod support;
+
+use std::net::TcpListener;
+use std::time::{Duration, Instant};
+
+use nix::sys::signal::{Signal, kill};
+use support::program::{Program, is_running};
+
+const ANY_PORT: [&str; 2] = ["--listen", "127.0.0.1:0"];
+
+#[test]
+fn the_real_server_answers_through_the_front_door() {
+    let program = Program::start();
+    program.wait_until_ready();
+
+    let health = program.get("/api/v1/health", "");
+
+    assert!(health.starts_with("HTTP/1.1 200 OK"), "{health}");
+    assert!(health.contains("x-rollcall: 1"), "{health}");
+    assert!(health.contains(r#""status":"ok""#), "{health}");
+    // uvicorn's access log names the client, not the socket.
+    assert!(program.log().contains("127.0.0.1:"), "{}", program.log());
+    program.wait_for_log("\"GET /api/v1/health HTTP/1.1\" 200", 1);
+}
+
+/// The API docs are answered only on the LAN (ADR-0006). Here 10.0.0.0/8 is the LAN, so the
+/// test, on 127.0.0.1, is a client from outside it.
+#[test]
+fn a_client_from_outside_cannot_pass_for_one_on_the_lan() {
+    let program = Program::start_with(&ANY_PORT, &[("TRUSTED_NETWORKS", "10.0.0.0/8")]);
+    program.wait_until_ready();
+
+    for claim in [
+        "",
+        "X-RollCall-Peer: 10.0.0.1 1\r\n",
+        "x-rollcall-peer: 10.0.0.1 1\r\nX-ROLLCALL-PEER: 10.0.0.1 1\r\n",
+        "Connection: x-rollcall-peer\r\nX-RollCall-Peer: 10.0.0.1 1\r\n",
+    ] {
+        let docs = program.get("/docs", claim);
+        assert!(docs.starts_with("HTTP/1.1 404"), "{claim}: {docs}");
+    }
+}
+
+#[test]
+fn a_client_on_the_lan_is_trusted() {
+    let program = Program::start_with(&ANY_PORT, &[("TRUSTED_NETWORKS", "127.0.0.0/8")]);
+    program.wait_until_ready();
+
+    assert!(program.get("/docs", "").starts_with("HTTP/1.1 200"));
+}
+
+#[test]
+fn a_trusted_proxy_says_who_its_client_is() {
+    let settings = [
+        ("TRUSTED_NETWORKS", "10.0.0.0/8,127.0.0.0/8"),
+        ("FORWARDED_ALLOW_IPS", "127.0.0.1"),
+    ];
+    let program = Program::start_with(&ANY_PORT, &settings);
+    program.wait_until_ready();
+
+    for (forwarded, status) in [
+        ("X-Forwarded-For: 10.0.0.1\r\n", "200"),
+        ("X-Forwarded-For: 203.0.113.7\r\n", "404"),
+        // The left entry came from the client.
+        ("X-Forwarded-For: 10.0.0.1, 203.0.113.7\r\n", "404"),
+        // Without the header, the client would be taken for the proxy.
+        (
+            "X-Forwarded-For: 203.0.113.7\r\nConnection: X-Forwarded-For\r\n",
+            "404",
+        ),
+    ] {
+        let docs = program.get("/docs", forwarded);
+        let expected = format!("HTTP/1.1 {status}");
+        assert!(docs.starts_with(&expected), "{forwarded}: {docs}");
+    }
+}
+
+#[test]
+fn a_server_that_dies_is_started_again() {
+    let program = Program::start();
+    program.wait_until_ready();
+    let first = program.python();
+
+    kill(first, Signal::SIGKILL).unwrap();
+
+    program.wait_for_log("was killed by SIGKILL; starting it again in 1 s", 1);
+    assert!(program.get("/", "").starts_with("HTTP/1.1 502"));
+    program.wait_for_log("the Python server is ready", 2);
+    assert_ne!(program.python(), first);
+    let health = program.get("/api/v1/health", "");
+    assert!(health.starts_with("HTTP/1.1 200 OK"), "{health}");
+}
+
+#[test]
+fn a_stop_signal_stops_both_processes_in_order() {
+    for signal in [Signal::SIGTERM, Signal::SIGINT] {
+        let mut program = Program::start();
+        program.wait_until_ready();
+        let python = program.python();
+
+        program.signal(signal);
+
+        assert_eq!(program.wait_for_exit().code(), Some(0), "{signal}");
+        assert!(!is_running(python));
+        // uvicorn's last words, once the app has stopped its own work.
+        assert!(program.log().contains("Application shutdown complete"));
+    }
+}
+
+#[test]
+fn a_server_that_will_not_stop_is_killed_before_docker_would() {
+    let deaf = r#"trap "" TERM; echo "Started server process [$$]"; sleep 60"#;
+    let mut program =
+        Program::start_with(&["--listen", "127.0.0.1:0", "--", "sh", "-c", deaf], &[]);
+    program.wait_for_log("Started server process", 1);
+    let python = program.python();
+    let start = Instant::now();
+
+    program.signal(Signal::SIGTERM);
+
+    assert_eq!(program.wait_for_exit().code(), Some(0));
+    assert!(start.elapsed() < Duration::from_secs(10));
+    assert!(!is_running(python));
+}
+
+#[test]
+fn a_database_the_server_refuses_ends_the_program() {
+    // A folder is not a database file.
+    let mut program = Program::start_with(&ANY_PORT, &[("DATABASE_URL", "sqlite:////proc")]);
+
+    // uvicorn's code for an app that fails to start.
+    assert_eq!(program.wait_for_exit().code(), Some(3));
+    let log = program.log();
+    assert!(log.contains("Application startup failed"), "{log}");
+    assert!(
+        log.contains("can't start: it exited with code 3 before it was ready"),
+        "{log}"
+    );
+}
+
+#[test]
+fn a_server_that_ends_before_it_is_ready_is_a_failure() {
+    for (ending, code) in [("exit 0", 1), ("exit 7", 7), ("kill -9 $$", 1)] {
+        let arguments = ["--listen", "127.0.0.1:0", "--", "sh", "-c", ending];
+        let mut program = Program::start_with(&arguments, &[]);
+
+        assert_eq!(program.wait_for_exit().code(), Some(code), "{ending}");
+    }
+}
+
+#[test]
+fn a_mistake_in_how_it_is_run_is_reported() {
+    let taken = TcpListener::bind("127.0.0.1:0").unwrap();
+    let taken = taken.local_addr().unwrap().to_string();
+    for (arguments, code, message) in [
+        (vec!["sh"], 2, "unknown argument: sh"),
+        (vec!["--listen", &taken], 1, "could not listen on"),
+        (
+            vec!["--listen", "127.0.0.1:0", "--", "/no/such/program"],
+            1,
+            "it could not be run: No such file",
+        ),
+    ] {
+        let mut program = Program::start_with(&arguments, &[]);
+
+        assert_eq!(program.wait_for_exit().code(), Some(code), "{message}");
+        assert!(program.log().contains(message), "{}", program.log());
+    }
+}
+
+#[test]
+fn only_this_user_can_reach_the_socket() {
+    // The front door gives the command `--uds <socket>`: $0 and $1 here.
+    let look = r#"stat -c "mode %a" "$(dirname "$1")"; exit 1"#;
+    let arguments = ["--listen", "127.0.0.1:0", "--", "sh", "-c", look];
+    let mut program = Program::start_with(&arguments, &[]);
+    program.wait_for_exit();
+
+    assert!(program.log().contains("mode 700"), "{}", program.log());
+}

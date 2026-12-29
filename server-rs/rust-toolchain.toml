@@ -1,0 +1,6 @@
+# The compiler for local builds, CI and the image. Change it together with the `rust` image in
+# /Dockerfile and dev/Dockerfile (tests/toolchain.rs checks they agree).
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"
+components = ["clippy", "rustfmt", "llvm-tools"]

@@ -17,6 +17,9 @@ settings.key
 *.db-wal
 *.db-shm
 
+# Rust
+server-rs/target/
+
 # Python
 .venv/
 __pycache__/
