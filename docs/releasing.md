@@ -13,7 +13,7 @@ RollCall has one release target: all of RollCall, the phone app's two flavors (`
 
 - **Name:** `RollCall`, so records are titled `RollCall release <version>`.
 - **Tags:** `v<version>`, such as `v1.4.0-rc.1` and `v1.4.0`, on a commit in `main`. Releases come only from `main`: there are no maintenance branches. Releases up to 1.3.0 were the app alone, tagged `app-v<version>`; those tags stay.
-- **What counts as a change:** anything under `android/`, `web/`, `server/` or `deploy/`, and the image's build files `Dockerfile` and `.dockerignore`. The app holds its own copy of the web app, and everyday servers run only final releases, so a change reaches phones and servers only in a new release.
+- **What counts as a change:** anything under `android/`, `web/`, `server/`, `server-rs/` or `deploy/`, and the image's build files `Dockerfile` and `.dockerignore`. The app holds its own copy of the web app, and everyday servers run only final releases, so a change reaches phones and servers only in a new release.
 
 The scanner firmware joins this release once it exists.
 
@@ -140,7 +140,7 @@ Each release candidate starts from a fresh restore of the live data on the previ
 
 1. Wait for the Release workflow to publish the release candidate, and check it ([Release candidate](#release-candidate)).
 2. Optional, for today's data: make a backup on the live server (Containers › rollcall › Console, `rc-admin backup`). The restore takes the newest live backup, which is otherwise last night's.
-3. **Restore on the previous release.** Stop the test server first: Containers › rollcall-candidate › Stop. An update runs `prepare` before it replaces the server's container, so a running test server would still have the database open while it is replaced. Then update the stack with:
+3. **Restore on the previous release.** If `deploy/candidate/compose.yaml` has changed since the stack was made, paste it in again first, with the stack's own changes; 1.5.0's candidates don't start with an earlier one. Stop the test server first: Containers › rollcall-candidate › Stop. An update runs `prepare` before it replaces the server's container, so a running test server would still have the database open while it is replaced. Then update the stack with:
    - `RESTORE=1`;
    - `ROLLCALL_TAG` the previous release's image ([Previous release](#previous-release)): its version, such as `1.4.0`, or for 1.4.0's candidates the full commit of `app-v1.3.0`, from `git rev-list -n 1 app-v1.3.0`;
    - `CANDIDATE_TAG` this release candidate's image, such as `1.4.0-rc.1`.
@@ -159,7 +159,7 @@ The next release candidate reruns only the steps the changes since the previous 
 The checklist's steps and rules are in [docs/checklist.md](checklist.md), and its Always list, each section's triggers, the shared web code, the files that trigger nothing, the full-run triggers and the run order are data in [docs/checklist.toml](checklist.toml); this page doesn't repeat them.
 
 - A release runs the Always steps, plus every section its changes since the previous release trigger, unless a full-run trigger fires.
-- A changed non-test file in the app, web or server source, or under `server/` or `deploy/`, that no section names makes it a full run, and the record lists the file, so the checklist can name it next time. Such a file is now caught in its pull request: CI runs the scope script with `--check` and fails on it, so it gets named there. Test files trigger nothing, nor do docs and the checks in `android/scripts/` and `web/scripts/`, which aren't app or web source.
+- A changed non-test file in the app, web or server source, or under `server/`, `server-rs/` or `deploy/`, that no section names makes it a full run, and the record lists the file, so the checklist can name it next time. Such a file is now caught in its pull request: CI runs the scope script with `--check` and fails on it, so it gets named there. Test files trigger nothing, nor do docs and the checks in `android/scripts/` and `web/scripts/`, which aren't app or web source.
 - To fill in the record's steps in scope, run the scope script on the first release candidate, in the repository with its tags fetched, with the previous release's tag ([Previous release](#previous-release)) and the candidate's:
 
   ```sh
