@@ -1,6 +1,8 @@
 """The image end to end, in the Compose test stack (see docs/testing.md): first-start
 setup, the scan simulator driving Received, Opened and Empty, Home Assistant entities
-updating on the broker, a backup, and a restart that keeps the data.
+updating on the broker, a backup, and a restart that keeps the data. Then its two processes,
+the Rust front door and the Python server (ADR-0034): the server is started again when it dies,
+and both stop cleanly.
 
 Runs only when RC_COMPOSE_STACK is set (CI's image job sets it), with the image named by
 ROLLCALL_IMAGE (default `rollcall:test`); build it first with `docker build -t rollcall:test .`
@@ -38,6 +40,7 @@ CSRF = {"X-Requested-With": "rollcall"}
 EXPECTED_VERSION = os.environ.get("ROLLCALL_EXPECTED_VERSION", "dev")
 PASSWORD = "correct horse battery"  # noqa: S105 - test value
 CODE = re.compile(r"setup code: ([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})")
+PYTHON_PROCESS = re.compile(r"Started server process \[(\d+)\]")
 
 
 def compose(*args: str, check: bool = True) -> str:
@@ -153,3 +156,55 @@ def test_the_image_end_to_end(stack: None, tmp_path: Path, monkeypatch: pytest.M
     spools = http.get(f"{API}/spools", headers=ADMIN).json()
     assert spools["total"] == 1
     assert spools["items"][0]["state"] == "empty"
+
+
+def in_container(script: str) -> str:
+    return compose("exec", "-T", "rollcall", "sh", "-c", script)
+
+
+def wait_until(done: Callable[[], bool], what: str) -> None:
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        if done():
+            return
+        time.sleep(0.2)
+    raise AssertionError(f"{what} did not happen in time:\n{logs()[-3000:]}")
+
+
+def health_status() -> int:
+    return httpx.get(f"{API}/health", timeout=10).status_code
+
+
+def test_the_python_server_is_started_again_when_it_dies(stack: None) -> None:
+    assert in_container("cat /proc/1/comm").strip() == "rollcall"
+    died = PYTHON_PROCESS.findall(logs())[-1]
+
+    in_container(f"kill -9 {died}")
+
+    # The container keeps running, and says that the server is away until it is back.
+    wait_until(lambda: health_status() == 502, "a 502 while the server is away")
+    wait_until(lambda: health_status() == 200, "the server's return")
+    assert PYTHON_PROCESS.findall(logs())[-1] != died
+
+
+def test_the_front_door_collects_orphaned_processes(stack: None) -> None:
+    # The sleep outlives its parent, so it becomes process 1's child.
+    in_container("(sleep 0.1 &); sleep 1")
+
+    states = in_container("cat /proc/[0-9]*/stat 2>/dev/null || true")
+
+    assert ") Z " not in states
+
+
+def test_the_container_stops_cleanly(stack: None) -> None:
+    compose("stop", "rollcall")
+
+    [state] = [
+        json.loads(line)
+        for line in compose("ps", "--all", "--format", "json", "rollcall").splitlines()
+        if line.startswith("{")
+    ]
+    assert state["ExitCode"] == 0
+    ending = logs().splitlines()[-6:]
+    assert any("Application shutdown complete" in line for line in ending), ending
+    assert "rollcall: stopped" in ending[-1]

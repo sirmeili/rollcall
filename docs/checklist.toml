@@ -18,7 +18,7 @@
 
 # What counts as a change (docs/releasing.md, Target). A changed file here that no section
 # names and that isn't in trigger_nothing is an unmapped file, which makes a full run.
-changes = ["android/", "web/", "server/", "deploy/", "Dockerfile", ".dockerignore"]
+changes = ["android/", "web/", "server/", "server-rs/", "deploy/", "Dockerfile", ".dockerignore"]
 
 # Run on every release candidate, whatever changed.
 always = [3, 5, 6, 14, 16, 25, 48, 49, 62, 64]
@@ -76,8 +76,8 @@ web = [
 ]
 files = ["web/package.json", "web/package-lock.json", "web/vite.config.ts", "web/tsconfig.json"]
 
-# Files that trigger nothing: test files, and the files in android/, web/ or server/ that are
-# not app, web or server source.
+# Files that trigger nothing: test files, and the files in android/, web/, server/ or
+# server-rs/ that are not app, web or server source.
 [trigger_nothing]
 files = [
     "**/*.test.ts",
@@ -89,6 +89,7 @@ files = [
     # The emulator tests, which drive the installed app from their own APK (ADR-0030).
     "android/emulator-tests/",
     "server/tests/",
+    "server-rs/tests/",
     # The end-to-end stack.
     "deploy/test/",
     # The fake printer's broker.
@@ -97,9 +98,13 @@ files = [
     "android/**/*.md",
     "web/**/*.md",
     "server/**/*.md",
+    "server-rs/**/*.md",
     # Checks that aren't built into the app.
     "android/scripts/",
     "web/scripts/",
+    "server-rs/deny.toml",
+    # The Rust tools for working on Windows.
+    "server-rs/dev/",
 ]
 # The androidComponents block only hands unit tests the merged manifest, and the emulator tests'
 # module and its libraries' versions are built into the tests' APK, not the app.
@@ -472,6 +477,10 @@ name = "Server"
 # Its source, migrations, dependencies and settings, the image's build files and the deploy files.
 files = [
     "server/src/rollcall/",
+    "server-rs/src/",
+    "server-rs/Cargo.toml",
+    "server-rs/Cargo.lock",
+    "server-rs/rust-toolchain.toml",
     "server/pyproject.toml",
     "server/uv.lock",
     "server/alembic.ini",

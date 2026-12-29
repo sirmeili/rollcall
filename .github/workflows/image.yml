@@ -40,6 +40,7 @@ jobs:
               - "Dockerfile"
               - ".dockerignore"
               - "server/**"
+              - "server-rs/**"
               - "web/**"
               - "deploy/**"
               - ".github/workflows/image.yml"

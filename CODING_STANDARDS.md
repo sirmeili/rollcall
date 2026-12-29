@@ -1,6 +1,6 @@
 # Coding Standards
 
-The rules every change in this repo follows. `/code-review` checks a branch against this file. The commands that run the checks are in each area's README: `server/README.md`, `web/README.md` and `android/README.md`.
+The rules every change in this repo follows. `/code-review` checks a branch against this file. The commands that run the checks are in each area's README: `server/README.md`, `server-rs/README.md`, `web/README.md` and `android/README.md`.
 
 ## Modularity
 
@@ -27,16 +27,29 @@ The rules every change in this repo follows. `/code-review` checks a branch agai
 
 ## Dependencies
 
-These apply to npm, Python, Android (Gradle) packages and base images alike.
+These apply to npm, Python, Rust, Android (Gradle) packages and base images alike.
 
 - Use a release at least 7 days old. For npm, install with `npm install --save-dev --before=<a date at least 7 days ago> <package>@<version>`, or `--save-prod` in place of `--save-dev` for a package whose code ships in the web app or the phone app: those are `dependencies`, so the release checklist counts their bumps as runtime changes (docs/checklist.md).
-- Before adding a dependency, check it for known advisories (for example GitHub Advisories, OSV, `npm run audit`, `pip-audit`, `docker scout cves`).
+- Before adding a dependency, check it for known advisories (for example GitHub Advisories, OSV, `npm run audit`, `pip-audit`, `cargo deny check`, `docker scout cves`).
 - A dependency with a known advisory, or one younger than 7 days, is used only as an approved exception. Ask the owner first, giving:
   - why this package or version is needed;
   - the advisory and what it allows;
   - a link to the advisory (CVE, GitHub Advisory or Snyk);
   - why the risk is acceptable here.
 - An exception needs the owner's written approval. The PR that needs it adds it to [Approved exceptions](#approved-exceptions), and the place that applies it carries a one-line comment pointing at that list.
+
+## Rust
+
+For the code in `server-rs/`:
+
+- It is written to be read by someone new to Rust: small modules, plain names, and comments that say why. Prefer a few more plain lines to a clever generic, macro or trait.
+- `unsafe` is forbidden, by a workspace lint. Clippy's warnings are errors. A lint is silenced only with `#[expect(..., reason = "...")]`, on the smallest item it applies to.
+- `unwrap` and `expect` are for tests, and for what can't fail; `expect` then says why it can't.
+- An error is returned to whoever can act on it. One that is ignored has a comment saying why that is safe.
+- Async code never blocks its thread: slow or CPU-heavy work goes to `tokio::task::spawn_blocking`.
+- Tests check behaviour from outside: over HTTP, or by running the program. A unit test sits in its module, for logic worth testing on its own.
+- Each crate is added to `Cargo.toml` with only the features used. `Cargo.lock` is committed, and commands use `--locked`. `cargo update` takes the newest releases, so afterwards every changed version is checked against the 7-day rule, and set to an older one with `cargo update <crate> --precise <version>` if needed.
+- The compiler is pinned in `rust-toolchain.toml`, and changes together with the `rust` images in `Dockerfile` and `server-rs/dev/Dockerfile`.
 
 ## Secrets and tag data
 

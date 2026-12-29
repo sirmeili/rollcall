@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
-# The RollCall image: the web app built with Node, served by the Python server (one process,
-# see ADR-0005), which runs as a non-root user. x86-64 only. Base images are pinned by
-# digest; see docs/deploy.md for how they are checked and updated.
+# The RollCall image: the Rust front door, which listens on the port and runs the Python server
+# as its child (ADR-0034), and the web app built with Node, which the Python server serves. Both
+# processes run as a non-root user. x86-64 only. Base images are pinned by digest; see
+# docs/deploy.md for how they are checked and updated.
 
 # --- The web app ------------------------------------------------------------------------------
 FROM node:24-trixie-slim@sha256:0820eaa85e07d0490446dd01d14707e17e6108a36988cf374899cd057eb3812d AS web
@@ -28,6 +29,15 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY server/src ./src
 RUN uv sync --locked --no-dev --no-editable
 
+# --- The front door ---------------------------------------------------------------------------
+# The version in server-rs/rust-toolchain.toml, which is left out so that rustup doesn't fetch
+# the lint and coverage tools it lists. Debian's release is the final image's, for its glibc.
+FROM rust:1.99.1-slim-trixie@sha256:f6c4a35d21dbb3c89d7a8d056c193e94fc09037f2b58dd858b09c39a47dd02d7 AS front-door
+WORKDIR /src/server-rs
+COPY server-rs/Cargo.toml server-rs/Cargo.lock ./
+COPY server-rs/src ./src
+RUN cargo build --release --locked
+
 # --- The image --------------------------------------------------------------------------------
 FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
 # Debian security updates published since the base image was built.
@@ -41,6 +51,7 @@ RUN groupadd --system --gid 10001 rollcall \
     && chmod 0700 /data /backups
 COPY --from=server /app/.venv /app/.venv
 COPY --from=web /src/web/build /app/web
+COPY --from=front-door /src/server-rs/target/release/rollcall /usr/local/bin/rollcall
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     WEB_DIR=/app/web \
@@ -62,4 +73,5 @@ VOLUME ["/data", "/backups"]
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD ["python", "-c", "import json, urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4); assert json.load(r)['status'] == 'ok'"]
-CMD ["uvicorn", "rollcall.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+# Listens on port 8000 and starts the Python server (server-rs/README.md).
+ENTRYPOINT ["rollcall"]

@@ -1,0 +1,38 @@
+[workspace]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.99"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = "warn"
+
+[package]
+name = "rollcall"
+description = "The RollCall server's front door"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+axum = { version = "0.8.9", default-features = false }
+http-body-util = "0.1.5"
+hyper = { version = "1.13.1", features = ["client", "http1", "server"] }
+hyper-util = { version = "0.1.22", features = ["http1", "server-graceful", "tokio"] }
+nix = { version = "0.31.4", default-features = false, features = ["process", "signal"] }
+tempfile = "3.27.0"
+tokio = { version = "1.54.2", features = ["macros", "net", "rt-multi-thread", "signal", "time"] }
+tower = { version = "0.5.3", features = ["util"] }
+
+[dev-dependencies]
+tokio = { version = "1.54.2", features = ["io-util"] }
+
+[profile.release]
+strip = true
