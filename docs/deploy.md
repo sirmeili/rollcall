@@ -385,14 +385,15 @@ Going back to a release from before the RollCall names: that server reads `/data
 
 ## Logs and health
 
-- `docker compose logs -f rollcall` shows requests, warnings and errors. The setup code appears there while setup is open. Passwords, tokens, access codes and the salt never do.
-- `docker compose ps` shows the health check, which asks `/api/v1/health` every 30 seconds. The same address reports the Home Assistant links.
+- `docker compose logs -f rollcall` shows requests, warnings and errors. Lines starting `rollcall:` are the front door's, such as when it starts the server again. The setup code appears there while setup is open. Passwords, tokens, access codes and the salt never do.
+- `docker compose ps` shows the health check, which asks `/api/v1/health` every 30 seconds. The same address reports the Home Assistant links. A 502 saying that RollCall is starting or restarting means the front door is up and the Python server behind it isn't yet.
 
 ## How the image is built and checked
 
-- `Dockerfile` at the repository root: Node 24 builds the web app (with npm 11.21.2, whose bundled packages have no known advisories), `uv` installs the server's locked dependencies, and the final image is `python:3.12-slim` with Debian's security updates applied when it is built.
+- `Dockerfile` at the repository root: Node 24 builds the web app (with npm 11.21.2, whose bundled packages have no known advisories), `uv` installs the server's locked dependencies, Rust builds the front door, and the final image is `python:3.12-slim` with Debian's security updates applied when it is built.
+- The container runs two processes while the server moves to Rust ([ADR 0034](adr/0034-two-processes-behind-a-rust-front-door.md)): its entrypoint, `rollcall`, listens on port 8000 and runs the Python server, starting it again if it dies. To run something else in the image, use `docker compose exec`, or `docker run --entrypoint` as above.
 - Base images are pinned by digest. To update one, pull the new tag, scan it (for example `docker scout cves --only-severity critical,high <image>`), and change the digest in `Dockerfile`.
-- `deploy/test/compose.yaml` is the end-to-end test stack: the image with a Mosquitto broker. GitHub Actions runs `server/tests/deploy/test_compose_stack.py` against it on every pull request that changes the image and on every merge to `main` (first-start setup, the scan simulator driving Received, Opened and Empty, Home Assistant totals updating on the broker, a backup, and a restart). To run it locally from the repository root:
+- `deploy/test/compose.yaml` is the end-to-end test stack: the image with a Mosquitto broker. GitHub Actions runs `server/tests/deploy/test_compose_stack.py` against it on every pull request that changes the image and on every merge to `main` (first-start setup, the scan simulator driving Received, Opened and Empty, Home Assistant totals updating on the broker, a backup, a restart, the Python server's return after it is killed, and a clean stop). To run it locally from the repository root:
 
   ```sh
   docker build -t rollcall:test .

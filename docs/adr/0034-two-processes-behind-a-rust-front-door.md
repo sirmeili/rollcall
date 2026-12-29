@@ -1,0 +1,35 @@
+# Two processes behind a Rust front door until 1.5.0
+
+While the server moves to Rust (ADR-0033), the container runs two processes. This replaces ADR-0005 until 1.5.0, when Python is removed and the app is one process again.
+
+The Rust program `rollcall` (`server-rs/`) is the container's entrypoint and its process 1. It listens on the port, serves the routes that have moved, and forwards every other request unchanged to the Python server. That server is its child process, listening on a Unix socket in a folder only RollCall's own user can open. So the port, the settings, the volumes and `docker compose exec rollcall rc-admin …` stay as they were.
+
+## The client's address
+
+Whether a client is on the LAN decides who may use bearer tokens, first-start setup, pairing and the API docs (ADR-0006, ADR-0011). uvicorn reads the client's address from the connection, and a Unix socket has none.
+
+So the front door sends it in a header, `X-RollCall-Peer: <address> <port>`:
+
+- The front door first removes every copy of the header that the client sent, then sets its own.
+- `rollcall.front_door`, the app only the front door starts, puts the address back where uvicorn puts a TCP client's, and removes the header.
+- If there isn't exactly one valid address, the client has none, and so is never on the LAN.
+- `rollcall.main:create_app`, which is run directly in development, never reads the header.
+
+uvicorn works out `X-Forwarded-For` and `X-Forwarded-Proto` from trusted proxies (`FORWARDED_ALLOW_IPS`) before the app is called, when the address isn't known yet. So the front door starts it with `--no-proxy-headers`, and `rollcall.front_door` applies uvicorn's own class for this after the address is back. A request can name headers to drop on the way in `Connection`; the front door never drops these two, because a client behind a proxy on the LAN would then be taken for the proxy.
+
+## When a process dies
+
+- **The Python server dies while running**: it is started again after 1 second, or longer if it keeps happening, up to 30. Until it is back, clients get a 502. It isn't a 503, which the app reads as "no tag key constant", and it has no `X-RollCall` header, so a paired phone knows the server itself didn't answer.
+- **The Python server ends before it is ready**, such as for a database it refuses: the front door exits with the same code. Docker's restart policy then applies, as before.
+- **The container is stopped**: the front door stops accepting connections and asks the Python server to stop, which finishes the open requests first. After 8 seconds it is killed, since Docker kills the container after 10.
+
+## Considered options
+
+- **A port on loopback instead of a Unix socket**: any process in the container could reach it and claim any address.
+- **Passing the address in `X-Forwarded-For`**: the Python server could no longer tell the front door's word from a header the client or its proxy sent.
+
+## Consequences
+
+- Both processes will use the same SQLite file once Rust serves a route that reads it.
+- Each background job runs in one process only: the change that turns it on in Rust turns it off in Python.
+- An image can't be given another command to run without `--entrypoint`. `deploy/candidate/compose.yaml` sets its services' `entrypoint` for this reason.

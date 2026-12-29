@@ -2,6 +2,8 @@
 
 The FastAPI server for RollCall, and the Docker image it ships in. See the [repository README](../README.md) for the project overview.
 
+The server is moving to Rust, one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)). In the image, a Rust front door runs it as its child process: see [server-rs/README.md](../server-rs/README.md).
+
 ## Development
 
 The server needs Python 3.12 and [uv](https://docs.astral.sh/uv/). Run these from `server/` before requesting a review. CI runs the same checks on every PR that changes `server/`, and on every merge to `main`. From the repo root, add `--directory server` after `uv run` (for example `uv run --directory server pytest`), or `uv sync --directory server`.
@@ -33,7 +35,7 @@ Run the server with live reload: `uv run uvicorn rollcall.main:create_app --fact
 
 ## Docker
 
-Run these from the repository root (Docker with Compose v2). CI runs the same checks on every PR that changes the image (`Dockerfile`, `.dockerignore`, `server/`, `web/` or `deploy/`), and builds, checks and publishes the image on every merge to `main`.
+Run these from the repository root (Docker with Compose v2). CI runs the same checks on every PR that changes the image (`Dockerfile`, `.dockerignore`, `server/`, `server-rs/`, `web/` or `deploy/`), and builds, checks and publishes the image on every merge to `main`.
 
 - Build the image: `docker build -t rollcall:test .`
 - Run the end-to-end test stack against it: from `server/`, `RC_COMPOSE_STACK=1 uv run pytest tests/deploy --no-cov` (it starts `deploy/test/compose.yaml` and removes it with its volumes).
@@ -146,7 +148,7 @@ $env:FORWARDED_ALLOW_IPS = "192.168.1.5"   # the proxy
 $env:TRUSTED_NETWORKS = "192.168.1.0/24"   # optional: narrow the LAN
 ```
 
-uvicorn reads the same `FORWARDED_ALLOW_IPS` variable and applies the same rule, so it needs no extra options. Clients coming through the proxy from the internet can sign in and use the web app, but bearer tokens, scanner routes and the API docs are refused for them. Forward only the web app and `/api/v1` from the proxy anyway.
+uvicorn reads the same `FORWARDED_ALLOW_IPS` variable and applies the same rule, so it needs no extra options. In the Docker image, where the [front door](../server-rs/README.md) listens in its place, `src/rollcall/front_door.py` applies the same rule. Clients coming through the proxy from the internet can sign in and use the web app, but bearer tokens, scanner routes and the API docs are refused for them. Forward only the web app and `/api/v1` from the proxy anyway.
 
 ## Machine tokens
 
