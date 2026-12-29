@@ -22,7 +22,8 @@ services:
       # move from filament.db to rollcall.db. A rollcall.db left by an earlier candidate is
       # removed, or the candidate would keep it and leave the restored filament.db unused.
       DATABASE_URL: sqlite:////data/filament.db
-    command:
+    # The entrypoint, not the command: from 1.5.0 the image's entrypoint is the server itself.
+    entrypoint:
       - sh
       - -c
       - >-
@@ -57,11 +58,14 @@ services:
     # For the first release after the rename to RollCall only; in the next release, start
     # rollcall.main:create_app alone again. The server is the previous release's image
     # (filament_tracker) for the restore, and the candidate's (rollcall) after it.
-    command:
+    # From 1.5.0 an image has a front door, `rollcall`, which starts the server (ADR-0034). An
+    # earlier image has none, and is started as it was.
+    entrypoint:
       - sh
       - -c
       - >-
         unset BACKUP_DIR;
+        if command -v rollcall >/dev/null; then exec rollcall; fi;
         if python -c "import importlib.util, sys; sys.exit(not importlib.util.find_spec('rollcall'))";
         then app=rollcall.main:create_app; else app=filament_tracker.main:create_app; fi;
         exec uvicorn "$$app" --factory --host 0.0.0.0 --port 8000
