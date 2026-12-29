@@ -1,11 +1,14 @@
-import { render, screen, within } from "@testing-library/svelte";
+import { render, screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "#lib/api/client.ts";
+import { ApiError, onUnauthorized, setAccessToken, setApiBase } from "#lib/api/client.ts";
 import type { Move, Photo } from "#lib/api/requests.ts";
 import type { Me } from "#lib/api/types.ts";
 import { setTimeZone } from "#lib/format.ts";
+import { listenForBack } from "#lib/phone/back.ts";
+import { browserBridge, setBridge } from "#lib/phone/bridge.ts";
 import { viewport } from "#lib/viewport.svelte.ts";
+import { type FakeBridge, fakeBridge, fakeFetch, PAIRING } from "../test/fake-bridge.ts";
 import { me } from "../test/fixtures.ts";
 import { request } from "../test/request-fixtures.ts";
 
@@ -298,6 +301,258 @@ describe("The photos section", () => {
       ),
     ).toBeVisible();
     expect(api.addPhotos).not.toHaveBeenCalled();
+  });
+});
+
+describe("The photos section in the phone app", () => {
+  const TOKEN = { clientId: "client-id", clientSecret: "client-secret" };
+  const PHOTO = "GET /api/v1/requests/41/photos/p1";
+  const jpeg = () => ({ status: 200, text: "jpeg", headers: { "Content-Type": "image/jpeg" } });
+  let phone: FakeBridge;
+  /** The object URLs not freed yet, with what each shows. */
+  let objectUrls: Map<string, Blob>;
+  let made: number;
+
+  beforeEach(() => {
+    phone = fakeBridge();
+    setBridge(phone);
+    setApiBase(PAIRING.url);
+    setAccessToken(TOKEN);
+    objectUrls = new Map();
+    made = 0;
+    vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      const url = `blob:https://localhost/${++made}`;
+      objectUrls.set(url, blob as Blob);
+      return url;
+    });
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation((url) => void objectUrls.delete(url));
+  });
+  afterEach(() => {
+    setBridge(browserBridge);
+    setApiBase("");
+    setAccessToken(null);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  function open(photos = [photo("p1", "front.jpg")]) {
+    signIn(FRANK);
+    api.getRequest.mockResolvedValue(request({ status: "done", photos, can_change_photos: true }));
+    return render(DetailPage);
+  }
+
+  /** A fetch whose answers the test gives, one for each request, in order. */
+  function heldFetch() {
+    const asked: { init: RequestInit; answer: (response: Response) => void }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((resolve) => asked.push({ init, answer: resolve })),
+    );
+    return asked;
+  }
+  const jpegResponse = () => new Response("jpeg", { headers: { "Content-Type": "image/jpeg" } });
+  /** Long enough for an answer that is wrongly used to have been. */
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+  it("shows a photo it downloaded with the session and the Access headers", async () => {
+    const fetch = fakeFetch({ [PHOTO]: jpeg });
+    vi.stubGlobal("fetch", fetch);
+    open();
+
+    const shown = await screen.findByRole("img", { name: "front.jpg" });
+    const src = shown.getAttribute("src")!;
+    expect(objectUrls.get(src)?.type).toBe("image/jpeg");
+    expect(objectUrls.get(src)?.size).toBe(4);
+    expect(fetch.calls).toHaveLength(1);
+    expect(fetch.calls[0].url).toBe(`${PAIRING.url}/api/v1/requests/41/photos/p1`);
+    expect(fetch.calls[0].init.credentials).toBe("include");
+    expect(fetch.calls[0].init.headers).toEqual({
+      Accept: "image/*",
+      "X-Requested-With": "rollcall",
+      "CF-Access-Client-Id": "client-id",
+      "CF-Access-Client-Secret": "client-secret",
+    });
+    // Nothing opens the phone's own browser, which isn't signed in.
+    const photos = screen.getByRole("region", { name: "Photos" });
+    expect(within(photos).queryByRole("link")).toBeNull();
+  });
+
+  it("sends no Access headers over plain HTTP", async () => {
+    setApiBase("http://192.168.1.20:8000");
+    const fetch = fakeFetch({ [PHOTO]: jpeg });
+    vi.stubGlobal("fetch", fetch);
+    open();
+
+    await screen.findByRole("img", { name: "front.jpg" });
+    expect(fetch.calls[0].init.headers).toEqual({
+      Accept: "image/*",
+      "X-Requested-With": "rollcall",
+    });
+    expect(JSON.stringify(fetch.calls)).not.toContain("client-");
+  });
+
+  it.each([
+    [
+      "a sign-in page of Cloudflare Access",
+      () => ({
+        status: 200,
+        text: "<html>Sign in</html>",
+        headers: { "Content-Type": "text/html" },
+        server: false,
+      }),
+    ],
+    ["an ended session", () => ({ status: 401, body: { detail: "Not signed in" } })],
+    ["a dropped connection", () => new TypeError("Failed to fetch")],
+  ])("says a photo couldn't load after %s, and tries again", async (_what, answer) => {
+    let next: () => ReturnType<typeof answer> | ReturnType<typeof jpeg> = answer;
+    const fetch = fakeFetch({ [PHOTO]: () => next() });
+    vi.stubGlobal("fetch", fetch);
+    open();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load front.jpg.");
+    expect(screen.queryByRole("img", { name: "front.jpg" })).toBeNull();
+    expect(objectUrls.size).toBe(0);
+
+    next = jpeg;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByRole("img", { name: "front.jpg" })).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(fetch.calls).toHaveLength(2);
+  });
+
+  it("says the session has ended when the photo is refused with a 401", async () => {
+    const ended = vi.fn();
+    const stop = onUnauthorized(ended);
+    vi.stubGlobal("fetch", fakeFetch({ [PHOTO]: () => ({ status: 401 }) }));
+    open();
+
+    await screen.findByRole("alert");
+    expect(ended).toHaveBeenCalledOnce();
+    stop();
+  });
+
+  it("says it is loading until the photo is there", async () => {
+    const asked = heldFetch();
+    open();
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Loading front.jpg…");
+    asked[0].answer(jpegResponse());
+
+    expect(await screen.findByRole("img", { name: "front.jpg" })).toBeVisible();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("says so when the phone can't draw the photo, and frees it on Try again", async () => {
+    vi.stubGlobal("fetch", fakeFetch({ [PHOTO]: jpeg }));
+    open();
+
+    const shown = await screen.findByRole("img", { name: "front.jpg" });
+    shown.dispatchEvent(new Event("error"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load front.jpg.");
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    await screen.findByRole("img", { name: "front.jpg" });
+    expect([...objectUrls.keys()]).toEqual(["blob:https://localhost/2"]);
+  });
+
+  it("frees a photo that is removed, keeping the others without downloading them again", async () => {
+    const fetch = fakeFetch({ "GET /api/v1/requests/41/photos/": jpeg });
+    vi.stubGlobal("fetch", fetch);
+    // The request comes back as new objects, as from the server.
+    api.removePhoto.mockResolvedValue(
+      request({ status: "done", photos: [photo("p1", "front.jpg")], can_change_photos: true }),
+    );
+    open([photo("p1", "front.jpg"), photo("p2", "side.png")]);
+
+    const kept = (await screen.findByRole("img", { name: "front.jpg" })).getAttribute("src");
+    await screen.findByRole("img", { name: "side.png" });
+    expect(objectUrls.size).toBe(2);
+    await userEvent.click(screen.getByRole("button", { name: "Remove side.png" }));
+
+    await waitFor(() => expect(screen.queryByRole("img", { name: "side.png" })).toBeNull());
+    expect([...objectUrls.keys()]).toEqual([kept]);
+    expect(screen.getByRole("img", { name: "front.jpg" })).toHaveAttribute("src", kept);
+    expect(fetch.calls).toHaveLength(2);
+  });
+
+  it("frees the photo when the page is left", async () => {
+    vi.stubGlobal("fetch", fakeFetch({ [PHOTO]: jpeg }));
+    const { unmount } = open();
+
+    await screen.findByRole("img", { name: "front.jpg" });
+    expect(objectUrls.size).toBe(1);
+    unmount();
+
+    expect(objectUrls.size).toBe(0);
+  });
+
+  it("stops the download when the page is left, and ignores a late answer", async () => {
+    const asked = heldFetch();
+    const { unmount } = open();
+    await screen.findByRole("status");
+    expect(asked[0].init.signal!.aborted).toBe(false);
+
+    unmount();
+    expect(asked[0].init.signal!.aborted).toBe(true);
+    asked[0].answer(jpegResponse());
+    await settle();
+
+    expect(made).toBe(0);
+  });
+
+  describe("enlarged", () => {
+    async function enlarge(): Promise<HTMLElement> {
+      vi.stubGlobal("fetch", fakeFetch({ [PHOTO]: jpeg }));
+      open();
+      await userEvent.click(await screen.findByRole("button", { name: "Enlarge front.jpg" }));
+      return screen.getByRole("dialog", { name: "front.jpg" });
+    }
+
+    it("shows the same photo over the page, with Close focused", async () => {
+      const viewer = await enlarge();
+
+      expect(within(viewer).getByRole("img", { name: "front.jpg" })).toHaveAttribute(
+        "src",
+        "blob:https://localhost/1",
+      );
+      const close = within(viewer).getByRole("button", { name: "Close" });
+      expect(close).toHaveFocus();
+      await userEvent.tab();
+      expect(viewer).toContainElement(document.activeElement as HTMLElement);
+    });
+
+    it.each([
+      ["Close", () => userEvent.click(screen.getByRole("button", { name: "Close" }))],
+      [
+        "a tap on the photo",
+        () => userEvent.click(screen.getByRole("button", { name: "Close front.jpg" })),
+      ],
+      ["Escape", () => userEvent.keyboard("{Escape}")],
+    ])("closes with %s, leaving the photo on the page", async (_how, close) => {
+      await enlarge();
+
+      await close();
+
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByRole("img", { name: "front.jpg" })).toBeVisible();
+      expect(objectUrls.size).toBe(1);
+    });
+
+    it("closes with the phone's Back, which then goes on as usual", async () => {
+      const back = vi.spyOn(history, "back").mockImplementation(() => {});
+      const stop = listenForBack(() => false);
+      await enlarge();
+
+      phone.pressBack(true);
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(back).not.toHaveBeenCalled();
+
+      phone.pressBack(true);
+      expect(back).toHaveBeenCalledOnce();
+      stop();
+    });
   });
 });
 
