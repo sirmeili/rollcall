@@ -5,6 +5,8 @@ import tomllib
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parents[2] / "docs"
+# A row of checklist.md's Run order table: the group's letter, then its steps.
+GROUP = re.compile(r"^\| [A-Z] \| ([\d, ]+) \|", re.MULTILINE)
 STEP = re.compile(r"^(\d+)\. (?:`\[(\w+)\]` )?(.*)$", re.MULTILINE)
 
 
@@ -57,6 +59,13 @@ def test_the_data_file_agrees_with_the_checklist() -> None:
     checklist = (DOCS / "checklist.md").read_text()
 
     assert problems(data, checklist) == []
+
+
+def test_the_run_order_table_lists_the_run_order() -> None:
+    raw = tomllib.loads((DOCS / "checklist.toml").read_text())
+    groups = GROUP.findall((DOCS / "checklist.md").read_text(encoding="utf-8"))
+
+    assert [int(step) for group in groups for step in group.split(",")] == raw["run_order"]
 
 
 def test_the_fresh_install_runs_last() -> None:

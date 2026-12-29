@@ -7,13 +7,41 @@ Run on each release candidate: the phone steps on the release-signed APK install
 - **Step 48's flavor.** Step 48, the Obtainium update, is `[either]`, but the scope script picks its flavor, one per release, alternating: the flavor it didn't run on in the previous release's record, or `google` when it finds no record. It runs on both flavors on a full run, or when a flavor's own code changes: the `google` or `foss` source set, `Flavor` or `AppFlavor` ([docs/releasing.md](releasing.md#checklist)).
 - **The server** in every step is the test server ([GLOSSARY.md](../GLOSSARY.md), Test server), never the live one: its address, stopping and starting it, and pairing with it all mean the test server. It is restored on the previous release and upgraded to the candidate before the checklist starts ([docs/releasing.md](releasing.md)).
 - **Scope as data.** Which steps a release candidate runs is kept in [checklist.toml](checklist.toml): the Always and every-candidate lists, each section's steps with their flavor marks and triggers, the shared web code, the files that trigger nothing, the full-run triggers and the run order. This page holds the steps' text and the rules below, not the triggers. `uv run scripts/checklist_scope.py <previous release's tag> <candidate's tag>` prints a release candidate's scope from them ([docs/releasing.md](releasing.md#checklist)).
-- **Run order.** The record lists the steps in scope in the run order in [checklist.toml](checklist.toml), not by id: grouped by the phone's pairing state, a shared phone first, then a phone set up by signing in, then away from home, each group's unlinking steps last, so one pairing serves many steps. The browser steps sit where they fit, and 65, which empties the test server, is last. A new step keeps the next free id and goes in the run order where its pairing state fits.
+- **Run order.** The record lists the steps in scope in the run order in [checklist.toml](checklist.toml), not by id: grouped by what has to be set up, so one setup serves many steps, and 65, which empties the test server, is last. [Run order](#run-order) lists the groups, with what each needs. A new step keeps the next free id and goes in the data file's run order and in that table, in the group whose setup it needs.
 - **Always** steps run on every release candidate, whatever changed.
 - **Every-candidate** steps rerun on rc.2 and later, whatever changed since the previous candidate, because they check the new APK and image themselves. Every other step's pass carries from the previous candidate unless those changes trigger it ([GLOSSARY.md](../GLOSSARY.md), Carried result).
 - **Triggers.** Each section names the app's Kotlin code, the web app's code and the server's files that trigger it. A class's name covers its file in any source set (`main`, `google`, `foss`). A changed file runs every section that names it. The shared web code, such as the API client, the shared components and the web app's dependencies, runs every section that uses it. A step with triggers of its own runs only on a full run or when one of them fires.
 - **Dev-only dependency changes trigger nothing**: a `web/package-lock.json` change touching only packages marked `"dev": true`, a `web/package.json` change touching only `devDependencies`, or a `server/uv.lock` change touching only packages outside what the server's runtime dependencies pull in. A package used by both runtime and dev code counts as runtime. The packages the web app and the phone app ship are in `web/package.json`'s `dependencies`, so a bump to one is a runtime change. A full-run trigger in one of them, such as a Capacitor upgrade, still fires.
 - **Unmapped files.** A changed file in `android/`, `web/`, `server/` or `deploy/`, or `Dockerfile` or `.dockerignore`, that no section names (or a changed part of `android/app/build.gradle` that none names) makes the release a full run, and the record lists it, so its section can be named in the data file. Such a file is now caught in the pull request that changes it: CI fails it there (`scripts/checklist_scope.py --check`), so it is named in the data file before a release finds it. Test files trigger nothing, nor do docs and the checks in `android/scripts/` and `web/scripts/`, which aren't built into the app.
 - **Full run**, the whole checklist, when a full-run trigger fires, such as a major or minor version. The script finds each one it can in the changes, and lists the two it can't, a changed release key and a migration that restoring a backup can't undo, to check by hand.
+
+## Run order
+
+For a full run on one phone. A smaller scope runs the steps it has in the same order, and skips a setup no step needs.
+
+Have ready before starting:
+
+- **Accounts** on the test server: an Admin; an Editor who is also a Requester; and a Viewer who isn't a Requester.
+- **Print requests**: one Submitted, for 36 and 41, and about ten of the Editor's own that can be marked Done.
+- **On the PC**: a photo to add on Done, `adb`, and the Cloudflare Access service token's client ID, to put back after 23.
+- **On the phone**: Obtainium, ntfy, a 3MF, a model of 80 to 95 MB, a photo, the file 83 names and the Firebase key file.
+- **To scan**: a spool the server knows, one it has never seen, one sealed in its box, and a card that isn't a Bambu tag.
+- **The candidate's `google` and `foss` APKs**: one phone runs both, one after the other.
+
+| Group | Steps | The phone and the server |
+| --- | --- | --- |
+| A | 62, 70, 64, 48 | The PC's browser; then the phone, still on the previous release, updated by 48. On a full run 48 needs the previous release of `foss` too. |
+| B | 82, 29 | `google`, not set up: unlink it first. 82 ends in C. 29 is away from home. |
+| C | 3, 5, 24, 2, 6, 9, 7, 10, 11, 12, 13, 37, 38, 72 | At home, paired with a code by 3 over the `https://` hostname. Start `adb logcat` before 3, for 24. |
+| D | 14, 8, 15, 71, 16 | The same pairing, with the server stopped before 14 and started in 16. |
+| E | 81, 46, 36, 40, 41, 19, 68 | The same pairing, signing in to the full app: 81 as the Editor, then the Viewer; 46 to 41 as the Admin. 19 revokes the phone, and 68 pairs it again over plain HTTP. |
+| F | 28, 30 | Unlinked, then set up by signing in as the Viewer. Start the server again after 28. |
+| G | 25, 47, 27, 73, 74, 75, 76, 77, 78, 79, 80, 83, 45, 51, 43, 44, 22, 50 | RollCall's storage cleared, then set up by signing in as the Editor, with ntfy. At home up to the first half of 51, then away; 22 ends at home, and 50 is away again. |
+| H | 52, 55, 53, 23 | ntfy uninstalled and RollCall's storage cleared, then set up by signing in as the Editor. Start `adb logcat` before signing in, for 52. 53 installs ntfy again. After 23, put the client ID back. |
+| I | 56, 54, 49 | `google` uninstalled and `foss` installed: paired with a code for 56, then unlinked and set up by signing in as the Editor for 54. 49 uninstalls ntfy. |
+| J | 65 | The PC's browser. It empties the test server. |
+
+## Steps
 
 **Setup and pairing**
 
@@ -44,7 +72,7 @@ Run on each release candidate: the phone steps on the release-signed APK install
 
 14. `[either]` Stop the server, then tap a spool: the card shows the product decoded on the phone with New, Opened and Empty. Choose one: Scan shows "1 queued". Tap the same spool within 30 seconds and choose the same action: the app says it was already recorded, and the queue still holds one scan (check 8).
 15. `[either]` Undo the queued scan: the queue is empty, and nothing reaches the server later.
-16. `[either]` Queue another scan, then start the server: within a few minutes the queue empties, and Activity shows the event with the time of the tap.
+16. `[either]` Queue another scan, then start the server: within a few minutes the queue empties, and the spool's History shows the event with the time of the tap. Activity shows the time the server recorded it instead.
 17. Retired: covered by `OfflineTest.step17_reopeningTheAppKeepsItPairedAndOnScan`, and by 71.
 
 <!-- A new list, so Markdown keeps the step ids that follow: a step added later takes the next free number. -->
@@ -58,7 +86,7 @@ Run on each release candidate: the phone steps on the release-signed APK install
 20. Retired: covered by `FullAppAndUnpairingTest.step20_unlinkRevokesTheTokenAndReturnsToPairing`.
 21. Retired: covered by `FullAppAndUnpairingTest.step21_unlinkWithTheServerStoppedKeepsThePhoneListed`.
 22. `[either]` Away from home (mobile data, with the Access service token saved in Settings and the app opened once at home): the pages load without an Access sign-in, Scan shows Away, and a scan is decoded on the phone and queued. Back home, the queue empties and Activity shows the scan.
-23. `[either]` Without the service token, away from home: Scan shows Offline (not Online), a queued scan stays queued, and sign-in says it cannot reach the server instead of waiting.
+23. `[either]` Without the service token, away from home: on the Settings page, under Scanners, empty the Cloudflare Access client ID and save, then clear RollCall's storage in Android's settings, set the phone up again at home and sign out. Emptying the ID alone isn't enough: a phone that was away with the token before can still show Away. Then turn Wi-Fi off: Scan shows Offline (not Online), a queued scan stays queued, and sign-in says it cannot reach the server instead of waiting.
 24. `[either]` With the phone on USB, `adb logcat` captured during pairing and a scan shows no device token, tag key constant, tag UID or block data. Search it for `rcd_`, `ftd_` and for the UID's hex digits.
 
 **Setting up by signing in**
@@ -66,7 +94,7 @@ Run on each release candidate: the phone steps on the release-signed APK install
 25. `[either]` Unlink, then at home enter the test server's address and sign in as an Editor: the app sets itself up without a code and asks what the phone is mainly for. Devices lists the phone under its model name, belonging to that user.
 26. Retired: covered by `SettingUpBySigningInTest.step26_lookingAtStockOpensOnInventoryAndScanningOnScan`.
 27. `[either]` Scan a spool and record an action: Activity shows it as "user (phone model)".
-28. `[either]` Set up a phone as a Viewer: tapping a spool shows its card with Info and Cancel only and "Your account can look spools up but not record them", online and with the server stopped.
+28. `[either]` Set up a phone as a Viewer: tapping a spool shows its card with Info and Cancel only and "Your account can look spools up but not record them". With the server stopped, the card has Cancel only, and the message says first that the server can't be reached.
 29. `[either]` Try setting up away from home (mobile data): the app says to finish setting up at home. "Use a different server" goes back to the address.
 30. `[either]` Unlink a phone set up by signing in: it is signed out and back at the address step.
 
@@ -106,15 +134,15 @@ The emulator tests swap the flavors (42) on every release candidate, whatever ch
 44. `[either]` Tap it: the app opens on the request's page. From the PC, add a photo to that request. Still on mobile data, with Cloudflare Access in front of the server, open the request again in the app: the photo shows under Photos, and tapping it enlarges it inside the app.
 45. `[either]` From a PC, mark another of that user's print requests Done, and leave its notification unopened. Sign out in the full app: the notification still shows, and marking a third request Done from a PC shows no new one within a minute. Tap the one still showing: the app asks to sign in. Sign in again as the same user: the app opens its page, ntfy lists a RollCall subscription again, and the next request marked Done from a PC shows its notification.
 46. `[either]` On a shared phone (paired with a code) with ntfy installed, sign in to the full app: ntfy lists no RollCall subscription, and no notifications arrive.
-47. `[either]` On an Android 13 or later phone, set it up by signing in: Android asks once whether RollCall may show notifications. Refuse: Pairing says RollCall isn't allowed to show notifications and how to allow it, and Account's Phone switches are unchanged. Allow notifications in Android's settings and come back: Pairing says they work, via ntfy. Close and reopen the app: it doesn't ask again.
+47. `[either]` On an Android 13 or later phone, clear RollCall's storage if it has asked before, then set it up by signing in: Android asks once whether RollCall may show notifications. Refuse: Pairing says RollCall isn't allowed to show notifications and how to allow it, and Account's Phone switches are unchanged. Allow notifications in Android's settings and come back: Pairing says they work, via ntfy. Close and reopen the app: it doesn't ask again.
 48. `[either]` On a test phone with the previous release of the same flavor, set up by signing in to the test server while it still ran the previous release, install this release candidate from Obtainium once the test server is upgraded to it ([docs/releasing.md](releasing.md#testing-a-release-candidate)): it installs as an update, without uninstalling, and opens still set up with the test server, on the page chosen in 26, and a scan records. On the first open (at home), Android asks once whether RollCall may show notifications when the previous release had no phone notifications (1.2.0 and older), and doesn't ask when it had; reopening never asks again.
 49. `[either]` On Pairing, tap Send a test notification: "Sent a test notification to this phone" shows, and the notification arrives. Uninstall ntfy and open Pairing: it says to install ntfy.
 50. `[either]` Away from home (mobile data), unlink the phone: ntfy no longer lists a RollCall subscription, and marking one of that user's print requests Done from a PC shows no notification on it.
 51. `[either]` On Wi-Fi at home, with the app closed, mark one of that user's print requests Done with a photo from a PC: the notification shows the photo, and expanding it shows it large. Do it again away from home (mobile data), with Cloudflare Access in front of the server: the photo shows too.
-52. `[google]` `google` via FCM: set up Firebase on the Settings page, choosing the downloaded service-account key file in a desktop browser, then once more in the full app on a phone: each time the field shows the file's name and the service account's email, and Save says Saved. On a `google` phone without ntfy (or any other distributor), sign in: the app restarts itself once, then Pairing says phone notifications work via Google. Tap Send a test notification: it arrives. Close the app, turn Wi-Fi off and mark one of the user's requests Done with a photo from a PC: the notification shows with the photo, and tapping it opens the request. With the phone on USB, `adb logcat` captured from sign-in to here shows no FCM token: search it for `APA91`.
+52. `[google]` `google` via FCM: set up Firebase on the Settings page, choosing the downloaded service-account key file in the full app on a phone (a desktop browser's is covered by `web/e2e/admin.spec.ts`): the field shows the file's name and the service account's email, and Save says Saved. On a `google` phone without ntfy (or any other distributor), sign in: Pairing says phone notifications work via Google. On a fresh install, or with RollCall's storage cleared, Firebase starts at once, with no restart. Tap Send a test notification: it arrives. Close the app, turn Wi-Fi off and mark one of the user's requests Done with a photo from a PC: the notification shows with the photo, and tapping it opens the request. With the phone on USB, `adb logcat` captured from sign-in to here shows no FCM token: search it for `APA91`.
 53. `[google]` `google` with ntfy installed uses ntfy: install ntfy on the phone from 52 and open RollCall: ntfy lists a RollCall subscription, Pairing says via ntfy, and the next notification arrives through ntfy.
 54. `[foss]` `foss` via ntfy: on a `foss` phone with ntfy, steps 43 and 44 pass, and Firebase set up on the server changes nothing (no restart).
-55. `[google]` Change a Firebase setting on the Settings page (or pair the `google` phone with another server): the next time the app opens signed in it restarts itself once, and FCM notifications still arrive.
+55. `[google]` Change a Firebase setting on the Settings page (or pair the `google` phone with another server): the next time the app opens signed in it restarts itself once, a brief flicker about a second after it opens, and FCM notifications still arrive.
 56. `[foss]` `foss` QR code: on a `foss` phone, Pair with a code instead and scan the Devices page's QR code: the app asks for the camera the first time, the ZXing scanner reads the code held upright, and pairing finishes as in 3. Back out of the scanner: the app returns to Pairing with nothing scanned.
 
 A phone without MIFARE Classic support should say so on Scan. A Pixel cannot show this, so it is covered by the web tests only.
@@ -130,7 +158,7 @@ A phone without MIFARE Classic support should say so on Scan. A Pixel cannot sho
 79. `[either]` Share a photo from the Photos app to RollCall: New request opens with the photo's name above the form and "… isn't a 3MF or STL file. Choose a .3mf or .stl file." under the model file field, and nothing uploads. Press Back: the opening screen.
 80. `[either]` Share a 3MF or STL of 80 to 95 MB from a file manager: New request opens with it uploading, its progress climbing, and it uploads. Then on Android's Settings, Apps, RollCall, Storage and cache, the cache is not grown by the model's size. Open New request by hand and tap Choose file: Android's document picker opens. Pick a model of 80 to 95 MB: it uploads with its progress shown. Choose it again with Replace, and turn Wi-Fi off partway through the upload: within a minute the field says "Upload failed at …%". Turn Wi-Fi back on and tap Try again: it uploads.
 81. `[either]` On a phone paired with a code (a shared phone), with no one signed in, share a MakerWorld or Printables page from the browser to RollCall: the sign-in page opens. Sign in as a Requester: the app asks Print request or Filament. Sign out, share the page again and sign in as a Viewer who isn't a Requester: Add to shopping list opens as Suggest, with the whole shared text above it.
-82. `[either]` Unlink the phone on Pairing, so it isn't set up, and share a page from the browser to RollCall: the app says "Set up RollCall first" and opens no form. Tap OK: Pairing opens. Once the phone is set up again (28), the app shows its opening screen, not the share.
+82. `[either]` Unlink the phone on Pairing, so it isn't set up, and share a page from the browser to RollCall: the app says "Set up RollCall first" and opens no form. Tap OK: Pairing opens. Once the phone is set up again (3), the app shows its opening screen, not the share.
 83. `[either]` With the phone on USB, share RollCall a file it refuses (a `file:` address): `adb shell am start -a android.intent.action.SEND -t application/octet-stream --eu android.intent.extra.STREAM file:///sdcard/Download/dragon.3mf -n io.github.sirmeili.rollcall/.MainActivity`. The app says "RollCall couldn't read that file" and opens no form; tap OK: the opening screen. Run it again with `--es android.intent.extra.TEXT https://makerworld.com/en/models/1` added: the app asks Print request or Filament, and Print request opens New request with that address in Link.
 
 **Web app**

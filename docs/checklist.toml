@@ -28,30 +28,31 @@ always = [3, 5, 6, 14, 16, 25, 48, 49, 62, 64]
 # other step's pass on the previous candidate carries, unless the changes since then trigger it.
 every_candidate = [5, 6, 48, 62, 64]
 
-# The run order: every live step once, in the order the record lists them. The steps are grouped
-# by the phone's pairing state, so one pairing serves many steps; a step's id doesn't change with
-# its place here. A new step goes in the group it needs.
+# The run order: every live step once, in the order the record lists them, grouped by what has to
+# be set up, so one setup serves many steps. A step's id doesn't change with its place here. The
+# groups, A to J, are the ones in checklist.md's Run order table, which says what each needs: a new
+# step goes in both, in the group whose setup it needs.
 run_order = [
-    # The test server, in a desktop browser, and the second test phone, which updates from the
-    # previous release.
+    # A. The test server, in a desktop browser, and the update from the previous release.
     62, 70, 64, 48,
-    # A shared phone: set up, paired with a code (56 on the foss phone), then scanning, offline,
-    # the full app and the Back button (36, 40 and 41 signed in as an Admin), and last the steps
-    # that revoke and unlink it.
-    2, 3, 56, 5, 24, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 71, 16, 81,
-    46, 36, 40, 41, 72, 37, 38,
-    19,
-    # Unlinked, so not set up, until 28 sets it up again.
-    82,
-    # A phone set up by signing in: as a Viewer, unlinked (30), then as an Editor over the plain LAN
-    # address (68), with its notifications (52, 53 and 55 on the google phone, 54 on the foss
-    # one). 49 uninstalls ntfy, so it comes after the steps that use it.
-    # 73 to 80 and 83 share to it as a Requester.
-    28, 30, 25, 68, 47, 27, 43, 44, 45, 73, 74, 75, 76, 77, 78, 79, 80, 83, 51, 52, 53, 55, 54,
-    49,
-    # Away from home (mobile data): 50 unlinks the phone, and 29 then tries setting up there.
-    22, 23, 50, 29,
-    # The fresh install empties the test server, so it runs last.
+    # B. A phone that isn't set up. 82 ends in C, once 3 has set the phone up.
+    82, 29,
+    # C. A shared phone, paired with a code: scanning.
+    3, 5, 24, 2, 6, 9, 7, 10, 11, 12, 13, 37, 38, 72,
+    # D. The same phone, with the server stopped until 16 starts it.
+    14, 8, 15, 71, 16,
+    # E. The same phone, signing in to the full app. 19 revokes it, and 68 pairs it over plain HTTP.
+    81, 46, 36, 40, 41, 19, 68,
+    # F. Set up by signing in as a Viewer.
+    28, 30,
+    # G. Set up by signing in as an Editor who is also a Requester, with ntfy: at home, then away
+    # from 43 on. 50 unlinks the phone.
+    25, 47, 27, 73, 74, 75, 76, 77, 78, 79, 80, 83, 45, 51, 43, 44, 22, 50,
+    # H. google without ntfy, set up as in G, until 53 installs ntfy. 23 clears the phone's setup.
+    52, 55, 53, 23,
+    # I. foss, on the same phone, with ntfy until 49 uninstalls it.
+    56, 54, 49,
+    # J. The fresh install empties the test server, so it runs last.
     65,
 ]
 
@@ -418,7 +419,15 @@ both = { kotlin = ["google/", "foss/", "Flavor", "AppFlavor"] }
 
 [[sections]]
 name = "Sharing"
-kotlin = ["RollCallPlugin", "SharedFiles", "main/AndroidManifest.xml"]
+kotlin = [
+    "RollCallPlugin",
+    "SharedFiles",
+    "main/AndroidManifest.xml",
+    # Uploading a shared or chosen model.
+    "ModelUpload",
+    "UploadLog",
+    "UploadSource",
+]
 web = [
     "lib/share/",
     "routes/share/",
