@@ -126,7 +126,8 @@ jobs:
       - name: Audit dependencies
         run: |
           uv export --quiet --no-hashes --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
-          uv run pip-audit --disable-pip --no-deps -r "$RUNNER_TEMP/requirements.txt"
+          # Pillow's advisory is an approved exception (CODING_STANDARDS.md, Approved exceptions).
+          uv run pip-audit --disable-pip --no-deps --ignore-vuln CVE-2026-137940 -r "$RUNNER_TEMP/requirements.txt"
 
   web:
     needs: changes
