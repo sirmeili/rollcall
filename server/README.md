@@ -21,7 +21,7 @@ Run the server with live reload: `uv run uvicorn rollcall.main:create_app --fact
 
 **Migrations.** Apply them by hand with `uv run alembic upgrade head`. After changing `db/models.py`, create one with `uv run alembic revision --autogenerate -m "describe the change"`, then review the generated file. Never edit a migration that has been merged. `uv run alembic check` checks that the models and migrations match.
 
-**Audit dependencies.** `uv export --quiet --no-hashes --no-emit-project -o requirements-audit.txt`, then `uv run pip-audit --disable-pip --no-deps -r requirements-audit.txt`. The exported file is ignored by git.
+**Audit dependencies.** `uv export --quiet --no-hashes --no-emit-project -o requirements-audit.txt`, then `uv run pip-audit --disable-pip --no-deps --ignore-vuln CVE-2026-137940 -r requirements-audit.txt`, which skips only the advisory approved in [CODING_STANDARDS.md](../CODING_STANDARDS.md#approved-exceptions). The exported file is ignored by git.
 
 **Tools.** Each has its own section below.
 
