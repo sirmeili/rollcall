@@ -45,10 +45,11 @@ class ScopeRepo:
             env=env,
         )
 
-    def check(self, base: str, head: str) -> subprocess.CompletedProcess[str]:
+    def check(self, base: str, head: str, folder: str = ".") -> subprocess.CompletedProcess[str]:
+        """Run the check from that folder of the repository."""
         return subprocess.run(
             [sys.executable, str(SCRIPT), "--check", base, head],
-            cwd=self.root,
+            cwd=self.root / folder,
             capture_output=True,
             text=True,
         )

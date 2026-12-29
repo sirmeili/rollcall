@@ -33,9 +33,17 @@ def merge_base(base: str, head: str) -> str:
     return git("merge-base", base, head).strip()
 
 
+def _from_top(path: str) -> str:
+    """The path from the repository's root, whichever folder the script runs in, as CI's check
+    runs in scripts/. Git reads a plain one from the current directory."""
+    return f":(top){path}"
+
+
 def changed_files(previous: str, candidate: str, paths: list[str]) -> list[str]:
     """The files changed between the two tags under `paths`, a renamed one under both names."""
-    out = git("diff", "--name-only", "--no-renames", previous, candidate, "--", *paths)
+    out = git(
+        "diff", "--name-only", "--no-renames", previous, candidate, "--", *map(_from_top, paths)
+    )
     return sorted(line for line in out.splitlines() if line)
 
 
@@ -48,7 +56,9 @@ class FileDiff:
 
 
 def file_diff(previous: str, candidate: str, path: str) -> FileDiff:
-    out = git("diff", "-U0", "--no-renames", "--no-color", previous, candidate, "--", path)
+    out = git(
+        "diff", "-U0", "--no-renames", "--no-color", previous, candidate, "--", _from_top(path)
+    )
     diff = FileDiff()
     old = new = 0
     in_hunk = False  # Before the first hunk come the file's headers, such as `--- a/path`.

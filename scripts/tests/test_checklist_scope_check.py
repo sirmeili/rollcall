@@ -14,6 +14,17 @@ def test_a_new_file_no_section_names_fails_and_is_named(repo: ScopeRepo) -> None
     assert "- server/src/rollcall/printer.py" in result.stdout.splitlines()
 
 
+def test_run_in_scripts_as_ci_does_it_still_sees_the_whole_repository(repo: ScopeRepo) -> None:
+    repo.write("server/src/rollcall/printer.py", "PRINTER = 1\n")
+    repo.write("scripts/tool.py", "TOOL = 1\n")
+    repo.tag("pr")
+
+    result = repo.check("v1.0.0", "pr", folder="scripts")
+
+    assert result.returncode == 1
+    assert "- server/src/rollcall/printer.py" in result.stdout.splitlines()
+
+
 def test_test_files_docs_and_other_files_that_trigger_nothing_pass(repo: ScopeRepo) -> None:
     repo.write("web/src/lib/api/client.test.ts", "test('x', () => {});\n")
     repo.write("server/tests/test_printer.py", "def test_x(): pass\n")
