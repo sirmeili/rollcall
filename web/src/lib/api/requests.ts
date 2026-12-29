@@ -3,12 +3,14 @@
 import {
   accessHeaders,
   api,
+  API_TIMEOUT_MS,
   ApiError,
   apiUrl,
   CSRF_HEADER,
   errorMessage,
   notifyUnauthorized,
   parseAnswer,
+  requestInit,
 } from "#lib/api/client.ts";
 import type { SimilarColor } from "#lib/api/catalog.ts";
 import type { SpoolUsage } from "#lib/api/job-usage.ts";
@@ -578,6 +580,58 @@ export function removePhoto(id: number, photoId: string): Promise<PrintRequest> 
 /** Where a request's photo is shown from, full size. */
 export function photoUrl(id: number, photoId: string): string {
   return apiUrl(`/requests/${id}/photos/${photoId}`);
+}
+
+/** Download a request's photo, for the phone app: its pages are on another site than the
+ * server, so an `<img>` there sends neither the session cookie nor the Access headers. An
+ * answer that isn't an image, such as Cloudflare Access's sign-in page, reads as "cannot
+ * reach", and so does nothing arriving for as long as `api` waits for a whole answer: a
+ * photo may be 20 MB, so only silence counts, not a slow connection. */
+export async function fetchPhoto(
+  id: number,
+  photoId: string,
+  signal: AbortSignal,
+  fetchFn: typeof fetch = fetch,
+): Promise<Blob> {
+  const url = photoUrl(id, photoId);
+  const init = requestInit(url, "GET");
+  const silence = new AbortController();
+  // Raced, as in `api`: the phone's native HTTP may not honour the abort.
+  const soon = <T>(part: Promise<T>): Promise<T> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        silence.abort();
+        reject(new Error("timed out"));
+      }, API_TIMEOUT_MS);
+    });
+    return Promise.race([part, late]).finally(() => clearTimeout(timer));
+  };
+  try {
+    const response = await soon(
+      fetchFn(url, {
+        ...init,
+        headers: { ...(init.headers as Record<string, string>), Accept: "image/*" },
+        signal: AbortSignal.any([signal, silence.signal]),
+      }),
+    );
+    if (response.status === 401) notifyUnauthorized();
+    if (!response.ok) {
+      throw new ApiError(response.status, `Request failed (${response.status})`);
+    }
+    const type = response.headers.get("Content-Type") ?? "";
+    if (!type.startsWith("image/") || !response.body) throw new Error("not a photo");
+    const reader = response.body.getReader();
+    const parts: Uint8Array<ArrayBuffer>[] = [];
+    for (;;) {
+      const { done, value } = await soon(reader.read());
+      if (done) return new Blob(parts, { type });
+      parts.push(value);
+    }
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(0, "Cannot reach the server");
+  }
 }
 
 /** Submitted requests, for the Requests link (Editors and Admins). */

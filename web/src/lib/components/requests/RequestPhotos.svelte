@@ -1,10 +1,11 @@
 <script lang="ts">
   /** Photos of the finished print, as the model file section shows its file: thumbnails
-   * that open full size. A signed-in Editor or Admin adds and removes them while the request is
-   * Done or Picked Up. */
+   * that open full size (RequestPhoto). A signed-in Editor or Admin adds and removes them while
+   * the request is Done or Picked Up. */
   import { describeError } from "#lib/api/errors.ts";
-  import { addPhotos, type PrintRequest, photoUrl, removePhoto } from "#lib/api/requests.ts";
+  import { addPhotos, type PrintRequest, removePhoto } from "#lib/api/requests.ts";
   import PhotoInput from "#lib/components/requests/PhotoInput.svelte";
+  import RequestPhoto from "#lib/components/requests/RequestPhoto.svelte";
   import { MAX_PHOTOS, pickPhotos, uploadPhotos } from "#lib/requests/photos.ts";
   import "#lib/requests/requests.css";
 
@@ -52,11 +53,8 @@
   {#if request.photos.length}
     <ul class="photos">
       {#each request.photos as photo (photo.id)}
-        {@const url = photoUrl(request.id, photo.id)}
         <li>
-          <a href={url} target="_blank" rel="noopener" title="Open {photo.name} full size">
-            <img src={url} alt={photo.name} loading="lazy" />
-          </a>
+          <RequestPhoto requestId={request.id} {photo} />
           {#if request.can_change_photos}
             <button
               type="button"
@@ -92,22 +90,6 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-  }
-
-  a {
-    display: block;
-    border-radius: 10px;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    background: var(--chip);
-    aspect-ratio: 1;
-  }
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
   }
 
   .nophotos,

@@ -1,9 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, onUnauthorized, setAccessToken, setApiBase } from "#lib/api/client.ts";
+import {
+  API_TIMEOUT_MS,
+  ApiError,
+  onUnauthorized,
+  setAccessToken,
+  setApiBase,
+} from "#lib/api/client.ts";
 import {
   addPhotos,
   changePriority,
   editRequest,
+  fetchPhoto,
   fileUrl,
   getRequest,
   listRequests,
@@ -377,5 +384,81 @@ describe("the photo calls", () => {
       detail: { problems: { photo: "That isn't a JPEG or PNG photo." } },
     });
     await expect(refused).rejects.toMatchObject({ message: "That isn't a JPEG or PNG photo." });
+  });
+});
+
+describe("downloading a photo for the phone app", () => {
+  afterEach(() => vi.useRealTimers());
+
+  const image = (body: BodyInit | null) =>
+    new Response(body, { headers: { "Content-Type": "image/png" } });
+  const never = new AbortController().signal;
+
+  it("gives the photo's bytes as they came, with its type", async () => {
+    const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]);
+    const parts = new ReadableStream({
+      start(stream) {
+        stream.enqueue(bytes.slice(0, 2));
+        stream.enqueue(bytes.slice(2));
+        stream.close();
+      },
+    });
+
+    const photo = await fetchPhoto(41, "p1", never, () => Promise.resolve(image(parts)));
+
+    expect(photo.type).toBe("image/png");
+    expect(new Uint8Array(await photo.arrayBuffer())).toEqual(bytes);
+  });
+
+  it.each([
+    ["a missing photo", new Response("{}", { status: 404 }), 404],
+    [
+      "an image sent with an error",
+      new Response("x", { status: 502, headers: { "Content-Type": "image/png" } }),
+      502,
+    ],
+    ["an answer with no type", new Response(new Uint8Array([1])), 0],
+    ["an empty image", image(null), 0],
+  ])("fails on %s", async (_what, response, status) => {
+    const failure = fetchPhoto(41, "p1", never, () => Promise.resolve(response));
+
+    await expect(failure).rejects.toBeInstanceOf(ApiError);
+    await expect(failure).rejects.toMatchObject({ status });
+  });
+
+  it("gives up when the server never answers, even if the abort is ignored", async () => {
+    vi.useFakeTimers();
+    let signal: AbortSignal | null | undefined;
+    const failure = fetchPhoto(41, "p1", never, (_url, init) => {
+      signal = init?.signal;
+      return new Promise(() => {});
+    });
+    const failed = expect(failure).rejects.toMatchObject({ status: 0 });
+
+    await vi.advanceTimersByTimeAsync(API_TIMEOUT_MS);
+
+    await failed;
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it("waits for a slow photo while it keeps arriving, and gives up once it stops", async () => {
+    vi.useFakeTimers();
+    let stream!: ReadableStreamDefaultController;
+    const slow = new ReadableStream({ start: (controller) => void (stream = controller) });
+    let state = "waiting";
+    fetchPhoto(41, "p1", never, () => Promise.resolve(image(slow))).then(
+      () => (state = "done"),
+      () => (state = "failed"),
+    );
+
+    for (let part = 0; part < 3; part += 1) {
+      await vi.advanceTimersByTimeAsync(API_TIMEOUT_MS - 1000);
+      stream.enqueue(new Uint8Array([part]));
+    }
+    await vi.advanceTimersByTimeAsync(API_TIMEOUT_MS - 1000);
+    expect(state).toBe("waiting");
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(state).toBe("failed");
   });
 });
