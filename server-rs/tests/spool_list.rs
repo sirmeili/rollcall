@@ -169,6 +169,9 @@ async fn it_says_what_is_wrong_with_each_value_without_repeating_it() {
         assert_eq!(answer.status, 422, "{query}");
         answers.push(json!({ "query": query, "answer": answer.json() }));
     }
+    // The bytes too, for the order of the fields.
+    let one = r#"{"detail":[{"type":"int_parsing","loc":["query","product_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}"#;
+    assert_eq!(stock.list("?product_id=5.").await.text, one);
     // As long as is allowed, counted in characters.
     let longest = "%C3%A9".repeat(100);
     assert!(stock.found(&format!("?q={longest}")).await.is_empty());

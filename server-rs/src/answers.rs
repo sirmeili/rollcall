@@ -7,7 +7,7 @@ use axum::body::Body;
 use axum::http::header::{ALLOW, CACHE_CONTROL, CONTENT_TYPE, WWW_AUTHENTICATE};
 use axum::http::{HeaderName, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
-use serde_json::json;
+use serde::Serialize;
 
 use crate::query::Problem;
 
@@ -63,10 +63,7 @@ impl IntoResponse for Failure {
                 detail(StatusCode::FORBIDDEN, "scanners cannot use this endpoint")
             }
             Self::TooLarge => detail(StatusCode::PAYLOAD_TOO_LARGE, "Request body too large"),
-            Self::Invalid(problems) => {
-                let body = Json(json!({ "detail": problems }));
-                (StatusCode::UNPROCESSABLE_ENTITY, body).into_response()
-            }
+            Self::Invalid(problems) => detail(StatusCode::UNPROCESSABLE_ENTITY, problems),
             Self::Starting => starting(),
             Self::Broken(reason) => {
                 eprintln!("rollcall: could not answer: {reason}");
@@ -76,8 +73,14 @@ impl IntoResponse for Failure {
     }
 }
 
-fn detail(status: StatusCode, detail: &str) -> Response {
-    (status, Json(json!({ "detail": detail }))).into_response()
+/// The body of every refusal: a text, or a list of problems.
+#[derive(Serialize)]
+struct Refusal<T> {
+    detail: T,
+}
+
+fn detail(status: StatusCode, detail: impl Serialize) -> Response {
+    (status, Json(Refusal { detail })).into_response()
 }
 
 /// The answer to any other method on a route that can only be read.

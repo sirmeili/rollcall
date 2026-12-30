@@ -10,7 +10,9 @@ pub fn whole_number(text: &str) -> Option<i64> {
         None => (false, text.strip_prefix('+').unwrap_or(text)),
     };
     let digits = match digits.split_once('.') {
-        Some((digits, zeros)) if zeros.bytes().all(|digit| digit == b'0') => digits,
+        Some((digits, zeros)) if !zeros.is_empty() && zeros.bytes().all(|zero| zero == b'0') => {
+            digits
+        }
         Some(_) => return None,
         None => digits,
     };
@@ -50,8 +52,8 @@ mod tests {
     #[test]
     fn anything_else_is_not_a_number() {
         for text in [
-            "", " ", "-", "+", "+-7", "--7", "- 7", "1 000", "1__000", "_1", "1_", "7.5", ".0",
-            "0x7", "1e3", "٧", "seven", "7.0.0",
+            "", " ", "-", "+", "+-7", "--7", "- 7", "1 000", "1__000", "_1", "1_", "7.5", "7.",
+            ".0", "0x7", "1e3", "٧", "seven", "7.0.0",
         ] {
             assert_eq!(whole_number(text), None, "{text:?}");
         }
