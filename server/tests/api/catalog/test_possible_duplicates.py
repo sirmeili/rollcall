@@ -5,7 +5,7 @@ the catalog" product of the same filament line with a close color."""
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, scan, signed_in
+from api_helpers import CSRF, admin, listed_spools, scan, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import refresh
@@ -163,7 +163,7 @@ def test_same_product_merges_the_candidate_into_the_scanned_product(
     assert product["low_stock_threshold"] == 3
     link = product["catalog_link"]
     assert (link["uuid"], link["how"], link["linked_by"]) == ("var-black", "hand", "frank")
-    [spool] = client.get("/api/v1/spools", headers=admin()).json()["items"]
+    [spool] = listed_spools(client)
     assert spool["product"]["id"] == scanned
     item = _item(client, scanned)
     # Two were on order, and the scanned spool has now arrived.

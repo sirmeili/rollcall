@@ -1,0 +1,181 @@
+//! The settings that Rust uses (docs/configuration.md), read as the Python server reads them:
+//! from the environment, then from a `.env` file in the folder the program runs in.
+//!
+//! The Python server checks every setting when it starts, and ends if one is wrong. So a mistake
+//! here only has to stop the program; it never falls back to a default.
+
+use std::path::PathBuf;
+
+use percent_encoding::percent_decode_str;
+
+use crate::hash::{Hash, hash};
+use crate::networks::Network;
+use crate::numbers::whole_number;
+use crate::variables::Variables;
+use crate::version::version;
+
+const DATABASE_URL: &str = "sqlite:///./data/rollcall.db";
+/// The private address ranges.
+const TRUSTED_NETWORKS: &str =
+    "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8,::1/128,fc00::/7,fe80::/10";
+const SESSION_DAYS: &str = "30";
+const COOKIE_SECURE: &str = "true";
+/// The proxies that are believed when FORWARDED_ALLOW_IPS isn't in the environment.
+const LOCAL_PROXIES: &str = "127.0.0.1,::1";
+
+#[derive(Clone, Debug)]
+pub struct Settings {
+    /// The SQLite database's file.
+    pub database: PathBuf,
+    /// The hash of ADMIN_TOKEN, which acts as an Admin. None: no such token is accepted.
+    pub admin_token: Option<Hash>,
+    /// The LAN: bearer tokens are accepted only from here.
+    pub trusted_networks: Vec<Network>,
+    pub proxies: Proxies,
+    /// How long a sign-in lasts, unless a number of days is saved in the app.
+    pub session_days: i64,
+    pub cookie_secure: bool,
+    /// The release this server is.
+    pub version: String,
+}
+
+/// Whose `X-Forwarded-For` is believed, which is decided twice (client.rs).
+#[derive(Clone, Debug)]
+pub struct Proxies {
+    /// uvicorn's rule: FORWARDED_ALLOW_IPS from the environment only, without the networks that
+    /// have a part of an address after the slash, or this machine if it isn't set.
+    pub uvicorn: Vec<Network>,
+    /// RollCall's rule: FORWARDED_ALLOW_IPS, or none if it isn't set.
+    pub rollcall: Vec<Network>,
+}
+
+impl Settings {
+    pub fn read(variables: &Variables) -> Result<Self, String> {
+        let proxies = Proxies {
+            uvicorn: uvicorns_proxies(variables.in_environment("FORWARDED_ALLOW_IPS")),
+            rollcall: networks(variables, "FORWARDED_ALLOW_IPS", "")?,
+        };
+        Ok(Self {
+            database: database_file(&variables.get_or("DATABASE_URL", DATABASE_URL))?,
+            admin_token: variables
+                .get("ADMIN_TOKEN")
+                .filter(|token| !token.is_empty())
+                .map(|token| hash(&token)),
+            trusted_networks: networks(variables, "TRUSTED_NETWORKS", TRUSTED_NETWORKS)?,
+            proxies,
+            session_days: session_days(&variables.get_or("SESSION_DAYS", SESSION_DAYS))?,
+            cookie_secure: yes_or_no(&variables.get_or("COOKIE_SECURE", COOKIE_SECURE))?,
+            version: version(
+                &variables
+                    .in_environment("ROLLCALL_VERSION")
+                    .unwrap_or_default(),
+                &variables
+                    .in_environment("ROLLCALL_COMMIT")
+                    .unwrap_or_default(),
+            ),
+        })
+    }
+}
+
+fn networks(variables: &Variables, name: &str, default: &str) -> Result<Vec<Network>, String> {
+    variables
+        .get_or(name, default)
+        .split(',')
+        .map(str::trim)
+        .filter(|network| !network.is_empty())
+        .map(|network| Network::parse(network).ok_or(format!("{name}: not a network: {network}")))
+        .collect()
+}
+
+fn uvicorns_proxies(setting: Option<String>) -> Vec<Network> {
+    setting
+        .unwrap_or(LOCAL_PROXIES.to_owned())
+        .split(',')
+        .filter_map(|network| Network::parse_exact(network.trim()))
+        .collect()
+}
+
+/// The file in a URL such as `sqlite:////data/rollcall.db`: what follows the third slash.
+fn database_file(url: &str) -> Result<PathBuf, String> {
+    let file = url
+        .strip_prefix("sqlite:///")
+        .or(url.strip_prefix("sqlite+pysqlite:///"))
+        .map(|rest| rest.split('?').next().unwrap_or(rest))
+        .map(|file| percent_decode_str(file).decode_utf8_lossy().into_owned())
+        .unwrap_or_default();
+    // Two processes can't share a database in memory.
+    if file.is_empty() || file == ":memory:" || file.starts_with("file:") {
+        return Err(
+            "DATABASE_URL must be a SQLite file, such as sqlite:////data/rollcall.db".into(),
+        );
+    }
+    Ok(PathBuf::from(file))
+}
+
+fn session_days(text: &str) -> Result<i64, String> {
+    whole_number(text)
+        .filter(|days| (1..=365).contains(days))
+        .ok_or("SESSION_DAYS must be a whole number from 1 to 365".to_owned())
+}
+
+fn yes_or_no(text: &str) -> Result<bool, String> {
+    match text.to_lowercase().as_str() {
+        "1" | "on" | "t" | "true" | "y" | "yes" => Ok(true),
+        "0" | "off" | "f" | "false" | "n" | "no" => Ok(false),
+        _ => Err("COOKIE_SECURE must be true or false".to_owned()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn read(environment: &[(&str, &str)]) -> Result<Settings, String> {
+        Settings::read(&Variables::new(environment, ""))
+    }
+
+    #[test]
+    fn nothing_has_to_be_set() {
+        let settings = read(&[]).unwrap();
+
+        assert_eq!(settings.database, PathBuf::from("./data/rollcall.db"));
+        assert_eq!(settings.admin_token, None);
+        assert_eq!(settings.trusted_networks.len(), 7);
+        assert_eq!(settings.proxies.uvicorn.len(), 2);
+        assert!(settings.proxies.rollcall.is_empty());
+        assert_eq!(settings.session_days, 30);
+        assert!(settings.cookie_secure);
+        assert_eq!(settings.version, "dev");
+    }
+
+    #[test]
+    fn the_database_is_a_file() {
+        for (url, file) in [
+            ("sqlite:////data/rollcall.db", "/data/rollcall.db"),
+            ("sqlite+pysqlite:///a%20b.db?timeout=5", "a b.db"),
+        ] {
+            let settings = read(&[("DATABASE_URL", url)]).unwrap();
+            assert_eq!(settings.database, PathBuf::from(file));
+        }
+        for url in ["", "sqlite://", "sqlite:///:memory:", "postgresql://a/b"] {
+            let mistake = read(&[("DATABASE_URL", url)]).unwrap_err();
+            assert!(mistake.contains("must be a SQLite file"), "{url}");
+        }
+    }
+
+    #[test]
+    fn a_mistake_is_refused() {
+        for (name, value) in [
+            ("TRUSTED_NETWORKS", "10.0.0.0/8, home"),
+            ("FORWARDED_ALLOW_IPS", "*"),
+            ("SESSION_DAYS", "0"),
+            ("SESSION_DAYS", "366"),
+            ("SESSION_DAYS", ""),
+            ("COOKIE_SECURE", "maybe"),
+            ("COOKIE_SECURE", ""),
+        ] {
+            let mistake = read(&[(name, value)]).unwrap_err();
+            assert!(mistake.contains(name), "{name}={value}: {mistake}");
+        }
+    }
+}

@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, bearer, scan
+from api_helpers import CSRF, bearer, listed_spools, scan
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import BLACK, REQUESTS, person, stock, submitted
@@ -97,7 +97,7 @@ def test_a_covered_choice_holds_all_it_wants(
 
 
 def _spool(client: TestClient, product_id: int) -> int:
-    [spool] = client.get(f"/api/v1/spools?product_id={product_id}", headers=admin()).json()["items"]
+    [spool] = listed_spools(client, product_id)
     return spool["id"]
 
 

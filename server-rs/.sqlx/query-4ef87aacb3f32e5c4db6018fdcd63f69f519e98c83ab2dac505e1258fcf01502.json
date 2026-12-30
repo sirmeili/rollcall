@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            SELECT spool.id AS \"id!\"\n            FROM spool JOIN product ON product.id = spool.product_id\n            WHERE (?1 IS NULL\n                   OR coalesce(spool.state, 'unknown') IN (SELECT value FROM json_each(?1)))\n              AND (?2 IS NULL OR spool.product_id = ?2)\n              AND (?3 IS NULL OR lower(product.filament_type) = ?3)\n              AND (?4 IS NULL OR lower(spool.location) = ?4)\n              AND (?5 IS NULL\n                   OR lower(product.display_name) LIKE ?5 ESCAPE '\\'\n                   OR lower(product.filament_type) LIKE ?5 ESCAPE '\\'\n                   OR lower(spool.location) LIKE ?5 ESCAPE '\\'\n                   OR lower(spool.notes) LIKE ?5 ESCAPE '\\')\n            ORDER BY spool.id DESC\n            ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4ef87aacb3f32e5c4db6018fdcd63f69f519e98c83ab2dac505e1258fcf01502"
+}

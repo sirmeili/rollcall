@@ -4,7 +4,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from enum import StrEnum
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from rollcall.db.models import Event, PrinterSlot, Product, Spool, Tag
@@ -119,70 +119,6 @@ def product_counts(session: Session, product: Product) -> ProductCounts:
 
 def products(session: Session) -> list[Product]:
     return sorted(session.scalars(select(Product)), key=_name_key)
-
-
-@dataclass(frozen=True)
-class SpoolFilter:
-    states: tuple[str, ...] = ()  # sealed, open, empty or unknown
-    product_id: int | None = None
-    filament_type: str | None = None
-    location: str | None = None
-    search: str | None = None
-
-
-def _filtered_spools(spool_filter: SpoolFilter) -> Select[tuple[Spool]]:
-    query = select(Spool).join(Spool.product)
-    if spool_filter.states:
-        known = [SpoolState(s) for s in spool_filter.states if s != UNKNOWN]
-        conditions = [Spool.state.in_(known)] if known else []
-        if UNKNOWN in spool_filter.states:
-            conditions.append(Spool.state.is_(None))
-        query = query.where(or_(*conditions))
-    if spool_filter.product_id is not None:
-        query = query.where(Spool.product_id == spool_filter.product_id)
-    if spool_filter.filament_type is not None:
-        wanted = spool_filter.filament_type.strip().lower()
-        query = query.where(func.lower(Product.filament_type) == wanted)
-    if spool_filter.location is not None:
-        query = query.where(func.lower(Spool.location) == spool_filter.location.strip().lower())
-    if spool_filter.search and spool_filter.search.strip():
-        pattern = f"%{_escape_like(spool_filter.search.strip().lower())}%"
-        query = query.where(
-            or_(
-                *(
-                    func.lower(column).like(pattern, escape="\\")
-                    for column in (
-                        Product.display_name,
-                        Product.filament_type,
-                        Spool.location,
-                        Spool.notes,
-                    )
-                )
-            )
-        )
-    return query
-
-
-def _escape_like(text: str) -> str:
-    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
-def spools(
-    session: Session, spool_filter: SpoolFilter, *, limit: int, offset: int
-) -> tuple[list[Spool], int]:
-    """A page of matching spools, newest first, and the total number that match."""
-    query = _filtered_spools(spool_filter)
-    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
-    page = session.scalars(
-        query.options(
-            selectinload(Spool.product),
-            selectinload(Spool.slots).selectinload(PrinterSlot.printer),
-        )
-        .order_by(Spool.id.desc())
-        .limit(limit)
-        .offset(offset)
-    )
-    return list(page), total
 
 
 def _event_query() -> Select[tuple[Event]]:

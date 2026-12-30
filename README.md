@@ -35,7 +35,7 @@ Each spool carries two tags with different UIDs but the same tray UID. The tray 
 | Scanner | Reads tags, derives keys and posts raw tag data; shows the spool and takes the action | ESP32 "Cheap Yellow Display", PN532 reader, three soft-key buttons; PlatformIO, Arduino, LVGL |
 | Phone scanner | An Android phone as a scanner (on phones whose NFC supports MIFARE Classic), plus the full web app; set up by signing in (or paired by a QR code from the Devices page); in Android's share sheet, a link or a 3MF or STL file shared from another app opens a new print request with it, and a link can open the shopping list's Add form for filament instead | Capacitor around the web app, with a Kotlin NFC plugin |
 | Server | Decodes tags, stores every change as an immutable event, derives spool state and serves the API | Python 3.12, FastAPI, SQLAlchemy, SQLite, Alembic |
-| Front door | Listens on the server's port, runs the Python server as its child process and forwards every request to it, while the server moves to Rust one part at a time ([ADR 0033](docs/adr/0033-the-server-moves-to-rust.md)) | Rust, axum, tokio |
+| Front door | Listens on the server's port, answers health and the spool list, runs the Python server as its child process and forwards every other request to it, while the server moves to Rust one part at a time ([ADR 0033](docs/adr/0033-the-server-moves-to-rust.md)) | Rust, axum, tokio, sqlx |
 | Web UI | Check stock, fix mistakes and manage products, devices and users | SvelteKit (TypeScript), built to static files served by the server |
 | Printer link | Reads AMS trays and print jobs read-only to detect opened spools, track remaining % and record each print the printer runs | Local MQTT from the P1S |
 | Home Assistant | Inventory and low-stock entities, plus events for automations | MQTT discovery, REST API |
@@ -115,7 +115,7 @@ The server needs Python 3.12 and [uv](https://docs.astral.sh/uv/). From `server/
 uv sync                # Install dependencies
 uv run pytest          # Run tests with the 90% coverage gate
 uv run ruff check .    # Lint
-uv run uvicorn rollcall.main:create_app --factory --reload
+uv run uvicorn rollcall.main:create_app --factory --reload   # Without the routes that moved to Rust
 ```
 
 The front door needs Rust, which [rustup](https://rustup.rs) installs at the pinned version, and Linux, or Docker on Windows ([server-rs/README.md](server-rs/README.md#on-windows)). From `server-rs/`, with the server's environment on the `PATH`:
@@ -123,6 +123,7 @@ The front door needs Rust, which [rustup](https://rustup.rs) installs at the pin
 ```sh
 cargo nextest run --locked                             # Run tests
 cargo clippy --all-targets --locked -- -D warnings     # Lint
+(cd ../server && sh ../server-rs/dev/run.sh --listen 127.0.0.1:8000)   # Run the whole server
 ```
 
 The web app needs Node.js 24. From `web/`:

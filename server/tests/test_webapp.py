@@ -90,14 +90,14 @@ def test_unknown_api_paths_are_404_not_the_app(client: TestClient, path: str) ->
 
 
 def test_the_api_still_works(client: TestClient) -> None:
-    assert client.get("/api/v1/health").json()["status"] == "ok"
+    assert client.get("/api/v1/auth/me").json()["detail"].startswith("Not signed in")
 
 
 def test_without_a_build_only_the_api_is_served(db_url: str, tmp_path: Path) -> None:
     app = create_app(Settings(database_url=db_url, web_dir=tmp_path / "none", _env_file=None))
     with TestClient(app) as client:
         assert client.get("/").status_code == 404
-        assert client.get("/api/v1/health").status_code == 200
+        assert client.get("/api/v1/auth/me").status_code == 401
 
 
 def test_the_default_build_is_web_build_in_the_checkout() -> None:

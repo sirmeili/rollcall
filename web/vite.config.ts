@@ -14,7 +14,7 @@ export default defineConfig({
     svelteTesting(),
   ],
   server: {
-    // `npm run dev` talks to a local server started with uvicorn on port 8000.
+    // `npm run dev` talks to a local server on port 8000 (README.md, Live reload).
     proxy: { "/api": "http://localhost:8000" },
   },
   test: {

@@ -3,7 +3,7 @@
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, signed_in
+from api_helpers import CSRF, listed_spools, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -138,7 +138,7 @@ def test_editors_and_admins_set_a_spool_price_over_the_default(
 
     assert response.status_code == 200, response.text
     assert _price(response.json()) == (1450, 1450, "spool")
-    listed = viewer.get("/api/v1/spools").json()["items"][0]
+    listed = listed_spools(viewer)[0]
     assert _price(listed) == (1450, 1450, "spool")
 
 

@@ -9,8 +9,11 @@ from uuid import uuid4
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
+from sqlalchemy import select
 
+from rollcall.api.views import spool_row
 from rollcall.config import Settings
+from rollcall.db.models import Spool
 from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 from rollcall.main import create_app
@@ -71,6 +74,16 @@ def scan(
     client: TestClient, token: str, tag: SyntheticTag, action: str, **kw: Any
 ) -> dict[str, Any]:
     return post_scan(client, token, scan_body(tag, action, **kw))
+
+
+def listed_spools(client: TestClient, product_id: int | None = None) -> list[dict[str, Any]]:
+    """Every spool, or a product's, newest first, each as the API shows it. The list's own route
+    is in the Rust front door (`server-rs/`), which these tests run without."""
+    query = select(Spool).order_by(Spool.id.desc())
+    if product_id is not None:
+        query = query.where(Spool.product_id == product_id)
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        return [spool_row(spool).model_dump(mode="json") for spool in session.scalars(query)]
 
 
 # --- Web app users ------------------------------------------------------------------------

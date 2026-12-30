@@ -36,6 +36,8 @@ RUN uv sync --locked --no-dev --no-editable
 FROM rust:1.99.1-slim-trixie@sha256:f6c4a35d21dbb3c89d7a8d056c193e94fc09037f2b58dd858b09c39a47dd02d7 AS front-door
 WORKDIR /src/server-rs
 COPY server-rs/Cargo.toml server-rs/Cargo.lock ./
+# The saved answers about the SQL queries, so that no database is needed here.
+COPY server-rs/.sqlx ./.sqlx
 COPY server-rs/src ./src
 RUN cargo build --release --locked
 

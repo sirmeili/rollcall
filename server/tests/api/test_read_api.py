@@ -1,5 +1,5 @@
-"""The read endpoints behind the web app's pages: inventory, products, spools, activity
-and review."""
+"""The read endpoints behind the web app's pages: inventory, products, a spool, activity
+and review. The list of spools is in the Rust front door, with its tests (`server-rs/`)."""
 
 from datetime import UTC, datetime
 from uuid import UUID
@@ -205,84 +205,6 @@ def test_products_list_and_detail(client: TestClient, token: str, viewer: TestCl
 # --- Spools ----------------------------------------------------------------------------------
 
 
-def _ids(response) -> list[int]:  # noqa: ANN001
-    return [s["id"] for s in response.json()["items"]]
-
-
-def test_spools_are_listed_newest_first(client: TestClient, token: str, viewer: TestClient) -> None:
-    _stock(client, token)
-
-    page = viewer.get("/api/v1/spools").json()
-
-    assert page["total"] == 6
-    assert [s["id"] for s in page["items"]] == [6, 5, 4, 3, 2, 1]
-    first = page["items"][-1]
-    assert first["state"] == "sealed"
-    assert first["product"]["display_name"] == "PLA Basic #000000"
-    assert first["placeholder"] is False
-    assert first["received_at"] is not None
-
-
-def test_spools_filter_by_state_and_product(
-    client: TestClient, token: str, viewer: TestClient
-) -> None:
-    _stock(client, token)
-
-    assert _ids(viewer.get("/api/v1/spools", params={"state": "open"})) == [6, 3]
-    assert _ids(viewer.get("/api/v1/spools", params={"state": ["open", "empty"]})) == [6, 4, 3]
-    assert _ids(viewer.get("/api/v1/spools", params={"product_id": 2})) == [5]
-    assert viewer.get("/api/v1/spools", params={"state": "lost"}).status_code == 422
-
-
-def test_spools_filter_by_unknown_state(client: TestClient, token: str, viewer: TestClient) -> None:
-    received = scan(client, token, SyntheticTag(), "received")
-    scan(client, token, SyntheticTag(), "received")
-    client.post(f"/api/v1/events/{received['event_id']}/revert", headers=admin())
-
-    response = viewer.get("/api/v1/spools", params={"state": ["unknown", "empty"]})
-
-    assert _ids(response) == [1]
-    assert response.json()["items"][0]["state"] == "unknown"
-
-
-def test_spools_filter_by_location_and_search(
-    client: TestClient, token: str, viewer: TestClient, db: Session
-) -> None:
-    _stock(client, token)
-    db.get(Spool, 1).location = "Shelf A"
-    db.get(Spool, 2).location = "shelf a"
-    db.get(Spool, 5).notes = "for the 100% infill test"
-    db.commit()
-
-    assert _ids(viewer.get("/api/v1/spools", params={"location": "SHELF A "})) == [2, 1]
-    assert _ids(viewer.get("/api/v1/spools", params={"q": "petg"})) == [6]
-    assert _ids(viewer.get("/api/v1/spools", params={"q": "shelf"})) == [2, 1]
-    assert _ids(viewer.get("/api/v1/spools", params={"q": "100%"})) == [5]
-    assert _ids(viewer.get("/api/v1/spools", params={"q": "_"})) == []
-    assert len(_ids(viewer.get("/api/v1/spools", params={"q": "  "}))) == 6
-
-
-def test_spools_filter_by_type(client: TestClient, token: str, viewer: TestClient) -> None:
-    _stock(client, token)
-
-    assert _ids(viewer.get("/api/v1/spools", params={"type": " petg"})) == [6]
-    assert _ids(viewer.get("/api/v1/spools", params={"type": "PLA", "state": "open"})) == [3]
-    assert _ids(viewer.get("/api/v1/spools", params={"type": "ABS"})) == []
-    assert viewer.get("/api/v1/spools", params={"type": "x" * 33}).status_code == 422
-
-
-def test_spools_are_paged(client: TestClient, token: str, viewer: TestClient) -> None:
-    _stock(client, token)
-
-    page = viewer.get("/api/v1/spools", params={"limit": 2, "offset": 2}).json()
-
-    assert [s["id"] for s in page["items"]] == [4, 3]
-    assert (page["total"], page["limit"], page["offset"]) == (6, 2, 2)
-    assert viewer.get("/api/v1/spools", params={"limit": 0}).status_code == 422
-    assert viewer.get("/api/v1/spools", params={"limit": 201}).status_code == 422
-    assert viewer.get("/api/v1/spools", params={"offset": -1}).status_code == 422
-
-
 def test_spool_detail_has_tags_and_a_timeline(
     app: FastAPI, client: TestClient, token: str, viewer: TestClient
 ) -> None:
@@ -325,17 +247,6 @@ def test_spool_detail_has_tags_and_a_timeline(
 
 def test_unknown_spools_are_404(client: TestClient, viewer: TestClient) -> None:
     assert viewer.get("/api/v1/spools/42").status_code == 404
-
-
-def test_placeholders_are_marked(client: TestClient, viewer: TestClient, db: Session) -> None:
-    product = Product(filament_type="TPU", color_rgba="00FF00FF", display_name="TPU 95A")
-    db.add(Spool(product=product))
-    db.commit()
-
-    [row] = viewer.get("/api/v1/spools").json()["items"]
-
-    assert row["placeholder"] is True
-    assert row["state"] == "unknown"
 
 
 # --- Activity and review ---------------------------------------------------------------------
@@ -413,7 +324,6 @@ def test_review_lists_unidentified_tags(client: TestClient, token: str, viewer: 
         "/api/v1/inventory",
         "/api/v1/products",
         "/api/v1/products/1",
-        "/api/v1/spools",
         "/api/v1/spools/1",
         "/api/v1/events",
         "/api/v1/review",

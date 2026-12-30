@@ -23,6 +23,16 @@ uvicorn works out `X-Forwarded-For` and `X-Forwarded-Proto` from trusted proxies
 - **The Python server ends before it is ready**, such as for a database it refuses: the front door exits with the same code. Docker's restart policy then applies, as before.
 - **The container is stopped**: the front door stops accepting connections and asks the Python server to stop, which finishes the open requests first. After 8 seconds it is killed, since Docker kills the container after 10.
 
+## Sharing the database
+
+- **Python owns the tables.** Its migrations run when it starts, before it answers. The front door reads nothing from the database until the Python server has said, for the first time, that it is ready; until then its own routes answer 502 too.
+- **Both processes use WAL mode and wait up to 5 seconds** for the other's write, as the Python server already did in 1.4.0. So the file's format doesn't change, and an older image still opens it. Writes in Rust are kept to short transactions.
+- **On stop**, the front door closes the database after the Python server has ended, so that nothing is left in the `-wal` file.
+
+## Health
+
+The front door answers `/api/v1/health`. It asks the Python server for the state of the Home Assistant links, over the socket. If that gives no answer within 3 seconds, health is the same 502 as any request the Python server doesn't answer. So the container's health check fails, and the web and phone apps see a server that is starting or restarting.
+
 ## Considered options
 
 - **A port on loopback instead of a Unix socket**: any process in the container could reach it and claim any address.
@@ -30,6 +40,7 @@ uvicorn works out `X-Forwarded-For` and `X-Forwarded-Proto` from trusted proxies
 
 ## Consequences
 
-- Both processes will use the same SQLite file once Rust serves a route that reads it.
+- Both processes read the same settings, and must read them alike: `server-rs/src/settings.rs` and `server/src/rollcall/config.py`.
+- FastAPI no longer knows the routes that moved, so `server/src/rollcall/moved_routes.json` keeps their part of the API docs.
 - Each background job runs in one process only: the change that turns it on in Rust turns it off in Python.
 - An image can't be given another command to run without `--entrypoint`. `deploy/candidate/compose.yaml` sets its services' `entrypoint` for this reason.

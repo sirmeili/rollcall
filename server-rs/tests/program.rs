@@ -7,7 +7,7 @@ use std::net::TcpListener;
 use std::time::{Duration, Instant};
 
 use nix::sys::signal::{Signal, kill};
-use support::program::{Program, is_running};
+use support::program::{DATABASE, Program, WEB_PAGE, is_running};
 
 const ANY_PORT: [&str; 2] = ["--listen", "127.0.0.1:0"];
 
@@ -16,14 +16,14 @@ fn the_real_server_answers_through_the_front_door() {
     let program = Program::start();
     program.wait_until_ready();
 
-    let health = program.get("/api/v1/health", "");
+    let page = program.get("/", "");
 
-    assert!(health.starts_with("HTTP/1.1 200 OK"), "{health}");
-    assert!(health.contains("x-rollcall: 1"), "{health}");
-    assert!(health.contains(r#""status":"ok""#), "{health}");
+    assert!(page.starts_with("HTTP/1.1 200 OK"), "{page}");
+    assert!(page.contains("x-rollcall: 1"), "{page}");
+    assert!(page.contains(WEB_PAGE), "{page}");
     // uvicorn's access log names the client, not the socket.
     assert!(program.log().contains("127.0.0.1:"), "{}", program.log());
-    program.wait_for_log("\"GET /api/v1/health HTTP/1.1\" 200", 1);
+    program.wait_for_log("\"GET / HTTP/1.1\" 200", 1);
 }
 
 /// The API docs are answered only on the LAN (ADR-0006). Here 10.0.0.0/8 is the LAN, so the
@@ -100,6 +100,9 @@ fn a_stop_signal_stops_both_processes_in_order() {
         let mut program = Program::start();
         program.wait_until_ready();
         let python = program.python();
+        // The front door opens the database too.
+        let list = program.get("/api/v1/spools", "Authorization: Bearer rcm_unknown\r\n");
+        assert!(list.starts_with("HTTP/1.1 401"), "{list}");
 
         program.signal(signal);
 
@@ -107,7 +110,27 @@ fn a_stop_signal_stops_both_processes_in_order() {
         assert!(!is_running(python));
         // uvicorn's last words, once the app has stopped its own work.
         assert!(program.log().contains("Application shutdown complete"));
+        // The database is one whole file again, so a copy of it misses nothing.
+        let database = program.folder.path().join(DATABASE);
+        assert!(database.exists());
+        assert!(!database.with_extension("db-wal").exists(), "{signal}");
     }
+}
+
+/// The Python server creates and migrates the database, which until then may lack a table.
+#[test]
+fn the_database_is_left_alone_until_the_python_server_is_ready() {
+    let slow = ["--listen", "127.0.0.1:0", "--", "sh", "-c", "sleep 60"];
+    let program = Program::start_with(&slow, &[]);
+    program.wait_for_log("listening on", 1);
+
+    let token = "Authorization: Bearer rcm_unknown\r\n";
+    let list = program.get("/api/v1/spools", token);
+    let health = program.get("/api/v1/health", "");
+
+    assert!(list.starts_with("HTTP/1.1 502"), "{list}");
+    assert!(health.starts_with("HTTP/1.1 502"), "{health}");
+    assert!(!program.folder.path().join(DATABASE).exists());
 }
 
 #[test]

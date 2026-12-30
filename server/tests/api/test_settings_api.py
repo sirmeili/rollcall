@@ -76,7 +76,7 @@ def test_saving_applies_at_once_and_never_returns_the_secret(
     assert settings["ha_token"]["set"] is True
     rest = app.state.home_assistant.sender.rest
     assert rest is not None and rest.url == "http://ha.local:8123"
-    assert client.get("/api/v1/health").json()["home_assistant"]["events"] == "ready"
+    assert app.state.home_assistant.sender.status.value == "ready"
 
 
 def test_nothing_changed_does_not_restart(app: FastAPI, client: TestClient) -> None:

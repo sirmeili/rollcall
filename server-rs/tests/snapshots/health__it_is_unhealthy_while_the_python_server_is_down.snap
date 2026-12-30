@@ -1,0 +1,8 @@
+---
+source: tests/health.rs
+expression: down.summary()
+---
+502 {"detail":"RollCall is starting or restarting. Try again in a moment."}
+cache-control: no-store
+content-length: 71
+content-type: application/json

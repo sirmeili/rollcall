@@ -27,7 +27,7 @@ jobs:
       server: ${{ github.event_name == 'push' || steps.filter.outputs.server == 'true' }}
       server-rs: ${{ github.event_name == 'push' || steps.filter.outputs.server-rs == 'true' }}
       web: ${{ github.event_name == 'push' || steps.filter.outputs.web == 'true' }}
-      e2e: ${{ github.event_name == 'push' || steps.filter.outputs.server == 'true' || steps.filter.outputs.web == 'true' }}
+      e2e: ${{ github.event_name == 'push' || steps.filter.outputs.server == 'true' || steps.filter.outputs.server-rs == 'true' || steps.filter.outputs.web == 'true' }}
       android: ${{ github.event_name == 'push' || steps.filter.outputs.android == 'true' }}
     steps:
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -173,12 +173,23 @@ jobs:
         with:
           tool: cargo-nextest@0.9.154,cargo-llvm-cov@0.9.4,cargo-deny@0.22.3
           fallback: none
+      # cargo-sqlx has no ready-made download for install-action, so it is compiled once and kept.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: sqlx
+        with:
+          path: ~/.cargo/bin/cargo-sqlx
+          key: cargo-sqlx-0.9.1
+      - name: Install sqlx's tool
+        if: steps.sqlx.outputs.cache-hit != 'true'
+        run: cargo install --locked sqlx-cli@0.9.1 --no-default-features --features sqlite
       - name: Check formatting
         run: cargo fmt --check
       - name: Lint
         run: cargo clippy --all-targets --locked -- -D warnings
       - name: Audit dependencies and licences
         run: cargo deny --locked check
+      - name: Check the saved queries match the code and the migrations
+        run: sh dev/refresh-queries.sh --check
       - name: Run tests with coverage gate
         run: cargo llvm-cov nextest --locked --fail-under-lines 90
 
@@ -209,11 +220,10 @@ jobs:
       - name: Build
         run: npm run build
 
-  # Runs when either side changes, once neither server nor web has failed (one of them may
-  # have been skipped). It runs the Python server alone, so server-rs/ doesn't start it: the
-  # Image workflow runs the image with the front door.
+  # Runs when any side changes, once none of server, server-rs and web has failed (some may
+  # have been skipped). It runs the front door with the Python server behind it.
   e2e:
-    needs: [changes, server, web]
+    needs: [changes, server, server-rs, web]
     if: ${{ !cancelled() && !failure() && needs.changes.outputs.e2e == 'true' }}
     runs-on: ubuntu-latest
     defaults:
@@ -234,6 +244,16 @@ jobs:
       - name: Install server dependencies
         run: uv sync --locked
         working-directory: server
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            server-rs/target
+          key: server-rs-e2e-${{ hashFiles('server-rs/Cargo.lock', 'server-rs/rust-toolchain.toml') }}
+      # Here rather than when Playwright starts the server, which waits only so long.
+      - name: Build the front door
+        run: rustup toolchain install && cargo build --locked
+        working-directory: server-rs
       - name: Install web dependencies
         run: npm ci
       - name: Install the browser

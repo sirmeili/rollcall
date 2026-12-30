@@ -29,13 +29,13 @@ from rollcall.db.models import Event
 from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import EventSource, Role
 from rollcall.main import create_app
+from rollcall.moved_routes import moved_routes
 
 # Every route that needs a role, and the lowest role allowed.
 ROUTES = [
     ("get", "/api/v1/inventory", Role.VIEWER),
     ("get", "/api/v1/products", Role.VIEWER),
     ("get", "/api/v1/products/99", Role.VIEWER),
-    ("get", "/api/v1/spools", Role.VIEWER),
     ("get", "/api/v1/spools/99", Role.VIEWER),
     ("get", "/api/v1/events", Role.VIEWER),
     ("get", "/api/v1/review", Role.VIEWER),
@@ -127,7 +127,6 @@ NOT_SCANNER_ROUTES = [(m, path) for m, path, _ in ROUTES if not path.endswith("/
 # or REQUEST_ROUTES and COLLECTION_ROUTES.
 EXEMPT = [
     # Open to anyone.
-    ("get", "/api/v1/health"),
     ("get", "/api/v1/setup"),
     ("post", "/api/v1/setup"),
     # Signing in and out, and the signed-in user's own account.
@@ -165,7 +164,11 @@ def _template_of(method: str, path: str, served: set[tuple[str, str]]) -> tuple[
 
 
 def test_every_served_route_is_in_the_matrix_or_exempt(app: FastAPI) -> None:
-    served = {(m, path) for path, ops in app.openapi()["paths"].items() for m in ops}
+    described = {(m, path) for path, ops in app.openapi()["paths"].items() for m in ops}
+    # Those the Rust front door serves are described too; its own tests are in server-rs/.
+    moved = {(m, path) for path, ops in moved_routes()["paths"].items() for m in ops}
+    assert moved <= described
+    served = described - moved
 
     listed = {_template_of(m, path, served) for m, path, _ in ROUTES + USER_ROUTES + REQUEST_ROUTES}
     listed |= {_template_of(m, path, served) for m, path in COLLECTION_ROUTES}
@@ -396,7 +399,7 @@ def test_api_docs_are_lan_only(app: FastAPI, client: TestClient, path: str) -> N
 
 def test_security_headers_are_on_every_response(client: TestClient) -> None:
     for response in (
-        client.get("/api/v1/health"),
+        client.get("/api/v1/setup"),
         client.get("/api/v1/devices"),
         client.post("/api/v1/scans", content=b"x" * 20_000),
     ):
@@ -410,7 +413,7 @@ def test_security_headers_are_on_every_response(client: TestClient) -> None:
 
 def test_every_response_says_it_is_rollcall(app: FastAPI, client: TestClient) -> None:
     for response in (
-        client.get("/api/v1/health"),
+        client.get("/api/v1/setup"),
         client.get("/api/v1/devices"),
         client.post("/api/v1/scans", content=b"x" * 20_000),
         client.get("/api/v1/no-such-route"),

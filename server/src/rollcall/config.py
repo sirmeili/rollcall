@@ -2,6 +2,8 @@
 
 Every setting is listed in docs/configuration.md; a change to a setting here updates that
 table in the same branch (tests/test_configuration_doc.py checks they agree).
+
+The Rust front door reads some of them itself (server-rs/src/settings.rs): change those in both.
 """
 
 import re

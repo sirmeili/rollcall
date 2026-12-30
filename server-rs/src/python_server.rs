@@ -84,7 +84,8 @@ impl PythonServer {
 
     /// Run the server, and start it again whenever it dies. Returns only when it ends before it
     /// was ready: trying again here would not help, and the container's restart policy decides.
-    pub async fn keep_running(&mut self) -> CannotStart {
+    /// `on_ready` is called each time the server is ready.
+    pub async fn keep_running(&mut self, on_ready: impl Fn()) -> CannotStart {
         let mut backoff = Backoff::new();
         loop {
             let child = match self.start() {
@@ -97,6 +98,7 @@ impl PythonServer {
                 () = accepts_connections(&socket) => {}
             }
             let ready = Instant::now();
+            on_ready();
             eprintln!("rollcall: the Python server is ready");
 
             let ended = self.ended(child).await;

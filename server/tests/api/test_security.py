@@ -80,10 +80,6 @@ def test_a_revoked_token_is_refused_everywhere(client: TestClient, token: str) -
     assert revert.status_code == 401
 
 
-def test_health_needs_no_token(client: TestClient) -> None:
-    assert client.get("/api/v1/health").status_code == 200
-
-
 @pytest.fixture
 def unconfigured_client(db_url: str) -> Iterator[TestClient]:
     app = create_app(Settings(database_url=db_url, admin_token=None, _env_file=None))
