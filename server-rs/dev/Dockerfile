@@ -3,7 +3,8 @@
 # Nothing here goes into the RollCall image: /Dockerfile builds that.
 FROM ghcr.io/astral-sh/uv:0.13.5@sha256:32a7bb39b496babbd997b0a39a4d66c126bdaf5661b302bf6f06abda8deca6ff AS uv
 
-# The same image and version as /Dockerfile and rust-toolchain.toml.
+# The same image and version as /Dockerfile and rust-toolchain.toml, and the same approved
+# exception (CODING_STANDARDS.md, Approved exceptions).
 FROM rust:1.99.1-slim-trixie@sha256:f6c4a35d21dbb3c89d7a8d056c193e94fc09037f2b58dd858b09c39a47dd02d7
 RUN rustup component add clippy rustfmt llvm-tools
 # cargo-deny fetches the advisories with git.
