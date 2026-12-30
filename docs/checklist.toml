@@ -103,7 +103,9 @@ files = [
     "android/scripts/",
     "web/scripts/",
     "server-rs/deny.toml",
-    # The Rust tools for working on Windows.
+    # How the tests are run.
+    "server-rs/.config/",
+    # The Rust tools for working on Windows, and scripts for development.
     "server-rs/dev/",
 ]
 # The androidComponents block only hands unit tests the merged manifest, and the emulator tests'
@@ -478,6 +480,8 @@ name = "Server"
 files = [
     "server/src/rollcall/",
     "server-rs/src/",
+    # What the compiler knows about the queries in src/.
+    "server-rs/.sqlx/",
     "server-rs/Cargo.toml",
     "server-rs/Cargo.lock",
     "server-rs/rust-toolchain.toml",
