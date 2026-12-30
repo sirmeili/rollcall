@@ -1,4 +1,5 @@
-//! Hashes of tokens. The database and the settings in memory hold only these, not the tokens.
+//! Hashes of tokens and files. The database and the settings in memory hold only a token's hash,
+//! not the token.
 
 use sha2::{Digest, Sha256};
 
@@ -6,7 +7,12 @@ use sha2::{Digest, Sha256};
 pub type Hash = String;
 
 pub fn hash(token: &str) -> Hash {
-    Sha256::digest(token.as_bytes())
+    hash_bytes(token.as_bytes())
+}
+
+/// The same of any bytes, such as a file's.
+pub fn hash_bytes(bytes: &[u8]) -> Hash {
+    Sha256::digest(bytes)
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect()

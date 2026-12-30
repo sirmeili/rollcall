@@ -54,7 +54,6 @@ from rollcall.mail.settings import smtp_server
 from rollcall.mail.smtp import SmtpSender
 from rollcall.mail.transport import MailTransport
 from rollcall.mcp_server.endpoint import MCP_PATH, McpEndpoint
-from rollcall.moved_routes import describe_moved_routes
 from rollcall.notifications.backup import backup_failed_sender
 from rollcall.notifications.low_stock import LowStockNotifications
 from rollcall.notifications.nearly_out import (
@@ -89,7 +88,6 @@ from rollcall.services.printers import seed_printers
 from rollcall.services.setup import SetupGate
 from rollcall.services.stock_changes import on_change
 from rollcall.services.throttle import LoginThrottle
-from rollcall.webapp import default_web_dir, mount_web_app
 
 API_PREFIX = "/api/v1"
 
@@ -217,7 +215,8 @@ def create_app(
             async with app.state.mcp.running():
                 yield
 
-    app = FastAPI(title="RollCall", lifespan=lifespan)
+    # The front door serves the API docs, for the routes in both processes.
+    app = FastAPI(title="RollCall", lifespan=lifespan, openapi_url=None)
     app.state.settings = settings
     app.state.login_throttle = LoginThrottle()
     # Wrong setup codes are throttled like sign-ins, but apart from them.
@@ -244,7 +243,7 @@ def create_app(
     )
     app.add_middleware(SessionRenewalMiddleware)
     # Added last, so it runs first: headers go on every response, including a 413.
-    app.add_middleware(SecurityHeadersMiddleware, settings=settings)
+    app.add_middleware(SecurityHeadersMiddleware)
     for module in (
         auth,
         scans,
@@ -281,6 +280,4 @@ def create_app(
     app.add_route(
         MCP_PATH, app.state.mcp, methods=["GET", "POST", "DELETE"], include_in_schema=False
     )
-    describe_moved_routes(app)
-    mount_web_app(app, settings.web_dir or default_web_dir())
     return app

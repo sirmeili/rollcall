@@ -17,3 +17,4 @@ pub mod server;
 pub mod service_account;
 pub mod tool;
 pub mod waiting;
+pub mod web_build;

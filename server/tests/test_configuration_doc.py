@@ -11,6 +11,8 @@ DOC = Path(__file__).parents[2] / "docs" / "configuration.md"
 
 # For tests only: they point the server at the fakes in server-rs/tests/support.
 UNDOCUMENTED = {"TEST_FCM_URL", "TEST_OAUTH_URL"}
+# Read only by the Rust front door (server-rs/src/settings.rs).
+MOVED = {"WEB_DIR"}
 
 
 def _cells(line: str) -> list[str]:
@@ -44,7 +46,8 @@ def test_the_table_lists_every_setting_the_server_reads_and_no_others() -> None:
     read = {name.upper() for name in Settings.model_fields}
 
     assert UNDOCUMENTED < read
-    assert set(_rows()) == read - UNDOCUMENTED
+    assert not MOVED & read
+    assert set(_rows()) == (read - UNDOCUMENTED) | MOVED
 
 
 def test_the_settings_for_tests_only_are_named_nowhere_in_the_doc() -> None:

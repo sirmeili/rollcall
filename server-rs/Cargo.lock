@@ -1597,6 +1597,7 @@ dependencies = [
  "hkdf",
  "hmac",
  "http-body-util",
+ "httpdate",
  "hyper",
  "hyper-util",
  "insta",

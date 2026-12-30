@@ -13,6 +13,7 @@ use tokio::time::{sleep, timeout};
 use tower::ServiceExt;
 
 use crate::forward::Peer;
+use crate::paths::tidy;
 
 /// How long a connection may stay open with no request on it. Without a limit, a phone that
 /// left the Wi-Fi would hold its connection for good.
@@ -52,7 +53,7 @@ impl Connections {
         let _ = stream.set_nodelay(true);
         let service = service_fn(move |mut request: hyper::Request<hyper::body::Incoming>| {
             request.extensions_mut().insert(Peer(peer));
-            app.clone().oneshot(request)
+            app.clone().oneshot(tidy(request))
         });
         let connection = http1::Builder::new()
             .timer(TokioTimer::new())

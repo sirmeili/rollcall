@@ -42,14 +42,13 @@ def test_the_private_key_is_never_returned_or_logged(
 ) -> None:
     caplog.set_level(logging.DEBUG)
     app = _app(db_url, pushes)
-    with TestClient(app, base_url=BASE_URL, client=LAN_CLIENT) as client:
+    with TestClient(app, base_url=BASE_URL, client=LAN_CLIENT):
         frank = person(app, "frank", Role.ADMIN, requester=False)
         phone = users_phone(frank)
         responses = [
             frank.get(CONFIG),
             frank.put(endpoint_path(phone.device_id), json=phone.subscription(), headers=CSRF),
             frank.post(f"{endpoint_path(phone.device_id)}/test", headers=CSRF),
-            client.get("/openapi.json"),
         ]
         pushed(app, pushes)
         private = _private(app)

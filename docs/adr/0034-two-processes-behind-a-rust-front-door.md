@@ -2,7 +2,7 @@
 
 While the server moves to Rust (ADR-0033), the container runs two processes. This replaces ADR-0005 until 1.5.0, when Python is removed and the app is one process again.
 
-The Rust program `rollcall` (`server-rs/`) is the container's entrypoint and its process 1. It listens on the port, serves the routes that have moved, and forwards every other request unchanged to the Python server. That server is its child process, listening on a Unix socket in a folder only RollCall's own user can open. So the port, the settings, the volumes and `docker compose exec rollcall rc-admin …` stay as they were.
+The Rust program `rollcall` (`server-rs/`) is the container's entrypoint and its process 1. It listens on the port, serves the routes that have moved, and forwards requests for the others unchanged to the Python server. That server is its child process, listening on a Unix socket in a folder only RollCall's own user can open. So the port, the settings, the volumes and `docker compose exec rollcall rc-admin …` stay as they were.
 
 ## The client's address
 
@@ -42,6 +42,6 @@ The front door answers `/api/v1/health`. It asks the Python server for the state
 ## Consequences
 
 - Both processes read the same settings, and must read them alike: `server-rs/src/settings.rs` and `server/src/rollcall/config.py`.
-- FastAPI no longer knows the routes that moved, so `server/src/rollcall/moved_routes.json` keeps their part of the API docs.
+- FastAPI no longer knows the routes that moved, so the front door serves the API docs from one file, `server-rs/src/api_docs/openapi.json`, for the routes in both processes. A route that moves doesn't change it. It is also how the front door knows which requests to forward: those for a route in the document that Rust doesn't have, and `/mcp`. Any other path is a page of the web app, or a 404.
 - Each background job runs in one process only: the change that turns it on in Rust turns it off in Python.
 - An image can't be given another command to run without `--entrypoint`. `deploy/candidate/compose.yaml` sets its services' `entrypoint` for this reason.
