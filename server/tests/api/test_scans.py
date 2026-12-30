@@ -456,9 +456,3 @@ def test_invalid_scans_are_rejected(
     response = client.post("/api/v1/scans", json=body, headers=bearer(token))
 
     assert response.status_code == 422
-
-
-def test_the_openapi_page_lists_the_routes(client: TestClient) -> None:
-    paths = client.get("/openapi.json").json()["paths"]
-
-    assert {"/api/v1/scans", "/api/v1/devices", "/api/v1/events/{event_id}/revert"} <= set(paths)

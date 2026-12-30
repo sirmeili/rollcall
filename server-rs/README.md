@@ -1,6 +1,6 @@
 # RollCall's front door
 
-The Rust side of the server. The program, `rollcall`, is the Docker image's entrypoint: it listens on the server's port, keeps the database's tables up to date, answers the routes that have moved to Rust, and forwards every other request to the Python server ([server/](../server/README.md)), which it runs as its child process. The server moves here one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)); [ADR 0034](../docs/adr/0034-two-processes-behind-a-rust-front-door.md) explains the two processes and how the client's address is passed. See the [repository README](../README.md) for the project overview.
+The Rust side of the server. The program, `rollcall`, is the Docker image's entrypoint: it listens on the server's port, keeps the database's tables up to date, serves the web app and the API docs, answers the routes that have moved to Rust, and forwards the API's other requests to the Python server ([server/](../server/README.md)), which it runs as its child process. The server moves here one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)); [ADR 0034](../docs/adr/0034-two-processes-behind-a-rust-front-door.md) explains the two processes and how the client's address is passed. See the [repository README](../README.md) for the project overview.
 
 ## Development
 
@@ -47,6 +47,12 @@ That builds the front door and starts it with the Python server behind it, as in
 ### Queries
 
 sqlx checks every query against the database's tables when the code is compiled. What it needs to know is saved in `.sqlx/`, so that compiling needs no database. After changing a query in `src/` or adding a migration, save it again with `sh dev/refresh-queries.sh` and commit the result.
+
+### API docs
+
+`src/api_docs/openapi.json` describes the whole API, for the routes in both processes, and is served as it is, without its spaces. The front door also reads it to know the routes: a request for one that Rust doesn't have is forwarded, and a path that isn't in it is the web app's, or a 404.
+
+So to move a route, add it to `routes()` in `src/app.rs` and delete it in Python; the document stays as it is. `tests/api_docs.rs` fails if a route it describes is in neither process. To change what a route takes or gives, change the document too: by hand for a route in Rust, and for one in Python until `uv run pytest tests/test_api_docs.py --no-cov` in `server/` passes.
 
 ### Migrations
 
@@ -116,6 +122,9 @@ phone.decrypt(&message);                              // the payload, as JSON
 | `src/python_server.rs`, `src/backoff.rs` | The Python server's process: starting, starting again, stopping |
 | `src/connections.rs` | Clients' connections |
 | `src/app.rs` | The routes: a route that moves to Rust is added here |
+| `src/unrouted.rs`, `src/paths.rs` | Any other request: forwarding the API's, the web app, and unknown paths; how a path is read |
+| `src/web_app/` | The built web app: its files, its pages and their Content Security Policy |
+| `src/api_docs/` | The OpenAPI document and the pages that show it, and which routes it describes |
 | `src/forward.rs`, `src/client.rs`, `src/headers.rs`, `src/body.rs` | Forwarding a request and its answer |
 | `src/health.rs`, `src/version.rs` | Health |
 | `src/spools/`, `src/products.rs` | The spool list: the query, the filters and the rows |
@@ -131,6 +140,7 @@ phone.decrypt(&message);                              // the payload, as JSON
 | `tests/support/`, `tests/seeds/` | Starting the server for a test, the callers, the data, and the fakes for mail and push |
 | `tests/health.rs`, `tests/spool_list.rs` | Those two routes |
 | `tests/email.rs`, `tests/phone_notifications.rs` | The test email and the test notification, as the mail server and the push services receive them |
+| `tests/web_app.rs`, `tests/api_docs.rs`, `tests/unknown_paths.rs` | The web app's files, the API docs, and paths and methods that no route has |
 | `tests/reading.rs` | Who may read a route that Viewers can, and what surrounds its answer |
 | `tests/forwarding.rs` | Forwarding, byte for byte, with a stand-in for the Python server |
 | `tests/schema.rs`, `tests/databases_of_1_4_0.py` | The database's tables, and the databases those tests start from |

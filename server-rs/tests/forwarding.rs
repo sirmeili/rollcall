@@ -1,4 +1,6 @@
 //! What the front door changes on the way through, and what it doesn't, byte for byte.
+//!
+//! Only the routes the Python server still has are forwarded. `/mcp` stands for them here.
 
 mod support;
 
@@ -24,7 +26,7 @@ async fn a_request_arrives_as_the_client_sent_it() {
     let front_door = FrontDoor::open().await;
     let mut client = front_door
         .client(
-            "PUT /api/v1/a%2Fb/%C3%A9//c?x=1&x=%20+&empty= HTTP/1.1\r\n\
+            "PUT /api/v1/push%2Fdevices/%C3%A9%2db%20?x=1&x=%20+&empty= HTTP/1.1\r\n\
              Host: rollcall.lan:8000\r\n\
              Accept: text/html\r\n\
              Accept: application/json\r\n\
@@ -40,7 +42,7 @@ async fn a_request_arrives_as_the_client_sent_it() {
     assert_eq!(
         read_until(&mut python, "hello").await,
         format!(
-            "PUT /api/v1/a%2Fb/%C3%A9//c?x=1&x=%20+&empty= HTTP/1.1\r\n\
+            "PUT /api/v1/push%2Fdevices/%C3%A9%2db%20?x=1&x=%20+&empty= HTTP/1.1\r\n\
              host: rollcall.lan:8000\r\n\
              accept: text/html\r\n\
              accept: application/json\r\n\
@@ -57,7 +59,9 @@ async fn a_request_arrives_as_the_client_sent_it() {
 #[tokio::test]
 async fn an_answer_arrives_as_the_python_server_sent_it() {
     let front_door = FrontDoor::open().await;
-    let mut client = front_door.client("GET / HTTP/1.1\r\nHost: a\r\n\r\n").await;
+    let mut client = front_door
+        .client("GET /mcp HTTP/1.1\r\nHost: a\r\n\r\n")
+        .await;
     let mut python = front_door.python().await;
     read_head(&mut python).await;
 
@@ -80,13 +84,13 @@ async fn an_answer_with_no_body_is_passed_on() {
 
     let answer = "HTTP/1.1 200 OK\r\ncontent-length: 1234\r\n\r\n";
     let (_, received) = front_door
-        .exchange("HEAD /logo.png HTTP/1.1\r\nHost: a\r\n\r\n", answer)
+        .exchange("HEAD /mcp HTTP/1.1\r\nHost: a\r\n\r\n", answer)
         .await;
     assert_eq!(values(&received, "content-length"), ["1234"]);
 
     let answer = "HTTP/1.1 304 Not Modified\r\netag: \"a\"\r\n\r\n";
     let (_, received) = front_door
-        .exchange("GET /logo.png HTTP/1.1\r\nHost: a\r\n\r\n", answer)
+        .exchange("GET /mcp HTTP/1.1\r\nHost: a\r\n\r\n", answer)
         .await;
     assert!(received.starts_with("HTTP/1.1 304 Not Modified"));
     assert_eq!(values(&received, "etag"), ["\"a\""]);
@@ -98,7 +102,7 @@ async fn headers_about_one_connection_are_not_passed_on() {
 
     let (forwarded, received) = front_door
         .exchange(
-            "GET / HTTP/1.1\r\nHost: a\r\n\
+            "GET /mcp HTTP/1.1\r\nHost: a\r\n\
              Connection: Upgrade, X-Only-Here\r\nX-Only-Here: 1\r\n\
              Upgrade: websocket\r\nKeep-Alive: timeout=5\r\nTE: trailers\r\n\
              Proxy-Connection: keep-alive\r\nCookie: session=a\r\n\r\n",
@@ -135,7 +139,7 @@ async fn a_client_cannot_choose_the_address_the_python_server_sees() {
         "Connection: X-RollCall-Peer\r\n",
     ] {
         let (forwarded, _) = front_door
-            .exchange(&format!("GET / HTTP/1.1\r\nHost: a\r\n{claim}\r\n"), OK)
+            .exchange(&format!("GET /mcp HTTP/1.1\r\nHost: a\r\n{claim}\r\n"), OK)
             .await;
 
         let peers = values(&forwarded, "x-rollcall-peer");
@@ -151,7 +155,7 @@ async fn the_proxys_headers_are_passed_on_even_if_connection_names_them() {
 
     let (forwarded, _) = front_door
         .exchange(
-            "GET / HTTP/1.1\r\nHost: a\r\n\
+            "GET /mcp HTTP/1.1\r\nHost: a\r\n\
              X-Forwarded-For: 192.168.1.20\r\nX-Forwarded-For: 203.0.113.7\r\n\
              X-Forwarded-Proto: https\r\n\
              Connection: X-Forwarded-For, X-Forwarded-Proto\r\n\r\n",
@@ -170,7 +174,7 @@ async fn the_proxys_headers_are_passed_on_even_if_connection_names_them() {
 async fn an_upload_is_passed_on_as_it_arrives() {
     let front_door = FrontDoor::open().await;
     let mut client = front_door
-        .client("POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nfirst\r\n")
+        .client("POST /mcp HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nfirst\r\n")
         .await;
     let mut python = front_door.python().await;
 
@@ -209,7 +213,7 @@ async fn a_request_with_two_lengths_is_forwarded_with_one() {
     let front_door = FrontDoor::open().await;
     let _client = front_door
         .client(
-            "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\n\r\n\
+            "POST /mcp HTTP/1.1\r\nHost: a\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\n\r\n\
              0\r\n\r\nGET /smuggled HTTP/1.1\r\n\r\n",
         )
         .await;
@@ -229,7 +233,7 @@ async fn an_answer_before_the_end_of_an_upload_reaches_the_client() {
     let front_door = FrontDoor::open().await;
     let mut client = front_door
         .client(&format!(
-            "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: {SIZE}\r\n\r\n"
+            "POST /mcp HTTP/1.1\r\nHost: a\r\nContent-Length: {SIZE}\r\n\r\n"
         ))
         .await;
     let mut python = front_door.python().await;
@@ -245,17 +249,19 @@ async fn an_answer_before_the_end_of_an_upload_reaches_the_client() {
     assert!(read_head(&mut client).await.starts_with("HTTP/1.1 413"));
     // The connection is still good for the next request.
     client
-        .write_all(b"GET /next HTTP/1.1\r\nHost: a\r\n\r\n")
+        .write_all(b"GET /mcp?next HTTP/1.1\r\nHost: a\r\n\r\n")
         .await
         .unwrap();
     let next = read_head(&mut front_door.python().await).await;
-    assert!(next.starts_with("GET /next "));
+    assert!(next.starts_with("GET /mcp?next "));
 }
 
 #[tokio::test]
 async fn the_python_server_sees_a_client_leave_before_its_answer() {
     let front_door = FrontDoor::open().await;
-    let client = front_door.client("GET / HTTP/1.1\r\nHost: a\r\n\r\n").await;
+    let client = front_door
+        .client("GET /mcp HTTP/1.1\r\nHost: a\r\n\r\n")
+        .await;
     let mut python = front_door.python().await;
     read_head(&mut python).await;
 
@@ -267,7 +273,9 @@ async fn the_python_server_sees_a_client_leave_before_its_answer() {
 #[tokio::test]
 async fn the_python_server_sees_a_client_leave_during_its_answer() {
     let front_door = FrontDoor::open().await;
-    let mut client = front_door.client("GET / HTTP/1.1\r\nHost: a\r\n\r\n").await;
+    let mut client = front_door
+        .client("GET /mcp HTTP/1.1\r\nHost: a\r\n\r\n")
+        .await;
     let mut python = front_door.python().await;
     read_head(&mut python).await;
     python
@@ -284,7 +292,9 @@ async fn the_python_server_sees_a_client_leave_during_its_answer() {
 #[tokio::test]
 async fn an_answer_the_python_server_never_finishes_is_not_passed_off_as_whole() {
     let front_door = FrontDoor::open().await;
-    let mut client = front_door.client("GET / HTTP/1.1\r\nHost: a\r\n\r\n").await;
+    let mut client = front_door
+        .client("GET /mcp HTTP/1.1\r\nHost: a\r\n\r\n")
+        .await;
     let mut python = front_door.python().await;
     read_head(&mut python).await;
     python
@@ -302,7 +312,9 @@ async fn an_answer_the_python_server_never_finishes_is_not_passed_off_as_whole()
 #[tokio::test]
 async fn without_an_answer_from_the_python_server_the_client_is_told_to_try_again() {
     let front_door = FrontDoor::open().await;
-    let mut client = front_door.client("GET / HTTP/1.1\r\nHost: a\r\n\r\n").await;
+    let mut client = front_door
+        .client("GET /mcp HTTP/1.1\r\nHost: a\r\n\r\n")
+        .await;
     let mut python = front_door.python().await;
     read_head(&mut python).await;
     drop(python);
@@ -324,7 +336,9 @@ async fn without_an_answer_from_the_python_server_the_client_is_told_to_try_agai
 #[tokio::test]
 async fn an_idle_connection_is_closed() {
     let front_door = FrontDoor::open_with_idle(Duration::from_millis(200)).await;
-    let mut used = front_door.client("GET / HTTP/1.1\r\nHost: a\r\n\r\n").await;
+    let mut used = front_door
+        .client("GET /mcp HTTP/1.1\r\nHost: a\r\n\r\n")
+        .await;
     let mut python = front_door.python().await;
     read_head(&mut python).await;
     // A slow answer is not idle.

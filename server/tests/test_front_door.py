@@ -150,10 +150,10 @@ def test_the_real_app_starts_behind_the_front_door(
     monkeypatch.setenv("DATABASE_URL", db_url)
 
     with TestClient(front_door.create_app()) as client:
-        # The API docs are answered only on the LAN (ADR-0006).
-        docs = client.get("/docs", headers={PEER_HEADER.decode(): f"{peer} 1234"})
+        # First-start setup is answered only on the LAN (ADR-0006).
+        setup = client.get("/api/v1/setup", headers={PEER_HEADER.decode(): f"{peer} 1234"})
 
-    assert docs.status_code == status
+    assert setup.status_code == status
 
 
 def test_the_header_is_ignored_when_the_server_listens_itself(
@@ -162,9 +162,9 @@ def test_the_header_is_ignored_when_the_server_listens_itself(
     monkeypatch.setenv("DATABASE_URL", db_url)
 
     with TestClient(main.create_app(), client=(OUTSIDE, 1234)) as client:
-        docs = client.get("/docs", headers={PEER_HEADER.decode(): f"{LAN} 1234"})
+        setup = client.get("/api/v1/setup", headers={PEER_HEADER.decode(): f"{LAN} 1234"})
 
-    assert docs.status_code == 404
+    assert setup.status_code == 404
 
 
 def _home_assistant(client: TestClient, headers: dict[str, str]) -> tuple[int, object]:

@@ -21,6 +21,8 @@ pub enum Failure {
     TokenFromOutside,
     ScannerMayNot,
     TooLarge,
+    /// There is nothing at this path.
+    NotFound,
     /// What is wrong with the query's values.
     Invalid(Vec<Problem>),
     /// The Python server hasn't started yet, or is down.
@@ -63,6 +65,7 @@ impl IntoResponse for Failure {
                 detail(StatusCode::FORBIDDEN, "scanners cannot use this endpoint")
             }
             Self::TooLarge => detail(StatusCode::PAYLOAD_TOO_LARGE, "Request body too large"),
+            Self::NotFound => detail(StatusCode::NOT_FOUND, "Not Found"),
             Self::Invalid(problems) => detail(StatusCode::UNPROCESSABLE_ENTITY, problems),
             Self::Starting => starting(),
             Self::Broken(reason) => {
@@ -85,9 +88,14 @@ fn detail(status: StatusCode, detail: impl Serialize) -> Response {
 
 /// The answer to any other method on a route that can only be read.
 pub async fn only_get() -> Response {
+    wrong_method("GET")
+}
+
+/// The answer to a method that a path doesn't have. `allowed` names those it has.
+pub fn wrong_method(allowed: &'static str) -> Response {
     let mut answer = detail(StatusCode::METHOD_NOT_ALLOWED, "Method Not Allowed");
-    let get = HeaderValue::from_static("GET");
-    answer.headers_mut().insert(ALLOW, get);
+    let allowed = HeaderValue::from_static(allowed);
+    answer.headers_mut().insert(ALLOW, allowed);
     answer
 }
 

@@ -49,7 +49,6 @@ def test_the_key_is_never_returned_or_logged(
         frank.get(URL),
         frank.get(CONFIG),
         frank.post(f"{endpoint_path(phone.device_id)}/test", headers=CSRF),
-        client.get("/openapi.json"),
     ]
 
     secret = _pem_body(key)
