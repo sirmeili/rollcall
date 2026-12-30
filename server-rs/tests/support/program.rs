@@ -14,6 +14,11 @@ use tempfile::TempDir;
 
 const TOO_LONG: Duration = Duration::from_secs(60);
 
+/// The database's file name in `Program::folder`.
+pub const DATABASE: &str = "rollcall.db";
+/// What the web app's pages hold in the tests.
+pub const WEB_PAGE: &str = "<!doctype html><title>The web app</title>";
+
 pub struct Program {
     process: Child,
     log: PathBuf,
@@ -27,16 +32,25 @@ impl Program {
     }
 
     pub fn start_with(arguments: &[&str], settings: &[(&str, &str)]) -> Self {
-        let folder = tempfile::tempdir().unwrap();
+        Self::start_in(tempfile::tempdir().unwrap(), arguments, settings)
+    }
+
+    /// Start it in a folder that may already hold files, such as settings or a database.
+    pub fn start_in(folder: TempDir, arguments: &[&str], settings: &[(&str, &str)]) -> Self {
         let log = folder.path().join("log.txt");
         let output = File::create(&log).unwrap();
-        let database = format!("sqlite:///{}", folder.path().join("rollcall.db").display());
+        let database = format!("sqlite:///{}", folder.path().join(DATABASE).display());
+        // A web app of one page, so the tests don't depend on whether web/ has been built.
+        let web = folder.path().join("web");
+        fs::create_dir(&web).unwrap();
+        fs::write(web.join("index.html"), WEB_PAGE).unwrap();
         let process = Command::new(env!("CARGO_BIN_EXE_rollcall"))
             .args(arguments)
-            // Away from any .env file, which the Python server would read.
+            // Away from any .env file, which both servers would read.
             .current_dir(folder.path())
             .env("DATABASE_URL", database)
             .env("CATALOG_SYNC", "off")
+            .env("WEB_DIR", web)
             .envs(settings.iter().copied())
             .stdout(output.try_clone().unwrap())
             .stderr(output)
@@ -74,11 +88,16 @@ impl Program {
         Pid::from_raw(id.parse().unwrap())
     }
 
-    /// GET `path` with some more header lines, and return the whole answer.
-    pub fn get(&self, path: &str, headers: &str) -> String {
+    /// The address and port it listens on.
+    pub fn address(&self) -> String {
         let log = self.log();
         let (_, rest) = log.split_once("listening on http://").unwrap();
-        let mut stream = TcpStream::connect(rest.lines().next().unwrap()).unwrap();
+        rest.lines().next().unwrap().to_owned()
+    }
+
+    /// GET `path` with some more header lines, and return the whole answer.
+    pub fn get(&self, path: &str, headers: &str) -> String {
+        let mut stream = TcpStream::connect(self.address()).unwrap();
         let request =
             format!("GET {path} HTTP/1.1\r\nHost: a\r\nConnection: close\r\n{headers}\r\n");
         stream.write_all(request.as_bytes()).unwrap();
