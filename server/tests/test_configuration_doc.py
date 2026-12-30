@@ -1,5 +1,5 @@
-"""docs/configuration.md lists exactly the settings the server reads, and marks exactly the
-ones the app can set."""
+"""docs/configuration.md lists exactly the settings the server reads, apart from the two for
+tests only, and marks exactly the ones the app can set."""
 
 import re
 from pathlib import Path
@@ -8,6 +8,9 @@ from rollcall.app_settings.registry import DEFINITIONS
 from rollcall.config import Settings
 
 DOC = Path(__file__).parents[2] / "docs" / "configuration.md"
+
+# For tests only: they point the server at the fakes in server-rs/tests/support.
+UNDOCUMENTED = {"TEST_FCM_URL", "TEST_OAUTH_URL"}
 
 
 def _cells(line: str) -> list[str]:
@@ -40,7 +43,14 @@ def _rows(text: str | None = None) -> dict[str, str]:
 def test_the_table_lists_every_setting_the_server_reads_and_no_others() -> None:
     read = {name.upper() for name in Settings.model_fields}
 
-    assert set(_rows()) == read
+    assert UNDOCUMENTED < read
+    assert set(_rows()) == read - UNDOCUMENTED
+
+
+def test_the_settings_for_tests_only_are_named_nowhere_in_the_doc() -> None:
+    text = DOC.read_text(encoding="utf-8")
+
+    assert [name for name in UNDOCUMENTED if name in text] == []
 
 
 def test_the_table_marks_the_settings_the_app_can_set() -> None:

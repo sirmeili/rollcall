@@ -17,6 +17,19 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.admin_token is None
 
 
+def test_googles_addresses_are_replaced_only_by_the_settings_for_tests(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    unset = Settings(_env_file=None)
+    monkeypatch.setenv("TEST_FCM_URL", "http://127.0.0.1:9")
+    monkeypatch.setenv("TEST_OAUTH_URL", "http://127.0.0.1:9/token")
+    replaced = Settings(_env_file=None)
+
+    assert (unset.test_fcm_url, unset.test_oauth_url) == (None, None)
+    assert replaced.test_fcm_url == "http://127.0.0.1:9"
+    assert replaced.test_oauth_url == "http://127.0.0.1:9/token"
+
+
 def test_values_come_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", "sqlite:///elsewhere.db")
     monkeypatch.setenv("ADMIN_TOKEN", "secret-value")

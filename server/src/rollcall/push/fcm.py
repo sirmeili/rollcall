@@ -20,6 +20,7 @@ from rollcall.push.transport import TOKEN_URL, PushTransport
 from rollcall.push.webpush import TTL_SECONDS, PushMessage
 
 SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
+FCM_URL = "https://fcm.googleapis.com"
 ASSERTION_SECONDS = 3600
 # An access token is asked for again this long before it expires.
 EARLY_SECONDS = 300
@@ -83,9 +84,11 @@ class AccessTokens:
             self._until = 0.0
 
 
-def fcm_message(project_id: str, token: str, payload: bytes, access_token: str) -> PushMessage:
+def fcm_message(
+    project_id: str, token: str, payload: bytes, access_token: str, fcm_url: str = FCM_URL
+) -> PushMessage:
     """The message carrying `payload` (a JSON object of strings) to the phone with FCM
-    registration token `token`."""
+    registration token `token`. `fcm_url` stands in for FCM in tests."""
     body = {
         "message": {
             "token": token,
@@ -94,7 +97,7 @@ def fcm_message(project_id: str, token: str, payload: bytes, access_token: str) 
         }
     }
     return PushMessage(
-        endpoint=f"https://fcm.googleapis.com/v1/projects/{project_id}/messages:send",
+        endpoint=f"{fcm_url}/v1/projects/{project_id}/messages:send",
         headers={
             "Authorization": f"Bearer {access_token}",
             "Content-Type": "application/json",

@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from rollcall.db.push_models import PushEndpoint
 from rollcall.domain.enums import PushRoute
-from rollcall.push.fcm import AccessTokens, fcm_message
+from rollcall.push.fcm import FCM_URL, AccessTokens, fcm_message
 from rollcall.push.firebase import Firebase
 from rollcall.push.keys import VapidKeys
 from rollcall.push.transport import PushTransport
@@ -86,10 +86,12 @@ class Messages:
         sessions: sessionmaker[Session],
         keys: VapidKeys,
         firebase: Callable[[], Firebase | None],
+        fcm_url: str = FCM_URL,
     ) -> None:
         self._sessions = sessions
         self._keys = keys
         self._firebase = firebase
+        self._fcm_url = fcm_url
         self._access_tokens = AccessTokens(transport)
 
     def build(self, push: Push) -> Built | Result:
@@ -108,7 +110,8 @@ class Messages:
             return Result(Outcome.NOWHERE, NO_FIREBASE)
         access_token = self._access_tokens.get(firebase.account)
         project = firebase.client.project_id
-        return Built(route, fcm_message(project, address, push.payload, access_token))
+        message = fcm_message(project, address, push.payload, access_token, self._fcm_url)
+        return Built(route, message)
 
     def answered(self, route: PushRoute, status: int) -> Result:
         """What the push service's answer means."""

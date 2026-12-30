@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from rollcall.db.push_models import PushEndpoint
 from rollcall.db.types import utcnow
+from rollcall.push.fcm import FCM_URL
 from rollcall.push.firebase import Firebase
 from rollcall.push.keys import VapidKeys
 from rollcall.push.messages import Messages, Outcome, Push, Result
@@ -56,11 +57,12 @@ class PushSender:
         keys: VapidKeys,
         *,
         firebase: Callable[[], Firebase | None] = lambda: None,
+        fcm_url: str = FCM_URL,
         retries: tuple[float, ...] = RETRIES,
         clock: Callable[[], datetime] = utcnow,
     ) -> None:
         self._transport = transport
-        self._messages = Messages(transport, sessions, keys, firebase)
+        self._messages = Messages(transport, sessions, keys, firebase, fcm_url)
         self._sessions = sessions
         self._retries = retries
         self._clock = clock
