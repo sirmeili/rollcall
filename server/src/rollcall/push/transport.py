@@ -14,7 +14,7 @@ from rollcall.push.webpush import PushMessage
 
 TIMEOUT_SECONDS = 15.0
 # Google's OAuth token endpoint. Fixed here, never read from the service-account key, so the
-# signed assertion goes only to Google.
+# signed assertion goes only to Google. Only a test's settings replace it (config.py).
 TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - a URL, not a secret
 JWT_BEARER = "urn:ietf:params:oauth:grant-type:jwt-bearer"
 REFUSED = "Google refused the Firebase service-account key."
@@ -47,10 +47,14 @@ class PushTransport(Protocol):
 
 
 class HttpPushTransport:
-    """Posts with httpx; `transport` replaces the network in tests."""
+    """Posts with httpx; `transport` replaces the network in tests, and `token_url` Google's
+    OAuth token endpoint."""
 
-    def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(
+        self, transport: httpx.BaseTransport | None = None, *, token_url: str = TOKEN_URL
+    ) -> None:
         self._transport = transport
+        self._token_url = token_url
 
     def _client(self) -> httpx.Client:
         # Redirects aren't followed, so a push goes only to the URL the phone gave, and the
@@ -75,7 +79,7 @@ class HttpPushTransport:
         form = {"grant_type": JWT_BEARER, "assertion": assertion}
         try:
             with self._client() as client:
-                response = client.post(TOKEN_URL, data=form)
+                response = client.post(self._token_url, data=form)
         except httpx.HTTPError:
             raise PushError(UNREACHABLE) from None
         if response.status_code in (400, 401, 403):

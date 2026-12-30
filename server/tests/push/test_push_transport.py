@@ -78,6 +78,20 @@ def test_an_access_token_is_asked_for_at_google_with_the_assertion() -> None:
     assert "ya29.abc" not in repr(token)
 
 
+def test_a_tests_setting_replaces_googles_token_endpoint() -> None:
+    seen: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"access_token": "ya29.abc", "expires_in": 3599})
+
+    fake = "http://127.0.0.1:9/token"
+    transport = HttpPushTransport(httpx.MockTransport(handle), token_url=fake)
+    transport.access_token("signed.jwt.here")
+
+    assert [str(request.url) for request in seen] == [fake]
+
+
 @pytest.mark.parametrize(
     ("answer", "message"),
     [

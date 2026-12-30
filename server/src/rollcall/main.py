@@ -70,11 +70,12 @@ from rollcall.print_requests.job_requests import JOB_REQUESTS, requesters
 from rollcall.print_requests.photos import MAX_PHOTO_BYTES, Photos
 from rollcall.print_requests.refused import Refused
 from rollcall.printer.manager import PrinterManager
+from rollcall.push.fcm import FCM_URL
 from rollcall.push.firebase import firebase
 from rollcall.push.keys import vapid_keys
 from rollcall.push.sender import PushSender
 from rollcall.push.stale import StaleSweep
-from rollcall.push.transport import HttpPushTransport, PushTransport
+from rollcall.push.transport import TOKEN_URL, HttpPushTransport, PushTransport
 from rollcall.services.backup import BackupScheduler
 from rollcall.services.catalog_schedule import CatalogScheduler
 from rollcall.services.catalog_sync import CatalogSyncer
@@ -118,7 +119,9 @@ def create_app(
     phone notifications and `poll_clock` the database poll's clock, in tests."""
     settings = settings or Settings()
     mail_transport = mail_transport or SmtpSender()
-    push_transport = push_transport or HttpPushTransport()
+    push_transport = push_transport or HttpPushTransport(
+        token_url=settings.test_oauth_url or TOKEN_URL
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -166,6 +169,7 @@ def create_app(
                 app.state.session_factory,
                 app.state.vapid_keys,
                 firebase=lambda: firebase(store),
+                fcm_url=settings.test_fcm_url or FCM_URL,
             )
             app.state.push = push_sender
             push_sender.start()

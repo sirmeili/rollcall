@@ -22,6 +22,9 @@ const SESSION_DAYS: &str = "30";
 const COOKIE_SECURE: &str = "true";
 /// The proxies that are believed when FORWARDED_ALLOW_IPS isn't in the environment.
 const LOCAL_PROXIES: &str = "127.0.0.1,::1";
+/// Google's push service (FCM), up to the path, and its OAuth token endpoint.
+const FCM_URL: &str = "https://fcm.googleapis.com";
+const OAUTH_URL: &str = "https://oauth2.googleapis.com/token";
 
 #[derive(Clone, Debug)]
 pub struct Settings {
@@ -35,6 +38,11 @@ pub struct Settings {
     /// How long a sign-in lasts, unless a number of days is saved in the app.
     pub session_days: i64,
     pub cookie_secure: bool,
+    /// Where FCM messages go, and where their access tokens come from. TEST_FCM_URL and
+    /// TEST_OAUTH_URL replace them with a fake. Those two are for tests only, and so left out of
+    /// docs/configuration.md.
+    pub fcm_url: String,
+    pub oauth_url: String,
     /// The release this server is.
     pub version: String,
 }
@@ -65,6 +73,8 @@ impl Settings {
             proxies,
             session_days: session_days(&variables.get_or("SESSION_DAYS", SESSION_DAYS))?,
             cookie_secure: yes_or_no(&variables.get_or("COOKIE_SECURE", COOKIE_SECURE))?,
+            fcm_url: unless_empty(variables, "TEST_FCM_URL", FCM_URL),
+            oauth_url: unless_empty(variables, "TEST_OAUTH_URL", OAUTH_URL),
             version: version(
                 &variables
                     .in_environment("ROLLCALL_VERSION")
@@ -75,6 +85,11 @@ impl Settings {
             ),
         })
     }
+}
+
+fn unless_empty(variables: &Variables, name: &str, default: &str) -> String {
+    let set = variables.get(name).filter(|value| !value.is_empty());
+    set.unwrap_or(default.to_owned())
 }
 
 fn networks(variables: &Variables, name: &str, default: &str) -> Result<Vec<Network>, String> {
@@ -145,7 +160,24 @@ mod tests {
         assert!(settings.proxies.rollcall.is_empty());
         assert_eq!(settings.session_days, 30);
         assert!(settings.cookie_secure);
+        assert_eq!(settings.fcm_url, "https://fcm.googleapis.com");
+        assert_eq!(settings.oauth_url, "https://oauth2.googleapis.com/token");
         assert_eq!(settings.version, "dev");
+    }
+
+    #[test]
+    fn a_test_can_replace_googles_addresses() {
+        let settings = read(&[
+            ("TEST_FCM_URL", "http://127.0.0.1:9"),
+            ("TEST_OAUTH_URL", "http://127.0.0.1:9/token"),
+        ])
+        .unwrap();
+        assert_eq!(settings.fcm_url, "http://127.0.0.1:9");
+        assert_eq!(settings.oauth_url, "http://127.0.0.1:9/token");
+
+        let empty = read(&[("TEST_FCM_URL", ""), ("TEST_OAUTH_URL", "")]).unwrap();
+        assert_eq!(empty.fcm_url, FCM_URL);
+        assert_eq!(empty.oauth_url, OAUTH_URL);
     }
 
     #[test]

@@ -1,7 +1,8 @@
 """Server settings, read from environment variables or a `.env` file.
 
-Every setting is listed in docs/configuration.md; a change to a setting here updates that
-table in the same branch (tests/test_configuration_doc.py checks they agree).
+Every setting is listed in docs/configuration.md, except the two for tests only; a change to a
+setting here updates that table in the same branch (tests/test_configuration_doc.py checks they
+agree).
 
 The Rust front door reads some of them itself (server-rs/src/settings.rs): change those in both.
 """
@@ -113,6 +114,12 @@ class Settings(BaseSettings):
     # access token. Unset: no events are fired. The token is never logged.
     ha_url: str | None = None
     ha_token: SecretStr | None = None
+
+    # For tests only, and so left out of docs/configuration.md: where a fake that runs outside
+    # the server stands in for FCM (up to the path) and for Google's OAuth token endpoint (the
+    # whole URL). Unset: Google's own.
+    test_fcm_url: str | None = None
+    test_oauth_url: str | None = None
 
     @field_validator("ha_url")
     @classmethod
