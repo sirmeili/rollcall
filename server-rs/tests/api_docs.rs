@@ -106,6 +106,7 @@ async fn from_outside_the_lan_there_are_no_docs() {
             assert_eq!(answer.text, r#"{"detail":"Not Found"}"#, "{method} {path}");
             assert_eq!(answer.header("content-security-policy"), Some(POLICY));
             assert_eq!(answer.header("x-rollcall"), Some("1"));
+            assert_eq!(answer.header("allow"), None, "{method} {path}");
         }
     }
 }
@@ -120,7 +121,7 @@ async fn every_route_in_the_document_is_answered() {
 
     for (path, methods) in described {
         // Any value will do: nobody is signed in, so no route looks further.
-        let path = path.replace('{', "").replace('}', "");
+        let path = path.replace(['{', '}'], "");
         for method in methods {
             let method: Method = method.to_uppercase().parse().unwrap();
             let answer = send(server.request(method.clone(), &path)).await;
