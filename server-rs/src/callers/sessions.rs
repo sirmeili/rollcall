@@ -9,6 +9,7 @@ use time::Duration;
 
 use crate::answers::Failure;
 use crate::app::App;
+use crate::callers::Role;
 use crate::hash::hash;
 use crate::headers::latin1;
 use crate::numbers::whole_number;
@@ -25,14 +26,19 @@ const DEFAULT_DAYS: i64 = 30;
 #[derive(Clone, Default)]
 pub struct RenewedCookie(pub Arc<OnceLock<HeaderValue>>);
 
-/// Check that the request has the cookie of a session that hasn't ended, and keep it going.
-pub async fn check(headers: &HeaderMap, extensions: &Extensions, app: &App) -> Result<(), Failure> {
+/// Check that the request has the cookie of a session that hasn't ended, and keep it going. The
+/// role is its user's.
+pub async fn check(
+    headers: &HeaderMap,
+    extensions: &Extensions,
+    app: &App,
+) -> Result<Role, Failure> {
     let token = session_cookie(headers).ok_or(Failure::NotSignedIn)?;
     let token_hash = hash(&token);
     let connections = app.database.connections();
     let session = sqlx::query!(
         r#"SELECT session.id AS "id!", expires_at AS "expires_at: Time",
-                  last_seen_at AS "last_seen_at: Time",
+                  last_seen_at AS "last_seen_at: Time", user.role AS "role: Role",
                   disabled_at IS NOT NULL AS "disabled: bool"
            FROM session JOIN user ON user.id = session.user_id WHERE token_hash = ?"#,
         token_hash
@@ -76,7 +82,7 @@ pub async fn check(headers: &HeaderMap, extensions: &Extensions, app: &App) -> R
             let _ = waiting.set(cookie(&token, days, app.settings.cookie_secure)?);
         }
     }
-    Ok(())
+    Ok(session.role)
 }
 
 /// How many days a sign-in lasts: the number saved in the app, or else the setting.

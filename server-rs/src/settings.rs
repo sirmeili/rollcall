@@ -20,6 +20,7 @@ const TRUSTED_NETWORKS: &str =
     "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8,::1/128,fc00::/7,fe80::/10";
 const SESSION_DAYS: &str = "30";
 const COOKIE_SECURE: &str = "true";
+const TIME_ZONE: &str = "UTC";
 /// The proxies that are believed when FORWARDED_ALLOW_IPS isn't in the environment.
 const LOCAL_PROXIES: &str = "127.0.0.1,::1";
 /// Google's push service (FCM), up to the path, and its OAuth token endpoint.
@@ -38,6 +39,8 @@ pub struct Settings {
     /// How long a sign-in lasts, unless a number of days is saved in the app.
     pub session_days: i64,
     pub cookie_secure: bool,
+    /// Whose days the stats count, such as `Europe/Paris`, unless one is saved in the app.
+    pub time_zone: String,
     /// Where FCM messages go, and where their access tokens come from. TEST_FCM_URL and
     /// TEST_OAUTH_URL replace them with a fake. Those two are for tests only, and so left out of
     /// docs/configuration.md.
@@ -73,6 +76,7 @@ impl Settings {
             proxies,
             session_days: session_days(&variables.get_or("SESSION_DAYS", SESSION_DAYS))?,
             cookie_secure: yes_or_no(&variables.get_or("COOKIE_SECURE", COOKIE_SECURE))?,
+            time_zone: time_zone(&variables.get_or("TZ", TIME_ZONE)),
             fcm_url: unless_empty(variables, "TEST_FCM_URL", FCM_URL),
             oauth_url: unless_empty(variables, "TEST_OAUTH_URL", OAUTH_URL),
             version: version(
@@ -133,6 +137,11 @@ fn session_days(text: &str) -> Result<i64, String> {
         .ok_or("SESSION_DAYS must be a whole number from 1 to 365".to_owned())
 }
 
+fn time_zone(text: &str) -> String {
+    let name = text.trim();
+    if name.is_empty() { TIME_ZONE } else { name }.to_owned()
+}
+
 fn yes_or_no(text: &str) -> Result<bool, String> {
     match text.to_lowercase().as_str() {
         "1" | "on" | "t" | "true" | "y" | "yes" => Ok(true),
@@ -160,6 +169,7 @@ mod tests {
         assert!(settings.proxies.rollcall.is_empty());
         assert_eq!(settings.session_days, 30);
         assert!(settings.cookie_secure);
+        assert_eq!(settings.time_zone, "UTC");
         assert_eq!(settings.fcm_url, "https://fcm.googleapis.com");
         assert_eq!(settings.oauth_url, "https://oauth2.googleapis.com/token");
         assert_eq!(settings.version, "dev");

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\" FROM event\n           WHERE (?1 IS NULL OR spool_id = ?1) AND (?2 IS NULL OR source = ?2)\n           ORDER BY recorded_at DESC, id LIMIT ?3 OFFSET ?4",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8eb16ba1d744533ea076d0caa0a7d15152bca754d02820d766b6fbe5c3dd2221"
+}

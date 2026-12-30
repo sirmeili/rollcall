@@ -128,7 +128,7 @@ fn it_answers_its_own_routes_before_the_python_server_is_ready() {
     let list = program.get("/api/v1/spools", token);
     let health = program.get("/api/v1/health", "");
 
-    let forwarded = program.get("/api/v1/products", "");
+    let forwarded = program.get("/api/v1/shopping-list", "");
 
     assert!(list.starts_with("HTTP/1.1 401"), "{list}");
     // Health is that of both servers.

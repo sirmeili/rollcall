@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT product.id\n             FROM possible_duplicate_candidate JOIN product ON product.id = product_id\n             WHERE duplicate_id = ? ORDER BY product.created_at, product.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8ef2d80292be9798437dfec6d91b29eeea96d22d4dc9ff3969c01bed988d392e"
+}

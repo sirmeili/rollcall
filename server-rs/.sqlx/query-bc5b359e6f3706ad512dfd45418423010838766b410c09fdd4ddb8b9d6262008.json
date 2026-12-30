@@ -1,0 +1,62 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\", grams, holder_type, holder_id\n           FROM spool_hold WHERE spool_id = ? AND released_at IS NULL ORDER BY id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool_hold",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "grams",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool_hold",
+            "name": "grams"
+          }
+        }
+      },
+      {
+        "name": "holder_type",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "spool_hold",
+            "name": "holder_type"
+          }
+        }
+      },
+      {
+        "name": "holder_id",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool_hold",
+            "name": "holder_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "bc5b359e6f3706ad512dfd45418423010838766b410c09fdd4ddb8b9d6262008"
+}
