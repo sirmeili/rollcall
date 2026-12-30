@@ -83,7 +83,8 @@ files = [
     "**/*.test.ts",
     "web/src/test/",
     "web/e2e/",
-    # The release specs' config (web/e2e/release/).
+    # The end-to-end tests' configs, for web/e2e/ and web/e2e/release/.
+    "web/playwright.config.ts",
     "web/playwright.release.config.ts",
     "android/app/src/test*/",
     # The emulator tests, which drive the installed app from their own APK (ADR-0030).
