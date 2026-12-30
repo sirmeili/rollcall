@@ -5,6 +5,7 @@ setting here updates that table in the same branch (tests/test_configuration_doc
 agree).
 
 The Rust front door reads some of them itself (server-rs/src/settings.rs): change those in both.
+WEB_DIR is only read there.
 """
 
 import re
@@ -66,8 +67,6 @@ class Settings(BaseSettings):
     cookie_secure: bool = True
     # Where the nightly backups go (03:00 in TZ, 14 kept). Unset: no backups.
     backup_dir: Path | None = None
-    # The built web app. Unset: web/build in a source checkout, if it has been built.
-    web_dir: Path | None = None
     # Printers to watch over MQTT, as a JSON list (see PrinterConfig).
     printers: list[PrinterConfig] = Field(default_factory=list)
     # The tag key-derivation constant (hex), served to devices at /devices/provisioning.
