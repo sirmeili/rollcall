@@ -23,9 +23,9 @@ from sqlalchemy.orm import Session
 from rollcall.app_settings.offline import database_file
 from rollcall.config import Settings
 from rollcall.db.engine import create_db_engine, create_session_factory
-from rollcall.db.migrate import upgrade
 from rollcall.db.models import User
 from rollcall.db.old_name import move_old_database
+from rollcall.db.schema import DatabaseNotReady, prepare_schema
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
 from rollcall.print_requests.interface import ModelFiles, files_dir, reparse_model_files
@@ -107,8 +107,9 @@ def _restore(settings: Settings, backups_dir: Path) -> int:
 
 @contextmanager
 def _session(settings: Settings) -> Iterator[Session]:
-    """A session on the database, upgraded first; its engine is disposed of afterwards."""
-    upgrade(settings.database_url)
+    """A session on the database, brought up to date first; its engine is disposed of
+    afterwards."""
+    prepare_schema(settings.database_url)
     engine = create_db_engine(settings.database_url)
     try:
         with create_session_factory(engine)() as session:
@@ -118,8 +119,12 @@ def _session(settings: Settings) -> Iterator[Session]:
 
 
 def _reparse(settings: Settings) -> int:
-    with _session(settings) as session:
-        reparsed = reparse_model_files(session, ModelFiles(files_dir(settings.database_url)))
+    try:
+        with _session(settings) as session:
+            reparsed = reparse_model_files(session, ModelFiles(files_dir(settings.database_url)))
+    except DatabaseNotReady as exc:
+        print(f"rc-admin: {exc}", file=sys.stderr)
+        return 1
     print(reparsed)
     return 0
 
@@ -160,7 +165,7 @@ def main(
             session.commit()
             requester = ", requester" if user.requester else ""
             print(f"{verb} {user.username} ({user.role.value}{requester})")
-    except AccountError as exc:
+    except (AccountError, DatabaseNotReady) as exc:
         print(f"rc-admin: {exc}", file=sys.stderr)
         return 1
     return 0

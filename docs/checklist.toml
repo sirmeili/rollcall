@@ -185,7 +185,7 @@ match = '^requires-python\s*='
 [[full_run]]
 name = "a migration that restoring a backup can't undo, such as one that changes files outside the database"
 kind = "manual"
-files = ["server/src/rollcall/migrations/"]
+files = ["server/src/rollcall/migrations/", "server-rs/migrations/"]
 
 # The sections, in checklist.md's order, each with its triggers and its steps' flavors. A step
 # given as a table has triggers of its own: it runs only on a full run or when one of them
@@ -483,6 +483,8 @@ files = [
     "server-rs/src/",
     # What the compiler knows about the queries in src/.
     "server-rs/.sqlx/",
+    "server-rs/migrations/",
+    "server-rs/build.rs",
     "server-rs/Cargo.toml",
     "server-rs/Cargo.lock",
     "server-rs/rust-toolchain.toml",
@@ -511,5 +513,6 @@ files = [
     "server/src/rollcall/api/setup.py",
     "server/src/rollcall/services/setup.py",
     "server/src/rollcall/migrations/",
+    "server-rs/migrations/",
 ]
 web = ["routes/setup/", "lib/components/SetupForm.svelte"]

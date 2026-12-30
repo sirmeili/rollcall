@@ -38,6 +38,8 @@ WORKDIR /src/server-rs
 COPY server-rs/Cargo.toml server-rs/Cargo.lock ./
 # The saved answers about the SQL queries, so that no database is needed here.
 COPY server-rs/.sqlx ./.sqlx
+COPY server-rs/build.rs ./
+COPY server-rs/migrations ./migrations
 COPY server-rs/src ./src
 RUN cargo build --release --locked
 

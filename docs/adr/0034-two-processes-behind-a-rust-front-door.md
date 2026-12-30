@@ -20,12 +20,13 @@ uvicorn works out `X-Forwarded-For` and `X-Forwarded-Proto` from trusted proxies
 ## When a process dies
 
 - **The Python server dies while running**: it is started again after 1 second, or longer if it keeps happening, up to 30. Until it is back, clients get a 502. It isn't a 503, which the app reads as "no tag key constant", and it has no `X-RollCall` header, so a paired phone knows the server itself didn't answer.
-- **The Python server ends before it is ready**, such as for a database it refuses: the front door exits with the same code. Docker's restart policy then applies, as before.
+- **The Python server ends before it is ready**, such as for a setting it refuses: the front door exits with the same code. Docker's restart policy then applies, as before.
 - **The container is stopped**: the front door stops accepting connections and asks the Python server to stop, which finishes the open requests first. After 8 seconds it is killed, since Docker kills the container after 10.
 
 ## Sharing the database
 
-- **Python owns the tables.** Its migrations run when it starts, before it answers. The front door reads nothing from the database until the Python server has said, for the first time, that it is ready; until then its own routes answer 502 too.
+- **Rust owns the tables** (#448). The front door makes or migrates them (`server-rs/migrations/`) when it starts, before it answers anything or starts the Python server, which only checks that this was done. So the front door's own routes answer while the Python server is still starting.
+- **Only a 1.4.0 database is taken over.** Its first migration makes the tables 1.4.0 has, and a database at Alembic's last revision counts as having had it. Any other revision is refused before anything is changed, the move from `filament.db` included, so 1.4.0 can still upgrade it. Alembic's revision stays in the database, in new ones too, so 1.4.0 still opens them.
 - **Both processes use WAL mode and wait up to 5 seconds** for the other's write, as the Python server already did in 1.4.0. So the file's format doesn't change, and an older image still opens it. Writes in Rust are kept to short transactions.
 - **On stop**, the front door closes the database after the Python server has ended, so that nothing is left in the `-wal` file.
 

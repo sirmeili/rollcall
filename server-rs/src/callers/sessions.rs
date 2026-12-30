@@ -29,7 +29,7 @@ pub struct RenewedCookie(pub Arc<OnceLock<HeaderValue>>);
 pub async fn check(headers: &HeaderMap, extensions: &Extensions, app: &App) -> Result<(), Failure> {
     let token = session_cookie(headers).ok_or(Failure::NotSignedIn)?;
     let token_hash = hash(&token);
-    let connections = app.database.connections()?;
+    let connections = app.database.connections();
     let session = sqlx::query!(
         r#"SELECT session.id AS "id!", expires_at AS "expires_at: Time",
                   last_seen_at AS "last_seen_at: Time",
@@ -82,7 +82,7 @@ pub async fn check(headers: &HeaderMap, extensions: &Extensions, app: &App) -> R
 /// How many days a sign-in lasts: the number saved in the app, or else the setting.
 async fn session_days(app: &App) -> Result<i64, Failure> {
     let saved = sqlx::query_scalar!("SELECT value FROM setting WHERE key = 'session_days'")
-        .fetch_optional(app.database.connections()?)
+        .fetch_optional(app.database.connections())
         .await?;
     match saved.as_deref() {
         None => Ok(app.settings.session_days),

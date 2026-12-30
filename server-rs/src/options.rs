@@ -1,7 +1,8 @@
-//! The command line: `rollcall [--listen ADDRESS:PORT] [-- COMMAND...]`.
+//! The command line: `rollcall [--listen ADDRESS:PORT] [-- COMMAND...]`, or
+//! `rollcall --migrate-only`.
 //!
-//! The image runs plain `rollcall`. The options are for tests and development; everything an
-//! Admin sets is in docs/configuration.md.
+//! The image runs plain `rollcall`, and `rc-admin` runs it with `--migrate-only`. The other
+//! options are for tests and development; everything an Admin sets is in docs/configuration.md.
 
 use std::net::SocketAddr;
 
@@ -20,6 +21,8 @@ pub struct Options {
     pub listen: SocketAddr,
     /// The program that serves the requests, and its arguments.
     pub command: Vec<String>,
+    /// Bring the database up to date, or make it, and end.
+    pub migrate_only: bool,
 }
 
 impl Options {
@@ -28,11 +31,13 @@ impl Options {
         let mut arguments = arguments.into_iter();
         let mut listen = LISTEN.to_owned();
         let mut command = PYTHON_SERVER.map(str::to_owned).to_vec();
+        let mut migrate_only = false;
         while let Some(argument) = arguments.next() {
             match argument.as_str() {
                 "--listen" => {
                     listen = arguments.next().ok_or("--listen needs an address")?;
                 }
+                "--migrate-only" => migrate_only = true,
                 "--" => {
                     command = arguments.by_ref().collect();
                     if command.is_empty() {
@@ -45,7 +50,11 @@ impl Options {
         let listen = listen
             .parse()
             .map_err(|_| format!("not an address and port: {listen}"))?;
-        Ok(Self { listen, command })
+        Ok(Self {
+            listen,
+            command,
+            migrate_only,
+        })
     }
 }
 
@@ -66,6 +75,7 @@ mod tests {
             options.command.join(" "),
             "uvicorn rollcall.front_door:create_app --factory --no-proxy-headers"
         );
+        assert!(!options.migrate_only);
     }
 
     #[test]
@@ -74,6 +84,11 @@ mod tests {
 
         assert_eq!(options.listen, "127.0.0.1:0".parse().unwrap());
         assert_eq!(options.command, ["server", "--listen"]);
+    }
+
+    #[test]
+    fn it_can_be_told_to_only_migrate() {
+        assert!(parse(&["--migrate-only"]).unwrap().migrate_only);
     }
 
     #[test]

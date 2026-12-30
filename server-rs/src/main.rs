@@ -12,6 +12,7 @@ use rollcall::connections::{Connections, IDLE};
 use rollcall::database::Database;
 use rollcall::options::Options;
 use rollcall::python_server::PythonServer;
+use rollcall::schema::migrate;
 use rollcall::settings::Settings;
 use rollcall::variables::Variables;
 use tokio::net::TcpListener;
@@ -41,12 +42,15 @@ async fn main() -> ExitCode {
     }
 }
 
-/// Serve until a signal says stop, or until the Python server can't start.
+/// Serve until a signal says stop, or until the database or the Python server can't be used.
 async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
     let mut terminate = signal(SignalKind::terminate())?;
     let mut interrupt = signal(SignalKind::interrupt())?;
     let settings = Settings::read(&Variables::read())?;
-    let database = Database::new(&settings.database);
+    if options.migrate_only {
+        migrate(&settings.database).await?;
+        return Ok(ExitCode::SUCCESS);
+    }
 
     // A new folder only this user can open. uvicorn lets everyone use the socket itself.
     let folder = tempfile::Builder::new()
@@ -59,6 +63,10 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
     let listener = TcpListener::bind(options.listen)
         .await
         .map_err(|error| format!("could not listen on {}: {error}", options.listen))?;
+    // Before either process uses the database, and once it is sure that nothing else already
+    // serves at this address. A client that connects meanwhile waits.
+    migrate(&settings.database).await?;
+    let database = Database::new(&settings.database);
     eprintln!("rollcall: listening on http://{}", listener.local_addr()?);
 
     let connections = Connections::new(IDLE);
@@ -68,7 +76,7 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
         database: database.clone(),
     };
     tokio::select! {
-        why = python.keep_running(|| database.set_migrated()) => {
+        why = python.keep_running() => {
             eprintln!("rollcall: the Python server can't start: {why}");
             return Ok(ExitCode::from(why.exit_code()));
         }

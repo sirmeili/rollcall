@@ -7,7 +7,9 @@ set -eu
 front_door=$(cd "$(dirname "$0")/.." && pwd)
 
 # rustup looks for the pinned compiler version in the current folder.
-(cd "$front_door" && cargo build --locked)
+# SQLX_OFFLINE: check the queries against .sqlx/, not the database in DATABASE_URL, which may not
+# have been made yet.
+(cd "$front_door" && SQLX_OFFLINE=true cargo build --locked)
 # uv puts the Python server's environment on the PATH.
 exec uv run --locked --project "$front_door/../server" \
     "${CARGO_TARGET_DIR:-$front_door/target}/debug/rollcall" "$@"

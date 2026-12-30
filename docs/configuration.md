@@ -40,7 +40,7 @@ The Rust front door reads `ADMIN_TOKEN`, `COOKIE_SECURE`, `DATABASE_URL`, `FORWA
 | `SESSION_DAYS` | `30` | How long a web sign-in lasts, in days (1 to 365); defaults to 30 | Yes |
 | `COOKIE_SECURE` | `true` | Set `false` only to sign in over plain HTTP on the LAN during development; production is HTTPS. While `true`, sign-in over plain HTTP (other than at `localhost`, `127.0.0.1` or `[::1]`) is refused with a message to use the `https://` address. Defaults to `true` | No |
 | `WEB_DIR` | `/app/web` | The built web app; defaults to `web/build` in a source checkout | No |
-| `DATABASE_URL` | `sqlite:////data/rollcall.db` | The SQLite database; defaults to `data/rollcall.db` beside the server. A `rollcall.db` that does not exist yet is moved from a `filament.db` in the same folder, with its `-wal` and `-shm` files, on first start | No |
+| `DATABASE_URL` | `sqlite:////data/rollcall.db` | The SQLite database; defaults to `data/rollcall.db` beside the server. A `rollcall.db` that does not exist yet is moved from a `filament.db` in the same folder, with its `-wal` and `-shm` files, on first start. A database from before release 1.4.0 is refused ([deploy.md, Updating](deploy.md#updating)) | No |
 | `BACKUP_DIR` | `/backups` | Where the nightly backups go (03:00 in `TZ`, 14 kept). Unset: no backups (the Docker image sets it) | No |
 
 ## Build arguments

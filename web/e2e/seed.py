@@ -1,4 +1,5 @@
-"""Create the end-to-end test database with one user per role and a little stock.
+"""Fill the end-to-end test database, which the front door has made, with one user per role and a
+little stock.
 
 Run with the server's environment: uv run --project ../server python e2e/seed.py <db-url>
 """
@@ -9,7 +10,6 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy.orm import Session
 
 from rollcall.db.engine import create_db_engine, create_session_factory
-from rollcall.db.migrate import upgrade
 from rollcall.db.models import Printer, PrinterSlot, Product, Spool
 from rollcall.domain.enums import EventSource, EventType, Role
 from rollcall.services.accounts import create_user
@@ -90,7 +90,6 @@ def add_printer(session: Session, *loaded: Spool) -> None:
 
 
 def main(url: str) -> None:
-    upgrade(url)
     engine = create_db_engine(url)
     with create_session_factory(engine)() as session:
         for role in Role:

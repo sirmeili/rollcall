@@ -14,7 +14,7 @@
 //! Everything stops and is deleted when `server` goes out of scope, also when the test fails.
 //! Each test has its own server, so tests can run at the same time.
 
-use std::{env, fs};
+use std::fs;
 
 use reqwest::{Client, Method, RequestBuilder};
 use sqlx::sqlite::{SqliteConnectOptions, SqliteConnection, SqliteRow};
@@ -30,13 +30,9 @@ pub struct Server {
     client: Client,
 }
 
-/// Where a server runs, with a database that is already migrated if tests/prepare-python-server.sh
-/// made one. If not, the Python server migrates a new one as it starts.
+/// Where a server runs. It makes its own database there when it starts.
 fn new_folder(settings_file: &str) -> TempDir {
     let folder = tempfile::tempdir().unwrap();
-    if let Some(empty) = env::var_os("EMPTY_DATABASE") {
-        fs::copy(empty, folder.path().join(DATABASE)).unwrap();
-    }
     if !settings_file.is_empty() {
         fs::write(folder.path().join(".env"), settings_file).unwrap();
     }
@@ -44,7 +40,7 @@ fn new_folder(settings_file: &str) -> TempDir {
 }
 
 impl Server {
-    /// A server with default settings and an empty, migrated database.
+    /// A server with default settings and a new database.
     pub fn start() -> Self {
         Self::start_with(&[])
     }
@@ -56,7 +52,12 @@ impl Server {
 
     /// A server that also finds settings in a `.env` file in the folder it runs in.
     pub fn start_with_file(file: &str, settings: &[(&str, &str)]) -> Self {
-        let program = Program::start_in(new_folder(file), &ANY_PORT, settings);
+        Self::start_in(new_folder(file), settings)
+    }
+
+    /// A server in a folder that may already hold a database.
+    pub fn start_in(folder: TempDir, settings: &[(&str, &str)]) -> Self {
+        let program = Program::start_in(folder, &ANY_PORT, settings);
         program.wait_until_ready();
         Self {
             program,

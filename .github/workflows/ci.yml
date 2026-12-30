@@ -35,8 +35,10 @@ jobs:
         if: github.event_name == 'pull_request'
         with:
           filters: |
+            # Its tests make their databases with the front door's migrations.
             server:
               - "server/**"
+              - "server-rs/migrations/**"
               - ".github/workflows/ci.yml"
             # Its tests start the Python server, and check the image's compiler version.
             server-rs:
