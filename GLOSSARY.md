@@ -258,8 +258,12 @@ The AMS's estimate of how much filament is left on a loaded spool. It is known o
 One print the printer runs, from its start until it finishes or fails, linked to a print request or not. A failed print job never fails its request.
 _Avoid_: Job on its own, print (as a noun)
 
+**Lineup**:
+A printer's ordered list of the print requests it will print. A request joins at the end, and can be in several printers' lineups, once in each. It leaves when it is Done, Failed or Cancelled, or when a person removes it.
+_Avoid_: Queue (Queued is a request status), print queue
+
 **Next to print**:
-A print request marked to take the next print job that starts on a printer. A printer has at most one; a request may be marked on several printers.
+The first print request in a printer's lineup, which takes the next print job that starts there. It stays first until it leaves the lineup or is moved, so a retry or its next plate is its own.
 _Avoid_: Queued (that is a request status)
 
 **Grams used**:
