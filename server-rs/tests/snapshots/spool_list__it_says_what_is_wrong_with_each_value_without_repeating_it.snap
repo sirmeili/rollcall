@@ -1,0 +1,216 @@
+---
+source: tests/spool_list.rs
+expression: answers
+---
+[
+  {
+    "query": "?state=lost",
+    "answer": {
+      "detail": [
+        {
+          "type": "string_pattern_mismatch",
+          "loc": [
+            "query",
+            "state",
+            0
+          ],
+          "msg": "String should match pattern '^(sealed|open|empty|unknown)$'"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?state=open&state=&state=OPEN",
+    "answer": {
+      "detail": [
+        {
+          "type": "string_pattern_mismatch",
+          "loc": [
+            "query",
+            "state",
+            1
+          ],
+          "msg": "String should match pattern '^(sealed|open|empty|unknown)$'"
+        },
+        {
+          "type": "string_pattern_mismatch",
+          "loc": [
+            "query",
+            "state",
+            2
+          ],
+          "msg": "String should match pattern '^(sealed|open|empty|unknown)$'"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?limit=0",
+    "answer": {
+      "detail": [
+        {
+          "type": "greater_than_equal",
+          "loc": [
+            "query",
+            "limit"
+          ],
+          "msg": "Input should be greater than or equal to 1"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?limit=201",
+    "answer": {
+      "detail": [
+        {
+          "type": "less_than_equal",
+          "loc": [
+            "query",
+            "limit"
+          ],
+          "msg": "Input should be less than or equal to 200"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?offset=-1",
+    "answer": {
+      "detail": [
+        {
+          "type": "greater_than_equal",
+          "loc": [
+            "query",
+            "offset"
+          ],
+          "msg": "Input should be greater than or equal to 0"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?product_id=",
+    "answer": {
+      "detail": [
+        {
+          "type": "int_parsing",
+          "loc": [
+            "query",
+            "product_id"
+          ],
+          "msg": "Input should be a valid integer, unable to parse string as an integer"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?product_id=1.5",
+    "answer": {
+      "detail": [
+        {
+          "type": "int_parsing",
+          "loc": [
+            "query",
+            "product_id"
+          ],
+          "msg": "Input should be a valid integer, unable to parse string as an integer"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?limit=ten&limit=10&offset=0x1",
+    "answer": {
+      "detail": [
+        {
+          "type": "int_parsing",
+          "loc": [
+            "query",
+            "offset"
+          ],
+          "msg": "Input should be a valid integer, unable to parse string as an integer"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?limit=10&limit=ten",
+    "answer": {
+      "detail": [
+        {
+          "type": "int_parsing",
+          "loc": [
+            "query",
+            "limit"
+          ],
+          "msg": "Input should be a valid integer, unable to parse string as an integer"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?q=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx&location=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx&type=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx&product_id=a&state=b&limit=c&offset=d",
+    "answer": {
+      "detail": [
+        {
+          "type": "string_pattern_mismatch",
+          "loc": [
+            "query",
+            "state",
+            0
+          ],
+          "msg": "String should match pattern '^(sealed|open|empty|unknown)$'"
+        },
+        {
+          "type": "int_parsing",
+          "loc": [
+            "query",
+            "product_id"
+          ],
+          "msg": "Input should be a valid integer, unable to parse string as an integer"
+        },
+        {
+          "type": "string_too_long",
+          "loc": [
+            "query",
+            "type"
+          ],
+          "msg": "String should have at most 32 characters"
+        },
+        {
+          "type": "string_too_long",
+          "loc": [
+            "query",
+            "location"
+          ],
+          "msg": "String should have at most 100 characters"
+        },
+        {
+          "type": "string_too_long",
+          "loc": [
+            "query",
+            "q"
+          ],
+          "msg": "String should have at most 100 characters"
+        },
+        {
+          "type": "int_parsing",
+          "loc": [
+            "query",
+            "limit"
+          ],
+          "msg": "Input should be a valid integer, unable to parse string as an integer"
+        },
+        {
+          "type": "int_parsing",
+          "loc": [
+            "query",
+            "offset"
+          ],
+          "msg": "Input should be a valid integer, unable to parse string as an integer"
+        }
+      ]
+    }
+  }
+]

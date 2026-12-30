@@ -1,0 +1,12 @@
+---
+source: tests/reading.rs
+expression: refused.summary()
+---
+403 {"detail":"scanners cannot use this endpoint"}
+content-length: 46
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/json
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
