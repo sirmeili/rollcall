@@ -8,8 +8,10 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from rollcall.db.engine import create_db_engine, create_session_factory
-from rollcall.db.migrate import upgrade
 from rollcall.services import accounts
+
+# The front door keeps the tables, so the tests get theirs from its migrations.
+MIGRATIONS = Path(__file__).parents[2] / "server-rs" / "migrations"
 
 
 @pytest.fixture(scope="session")
@@ -17,7 +19,10 @@ def migrated_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """A database migrated once per test run; each test gets a copy (much faster than
     migrating every test's database from scratch)."""
     path = tmp_path_factory.mktemp("template") / "template.db"
-    upgrade(f"sqlite:///{path}")
+    with sqlite3.connect(path) as database:
+        for migration in sorted(MIGRATIONS.glob("*.sql")):
+            database.executescript(migration.read_text(encoding="utf-8"))
+    database.close()
     return path
 
 

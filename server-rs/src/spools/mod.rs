@@ -42,7 +42,7 @@ pub async fn list_spools(
     }
 
     // One transaction, so both queries see the same spools.
-    let mut database = app.database.connections()?.begin().await?;
+    let mut database = app.database.connections().begin().await?;
     let matching = filter.matching(&mut database).await?;
     let on_page: Vec<i64> = matching
         .iter()

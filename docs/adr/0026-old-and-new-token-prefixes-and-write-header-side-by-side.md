@@ -21,5 +21,5 @@ Every place the rename keeps an old name, which #298 (or a later clean-up) remov
 - `web/src/lib/pairing.ts`: the `ftd_` prefix the pairing check accepts.
 - `server/src/rollcall/ha/entities.py`: the old Home Assistant node and base topic, `filament_tracker` (`OLD_NODES`).
 - `server/src/rollcall/services/backup.py`: the `filament-<time>.db` backup names (`NAME`).
-- `server/src/rollcall/db/old_name.py`: the move from the old database name, `filament.db`.
+- `server-rs/src/old_name.rs`, and `server/src/rollcall/db/old_name.py` for `rc-admin backup`: the move from the old database name, `filament.db`.
 - `deploy/candidate/compose.yaml`: the bridge for the first release after the rename, `prepare`'s `DATABASE_URL` and `rm`, and the `candidate` command's choice of `filament_tracker.main`; with it, the matching sentence in `docs/releasing.md` and the `filament.db` assert in `server/tests/deploy/test_upgrade.py`, whose `ft-admin` and `filament-` fallbacks go once the previous release is a RollCall one.

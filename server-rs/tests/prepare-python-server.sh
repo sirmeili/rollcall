@@ -1,6 +1,6 @@
 #!/bin/sh
 # nextest runs this once, before the tests (.config/nextest.toml). It makes starting the Python
-# server faster, which most tests do. Without it they still pass, only more slowly.
+# server faster, which most tests do, and makes the databases tests/schema.rs starts from.
 set -eu
 
 folder="${CARGO_TARGET_DIR:-$PWD/target}/python-server"
@@ -12,19 +12,15 @@ rm -rf "$folder/src"
 cp -Rp ../server/src "$folder/src"
 export PYTHONPATH="$folder/src"
 
-# An empty database, already migrated: each test copies it instead of running every migration.
-# It is made again when a migration changes.
-version=$(cat "$folder"/src/rollcall/migrations/versions/*.py | cksum | cut -d ' ' -f 1)
-database="$folder/empty-$version.db"
-if [ ! -f "$database" ]; then
-    rm -f "$folder"/empty-*
-    python -W ignore -c "
-import sys
-from rollcall.db.migrate import upgrade
-upgrade('sqlite:///' + sys.argv[1])" "$folder/empty-new.db"
-    mv "$folder/empty-new.db" "$database"
+# Databases as release 1.4.0 left them. They are made again when the code they come from changes.
+version=$(cat tests/databases_of_1_4_0.py "$folder"/src/rollcall/migrations/versions/*.py | cksum | cut -d ' ' -f 1)
+databases="$folder/1.4.0-$version"
+if [ ! -d "$databases" ]; then
+    rm -rf "$folder"/1.4.0-*
+    python -W ignore tests/databases_of_1_4_0.py "$folder/1.4.0-new"
+    mv "$folder/1.4.0-new" "$databases"
 fi
 
 # nextest passes these on to the tests.
 echo "PYTHONPATH=$PYTHONPATH" >> "$NEXTEST_ENV"
-echo "EMPTY_DATABASE=$database" >> "$NEXTEST_ENV"
+echo "DATABASES_OF_1_4_0=$databases" >> "$NEXTEST_ENV"

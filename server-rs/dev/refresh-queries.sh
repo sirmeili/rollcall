@@ -12,13 +12,8 @@ cd "$(dirname "$0")/.."
 folder=$(mktemp -d)
 trap 'rm -rf "$folder"' EXIT
 
-# A new database with every table, made by the Python server's migrations.
-export DATABASE_URL="sqlite:///$folder/empty.db"
-PYTHONPATH=../server/src python -W ignore -c "
-import os
-from rollcall.db.migrate import upgrade
-upgrade(os.environ['DATABASE_URL'])"
-
-# The same file, written as sqlx wants it.
+# A new database with every table.
 export DATABASE_URL="sqlite://$folder/empty.db"
+cargo sqlx database create
+cargo sqlx migrate run
 cargo sqlx prepare "$@" -- --locked
