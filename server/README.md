@@ -2,7 +2,7 @@
 
 The FastAPI server for RollCall, and the Docker image it ships in. See the [repository README](../README.md) for the project overview.
 
-The server is moving to Rust, one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)). In the image, a Rust front door runs it as its child process: see [server-rs/README.md](../server-rs/README.md).
+The server is moving to Rust, one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)). In the image, a Rust front door runs it as its child process, and answers health and the spool list itself: see [server-rs/README.md](../server-rs/README.md).
 
 ## Development
 
@@ -19,7 +19,7 @@ Inner loop, with coverage off: `uv run pytest <test files> --no-cov`.
 
 Changed-file coverage, without the 90% gate: `uv run pytest <test files> -o addopts="" --cov=<module> --cov-branch --cov-report=term-missing`, with one `--cov` per changed module (for example `--cov=rollcall.net`). Clearing `addopts` stops `pyproject.toml` from measuring the whole package.
 
-Run the server with live reload: `uv run uvicorn rollcall.main:create_app --factory --reload`. It upgrades the database on startup; [Run it](#run-it) has the settings it needs.
+Run the Python server alone, with live reload: `uv run uvicorn rollcall.main:create_app --factory --reload`. It upgrades the database on startup; [Run it](#run-it) has the settings it needs, and how to run the whole server, with the routes that have moved to Rust.
 
 **Migrations.** Apply them by hand with `uv run alembic upgrade head`. After changing `db/models.py`, create one with `uv run alembic revision --autogenerate -m "describe the change"`, then review the generated file. Never edit a migration that has been merged. `uv run alembic check` checks that the models and migrations match.
 
@@ -52,13 +52,15 @@ From `server/`, set an admin token and start the server. It creates and migrates
 
 ```powershell
 $env:ADMIN_TOKEN = "choose-a-long-random-value"
-uv run uvicorn rollcall.main:create_app --factory
+sh ../server-rs/dev/run.sh --listen 127.0.0.1:8000
 ```
 
-This listens on `127.0.0.1` only, so other machines cannot reach it. For scanners and the phone app, which connect over the LAN, add `--host 0.0.0.0`:
+This is the whole server: the front door, which needs Rust and Linux, with the Python server behind it. On Windows, run it in a container ([server-rs/README.md](../server-rs/README.md#on-windows)). The Python server also runs alone, anywhere, with `uv run uvicorn rollcall.main:create_app --factory`, but without the routes that have moved to Rust: health and the spool list.
+
+This listens on `127.0.0.1` only, so other machines cannot reach it. For scanners and the phone app, which connect over the LAN, listen on every address:
 
 ```powershell
-uv run uvicorn rollcall.main:create_app --factory --host 0.0.0.0
+sh ../server-rs/dev/run.sh --listen 0.0.0.0:8000
 ```
 
 Settings can also go in `server/.env`; copy [`.env.example`](.env.example), which lists every one. `.env` is never committed.
@@ -148,7 +150,7 @@ $env:FORWARDED_ALLOW_IPS = "192.168.1.5"   # the proxy
 $env:TRUSTED_NETWORKS = "192.168.1.0/24"   # optional: narrow the LAN
 ```
 
-uvicorn reads the same `FORWARDED_ALLOW_IPS` variable and applies the same rule, so it needs no extra options. In the Docker image, where the [front door](../server-rs/README.md) listens in its place, `src/rollcall/front_door.py` applies the same rule. Clients coming through the proxy from the internet can sign in and use the web app, but bearer tokens, scanner routes and the API docs are refused for them. Forward only the web app and `/api/v1` from the proxy anyway.
+Behind the [front door](../server-rs/README.md), `src/rollcall/front_door.py` applies uvicorn's rule for this variable, and the front door the same one for its own routes. Clients coming through the proxy from the internet can sign in and use the web app, but bearer tokens, scanner routes and the API docs are refused for them. Forward only the web app and `/api/v1` from the proxy anyway.
 
 ## Machine tokens
 

@@ -42,3 +42,6 @@ server/captures/
 *.jks
 *.keystore
 *.p12
+
+# A snapshot test's new answer, until it is accepted (server-rs/README.md, Tests).
+*.snap.new

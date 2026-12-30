@@ -1,6 +1,6 @@
 # RollCall's front door
 
-The Rust side of the server. The program, `rollcall`, is the Docker image's entrypoint: it listens on the server's port, runs the Python server ([server/](../server/README.md)) as its child process, and forwards every request to it. The server moves here one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)); [ADR 0034](../docs/adr/0034-two-processes-behind-a-rust-front-door.md) explains the two processes and how the client's address is passed. See the [repository README](../README.md) for the project overview.
+The Rust side of the server. The program, `rollcall`, is the Docker image's entrypoint: it listens on the server's port, answers the routes that have moved to Rust, and forwards every other request to the Python server ([server/](../server/README.md)), which it runs as its child process. The server moves here one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)); [ADR 0034](../docs/adr/0034-two-processes-behind-a-rust-front-door.md) explains the two processes and how the client's address is passed. See the [repository README](../README.md) for the project overview.
 
 ## Development
 
@@ -10,6 +10,7 @@ It needs Linux. On Windows, run everything in a container: see [On Windows](#on-
 
 ```sh
 cargo install --locked cargo-nextest@0.9.154 cargo-llvm-cov@0.9.4 cargo-deny@0.22.3
+cargo install --locked sqlx-cli@0.9.1 --no-default-features --features sqlite
 ```
 
 The tests start the real Python server, so its environment must be on the `PATH`:
@@ -25,6 +26,7 @@ Run these from `server-rs/` before requesting a review. CI runs the same checks 
 cargo fmt --check                                      # Check formatting (fix with cargo fmt)
 cargo clippy --all-targets --locked -- -D warnings     # Lint
 cargo deny --locked check                              # Known advisories, licences and sources
+sh dev/refresh-queries.sh --check                      # The saved queries match the code and the migrations
 cargo llvm-cov nextest --locked --fail-under-lines 90  # Run tests with the 90% coverage gate
 ```
 
@@ -32,7 +34,19 @@ Inner loop, with coverage off: `cargo nextest run --locked <part of a test's nam
 
 Changed-file coverage, without the 90% gate: `cargo llvm-cov nextest --locked --show-missing-lines`, with the same choice of tests. It lists every file; read the changed ones.
 
-Run the program: `cargo run -- --listen 127.0.0.1:8000`, with the settings the Python server needs ([docs/configuration.md](../docs/configuration.md)) in the environment. `-- --listen <address:port> -- <command>` runs another command in place of the Python server; it is given `--uds <socket>`.
+### Run the whole server
+
+From `server/`, with your settings ([docs/configuration.md](../docs/configuration.md)) in the environment or `server/.env`:
+
+```sh
+sh ../server-rs/dev/run.sh --listen 127.0.0.1:8000
+```
+
+That builds the front door and starts it with the Python server behind it, as in the image. `--listen <address:port> -- <command>` runs another command in place of the Python server; it is given `--uds <socket>`.
+
+### Queries
+
+sqlx checks every query against the database's tables when the code is compiled. What it needs to know is saved in `.sqlx/`, so that compiling needs no database. After changing a query in `src/` or adding a migration, save it again with `sh dev/refresh-queries.sh` and commit the result.
 
 ## On Windows
 
@@ -47,6 +61,30 @@ That opens a shell in `server-rs/`, with the Python server's environment already
 
 The volumes keep the downloaded crates, the compiled code and the Python environment between runs.
 
+To run the whole server, for the web app's `npm run dev` or a phone:
+
+```powershell
+docker run --rm -it -p 8000:8000 -v "${PWD}:/repo" -v rollcall-rust-cargo:/usr/local/cargo/registry -v rollcall-rust-target:/target -v rollcall-rust-venv:/venv -v rollcall-rust-data:/data -e DATABASE_URL=sqlite:////data/rollcall.db -w /repo/server rollcall-rust-dev sh ../server-rs/dev/run.sh --listen 0.0.0.0:8000
+```
+
+It reads `server/.env`. Its database is on a volume, because SQLite can't share a file between two processes on a Windows disk seen through Docker. Every client seems to come from Docker's own network, so all of them count as on the LAN.
+
+## Tests
+
+The tests in `tests/` are black-box tests: each starts the real program, with the Python server behind it, on a database of its own, and calls it over HTTP. They don't know which process answers. A route's tests are written first and run against Python, then the route is moved, and the same tests must still pass.
+
+```rust
+let server = Server::start();                         // both processes, on a new database
+server.sql("INSERT INTO ...").await;                  // seed it, in plain SQL
+let viewer = server.machine_token("viewer").await;    // someone to call as
+let answer = send(server.get("/api/v1/spools").bearer_auth(&viewer)).await;
+assert_json_snapshot!(answer.json());                 // compare with tests/snapshots/
+```
+
+Both processes are stopped, and the database deleted, when `server` goes out of scope, also when the test fails. Tests run at the same time, each with its own port. One takes about 2 seconds, nearly all of it Python starting. Before the first, `tests/prepare-python-server.sh` spends some seconds on making that start faster.
+
+**Snapshots.** `assert_json_snapshot!` compares an answer with a file in `tests/snapshots/`. A new or different answer fails the test and is saved beside it as `.snap.new` (not on CI). If it is right, rename it to `.snap` and commit it. For a route that is moving, make the snapshots with Python answering, and don't change them afterwards.
+
 ## Where things are
 
 | File | What it does |
@@ -56,6 +94,18 @@ The volumes keep the downloaded crates, the compiled code and the Python environ
 | `src/python_server.rs`, `src/backoff.rs` | The Python server's process: starting, starting again, stopping |
 | `src/connections.rs` | Clients' connections |
 | `src/app.rs` | The routes: a route that moves to Rust is added here |
-| `src/forward.rs`, `src/headers.rs`, `src/body.rs` | Forwarding a request and its answer |
+| `src/forward.rs`, `src/client.rs`, `src/headers.rs`, `src/body.rs` | Forwarding a request and its answer |
+| `src/health.rs`, `src/version.rs` | Health |
+| `src/spools/`, `src/products.rs` | The spool list: the query, the filters and the rows |
+| `src/callers/` | Who is asking, and what they may do: sessions and tokens |
+| `src/networks.rs` | The client's address, and whether it is on the LAN |
+| `src/around.rs`, `src/answers.rs` | What every Rust route's answers share: headers, limits and refusals |
+| `src/query.rs`, `src/numbers.rs`, `src/times.rs`, `src/hash.rs` | Reading and writing values as Python does |
+| `src/database.rs` | Opening the database, once Python has migrated it |
+| `src/settings.rs`, `src/variables.rs` | The settings, from the environment and `.env` |
+| `.sqlx/`, `dev/refresh-queries.sh` | What the compiler knows about the queries |
+| `tests/support/`, `tests/seeds/` | Starting the server for a test, the callers, and the data |
+| `tests/health.rs`, `tests/spool_list.rs` | Those two routes |
+| `tests/reading.rs` | Who may read a route that Viewers can, and what surrounds its answer |
 | `tests/forwarding.rs` | Forwarding, byte for byte, with a stand-in for the Python server |
 | `tests/program.rs` | The program with the real Python server |
