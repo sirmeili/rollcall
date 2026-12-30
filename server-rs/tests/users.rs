@@ -7,7 +7,7 @@ use insta::assert_json_snapshot;
 use reqwest::Method;
 use serde_json::{Value, json};
 use support::answer::{Answer, send};
-use support::callers::{PASSWORD, cookie};
+use support::callers::{PASSWORD, WRITES, cookie, session_in};
 use support::server::Server;
 
 const USERS: &str = "/api/v1/users";
@@ -274,5 +274,32 @@ async fn an_unknown_user_is_not_found() {
         let answer = office.change(id, &json!({"password": "short"})).await;
         assert_eq!(answer.status, 404, "{id}");
         assert_eq!(answer.text, r#"{"detail":"no such user"}"#);
+    }
+}
+
+/// Two Admins who demote each other at the same moment must not both succeed.
+#[tokio::test]
+async fn two_admins_can_not_demote_each_other_at_once() {
+    let office = Office::open().await;
+    let server = &office.server;
+    server.user("other", "admin").await;
+    let other = session_in(&server.sign_in("other", PASSWORD).await);
+    let demote = |id: i64, session: &str| {
+        let path = format!("{USERS}/{id}");
+        let request = server.request(Method::PATCH, &path);
+        let request = request.header("Cookie", cookie(session));
+        send(
+            request
+                .header(WRITES.0, WRITES.1)
+                .json(&json!({"role": "viewer"})),
+        )
+    };
+
+    for _ in 0..10 {
+        server.sql("UPDATE user SET role = 'admin'").await;
+        let (first, second) = tokio::join!(demote(2, &office.boss), demote(1, &other));
+        let admins = "SELECT count(*) FROM user WHERE role = 'admin'";
+        let statuses = (first.status, second.status);
+        assert_eq!(server.count(admins).await, 1, "{statuses:?}");
     }
 }

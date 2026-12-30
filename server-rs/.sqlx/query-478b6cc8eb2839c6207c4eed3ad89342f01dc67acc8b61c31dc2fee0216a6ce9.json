@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE machine_token SET revoked_at = coalesce(revoked_at, ?) WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "478b6cc8eb2839c6207c4eed3ad89342f01dc67acc8b61c31dc2fee0216a6ce9"
+}

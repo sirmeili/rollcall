@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO user\n               (username, password_hash, role, requester, password_changed_at, created_at)\n           VALUES (?1, ?2, ?3, ?4, ?5, ?5)\n           ON CONFLICT DO NOTHING RETURNING id AS \"id!\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "30f3ffabb8fd85a44a4e8db37013d2f4a726b6fca09b437dc5c9f43a320e7b1c"
+}

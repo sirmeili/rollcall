@@ -23,7 +23,7 @@ impl Variables {
         Self { environment, file }
     }
 
-    #[cfg(test)]
+    /// This environment, and the text of a `.env` file. For tests.
     pub fn new(environment: &[(&str, &str)], file: &str) -> Self {
         let environment: Vec<(String, String)> = environment
             .iter()

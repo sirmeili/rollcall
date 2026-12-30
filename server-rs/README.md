@@ -89,6 +89,17 @@ assert_json_snapshot!(answer.json());                 // compare with tests/snap
 
 Both processes are stopped, and the database deleted, when `server` goes out of scope, also when the test fails. Tests run at the same time, each with its own port. One takes about 2 seconds, nearly all of it Python starting. Before the first, `tests/prepare-python-server.sh` spends some seconds on making that start faster, and on making the 1.4.0 databases that `tests/schema.rs` needs.
 
+**A route that changes something.** `server.write(method, path, &session)` is a request from the web app, with the session's cookie and the header every write needs. What all such routes share, from the roles to the text about a refused field, is tested once, in `tests/writing.rs`; a route's own file tests only what is its own.
+
+**Time passing.** Tests of what happens after minutes or days don't start the program. `InProcess::start()` calls the routes in the test's own process, with no Python server, and with a clock that moves only when the test says so:
+
+```rust
+let app = InProcess::start().await;
+app.clock.pass(Duration::minutes(15));
+```
+
+`src/main.rs` always uses the machine's clock; nothing in the environment or a request changes it.
+
 **Mail and push.** The server sends its email and phone notifications to fakes that run in the test:
 
 ```rust
@@ -119,18 +130,26 @@ phone.decrypt(&message);                              // the payload, as JSON
 | `src/forward.rs`, `src/client.rs`, `src/headers.rs`, `src/body.rs` | Forwarding a request and its answer |
 | `src/health.rs`, `src/version.rs` | Health |
 | `src/spools/`, `src/products.rs` | The spool list: the query, the filters and the rows |
-| `src/callers/` | Who is asking, and what they may do: sessions and tokens |
+| `src/accounts/` | Signing in, a user's own account, the Users page, machine tokens and first-start setup |
+| `src/callers/` | Who is asking, and what they may do: sessions, tokens and roles |
+| `src/sent.rs`, `src/fields.rs`, `src/json.rs` | What a write is sent: its body, and its fields, checked as FastAPI does |
 | `src/networks.rs` | The client's address, and whether it is on the LAN |
 | `src/around.rs`, `src/answers.rs` | What every Rust route's answers share: headers, limits and refusals |
-| `src/query.rs`, `src/numbers.rs`, `src/times.rs`, `src/hash.rs` | Reading and writing values as Python does |
-| `src/database.rs` | Opening the database |
+| `src/query.rs`, `src/numbers.rs`, `src/spaces.rs`, `src/times.rs`, `src/time_zones.rs`, `src/hash.rs` | Reading and writing values as Python does |
+| `src/clock.rs`, `src/random.rs`, `src/passwords.rs`, `src/seal.rs` | The clock, random tokens, password hashes, and sealing a secret setting |
+| `src/database.rs` | Opening the database, and writing to it |
 | `src/schema.rs`, `migrations/`, `build.rs` | The database's tables: making them, taking over 1.4.0's, refusing any other |
 | `src/old_name.rs` | The move from the database's old name, `filament.db` |
 | `src/settings.rs`, `src/variables.rs` | The settings, from the environment and `.env` |
+| `src/saved.rs` | The settings saved in the app |
 | `.sqlx/`, `dev/refresh-queries.sh` | What the compiler knows about the queries |
 | `tests/support/`, `tests/seeds/` | Starting the server for a test, the callers, the data, and the fakes for mail and push |
 | `tests/health.rs`, `tests/spool_list.rs` | Those two routes |
 | `tests/email.rs`, `tests/phone_notifications.rs` | The test email and the test notification, as the mail server and the push services receive them |
+| `tests/sign_in.rs`, `tests/account.rs`, `tests/users.rs`, `tests/machine_tokens.rs`, `tests/first_start.rs` | `src/accounts/` |
+| `tests/writing.rs` | Who may use a route that changes something, and what it says about a body it refuses |
+| `tests/time_passing.rs` | Sessions, last uses and throttles, with a clock the test moves |
+| `tests/both_servers.rs` | The two servers agreeing on sessions and tokens |
 | `tests/reading.rs` | Who may read a route that Viewers can, and what surrounds its answer |
 | `tests/forwarding.rs` | Forwarding, byte for byte, with a stand-in for the Python server |
 | `tests/schema.rs`, `tests/databases_of_1_4_0.py` | The database's tables, and the databases those tests start from |

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE user SET role = coalesce(?1, role), requester = coalesce(?2, requester),\n             email = iif(?3, ?4, email), password_hash = coalesce(?5, password_hash),\n             password_changed_at = iif(?5 IS NULL, password_changed_at, ?6),\n             disabled_at = CASE ?7 WHEN TRUE THEN coalesce(disabled_at, ?6)\n                                   WHEN FALSE THEN NULL ELSE disabled_at END\n         WHERE id = ?8",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "9fc7680c386336af7779ad03b2ba4752555a3062765fa9bbc6cabe51e2ec6c6d"
+}

@@ -101,7 +101,7 @@ impl Server {
         self.value(query).await.unwrap().parse().unwrap()
     }
 
-    async fn database(&self) -> SqliteConnection {
+    pub async fn database(&self) -> SqliteConnection {
         let options = SqliteConnectOptions::new()
             .filename(self.program.folder.path().join(DATABASE))
             .foreign_keys(true);

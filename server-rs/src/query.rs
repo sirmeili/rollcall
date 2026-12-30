@@ -18,11 +18,23 @@ pub struct Problem {
     message: String,
 }
 
+impl Problem {
+    pub fn new(kind: &'static str, place: Vec<Place>, message: String) -> Self {
+        Self {
+            kind,
+            place,
+            message,
+        }
+    }
+}
+
 /// Where it is: a name, or a number for one of several values with that name.
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 #[serde(untagged)]
-enum Place {
+pub enum Place {
     Name(&'static str),
+    /// A name that only the client uses.
+    Sent(String),
     Number(usize),
 }
 

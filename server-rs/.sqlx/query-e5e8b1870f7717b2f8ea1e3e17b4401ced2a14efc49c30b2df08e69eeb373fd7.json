@@ -1,0 +1,105 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id, username, role AS \"role: Role\", requester AS \"requester: bool\", email,\n                  disabled_at IS NOT NULL AS \"disabled!: bool\", created_at AS \"created_at: Time\",\n                  last_login_at AS \"last_login_at: Time\"\n           FROM user WHERE ?1 IS NULL OR id = ?1 ORDER BY username",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "username",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "role: Role",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "name": "requester: bool",
+        "ordinal": 3,
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "requester"
+          }
+        }
+      },
+      {
+        "name": "email",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "name": "disabled!: bool",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "created_at: Time",
+        "ordinal": 6,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "last_login_at: Time",
+        "ordinal": 7,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "last_login_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "e5e8b1870f7717b2f8ea1e3e17b4401ced2a14efc49c30b2df08e69eeb373fd7"
+}

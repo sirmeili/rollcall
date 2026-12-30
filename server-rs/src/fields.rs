@@ -1,0 +1,309 @@
+//! Checking the fields of a JSON body, and saying what is wrong with them.
+//!
+//! ```ignore
+//! let name = fields.required("name", text(1, 100));
+//! let role = fields.optional("role", choice);
+//! let on = fields.or_default("on", true, flag);
+//! let new = fields.finish(|| Some(New { name: name?, role, on: on? }))?;
+//! ```
+//!
+//! Like the query's values (query.rs), every field is checked before the request is refused, and
+//! no value is repeated. Ask for the fields in the order in which the API's documentation has
+//! them: the answer names the mistakes in that order.
+
+use axum::http::Uri;
+use percent_encoding::percent_decode_str;
+use serde::de::DeserializeOwned;
+use serde::de::IntoDeserializer;
+use serde::de::value::Error;
+
+use crate::answers::Failure;
+use crate::json::Json;
+use crate::numbers::whole_number;
+use crate::query::{Place, Problem};
+
+/// What is wrong with a value: the type of mistake, and a sentence.
+type Mistake = (&'static str, String);
+
+pub struct Fields {
+    /// Those not yet asked for. None: the body isn't an object, which `problems` says.
+    left: Option<Vec<(String, Json)>>,
+    /// Where they are: in the body, or in one object of a list in it.
+    place: Vec<Place>,
+    problems: Vec<Problem>,
+    /// Said last: what is wrong with the body as a whole.
+    not_an_object: Option<Problem>,
+}
+
+impl Fields {
+    /// The body's fields. None: there was no body.
+    pub fn of_body(body: Option<Json>) -> Self {
+        let place = vec![Place::Name("body")];
+        match body {
+            Some(value) => Self::of(value, place),
+            None => {
+                let missing = Problem::new("missing", place.clone(), "Field required".to_owned());
+                Self::nothing(place, missing)
+            }
+        }
+    }
+
+    fn of(value: Json, place: Vec<Place>) -> Self {
+        if let Json::Object(fields) = value {
+            return Self {
+                left: Some(fields),
+                place,
+                problems: Vec::new(),
+                not_an_object: None,
+            };
+        }
+        let message = "Input should be a valid dictionary or object to extract fields from";
+        let problem = Problem::new("model_attributes_type", place.clone(), message.to_owned());
+        Self::nothing(place, problem)
+    }
+
+    fn nothing(place: Vec<Place>, why: Problem) -> Self {
+        Self {
+            left: None,
+            place,
+            problems: Vec::new(),
+            not_an_object: Some(why),
+        }
+    }
+
+    /// A field that must be there. None if there is something wrong, which `finish` will say.
+    pub fn required<T>(
+        &mut self,
+        name: &'static str,
+        read: impl FnOnce(Json) -> Result<T, Mistake>,
+    ) -> Option<T> {
+        self.left.as_ref()?;
+        let Some(value) = self.take(name) else {
+            self.problem(name, ("missing", "Field required".to_owned()));
+            return None;
+        };
+        self.read(name, value, read)
+    }
+
+    /// A field that may be left out or null, which both give None.
+    pub fn optional<T>(
+        &mut self,
+        name: &'static str,
+        read: impl FnOnce(Json) -> Result<T, Mistake>,
+    ) -> Option<T> {
+        match self.take(name)? {
+            Json::Null => None,
+            value => self.read(name, value, read),
+        }
+    }
+
+    /// A field that may be left out, but not null.
+    pub fn or_default<T>(
+        &mut self,
+        name: &'static str,
+        default: T,
+        read: impl FnOnce(Json) -> Result<T, Mistake>,
+    ) -> Option<T> {
+        match self.take(name) {
+            None => Some(default),
+            Some(value) => self.read(name, value, read),
+        }
+    }
+
+    /// A list of at most `most` objects, whose fields `read` reads. Left out, it is empty.
+    pub fn list<T>(
+        &mut self,
+        name: &'static str,
+        most: usize,
+        read: impl Fn(Fields) -> Result<T, Failure>,
+    ) -> Result<Vec<T>, Failure> {
+        let items = match self.take(name) {
+            None => return Ok(Vec::new()),
+            Some(Json::List(items)) if items.len() <= most => items,
+            Some(Json::List(items)) => {
+                let message = format!(
+                    "List should have at most {most} items after validation, not {}",
+                    items.len()
+                );
+                self.problem(name, ("too_long", message));
+                return Ok(Vec::new());
+            }
+            Some(_) => {
+                let message = "Input should be a valid list".to_owned();
+                self.problem(name, ("list_type", message));
+                return Ok(Vec::new());
+            }
+        };
+        let mut found = Vec::new();
+        for (number, item) in items.into_iter().enumerate() {
+            let mut place = self.place_of(Place::Name(name));
+            place.push(Place::Number(number));
+            match read(Fields::of(item, place)) {
+                Ok(item) => found.push(item),
+                Err(Failure::Invalid(problems)) => self.problems.extend(problems),
+                Err(failure) => return Err(failure),
+            }
+        }
+        Ok(found)
+    }
+
+    /// Whether the body has a field, also if it is null. Ask before reading it.
+    pub fn has(&self, name: &str) -> bool {
+        let mut fields = self.left.iter().flatten();
+        fields.any(|(known, _)| known == name)
+    }
+
+    /// The number at the end of the path, such as 7 in `/api/v1/users/7`. Ask for it before the
+    /// fields.
+    pub fn number_in_path(&mut self, name: &'static str, uri: &Uri) -> Option<i64> {
+        match number_in_path(name, uri) {
+            Ok(number) => Some(number),
+            Err(problem) => {
+                self.problems.push(problem);
+                None
+            }
+        }
+    }
+
+    /// What `build` makes of the fields, unless there was something wrong with one, or one was
+    /// sent that nobody asked for.
+    pub fn finish<T>(mut self, build: impl FnOnce() -> Option<T>) -> Result<T, Failure> {
+        self.problems.extend(self.not_an_object.take());
+        for (name, _) in self.left.take().into_iter().flatten() {
+            let place = self.place_of(Place::Sent(name));
+            let message = "Extra inputs are not permitted".to_owned();
+            self.problems
+                .push(Problem::new("extra_forbidden", place, message));
+        }
+        match build() {
+            Some(built) if self.problems.is_empty() => Ok(built),
+            _ => Err(Failure::Invalid(self.problems)),
+        }
+    }
+
+    fn take(&mut self, name: &str) -> Option<Json> {
+        let fields = self.left.as_mut()?;
+        let at = fields.iter().position(|(known, _)| known == name)?;
+        Some(fields.remove(at).1)
+    }
+
+    fn read<T>(
+        &mut self,
+        name: &'static str,
+        value: Json,
+        read: impl FnOnce(Json) -> Result<T, Mistake>,
+    ) -> Option<T> {
+        read(value)
+            .map_err(|mistake| self.problem(name, mistake))
+            .ok()
+    }
+
+    fn problem(&mut self, name: &'static str, (kind, message): Mistake) {
+        let place = self.place_of(Place::Name(name));
+        self.problems.push(Problem::new(kind, place, message));
+    }
+
+    fn place_of(&self, field: Place) -> Vec<Place> {
+        let mut place = self.place.clone();
+        place.push(field);
+        place
+    }
+}
+
+/// The number at the end of the path, for a route that has no body.
+pub fn number_in_path(name: &'static str, uri: &Uri) -> Result<i64, Problem> {
+    let last = uri.path().rsplit('/').next().unwrap_or_default();
+    let text = percent_decode_str(last).decode_utf8_lossy();
+    whole_number(&text).ok_or_else(|| {
+        let place = vec![Place::Name("path"), Place::Name(name)];
+        let message = "Input should be a valid integer, unable to parse string as an integer";
+        Problem::new("int_parsing", place, message.to_owned())
+    })
+}
+
+// --- What a field may hold ---------------------------------------------------------------------
+
+/// A text of this many characters.
+pub fn text(least: usize, most: usize) -> impl FnOnce(Json) -> Result<String, Mistake> {
+    move |value| sized(any_text(value)?, least, most)
+}
+
+/// The same, counted and kept without the spaces around it.
+pub fn trimmed_text(least: usize, most: usize) -> impl FnOnce(Json) -> Result<String, Mistake> {
+    move |value| sized(any_text(value)?.trim().to_owned(), least, most)
+}
+
+fn any_text(value: Json) -> Result<String, Mistake> {
+    let valid = "Input should be a valid string";
+    match value {
+        Json::Text(text) => Ok(text),
+        Json::BrokenText => {
+            let message = format!("{valid}, unable to parse raw data as a unicode string");
+            Err(("string_unicode", message))
+        }
+        _ => Err(("string_type", valid.to_owned())),
+    }
+}
+
+fn sized(text: String, least: usize, most: usize) -> Result<String, Mistake> {
+    let characters = |number: usize| {
+        let plural = if number == 1 { "" } else { "s" };
+        format!("{number} character{plural}")
+    };
+    let length = text.chars().count();
+    if length < least {
+        let message = format!("String should have at least {}", characters(least));
+        return Err(("string_too_short", message));
+    }
+    if length > most {
+        let message = format!("String should have at most {}", characters(most));
+        return Err(("string_too_long", message));
+    }
+    Ok(text)
+}
+
+/// A value that is one of a few names, such as a role.
+pub trait Choice: DeserializeOwned {
+    /// The names as a mistake lists them: `'viewer', 'editor' or 'admin'`.
+    const NAMES: &'static str;
+}
+
+pub fn choice<T: Choice>(value: Json) -> Result<T, Mistake> {
+    let chosen = match value {
+        Json::Text(name) => {
+            let name = IntoDeserializer::<Error>::into_deserializer(name);
+            T::deserialize(name).ok()
+        }
+        _ => None,
+    };
+    chosen.ok_or_else(|| ("enum", format!("Input should be {}", T::NAMES)))
+}
+
+/// Yes or no, in each of the ways Python's Pydantic reads one.
+pub fn flag(value: Json) -> Result<bool, Mistake> {
+    let valid = "Input should be a valid boolean";
+    let read = match &value {
+        Json::Flag(flag) => Some(*flag),
+        Json::Text(text) => yes_or_no(text),
+        Json::Number(number) => match number.parse::<f64>() {
+            Ok(1.0) => Some(true),
+            Ok(0.0) => Some(false),
+            Ok(whole) if whole.fract() == 0.0 => None,
+            _ => return Err(("bool_type", valid.to_owned())),
+        },
+        _ => return Err(("bool_type", valid.to_owned())),
+    };
+    read.ok_or_else(|| {
+        let message = format!("{valid}, unable to interpret input");
+        ("bool_parsing", message)
+    })
+}
+
+/// Also how a setting is read.
+pub fn yes_or_no(text: &str) -> Option<bool> {
+    match text.to_lowercase().as_str() {
+        "1" | "on" | "t" | "true" | "y" | "yes" => Some(true),
+        "0" | "off" | "f" | "false" | "n" | "no" => Some(false),
+        _ => None,
+    }
+}

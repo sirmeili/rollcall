@@ -8,6 +8,7 @@ pub mod callers;
 pub mod fake_mail;
 pub mod fake_push;
 pub mod fake_python;
+pub mod in_process;
 pub mod jwt;
 pub mod phones;
 pub mod program;

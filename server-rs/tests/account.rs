@@ -243,6 +243,7 @@ fn choice(kind: &str, channel: &str, on: bool) -> Value {
 async fn a_user_chooses_what_to_be_told_on_each_channel() {
     let server = Server::start();
     let session = server.session("admin").await;
+    let someone_else = server.session("editor").await;
     change(&server, &session, &json!({"email": "sam@example.com"})).await;
 
     let choices = json!({"notifications": [
@@ -278,6 +279,8 @@ async fn a_user_chooses_what_to_be_told_on_each_channel() {
     assert_eq!(settings(&answer)[0], "new_request email on*");
     assert_eq!(settings(&answer)[1..], expected[1..]);
     assert_eq!(settings(&server.me(&session).await), settings(&answer));
+    let others = settings(&server.me(&someone_else).await);
+    assert!(!others.iter().any(|setting| setting.contains('*')));
 }
 
 #[tokio::test]

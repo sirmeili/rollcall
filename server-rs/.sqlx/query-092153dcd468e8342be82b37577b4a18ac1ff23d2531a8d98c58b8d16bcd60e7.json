@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO setting (key, value, secret, updated_at, updated_by)\n             VALUES (?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "092153dcd468e8342be82b37577b4a18ac1ff23d2531a8d98c58b8d16bcd60e7"
+}

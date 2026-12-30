@@ -8,9 +8,12 @@ use std::path::PathBuf;
 
 use percent_encoding::percent_decode_str;
 
+use crate::fields::yes_or_no;
 use crate::hash::{Hash, hash};
 use crate::networks::Network;
 use crate::numbers::whole_number;
+use crate::seal::KeySetting;
+use crate::spaces::without_spaces;
 use crate::variables::Variables;
 use crate::version::version;
 
@@ -20,6 +23,7 @@ const TRUSTED_NETWORKS: &str =
     "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8,::1/128,fc00::/7,fe80::/10";
 const SESSION_DAYS: &str = "30";
 const COOKIE_SECURE: &str = "true";
+const CURRENCY: &str = "USD";
 /// The proxies that are believed when FORWARDED_ALLOW_IPS isn't in the environment.
 const LOCAL_PROXIES: &str = "127.0.0.1,::1";
 /// Google's push service (FCM), up to the path, and its OAuth token endpoint.
@@ -38,6 +42,14 @@ pub struct Settings {
     /// How long a sign-in lasts, unless a number of days is saved in the app.
     pub session_days: i64,
     pub cookie_secure: bool,
+    /// The key for the secrets saved in the app. None: it is in a file (seal.rs).
+    pub settings_key: Option<KeySetting>,
+    /// These count unless they are saved in the app. None: not set.
+    pub time_zone: Option<String>,
+    pub currency: String,
+    pub smtp_host: Option<String>,
+    /// Whether BAMBU_KDF_SALT is set.
+    pub has_tag_key_constant: bool,
     /// Where FCM messages go, and where their access tokens come from. TEST_FCM_URL and
     /// TEST_OAUTH_URL replace them with a fake. Those two are for tests only, and so left out of
     /// docs/configuration.md.
@@ -72,7 +84,16 @@ impl Settings {
             trusted_networks: networks(variables, "TRUSTED_NETWORKS", TRUSTED_NETWORKS)?,
             proxies,
             session_days: session_days(&variables.get_or("SESSION_DAYS", SESSION_DAYS))?,
-            cookie_secure: yes_or_no(&variables.get_or("COOKIE_SECURE", COOKIE_SECURE))?,
+            cookie_secure: yes_or_no(&variables.get_or("COOKIE_SECURE", COOKIE_SECURE))
+                .ok_or("COOKIE_SECURE must be true or false")?,
+            settings_key: given(variables, "SETTINGS_KEY").map(KeySetting),
+            // Empty, it is set too: to UTC.
+            time_zone: variables
+                .get("TZ")
+                .map(|_| given(variables, "TZ").unwrap_or("UTC".to_owned())),
+            currency: variables.get_or("CURRENCY", CURRENCY).trim().to_uppercase(),
+            smtp_host: given(variables, "SMTP_HOST"),
+            has_tag_key_constant: given(variables, "BAMBU_KDF_SALT").is_some(),
             fcm_url: unless_empty(variables, "TEST_FCM_URL", FCM_URL),
             oauth_url: unless_empty(variables, "TEST_OAUTH_URL", OAUTH_URL),
             version: version(
@@ -85,6 +106,12 @@ impl Settings {
             ),
         })
     }
+}
+
+/// The value without the spaces around it, unless nothing is left.
+fn given(variables: &Variables, name: &str) -> Option<String> {
+    let value = without_spaces(&variables.get(name)?).to_owned();
+    (!value.is_empty()).then_some(value)
 }
 
 fn unless_empty(variables: &Variables, name: &str, default: &str) -> String {
@@ -131,14 +158,6 @@ fn session_days(text: &str) -> Result<i64, String> {
     whole_number(text)
         .filter(|days| (1..=365).contains(days))
         .ok_or("SESSION_DAYS must be a whole number from 1 to 365".to_owned())
-}
-
-fn yes_or_no(text: &str) -> Result<bool, String> {
-    match text.to_lowercase().as_str() {
-        "1" | "on" | "t" | "true" | "y" | "yes" => Ok(true),
-        "0" | "off" | "f" | "false" | "n" | "no" => Ok(false),
-        _ => Err("COOKIE_SECURE must be true or false".to_owned()),
-    }
 }
 
 #[cfg(test)]

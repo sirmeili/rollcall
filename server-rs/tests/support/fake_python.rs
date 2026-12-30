@@ -6,8 +6,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use rollcall::app::{App, routes};
+use rollcall::clock::SystemClock;
 use rollcall::connections::Connections;
 use rollcall::database::Database;
+use rollcall::schema::migrate;
 use rollcall::settings::Settings;
 use rollcall::variables::Variables;
 use tempfile::TempDir;
@@ -34,12 +36,12 @@ impl FrontDoor {
         let python = UnixListener::bind(&socket).unwrap();
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
-        // Nothing here uses the database, which is never opened.
-        let app = App {
-            python: Arc::from(socket),
-            settings: Arc::new(Settings::read(&Variables::read()).unwrap()),
-            database: Database::new(&folder.path().join("rollcall.db")),
-        };
+        let database = folder.path().join("rollcall.db");
+        migrate(&database).await.unwrap();
+        let settings = Settings::read(&Variables::read()).unwrap();
+        let clock = Arc::new(SystemClock::start());
+        let app = App::new(Arc::from(socket), settings, Database::new(&database), clock);
+        let app = app.await.unwrap();
         tokio::spawn(async move {
             Connections::new(idle).accept(&listener, routes(app)).await;
         });

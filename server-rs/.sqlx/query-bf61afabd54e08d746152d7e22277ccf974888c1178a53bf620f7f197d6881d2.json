@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT kind AS \"kind: Kind\", channel AS \"channel: Channel\", \"on\" AS \"on: bool\"\n           FROM notification_choice WHERE user_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "kind: Kind",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notification_choice",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "name": "channel: Channel",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notification_choice",
+            "name": "channel"
+          }
+        }
+      },
+      {
+        "name": "on: bool",
+        "ordinal": 2,
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "notification_choice",
+            "name": "on"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "bf61afabd54e08d746152d7e22277ccf974888c1178a53bf620f7f197d6881d2"
+}

@@ -75,12 +75,7 @@ impl Server {
 impl Server {
     /// A user who can sign in with `PASSWORD`. Returns their ID.
     pub async fn user(&self, name: &str, role: &str) -> i64 {
-        self.sql(&format!(
-            "INSERT INTO user (username, password_hash, role, password_changed_at, created_at)
-             VALUES ('{name}', '{PASSWORD_HASH}', '{role}', {now}, {now})",
-            now = time_from_now("+0 days"),
-        ))
-        .await;
+        self.sql(&new_user(name, role)).await;
         self.count(&format!("SELECT id FROM user WHERE username = '{name}'"))
             .await
     }
@@ -111,6 +106,15 @@ impl Server {
         )
         .await
     }
+}
+
+/// SQL that adds a user who can sign in with `PASSWORD`.
+pub fn new_user(name: &str, role: &str) -> String {
+    format!(
+        "INSERT INTO user (username, password_hash, role, password_changed_at, created_at)
+         VALUES ('{name}', '{PASSWORD_HASH}', '{role}', {now}, {now})",
+        now = time_from_now("+0 days"),
+    )
 }
 
 /// The header that the web app sends with every write.

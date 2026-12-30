@@ -76,6 +76,23 @@ async fn every_sign_in_starts_a_session_of_its_own() {
     assert_eq!(server.me(&second).await.status, 200);
 }
 
+#[tokio::test]
+async fn it_lasts_as_long_as_the_saved_setting_says() {
+    let server = Server::start();
+    server.user("alice", "viewer").await;
+    server
+        .sql(
+            "INSERT INTO setting (key, value, secret, updated_at)
+             VALUES ('session_days', '7', 0, '2026-11-01 08:00:00.000000')",
+        )
+        .await;
+
+    let answer = server.sign_in("alice", PASSWORD).await;
+
+    let cookie = answer.header("set-cookie").unwrap();
+    assert!(cookie.contains("; Max-Age=604800;"), "{cookie}");
+}
+
 /// The answers are the same, so none tells which usernames exist.
 #[tokio::test]
 async fn a_wrong_password_and_an_unknown_or_disabled_user_look_the_same() {

@@ -1,26 +1,26 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT value FROM setting WHERE key = 'session_days'",
+  "query": "SELECT key FROM setting WHERE key IN (?, ?)",
   "describe": {
     "columns": [
       {
-        "name": "value",
+        "name": "key",
         "ordinal": 0,
         "type_info": "Text",
         "origin": {
           "Table": {
             "table": "setting",
-            "name": "value"
+            "name": "key"
           }
         }
       }
     ],
     "parameters": {
-      "Right": 0
+      "Right": 2
     },
     "nullable": [
       false
     ]
   },
-  "hash": "8562c682823f776e11a37d0cd11405439944d4b0ba4ddbfc1ec86d44ed8033ba"
+  "hash": "9ddf703c3e0a8c700bbb3c4df4e82ed030f1eaa56492ebb6c77d388755fa8836"
 }

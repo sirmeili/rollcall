@@ -4,6 +4,8 @@
 
 mod support;
 
+use std::time::Duration;
+
 use reqwest::Method;
 use serde_json::json;
 use support::answer::send;
@@ -174,4 +176,39 @@ async fn both_write_at_the_same_time() {
 
     assert!(!server.program.log().contains("database is locked"));
     assert_eq!(server.count("SELECT count(*) FROM machine_token").await, 40);
+}
+
+/// More sign-ins than Rust has connections to the database, all waiting for the other server to
+/// finish writing. Then each needs only the connection it has, so none waits for another's.
+#[tokio::test]
+async fn sign_ins_wait_for_their_turn_to_write() {
+    let server = Server::start();
+    server.user("alice", "viewer").await;
+    let mut other = server.database().await;
+    sqlx::query("BEGIN IMMEDIATE")
+        .execute(&mut other)
+        .await
+        .unwrap();
+
+    let sign_ins = async {
+        let sign_in = || server.sign_in("alice", PASSWORD);
+        tokio::join!(
+            sign_in(),
+            sign_in(),
+            sign_in(),
+            sign_in(),
+            sign_in(),
+            sign_in()
+        )
+    };
+    let other_write = async {
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        sqlx::query("COMMIT").execute(&mut other).await.unwrap();
+    };
+    let (answers, ()) = tokio::join!(sign_ins, other_write);
+
+    let (a, b, c, d, e, f) = answers;
+    for answer in [a, b, c, d, e, f] {
+        assert_eq!(answer.status, 200, "{}", answer.text);
+    }
 }

@@ -12,6 +12,9 @@ const SHOWN: &[BorrowedFormatItem<'_>] =
     format_description!("[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:6]Z");
 const SHOWN_WHOLE_SECOND: &[BorrowedFormatItem<'_>] =
     format_description!("[year]-[month]-[day]T[hour]:[minute]:[second]Z");
+const IN_A_COOKIE: &[BorrowedFormatItem<'_>] = format_description!(
+    "[weekday repr:short], [day] [month repr:short] [year] [hour]:[minute]:[second] GMT"
+);
 
 /// A time in UTC, to the microsecond. The database's columns have no time zone.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd, sqlx::Type)]
@@ -19,9 +22,11 @@ const SHOWN_WHOLE_SECOND: &[BorrowedFormatItem<'_>] =
 pub struct Time(PrimitiveDateTime);
 
 impl Time {
-    pub fn now() -> Self {
-        let now = OffsetDateTime::now_utc();
-        Self(PrimitiveDateTime::new(now.date(), now.time()))
+    /// `time` must be in UTC. What is less than a microsecond is left out.
+    pub fn of(time: OffsetDateTime) -> Self {
+        let microsecond = Duration::microseconds(time.microsecond().into());
+        let time = time.truncate_to_second() + microsecond;
+        Self(PrimitiveDateTime::new(time.date(), time.time()))
     }
 
     pub fn plus_days(self, days: i64) -> Self {
@@ -38,6 +43,13 @@ impl Time {
     pub fn stored(self) -> String {
         self.0
             .format(STORED)
+            .expect("a date with a time has every part of the format")
+    }
+
+    /// The text for when a cookie ends, such as `Sun, 01 Nov 2026 09:00:00 GMT`.
+    pub fn in_a_cookie(self) -> String {
+        self.0
+            .format(IN_A_COOKIE)
             .expect("a date with a time has every part of the format")
     }
 }
