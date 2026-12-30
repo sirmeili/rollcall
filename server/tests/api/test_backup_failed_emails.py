@@ -8,12 +8,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from api_helpers import ADMIN_TOKEN, CSRF, admin, signed_in
+from api_helpers import ADMIN_TOKEN, change_user, signed_in
 from fake_outbox import FakeOutbox, html_of, text_of
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from rollcall.config import Settings
+from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
 from rollcall.main import create_app
 
@@ -22,7 +23,6 @@ sys.path.insert(0, str(Path(__file__).parent / "requests"))
 
 from email_helpers import email_on, notify, sent  # noqa: E402
 
-ACCOUNT = "/api/v1/auth/me"
 FOOTER = "You can change these on your Account page."
 SETTINGS_LINK = "https://rollcall.example.com/settings"
 LAST_NIGHT = datetime(2026, 11, 10, 3, 0, tzinfo=UTC)
@@ -51,7 +51,7 @@ def app(db_url: str, outbox: FakeOutbox, backup_dir: Path) -> FastAPI:
 
 def _person(app: FastAPI, username: str, role: Role, *, chose_it: bool = True) -> TestClient:
     user = signed_in(app, role, username=username)
-    user.patch(ACCOUNT, json={"email": f"{username}@example.com"}, headers=CSRF)
+    change_user(user, email=f"{username}@example.com")
     if chose_it:
         notify(user, "backup_failed", True)
     return user
@@ -94,8 +94,7 @@ def test_only_admins_who_chose_it_and_can_be_emailed_are(
     no_address = signed_in(app, Role.ADMIN, username="no_address")
     notify(no_address, "backup_failed", True)
     disabled = _person(app, "disabled", Role.ADMIN)
-    disabled_id = disabled.get(ACCOUNT).json()["id"]
-    client.patch(f"/api/v1/users/{disabled_id}", json={"disabled": True}, headers=admin())
+    change_user(disabled, disabled_at=utcnow())
     _person(app, "eddie", Role.EDITOR, chose_it=False)
     _person(app, "vic", Role.VIEWER, chose_it=False)
 

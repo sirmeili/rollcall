@@ -6,26 +6,25 @@ between them."""
 import threading
 
 import pytest
-from api_helpers import ADMIN_TOKEN, BASE_URL, CSRF, LAN_CLIENT, admin, signed_in
+from api_helpers import ADMIN_TOKEN, BASE_URL, LAN_CLIENT, admin, change_user, signed_in
 from email_helpers import email_on, notify, sent
 from fake_outbox import FakeOutbox, html_of, text_of
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from rollcall.config import Settings
+from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
 from rollcall.main import create_app
 
 API = "/api/v1"
-ACCOUNT = f"{API}/auth/me"
 FOOTER = "You can change these on your Account page."
-LOW_STOCK_OFF = {"kind": "low_stock", "channel": "email", "on": False, "default": True}
 
 
 def _person(app: FastAPI, username: str, role: Role = Role.VIEWER) -> TestClient:
     """A signed-in user with an address."""
     user = signed_in(app, role, username=username)
-    user.patch(ACCOUNT, json={"email": f"{username}@example.com"}, headers=CSRF)
+    change_user(user, email=f"{username}@example.com")
     return user
 
 
@@ -80,15 +79,6 @@ def _on_order(client: TestClient, product_id: int, spools: int) -> None:
 def _poll(app: FastAPI) -> None:
     """One run of the database poll, as the server makes every few seconds."""
     app.state.poll.step()
-
-
-def test_everyone_can_choose_low_stock_and_it_is_off_by_default(
-    app: FastAPI, client: TestClient
-) -> None:
-    for role in Role:
-        me = signed_in(app, role).get(ACCOUNT).json()
-
-        assert LOW_STOCK_OFF in me["notifications"], role
 
 
 def test_one_email_when_a_raised_threshold_makes_a_product_low(
@@ -265,8 +255,7 @@ def test_only_those_who_chose_it_with_an_address_and_an_enabled_account(
     notify(nobody, "low_stock", True)
     gone = _person(app, "gone")
     notify(gone, "low_stock", True)
-    gone_id = gone.get(ACCOUNT).json()["id"]
-    client.patch(f"{API}/users/{gone_id}", json={"disabled": True}, headers=admin())
+    change_user(gone, disabled_at=utcnow())
     black = _product(client, "Black PLA Basic", sealed=1)
     _poll(app)
 

@@ -3,7 +3,7 @@
 import time
 from email.message import EmailMessage
 
-from api_helpers import CSRF, admin
+from api_helpers import admin, choose
 from fake_outbox import FakeOutbox
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -42,9 +42,4 @@ def sent(app: FastAPI, outbox: FakeOutbox, timeout: float = 5.0) -> list[EmailMe
 
 def notify(user: TestClient, kind: str, on: bool) -> None:
     """The signed-in user chooses whether to get `kind` by email."""
-    response = user.patch(
-        "/api/v1/auth/me",
-        json={"notifications": [{"kind": kind, "channel": "email", "on": on}]},
-        headers=CSRF,
-    )
-    assert response.status_code == 200, response.text
+    choose(user, kind, "email", on)

@@ -25,8 +25,6 @@ from rollcall.db.push_models import PushEndpoint
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
 
-ACCOUNT = "/api/v1/auth/me"
-
 
 def _test(user: TestClient, device_id: str) -> object:
     return user.post(f"{endpoint_path(device_id)}/test", headers=CSRF)
@@ -96,7 +94,8 @@ def test_a_failed_test_notification_says_why(
     pushes.answer(status)
 
     assert _test(user, device_id).json() == {"ok": False, "message": message}
-    assert user.get(ACCOUNT).json()["phone_registered"] is kept
+    with app.state.session_factory() as session:
+        assert (session.get(PushEndpoint, device_id) is not None) is kept
 
 
 def test_registering_and_removing_work_from_outside_the_lan(
@@ -107,7 +106,7 @@ def test_registering_and_removing_work_from_outside_the_lan(
     login(home, "bob")
     device_id = set_up_phone(home)
     away = browser(app, INTERNET_CLIENT)
-    assert login(away, "bob").status_code == 200
+    login(away, "bob")
 
     assert register_phone(away, device_id, TestPhone()).status_code == 200
     assert away.delete(endpoint_path(device_id), headers=CSRF).status_code == 204
@@ -212,21 +211,6 @@ def test_a_bad_registration_is_refused(
     response = user.put(endpoint_path(device_id), json=body, headers=CSRF)
 
     assert response.status_code == 422
-
-
-def test_account_says_whether_the_user_has_a_registered_phone(
-    app: FastAPI, client: TestClient
-) -> None:
-    user = signed_in(app, Role.VIEWER)
-    assert user.get(ACCOUNT).json()["phone_registered"] is False
-    device_id = set_up_phone(user)
-    assert user.get(ACCOUNT).json()["phone_registered"] is False
-
-    register_phone(user, device_id, TestPhone())
-    assert user.get(ACCOUNT).json()["phone_registered"] is True
-
-    user.delete(endpoint_path(device_id), headers=CSRF)
-    assert user.get(ACCOUNT).json()["phone_registered"] is False
 
 
 def _record(app: FastAPI, device_id: str, **values: object) -> PushEndpoint:

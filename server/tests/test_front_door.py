@@ -11,7 +11,7 @@ from starlette.requests import HTTPConnection
 from rollcall import front_door, main
 from rollcall.config import Settings
 from rollcall.front_door import HOME_ASSISTANT_PATH, PEER_HEADER, behind_front_door
-from rollcall.net import client_ip, is_trusted, keeps_secure_cookies
+from rollcall.net import client_ip, is_trusted
 
 PROXY = "192.168.1.5"
 LAN = "192.168.1.20"
@@ -107,7 +107,6 @@ async def test_a_client_gets_the_same_treatment_as_without_the_front_door(
     before, after = HTTPConnection(direct), HTTPConnection(forwarded)
     assert client_ip(after, settings) == client_ip(before, settings)
     assert is_trusted(after, settings) == is_trusted(before, settings)
-    assert keeps_secure_cookies(after, settings) == keeps_secure_cookies(before, settings)
 
 
 @pytest.mark.anyio

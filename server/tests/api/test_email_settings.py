@@ -4,7 +4,7 @@ import logging
 from typing import Any
 
 import pytest
-from api_helpers import ADMIN_TOKEN, BASE_URL, CSRF, LAN_CLIENT, admin, signed_in
+from api_helpers import ADMIN_TOKEN, BASE_URL, CSRF, LAN_CLIENT, admin, change_user, signed_in
 from fake_outbox import FakeOutbox, html_of, text_of
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -66,7 +66,7 @@ def app(db_url: str, outbox: FakeOutbox, clock: FakeClock) -> FastAPI:
 def boss(app: FastAPI, client: TestClient) -> TestClient:
     """A signed-in Admin with an email address."""
     user = signed_in(app, Role.ADMIN, username="boss")
-    user.patch("/api/v1/auth/me", json={"email": "boss@example.com"}, headers=CSRF)
+    change_user(user, email="boss@example.com")
     return user
 
 

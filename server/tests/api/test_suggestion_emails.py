@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from api_helpers import ADMIN_TOKEN, BASE_URL, CSRF, LAN_CLIENT, admin, signed_in
+from api_helpers import ADMIN_TOKEN, BASE_URL, CSRF, LAN_CLIENT, admin, change_user, signed_in
 from fake_outbox import FakeOutbox, html_of, text_of
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -16,6 +16,7 @@ from test_shopping_list import JADE, LIST, _jade_white_in_the_catalog
 from test_shopping_list_by_hand import _black
 
 from rollcall.config import Settings
+from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
 from rollcall.main import create_app
 
@@ -25,7 +26,6 @@ sys.path.insert(0, str(Path(__file__).parent / "requests"))
 from email_helpers import PUBLIC_URL, email_on, notify, sent  # noqa: E402
 
 SUGGESTIONS = f"{LIST}/suggestions"
-ACCOUNT = "/api/v1/auth/me"
 FOOTER = "You can change these on your Account page."
 
 
@@ -50,7 +50,7 @@ def client(app: FastAPI) -> Iterator[TestClient]:
 def _person(app: FastAPI, username: str, role: Role, *, suggestion: bool = True) -> TestClient:
     """A signed-in user with an address, who chose Suggestion emails (if their role may)."""
     user = signed_in(app, role, username=username)
-    user.patch(ACCOUNT, json={"email": f"{username}@example.com"}, headers=CSRF)
+    change_user(user, email=f"{username}@example.com")
     if suggestion:
         notify(user, "suggestion", True)
     return user
@@ -135,8 +135,7 @@ def test_only_editors_and_admins_who_chose_it_are_emailed_never_the_suggester(
     no_address = signed_in(app, Role.ADMIN, username="no_address")
     notify(no_address, "suggestion", True)
     disabled = _person(app, "disabled", Role.ADMIN)
-    disabled_id = disabled.get(ACCOUNT).json()["id"]
-    client.patch(f"/api/v1/users/{disabled_id}", json={"disabled": True}, headers=admin())
+    change_user(disabled, disabled_at=utcnow())
     _person(app, "vic", Role.VIEWER, suggestion=False)
     frank = _person(app, "frank", Role.EDITOR)
     black = _black(db)
@@ -144,18 +143,6 @@ def test_only_editors_and_admins_who_chose_it_are_emailed_never_the_suggester(
     _suggest(frank, product_id=black.id, spools=1)
 
     assert sorted(m["To"] for m in sent(app, outbox)) == ["boss@example.com", "eddie@example.com"]
-
-
-def test_a_viewer_cant_choose_suggestion_emails(app: FastAPI, client: TestClient) -> None:
-    vic = signed_in(app, Role.VIEWER, username="vic")
-
-    response = vic.patch(
-        ACCOUNT,
-        json={"notifications": [{"kind": "suggestion", "channel": "email", "on": True}]},
-        headers=CSRF,
-    )
-
-    assert response.status_code == 403
 
 
 def test_adding_or_dismissing_a_suggestion_sends_nothing(

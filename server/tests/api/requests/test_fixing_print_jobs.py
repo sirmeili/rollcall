@@ -6,7 +6,7 @@ wired into the app's sessions as at start (ADR-0020)."""
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin
+from api_helpers import CSRF, admin, change_user
 from email_helpers import email_on, sent
 from fake_outbox import FakeOutbox
 from fastapi import FastAPI
@@ -508,7 +508,7 @@ def test_fixes_notify_the_first_start_and_done_only(
     pla: int,
     p1s: Feed,
 ) -> None:
-    sam.patch("/api/v1/auth/me", json={"email": "sam@example.com"}, headers=CSRF)
+    change_user(sam, email="sam@example.com")
     email_on(client)
     _start(p1s, "2000000001")
     request_id = queued(sam, frank, pla, grams=100)

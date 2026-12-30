@@ -9,7 +9,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
-from api_helpers import CSRF, admin, bearer, scan, signed_in
+from api_helpers import CSRF, admin, bearer, make_token, scan, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -480,12 +480,9 @@ def test_every_role_can_read_stats(app: FastAPI, client: TestClient, role: Role)
 
 @pytest.mark.parametrize("role", list(Role))
 def test_every_machine_token_can_read_stats(client: TestClient, role: Role) -> None:
-    made = client.post(
-        "/api/v1/tokens", json={"name": "Script", "role": role.value}, headers=admin()
-    )
-    assert made.status_code == 201, made.text
+    made = make_token(client, role)
 
-    assert client.get(STATS, headers=bearer(made.json()["token"])).status_code == 200
+    assert client.get(STATS, headers=bearer(made["token"])).status_code == 200
 
 
 def test_stats_need_a_sign_in(client: TestClient) -> None:

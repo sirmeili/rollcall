@@ -13,8 +13,6 @@ from api_helpers import (
     admin,
     bearer,
     browser,
-    login,
-    make_user,
     register,
     signed_in,
 )
@@ -50,17 +48,13 @@ def test_general_defaults(client: TestClient) -> None:
     assert settings["currency"]["source"] == "default"
 
 
-def test_every_role_reads_the_currency_saved_by_an_admin(app: FastAPI, client: TestClient) -> None:
-    viewer = signed_in(app, Role.VIEWER, username="viewer")
-    assert viewer.get("/api/v1/auth/me").json()["currency"] == "USD"
-
+def test_an_admin_saves_the_currency(client: TestClient) -> None:
     response = client.put(
         "/api/v1/settings/general", json={"values": {"currency": " eur "}}, headers=admin()
     )
 
     assert response.status_code == 200
     assert by_key(response.json())["currency"]["value"] == "EUR"
-    assert viewer.get("/api/v1/auth/me").json()["currency"] == "EUR"
 
 
 def test_a_paired_phone_reads_the_currency_saved_by_an_admin(client: TestClient) -> None:
@@ -83,12 +77,12 @@ def test_only_admins_set_the_currency(app: FastAPI, client: TestClient) -> None:
     )
 
     assert response.status_code == 403
-    assert editor.get("/api/v1/auth/me").json()["currency"] == "USD"
+    saved = by_key(client.get("/api/v1/settings/general", headers=admin()).json())
+    assert saved["currency"]["value"] == "USD"
 
 
-def test_the_time_zone_reaches_the_web_app(app: FastAPI, client: TestClient) -> None:
+def test_an_admin_saves_the_time_zone(app: FastAPI, client: TestClient) -> None:
     user = signed_in(app, Role.ADMIN)
-    assert user.get("/api/v1/auth/me").json()["time_zone"] == "UTC"
     sender = app.state.home_assistant.sender
 
     response = user.put(
@@ -96,22 +90,9 @@ def test_the_time_zone_reaches_the_web_app(app: FastAPI, client: TestClient) -> 
     )
 
     assert response.status_code == 200
-    assert user.get("/api/v1/auth/me").json()["time_zone"] == "America/New_York"
+    assert by_key(response.json())["tz"]["value"] == "America/New_York"
     # Only the Home Assistant group reconnects anything.
     assert app.state.home_assistant.sender is sender
-
-
-def test_new_sign_ins_use_the_saved_length(app: FastAPI, client: TestClient) -> None:
-    put = client.put(
-        "/api/v1/settings/general", json={"values": {"session_days": "7"}}, headers=admin()
-    )
-    assert put.status_code == 200
-    make_user(app, "bob", Role.VIEWER)
-
-    response = login(client, "bob")
-
-    assert response.status_code == 200
-    assert f"max-age={7 * 24 * 3600}" in response.headers["set-cookie"].lower()
 
 
 @pytest.mark.parametrize(

@@ -173,6 +173,484 @@
           }
         }
       }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Login",
+        "operationId": "login_api_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Logout",
+        "description": "End this browser's session. Succeeds even if it had already ended.",
+        "operationId": "logout_api_v1_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Me",
+        "operationId": "me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Update Account",
+        "description": "Change one's own account: the email address and notification settings. Only the\nsigned-in user's own; a kind their role can't see is refused, and nothing changes.",
+        "operationId": "update_account_api_v1_auth_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/password": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Change Password",
+        "description": "Change one's own password. Other sessions of the user end; this one stays.",
+        "operationId": "change_password_api_v1_auth_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "List Users",
+        "operationId": "list_users_api_v1_users_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Users Api V1 Users Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Add User",
+        "operationId": "add_user_api_v1_users_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/users/{user_id}": {
+      "patch": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Update User",
+        "description": "Change role, Requester or the email address, disable or enable, or reset the password.\nDisabling or a password reset signs the user out everywhere.",
+        "operationId": "update_user_api_v1_users__user_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens": {
+      "get": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "List Tokens",
+        "description": "Tokens in use first, then revoked ones; newest first within each.",
+        "operationId": "list_tokens_api_v1_tokens_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TokenOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Tokens Api V1 Tokens Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "Create Token",
+        "description": "Make a token. It is returned once and only its hash is stored.",
+        "operationId": "create_token_api_v1_tokens_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenCreated"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tokens/{token_id}": {
+      "delete": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "Revoke Token",
+        "description": "Revoke a token; it is refused from then on. It stays listed.",
+        "operationId": "revoke_token_api_v1_tokens__token_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "token_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Token Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/setup": {
+      "get": {
+        "tags": [
+          "setup"
+        ],
+        "summary": "Setup Status",
+        "description": "Whether setup is open, and which starter settings it asks for.",
+        "operationId": "setup_status_api_v1_setup_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupStatus"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "setup"
+        ],
+        "summary": "Finish Setup",
+        "description": "Create the first Admin and save the starter settings, then sign the Admin in.\nSetup is then closed for good.",
+        "operationId": "finish_setup_api_v1_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "schemas": {
@@ -207,6 +685,600 @@
         "offset"
       ],
       "title": "Page[SpoolRow]"
+    },
+    "AccountUpdate": {
+      "properties": {
+        "email": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1024
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Email"
+        },
+        "notifications": {
+          "items": {
+            "$ref": "#/components/schemas/NotificationChoiceIn"
+          },
+          "type": "array",
+          "maxItems": 64,
+          "title": "Notifications"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "AccountUpdate",
+      "description": "What a user changes on their own Account page. Each field left out stays as it is."
+    },
+    "Channel": {
+      "type": "string",
+      "enum": [
+        "email",
+        "phone"
+      ],
+      "title": "Channel",
+      "description": "How a notification reaches a person."
+    },
+    "LoginRequest": {
+      "properties": {
+        "username": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Username"
+        },
+        "password": {
+          "type": "string",
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Password"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "username",
+        "password"
+      ],
+      "title": "LoginRequest"
+    },
+    "Me": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "username": {
+          "type": "string",
+          "title": "Username"
+        },
+        "role": {
+          "$ref": "#/components/schemas/Role"
+        },
+        "requester": {
+          "type": "boolean",
+          "title": "Requester"
+        },
+        "email": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Email"
+        },
+        "time_zone": {
+          "type": "string",
+          "title": "Time Zone"
+        },
+        "currency": {
+          "type": "string",
+          "title": "Currency"
+        },
+        "has_requests": {
+          "type": "boolean",
+          "title": "Has Requests"
+        },
+        "notifications": {
+          "items": {
+            "$ref": "#/components/schemas/NotificationSetting"
+          },
+          "type": "array",
+          "title": "Notifications"
+        },
+        "email_set_up": {
+          "type": "boolean",
+          "title": "Email Set Up"
+        },
+        "phone_registered": {
+          "type": "boolean",
+          "title": "Phone Registered"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "username",
+        "role",
+        "requester",
+        "email",
+        "time_zone",
+        "currency",
+        "has_requests",
+        "notifications",
+        "email_set_up",
+        "phone_registered"
+      ],
+      "title": "Me"
+    },
+    "NotificationChoiceIn": {
+      "properties": {
+        "kind": {
+          "$ref": "#/components/schemas/NotificationKind"
+        },
+        "channel": {
+          "$ref": "#/components/schemas/Channel"
+        },
+        "on": {
+          "type": "boolean",
+          "title": "On"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "channel",
+        "on"
+      ],
+      "title": "NotificationChoiceIn"
+    },
+    "NotificationKind": {
+      "type": "string",
+      "enum": [
+        "new_request",
+        "request_update",
+        "new_photo",
+        "low_stock",
+        "suggestion",
+        "nearly_out",
+        "almost_gone",
+        "backup_failed"
+      ],
+      "title": "NotificationKind",
+      "description": "What a notification is about, in the order the Account page lists them. Who may\nchoose each, and its defaults, are in notifications/kinds.py."
+    },
+    "NotificationSetting": {
+      "properties": {
+        "kind": {
+          "$ref": "#/components/schemas/NotificationKind"
+        },
+        "channel": {
+          "$ref": "#/components/schemas/Channel"
+        },
+        "on": {
+          "type": "boolean",
+          "title": "On"
+        },
+        "default": {
+          "type": "boolean",
+          "title": "Default"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "channel",
+        "on",
+        "default"
+      ],
+      "title": "NotificationSetting"
+    },
+    "PasswordChange": {
+      "properties": {
+        "current_password": {
+          "type": "string",
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Current Password"
+        },
+        "new_password": {
+          "type": "string",
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "New Password"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "current_password",
+        "new_password"
+      ],
+      "title": "PasswordChange"
+    },
+    "Role": {
+      "type": "string",
+      "enum": [
+        "viewer",
+        "editor",
+        "admin"
+      ],
+      "title": "Role",
+      "description": "Web app roles. Each role can do everything the roles before it can."
+    },
+    "SetupRequest": {
+      "properties": {
+        "code": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Code"
+        },
+        "username": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Username"
+        },
+        "password": {
+          "type": "string",
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Password"
+        },
+        "time_zone": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Time Zone"
+        },
+        "kdf_salt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Kdf Salt"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "code",
+        "username",
+        "password"
+      ],
+      "title": "SetupRequest"
+    },
+    "SetupStatus": {
+      "properties": {
+        "open": {
+          "type": "boolean",
+          "title": "Open"
+        },
+        "time_zone_needed": {
+          "type": "boolean",
+          "title": "Time Zone Needed",
+          "default": false
+        },
+        "kdf_salt_needed": {
+          "type": "boolean",
+          "title": "Kdf Salt Needed",
+          "default": false
+        }
+      },
+      "type": "object",
+      "required": [
+        "open"
+      ],
+      "title": "SetupStatus"
+    },
+    "TokenCreate": {
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Name"
+        },
+        "role": {
+          "$ref": "#/components/schemas/Role"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name",
+        "role"
+      ],
+      "title": "TokenCreate"
+    },
+    "TokenCreated": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "name": {
+          "type": "string",
+          "title": "Name"
+        },
+        "role": {
+          "$ref": "#/components/schemas/Role"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        },
+        "created_by": {
+          "type": "string",
+          "title": "Created By",
+          "description": "Who made it: an Admin's username, or the Admin machine token's name, even once revoked; \"a token\" for the admin token or a machine token before tokens were recorded"
+        },
+        "last_used_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Used At"
+        },
+        "revoked": {
+          "type": "boolean",
+          "title": "Revoked"
+        },
+        "token": {
+          "type": "string",
+          "title": "Token",
+          "description": "Shown once; only a hash is stored."
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "role",
+        "created_at",
+        "created_by",
+        "last_used_at",
+        "revoked",
+        "token"
+      ],
+      "title": "TokenCreated"
+    },
+    "TokenOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "name": {
+          "type": "string",
+          "title": "Name"
+        },
+        "role": {
+          "$ref": "#/components/schemas/Role"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        },
+        "created_by": {
+          "type": "string",
+          "title": "Created By",
+          "description": "Who made it: an Admin's username, or the Admin machine token's name, even once revoked; \"a token\" for the admin token or a machine token before tokens were recorded"
+        },
+        "last_used_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Used At"
+        },
+        "revoked": {
+          "type": "boolean",
+          "title": "Revoked"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "role",
+        "created_at",
+        "created_by",
+        "last_used_at",
+        "revoked"
+      ],
+      "title": "TokenOut"
+    },
+    "UserCreate": {
+      "properties": {
+        "username": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Username"
+        },
+        "password": {
+          "type": "string",
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Password"
+        },
+        "role": {
+          "$ref": "#/components/schemas/Role"
+        },
+        "requester": {
+          "type": "boolean",
+          "title": "Requester",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "username",
+        "password",
+        "role"
+      ],
+      "title": "UserCreate"
+    },
+    "UserOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "username": {
+          "type": "string",
+          "title": "Username"
+        },
+        "role": {
+          "$ref": "#/components/schemas/Role"
+        },
+        "requester": {
+          "type": "boolean",
+          "title": "Requester"
+        },
+        "email": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Email"
+        },
+        "disabled": {
+          "type": "boolean",
+          "title": "Disabled"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        },
+        "last_login_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Login At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "username",
+        "role",
+        "requester",
+        "email",
+        "disabled",
+        "created_at",
+        "last_login_at"
+      ],
+      "title": "UserOut"
+    },
+    "UserUpdate": {
+      "properties": {
+        "role": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Role"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requester": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Requester"
+        },
+        "disabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Disabled"
+        },
+        "password": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 256,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Password"
+        },
+        "email": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1024
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Email"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "UserUpdate"
     }
   }
 }

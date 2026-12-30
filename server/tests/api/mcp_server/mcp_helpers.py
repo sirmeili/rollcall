@@ -3,7 +3,7 @@
 from itertools import count
 from typing import Any
 
-from api_helpers import admin, bearer
+from api_helpers import bearer, make_token
 from fastapi.testclient import TestClient
 from httpx import Response
 
@@ -17,12 +17,8 @@ _ids = count(1)
 
 
 def machine_token(client: TestClient, role: Role = Role.VIEWER, name: str = "Claude Code") -> str:
-    """A new machine token with `role`, made with the admin token."""
-    response = client.post(
-        "/api/v1/tokens", json={"name": name, "role": role.value}, headers=admin()
-    )
-    assert response.status_code == 201, response.text
-    return response.json()["token"]
+    """A new machine token with `role`."""
+    return make_token(client, role, name)["token"]
 
 
 def post_rpc(

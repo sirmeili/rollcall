@@ -5,11 +5,10 @@ a signed-in person's."""
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, bearer
+from api_helpers import CSRF, admin, bearer, make_token
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import REQUESTS, person, put_in, stock, submitted
-from test_machine_tokens import make_token
 
 from rollcall.domain.enums import Role
 from rollcall.print_requests.access import EDITORS_NOT_NOW

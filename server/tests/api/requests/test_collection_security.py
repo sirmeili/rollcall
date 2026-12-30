@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from api_helpers import COLLECTION_ROUTES as ROUTES
-from api_helpers import CSRF, admin, bearer
+from api_helpers import CSRF, admin, bearer, make_token
 from collection_helpers import created
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -40,9 +40,9 @@ def test_scanners_are_refused(client: TestClient, token: str, method: str, path:
 def test_machine_tokens_of_every_role_are_refused(
     client: TestClient, method: str, path: str, role: Role
 ) -> None:
-    made = client.post("/api/v1/tokens", json={"name": "Script", "role": role}, headers=admin())
+    made = make_token(client, role)
 
-    assert _call(client, method, path, bearer(made.json()["token"])).status_code == 403
+    assert _call(client, method, path, bearer(made["token"])).status_code == 403
 
 
 @pytest.mark.parametrize(("method", "path"), ROUTES)
@@ -69,8 +69,8 @@ def _reader(client: TestClient, kind: str) -> dict[str, str]:
     if kind == "admin token":
         return admin()
     role = Role.ADMIN if kind == "Admin machine token" else Role.EDITOR
-    made = client.post("/api/v1/tokens", json={"name": "Script", "role": role}, headers=admin())
-    return bearer(made.json()["token"])
+    made = make_token(client, role)
+    return bearer(made["token"])
 
 
 def _put_in(frank: TestClient, request_id: int, collection_id: int | None) -> None:

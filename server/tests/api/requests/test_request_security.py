@@ -15,7 +15,16 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, PHOTO_UPLOADS, UPLOADS, admin, bearer, listed_spools, register
+from api_helpers import (
+    CSRF,
+    PHOTO_UPLOADS,
+    UPLOADS,
+    bearer,
+    change_user,
+    listed_spools,
+    make_token,
+    register,
+)
 from api_helpers import REQUEST_ROUTES as ROUTES
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -52,9 +61,9 @@ def test_scanners_are_refused(
 def test_machine_tokens_act_only_with_their_role(
     client: TestClient, method: str, path: str, needed: Role | None, role: Role
 ) -> None:
-    made = client.post("/api/v1/tokens", json={"name": "Script", "role": role}, headers=admin())
+    made = make_token(client, role)
 
-    status = _call(client, method, path, bearer(made.json()["token"])).status_code
+    status = _call(client, method, path, bearer(made["token"])).status_code
 
     # A token is never a Requester; with a role that allows the route, it gets past the
     # check (to a 404 for a request that doesn't exist, or a 422 for an empty body).
@@ -110,12 +119,7 @@ def test_a_requester_and_a_viewer_get_no_grams_shortfall_holds_or_available_gram
     for request in (sams, vics):
         assert approve(frank, request, grams=100).status_code == 200
     # Vic is a Viewer who no longer holds Requester, and still sees their own request.
-    vic_id = next(
-        u["id"]
-        for u in client.get("/api/v1/users", headers=admin()).json()
-        if u["username"] == "vic"
-    )
-    client.patch(f"/api/v1/users/{vic_id}", json={"requester": False}, headers=admin())
+    change_user(vic, requester=False)
 
     for user, request in ((sam, sams), (vic, vics)):
         [shown] = user.get(f"{REQUESTS}/{request['id']}").json()["choices"]
@@ -136,11 +140,11 @@ def test_the_requests_holding_a_spool_go_only_to_editors_and_admins(
     assert approve(frank, mine, grams=100).status_code == 200
     spool = listed_spools(client, pla)[0]
     path = f"/api/v1/spools/{spool['id']}"
-    made = client.post("/api/v1/tokens", json={"name": "Script", "role": role}, headers=admin())
+    made = make_token(client, role)
     # A Requester of the role, holding the spool with their own request, and a token of it.
     callers = [
         (person(app, f"user-{role.value}", role, requester=True), {}),
-        (client, bearer(made.json()["token"])),
+        (client, bearer(made["token"])),
     ]
     if role is Role.VIEWER:
         callers.append((sam, {}))

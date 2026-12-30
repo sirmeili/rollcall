@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from rollcall.db.models import Device, User
+from rollcall.db.models import Device
 from rollcall.db.push_models import PushEndpoint
 from rollcall.domain.enums import Channel
 from rollcall.notifications.notification import Notification
@@ -29,11 +29,6 @@ def _phones(session: Session, user_ids: list[int]) -> dict[int, list[PushEndpoin
         if reachable(endpoint):
             phones.setdefault(endpoint.device.user_id or 0, []).append(endpoint)
     return phones
-
-
-def has_phone(session: Session, user: User) -> bool:
-    """Whether the user has a registered phone that may get phone notifications."""
-    return bool(_phones(session, [user.id]))
 
 
 def phone_pushes(session: Session, notifications: Iterable[Notification]) -> list[Push]:

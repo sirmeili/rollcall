@@ -9,7 +9,6 @@ from fastapi.exceptions import RequestValidationError
 
 from rollcall.api import (
     activity,
-    auth,
     catalog,
     collections,
     devices,
@@ -28,13 +27,10 @@ from rollcall.api import (
     requests,
     review,
     scans,
-    setup,
     shopping_list,
     shopping_suggestions,
     stats,
     stock,
-    tokens,
-    users,
 )
 from rollcall.api import settings as app_settings
 from rollcall.api.errors import validation_error
@@ -86,9 +82,7 @@ from rollcall.services.cooldown import (
     Cooldowns,
 )
 from rollcall.services.printers import seed_printers
-from rollcall.services.setup import SetupGate
 from rollcall.services.stock_changes import on_change
-from rollcall.services.throttle import LoginThrottle
 from rollcall.webapp import default_web_dir, mount_web_app
 
 API_PREFIX = "/api/v1"
@@ -158,7 +152,6 @@ def create_app(
             app.state.home_assistant = home_assistant
             home_assistant.start()
             stack.callback(home_assistant.stop)
-            app.state.setup_gate.start(app.state.session_factory)
             mail = MailSender(mail_transport, lambda: smtp_server(store))
             app.state.mail = mail
             mail.start()
@@ -219,10 +212,6 @@ def create_app(
 
     app = FastAPI(title="RollCall", lifespan=lifespan)
     app.state.settings = settings
-    app.state.login_throttle = LoginThrottle()
-    # Wrong setup codes are throttled like sign-ins, but apart from them.
-    app.state.setup_throttle = LoginThrottle()
-    app.state.setup_gate = SetupGate()
     app.state.test_email_cooldown = Cooldown(TEST_EMAIL_GAP)
     app.state.test_phone_notification_cooldowns = Cooldowns(TEST_PHONE_NOTIFICATION_GAP)
     app.state.model_files = ModelFiles(files_dir(settings.database_url))
@@ -246,7 +235,6 @@ def create_app(
     # Added last, so it runs first: headers go on every response, including a 413.
     app.add_middleware(SecurityHeadersMiddleware, settings=settings)
     for module in (
-        auth,
         scans,
         stock,
         edits,
@@ -256,9 +244,6 @@ def create_app(
         print_jobs,
         printers,
         events,
-        users,
-        tokens,
-        setup,
         app_settings,
         email_settings,
         push,

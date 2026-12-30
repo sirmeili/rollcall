@@ -4,12 +4,11 @@ names it, even once it is revoked (#341). Automatic moves keep their own label."
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, bearer
+from api_helpers import CSRF, admin, bearer, make_token, revoke_token
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import REQUESTS, approve_body, person, submitted
 from sqlalchemy.orm import Session
-from test_machine_tokens import make_token
 
 from rollcall.db.request_models import RequestHistory
 from rollcall.domain.enums import HistoryKind, Role
@@ -79,7 +78,7 @@ def test_the_token_name_still_shows_once_the_token_is_revoked(
         headers=bearer(agent["token"]),
     )
 
-    assert client.delete(f"/api/v1/tokens/{agent['id']}", headers=admin()).status_code == 204
+    revoke_token(client, agent["id"])
 
     assert _by(_history(client, created["id"])[1]) == (None, "Agent")
 

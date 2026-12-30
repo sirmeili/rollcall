@@ -2,11 +2,10 @@
 history of a Same product names it (#341)."""
 
 import pytest
-from api_helpers import admin, bearer, scan
+from api_helpers import admin, bearer, make_token, scan
 from fastapi.testclient import TestClient
 from ofdb_fake import refresh
 from sqlalchemy.orm import Session
-from test_machine_tokens import make_token
 from test_possible_duplicates import HAND, NEAR_BLACK, REVIEW, _duplicates, _item
 
 from rollcall.db.shopping_models import PossibleDuplicate

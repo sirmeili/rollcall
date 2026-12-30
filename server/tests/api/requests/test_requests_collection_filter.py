@@ -1,7 +1,7 @@
 """The Requests list's collection filter (#418): only the chosen collection's requests, on
 both tabs, from the collections the caller can see."""
 
-from api_helpers import CSRF, admin, bearer, signed_in
+from api_helpers import CSRF, bearer, make_token, signed_in
 from collection_helpers import created, problems
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -92,9 +92,7 @@ def test_an_unknown_collection_is_refused_as_not_one_of_yours(
 def test_a_machine_token_may_not_filter_by_collection(app: FastAPI, client: TestClient) -> None:
     sam = person(app, "sam")
     holders = created(sam, "Sensor holders")["id"]
-    token = client.post(
-        "/api/v1/tokens", json={"name": "Script", "role": "admin"}, headers=admin()
-    ).json()["token"]
+    token = make_token(client, Role.ADMIN)["token"]
 
     listed = client.get(f"{REQUESTS}?collection={holders}", headers=bearer(token))
 

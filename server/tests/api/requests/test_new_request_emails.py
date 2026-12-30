@@ -2,23 +2,23 @@
 (on by default for Admins, off for Editors) is emailed about each new request, except the one
 who submitted it."""
 
-from api_helpers import CSRF, admin
+from api_helpers import change_user
 from email_helpers import email_on, notify, sent
 from fake_outbox import FakeOutbox, html_of, text_of
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import app_today, person, submitted
 
+from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
 
 TITLE = "Lithophane lamp shade"
-ACCOUNT = "/api/v1/auth/me"
 FOOTER = "You can change these on your Account page."
 
 
 def _person(app: FastAPI, username: str, role: Role, *, requester: bool = False) -> TestClient:
     user = person(app, username, role, requester=requester)
-    user.patch(ACCOUNT, json={"email": f"{username}@example.com"}, headers=CSRF)
+    change_user(user, email=f"{username}@example.com")
     return user
 
 
@@ -92,8 +92,7 @@ def test_only_admins_who_can_and_want_to_be_emailed_are(
     switched_off = _person(app, "switched_off", Role.ADMIN)
     notify(switched_off, "new_request", False)
     disabled = _person(app, "disabled", Role.ADMIN)
-    disabled_id = disabled.get(ACCOUNT).json()["id"]
-    client.patch(f"/api/v1/users/{disabled_id}", json={"disabled": True}, headers=admin())
+    change_user(disabled, disabled_at=utcnow())
     _person(app, "eddie", Role.EDITOR)
     sam = _person(app, "sam", Role.VIEWER, requester=True)
 

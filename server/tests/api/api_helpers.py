@@ -1,21 +1,28 @@
-"""Helpers for API tests: auth headers, device registration, scan bodies and users."""
+"""Helpers for API tests: auth headers, device registration, scan bodies, users and tokens.
 
+Signing in, users' accounts and machine tokens are served by the Rust front door (`server-rs/`),
+which these tests run without, so the helpers write what it would to the database."""
+
+import secrets
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from httpx import Response
 from sqlalchemy import select
+from sqlalchemy.orm import object_session
 
 from rollcall.api.views import spool_row
+from rollcall.auth import MACHINE_TOKEN_PREFIX, SESSION_COOKIE, hash_token
 from rollcall.config import Settings
-from rollcall.db.models import Spool
+from rollcall.db.models import MachineToken, Spool, User, UserSession
+from rollcall.db.notification_models import NotificationChoice
+from rollcall.db.types import utcnow
 from rollcall.decoder.synthetic import SyntheticTag
-from rollcall.domain.enums import Role
+from rollcall.domain.enums import Channel, NotificationKind, Role
 from rollcall.main import create_app
 from rollcall.services.accounts import create_user
 
@@ -101,10 +108,43 @@ def make_user(
         return user.id
 
 
-def login(client: TestClient, username: str, password: str = PASSWORD) -> Response:
-    return client.post(
-        "/api/v1/auth/login", json={"username": username, "password": password}, headers=CSRF
-    )
+def login(web: TestClient, username: str) -> None:
+    """Sign the browser in as the user."""
+    app = web.app
+    token = secrets.token_urlsafe(32)
+    now = utcnow()
+    days = app.state.settings_store.session_days()  # type: ignore[attr-defined]
+    with app.state.session_factory() as session:  # type: ignore[attr-defined]
+        user = session.scalars(select(User).where(User.username == username)).one()
+        expires_at = now + timedelta(days=days)
+        session.add(UserSession(token_hash=hash_token(token), user=user, expires_at=expires_at))
+        session.commit()
+    web.cookies.set(SESSION_COOKIE, token)
+
+
+@contextmanager
+def account(web: TestClient) -> Iterator[User]:
+    """The account of the browser's signed-in user, saved at the end."""
+    signed_in = UserSession.token_hash == hash_token(web.cookies[SESSION_COOKIE])
+    with web.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        yield session.scalars(select(User).join(User.sessions).where(signed_in)).one()
+        session.commit()
+
+
+def change_user(web: TestClient, **values: Any) -> None:
+    """Change the signed-in user's account, as they or an Admin would."""
+    with account(web) as user:
+        for name, value in values.items():
+            setattr(user, name, value)
+
+
+def choose(web: TestClient, kind: str, channel: str, on: bool) -> None:
+    """The signed-in user chooses whether to be told about `kind` on `channel`."""
+    with account(web) as user:
+        choice = NotificationChoice(
+            user_id=user.id, kind=NotificationKind(kind), channel=Channel(channel), on=on
+        )
+        object_session(user).merge(choice)
 
 
 def browser(app: FastAPI, client: tuple[str, int] = LAN_CLIENT) -> TestClient:
@@ -124,8 +164,26 @@ def signed_in(
     name = username or f"{role.value}-user"
     make_user(app, name, role, requester=requester)
     session = browser(app, client)
-    assert login(session, name).status_code == 200
+    login(session, name)
     return session
+
+
+def make_token(
+    client: TestClient, role: Role = Role.VIEWER, name: str = "Home Assistant"
+) -> dict[str, Any]:
+    """A new machine token, with the token itself."""
+    token = MACHINE_TOKEN_PREFIX + secrets.token_urlsafe(32)
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        made = MachineToken(name=name, role=role, token_hash=hash_token(token))
+        session.add(made)
+        session.commit()
+        return {"id": made.id, "name": name, "role": role.value, "token": token}
+
+
+def revoke_token(client: TestClient, token_id: int) -> None:
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        session.get_one(MachineToken, token_id).revoked_at = utcnow()
+        session.commit()
 
 
 @contextmanager

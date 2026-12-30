@@ -1,6 +1,6 @@
 """The Requests list and who may see which request."""
 
-from api_helpers import admin, signed_in
+from api_helpers import admin, change_user, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import REQUESTS, app_today, person, submitted
@@ -109,14 +109,12 @@ def test_a_former_requester_still_reads_their_own_requests(
 ) -> None:
     sam = person(app, "sam")
     mine = submitted(sam)
-    client.patch("/api/v1/users/1", json={"requester": False}, headers=admin())
+    change_user(sam, requester=False)
 
     assert [r["id"] for r in sam.get(REQUESTS).json()] == [mine["id"]]
     read = sam.get(f"{REQUESTS}/{mine['id']}").json()
     assert read["title"] == "Lithophane lamp shade"
     assert read["can_edit"] is False
-    me = sam.get("/api/v1/auth/me").json()
-    assert (me["requester"], me["has_requests"]) == (False, True)
 
 
 def test_the_count_of_submitted_requests_is_for_editors(app: FastAPI, client: TestClient) -> None:
