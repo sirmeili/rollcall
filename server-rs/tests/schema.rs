@@ -576,3 +576,22 @@ fn an_address_in_use_is_found_before_the_database_is_touched() {
     );
     assert!(!folder.path().join(DATABASE).exists());
 }
+
+#[tokio::test]
+async fn a_database_from_a_newer_release_is_refused() {
+    let folder = tempfile::tempdir().unwrap();
+    migrated(folder.path());
+    let newer = "INSERT INTO _sqlx_migrations SELECT 999, 'newer', installed_on, success, checksum,
+                 execution_time FROM _sqlx_migrations";
+    run(&folder.path().join(DATABASE), newer).await;
+    let before = files(folder.path());
+
+    let output = start(folder.path());
+
+    let log = log(&output);
+    assert_eq!(output.status.code(), Some(1), "{log}");
+    assert!(log.contains("could not bring the database"), "{log}");
+    assert!(log.contains("migration 999"), "{log}");
+    assert!(!log.contains("python was started"), "{log}");
+    assert!(files(folder.path()) == before, "a file was changed");
+}
