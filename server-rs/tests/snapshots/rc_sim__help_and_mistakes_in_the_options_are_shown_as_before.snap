@@ -1,0 +1,268 @@
+---
+source: tests/rc_sim.rs
+expression: output
+---
+$ rc-sim 
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim [-h] {scan,generate,check-salt} ...
+rc-sim: error: the following arguments are required: command
+
+$ rc-sim -h
+exit code 0
+--- stdout
+usage: rc-sim [-h] {scan,generate,check-salt} ...
+
+RollCall scan simulator
+
+positional arguments:
+  {scan,generate,check-salt}
+    scan                send tag dumps to the server as scans
+    generate            write a synthetic tag image
+    check-salt          check BAMBU_KDF_SALT against the keys in saved dumps
+
+options:
+  -h, --help            show this help message and exit
+--- stderr
+
+$ rc-sim scan --help
+exit code 0
+--- stdout
+usage: rc-sim scan [-h] [--action {lookup,received,opened,empty}]
+                   [--server SERVER] [--token TOKEN] [--device-id DEVICE_ID]
+                   [--at AT] [--event-id EVENT_ID] [--json]
+                   dumps [dumps ...]
+
+positional arguments:
+  dumps                 .bin images or BambuTagScanner ZIPs
+
+options:
+  -h, --help            show this help message and exit
+  --action {lookup,received,opened,empty}
+  --server SERVER
+  --token TOKEN         or set RC_TOKEN
+  --device-id DEVICE_ID
+  --at AT               scan time, e.g. 2026-11-01T09:00:00+00:00
+  --event-id EVENT_ID   reuse an event ID to test retries
+  --json                print the full server response
+--- stderr
+
+$ rc-sim scan --he
+exit code 0
+--- stdout
+usage: rc-sim scan [-h] [--action {lookup,received,opened,empty}]
+                   [--server SERVER] [--token TOKEN] [--device-id DEVICE_ID]
+                   [--at AT] [--event-id EVENT_ID] [--json]
+                   dumps [dumps ...]
+
+positional arguments:
+  dumps                 .bin images or BambuTagScanner ZIPs
+
+options:
+  -h, --help            show this help message and exit
+  --action {lookup,received,opened,empty}
+  --server SERVER
+  --token TOKEN         or set RC_TOKEN
+  --device-id DEVICE_ID
+  --at AT               scan time, e.g. 2026-11-01T09:00:00+00:00
+  --event-id EVENT_ID   reuse an event ID to test retries
+  --json                print the full server response
+--- stderr
+
+$ rc-sim generate -h
+exit code 0
+--- stdout
+usage: rc-sim generate [-h] [--material-id MATERIAL_ID]
+                       [--variant-id VARIANT_ID] [--type FILAMENT_TYPE]
+                       [--detailed-type DETAILED_TYPE] [--color COLOR]
+                       [--force]
+                       output
+
+positional arguments:
+  output
+
+options:
+  -h, --help            show this help message and exit
+  --material-id MATERIAL_ID
+  --variant-id VARIANT_ID
+  --type FILAMENT_TYPE
+  --detailed-type DETAILED_TYPE
+  --color COLOR         RGBA hex
+  --force               overwrite an existing file
+--- stderr
+
+$ rc-sim check-salt -h
+exit code 0
+--- stdout
+usage: rc-sim check-salt [-h] dumps [dumps ...]
+
+positional arguments:
+  dumps       .bin images or BambuTagScanner ZIPs
+
+options:
+  -h, --help  show this help message and exit
+--- stderr
+
+$ rc-sim what
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim [-h] {scan,generate,check-salt} ...
+rc-sim: error: argument command: invalid choice: 'what' (choose from scan, generate, check-salt)
+
+$ rc-sim --what
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim [-h] {scan,generate,check-salt} ...
+rc-sim: error: the following arguments are required: command
+
+$ rc-sim --what generate t.bin u.bin --which
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim [-h] {scan,generate,check-salt} ...
+rc-sim: error: unrecognized arguments: --what u.bin --which
+
+$ rc-sim scan
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim scan [-h] [--action {lookup,received,opened,empty}]
+                   [--server SERVER] [--token TOKEN] [--device-id DEVICE_ID]
+                   [--at AT] [--event-id EVENT_ID] [--json]
+                   dumps [dumps ...]
+rc-sim scan: error: the following arguments are required: dumps
+
+$ rc-sim check-salt
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim check-salt [-h] dumps [dumps ...]
+rc-sim check-salt: error: the following arguments are required: dumps
+
+$ rc-sim generate --color
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim generate [-h] [--material-id MATERIAL_ID]
+                       [--variant-id VARIANT_ID] [--type FILAMENT_TYPE]
+                       [--detailed-type DETAILED_TYPE] [--color COLOR]
+                       [--force]
+                       output
+rc-sim generate: error: argument --color: expected one argument
+
+$ rc-sim scan a --action eaten
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim scan [-h] [--action {lookup,received,opened,empty}]
+                   [--server SERVER] [--token TOKEN] [--device-id DEVICE_ID]
+                   [--at AT] [--event-id EVENT_ID] [--json]
+                   dumps [dumps ...]
+rc-sim scan: error: argument --action: invalid choice: 'eaten' (choose from lookup, received, opened, empty)
+
+$ rc-sim scan a --action
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim scan [-h] [--action {lookup,received,opened,empty}]
+                   [--server SERVER] [--token TOKEN] [--device-id DEVICE_ID]
+                   [--at AT] [--event-id EVENT_ID] [--json]
+                   dumps [dumps ...]
+rc-sim scan: error: argument --action: expected one argument
+
+$ rc-sim scan a --at it's now
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim scan [-h] [--action {lookup,received,opened,empty}]
+                   [--server SERVER] [--token TOKEN] [--device-id DEVICE_ID]
+                   [--at AT] [--event-id EVENT_ID] [--json]
+                   dumps [dumps ...]
+rc-sim scan: error: argument --at: invalid fromisoformat value: "it's now"
+
+$ rc-sim scan a --event-id 1
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim scan [-h] [--action {lookup,received,opened,empty}]
+                   [--server SERVER] [--token TOKEN] [--device-id DEVICE_ID]
+                   [--at AT] [--event-id EVENT_ID] [--json]
+                   dumps [dumps ...]
+rc-sim scan: error: argument --event-id: invalid UUID value: '1'
+
+$ rc-sim scan a --json=yes
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim scan [-h] [--action {lookup,received,opened,empty}]
+                   [--server SERVER] [--token TOKEN] [--device-id DEVICE_ID]
+                   [--at AT] [--event-id EVENT_ID] [--json]
+                   dumps [dumps ...]
+rc-sim scan: error: argument --json: ignored explicit argument 'yes'
+
+$ rc-sim scan a --a empty
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim scan [-h] [--action {lookup,received,opened,empty}]
+                   [--server SERVER] [--token TOKEN] [--device-id DEVICE_ID]
+                   [--at AT] [--event-id EVENT_ID] [--json]
+                   dumps [dumps ...]
+rc-sim scan: error: ambiguous option: --a could match --action, --at
+
+$ rc-sim scan a --a=empty
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim scan [-h] [--action {lookup,received,opened,empty}]
+                   [--server SERVER] [--token TOKEN] [--device-id DEVICE_ID]
+                   [--at AT] [--event-id EVENT_ID] [--json]
+                   dumps [dumps ...]
+rc-sim scan: error: ambiguous option: --a=empty could match --action, --at
+
+$ rc-sim scan a --token t b
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim [-h] {scan,generate,check-salt} ...
+rc-sim: error: unrecognized arguments: b
+
+$ rc-sim scan -x a --token t
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim [-h] {scan,generate,check-salt} ...
+rc-sim: error: unrecognized arguments: -x
+
+$ rc-sim scan --token -5 -1.5
+exit code 1
+--- stdout
+--- stderr
+-1.5: not a file
+
+$ rc-sim scan --token -t a
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim scan [-h] [--action {lookup,received,opened,empty}]
+                   [--server SERVER] [--token TOKEN] [--device-id DEVICE_ID]
+                   [--at AT] [--event-id EVENT_ID] [--json]
+                   dumps [dumps ...]
+rc-sim scan: error: argument --token: expected one argument
+
+$ rc-sim scan --token t -- -a.bin --json
+exit code 1
+--- stdout
+--- stderr
+-a.bin: not a file
+--json: not a file
+
+$ rc-sim generate a b c
+exit code 2
+--- stdout
+--- stderr
+usage: rc-sim [-h] {scan,generate,check-salt} ...
+rc-sim: error: unrecognized arguments: b c

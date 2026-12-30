@@ -1,0 +1,39 @@
+---
+source: tests/rc_sim.rs
+expression: output
+---
+$ scan a.bin
+exit code 2
+--- stdout
+--- stderr
+a device token is needed: use --token or set RC_TOKEN
+
+$ scan a.bin --token 
+exit code 2
+--- stdout
+--- stderr
+a device token is needed: use --token or set RC_TOKEN
+
+$ scan a.bin --token t --at 2026-10-01T09:00:00
+exit code 2
+--- stdout
+--- stderr
+--at needs a timezone, e.g. 2026-11-01T09:00:00+00:00
+
+$ scan a.bin --token t --at 2026-10-01
+exit code 2
+--- stdout
+--- stderr
+--at needs a timezone, e.g. 2026-11-01T09:00:00+00:00
+
+$ scan a.bin b.bin --token t --event-id 0f8fad5b-d9cb-469f-a165-70867728950e
+exit code 2
+--- stdout
+--- stderr
+--event-id can only be used with one dump
+
+$ scan missing.bin --token t
+exit code 1
+--- stdout
+--- stderr
+missing.bin: not a file

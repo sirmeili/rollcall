@@ -1,0 +1,33 @@
+---
+source: tests/rc_sim.rs
+expression: output
+---
+$ --variant-id MUCH-TOO-LONG
+exit code 2
+--- stdout
+--- stderr
+cannot generate: 'MUCH-TOO-LONG' does not fit in 8 bytes
+
+$ --type it's a long name
+exit code 0
+--- stdout
+wrote t.bin (PLA Basic 000000FF)
+--- stderr
+
+$ --type it's a longer name
+exit code 2
+--- stdout
+--- stderr
+cannot generate: "it's a longer name" does not fit in 16 bytes
+
+$ --detailed-type PLÄ
+exit code 2
+--- stdout
+--- stderr
+cannot generate: 'ascii' codec can't encode character '\xc4' in position 2: ordinal not in range(128)
+
+$ --color blue
+exit code 2
+--- stdout
+--- stderr
+cannot generate: non-hexadecimal number found in fromhex() arg at position 1

@@ -1,0 +1,14 @@
+---
+source: tests/rc_sim.rs
+expression: ran.summary()
+---
+exit code 1
+--- stdout
+a.bin: ok | PLA Basic #000000 | new spool | unknown | keys: received / opened / empty | suggested: received
+b.bin: ok | PLA Basic #000000 | new spool | unknown | keys: received / opened / empty | suggested: received
+c.bin: ok | PLA Basic #000000 | new spool | unknown | keys: received / opened / empty | suggested: received
+[x].bin: ok | PLA Basic #000000 | new spool | unknown | keys: received / opened / empty | suggested: received
+c.bin: ok | PLA Basic #000000 | new spool | unknown | keys: received / opened / empty | suggested: received
+d.zip: ok | PLA Basic #000000 | new spool | unknown | keys: received / opened / empty | suggested: received
+--- stderr
+*.rar: no files match

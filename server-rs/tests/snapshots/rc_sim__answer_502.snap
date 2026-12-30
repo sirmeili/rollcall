@@ -1,0 +1,8 @@
+---
+source: tests/rc_sim.rs
+expression: output
+---
+exit code 1
+--- stdout
+--- stderr
+t.bin: HTTP 502

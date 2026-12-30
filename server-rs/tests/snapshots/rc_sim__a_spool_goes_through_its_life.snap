@@ -1,0 +1,8 @@
+---
+source: tests/rc_sim.rs
+expression: output
+---
+black.bin: ok | PLA Basic #000000 | new spool | unknown | keys: received / opened / empty | suggested: received
+black.bin: ok | PLA Basic #000000 | spool 1 | sealed | keys: opened / empty / cancel | suggested: opened
+black.bin: ok | PLA Basic #000000 | spool 1 | open | keys: empty / info / cancel | suggested: empty
+black.bin: ok | PLA Basic #000000 | spool 1 | empty | keys: info / - / cancel | suggested: info

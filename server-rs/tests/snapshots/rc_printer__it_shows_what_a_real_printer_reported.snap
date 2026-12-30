@@ -1,0 +1,18 @@
+---
+source: tests/rc_printer.rs
+expression: "summary(&ran, &broker)"
+---
+exit code 0
+--- stdout
+P1S: certificate [certificate]..., 1 messages
+AMS 1, slot 1: PLA / PLA Basic / material GFA00 / color 8E9089FF / remain 85 -> 85%
+    tray_uuid: 32 hex digits; tag_uid: 16 hex digits
+AMS 1, slot 2: PLA / PLA Basic / material GFA00 / color 000000FF / remain 37 -> 37%
+    tray_uuid: 32 hex digits; tag_uid: 16 hex digits
+AMS 1, slot 3: PLA / PLA Basic / material GFA00 / color 0A2989FF / remain 83 -> 83%
+    tray_uuid: 32 hex digits; tag_uid: 16 hex digits
+AMS 1, slot 4: PLA / PLA Basic / material GFA00 / color FEC600FF / remain 74 -> 74%
+    tray_uuid: 32 hex digits; tag_uid: 16 hex digits
+AMS HT 1: PETG / PETG HF / material GFG02 / color 000000FF / remain 6 -> 6%
+    tray_uuid: 32 hex digits; tag_uid: 16 hex digits
+--- stderr
