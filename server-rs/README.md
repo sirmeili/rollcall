@@ -83,6 +83,22 @@ assert_json_snapshot!(answer.json());                 // compare with tests/snap
 
 Both processes are stopped, and the database deleted, when `server` goes out of scope, also when the test fails. Tests run at the same time, each with its own port. One takes about 2 seconds, nearly all of it Python starting. Before the first, `tests/prepare-python-server.sh` spends some seconds on making that start faster.
 
+**Mail and push.** The server sends its email and phone notifications to fakes that run in the test:
+
+```rust
+let (mail, push) = (FakeMail::start(), FakePush::start());
+let server = Server::start_with(&[mail.settings(), push.settings()].concat());
+let phone = WebPushPhone::new("pixel", &push);        // or FcmPhone, with a ServiceAccount's settings
+phone.register(&server, "viewer").await;              // a user the test has made
+mail.refuse(Refuse::Login, 1);                        // fail the next email
+push.reply(&[Reply::Status(410), Reply::Silence]);    // and the next two messages
+let [email] = mail.wait_for().await;                  // exactly one, also if sent in the background
+let [message] = push.wait_for().await;
+phone.decrypt(&message);                              // the payload, as JSON
+```
+
+`FakePush` also stands in for FCM and Google's OAuth token endpoint. Two settings point the server at it, `TEST_FCM_URL` and `TEST_OAUTH_URL`. They are for tests only, so `docs/configuration.md` leaves them out.
+
 **Snapshots.** `assert_json_snapshot!` compares an answer with a file in `tests/snapshots/`. A new or different answer fails the test and is saved beside it as `.snap.new` (not on CI). If it is right, rename it to `.snap` and commit it. For a route that is moving, make the snapshots with Python answering, and don't change them afterwards.
 
 ## Where things are
@@ -104,8 +120,9 @@ Both processes are stopped, and the database deleted, when `server` goes out of 
 | `src/database.rs` | Opening the database, once Python has migrated it |
 | `src/settings.rs`, `src/variables.rs` | The settings, from the environment and `.env` |
 | `.sqlx/`, `dev/refresh-queries.sh` | What the compiler knows about the queries |
-| `tests/support/`, `tests/seeds/` | Starting the server for a test, the callers, and the data |
+| `tests/support/`, `tests/seeds/` | Starting the server for a test, the callers, the data, and the fakes for mail and push |
 | `tests/health.rs`, `tests/spool_list.rs` | Those two routes |
+| `tests/email.rs`, `tests/phone_notifications.rs` | The test email and the test notification, as the mail server and the push services receive them |
 | `tests/reading.rs` | Who may read a route that Viewers can, and what surrounds its answer |
 | `tests/forwarding.rs` | Forwarding, byte for byte, with a stand-in for the Python server |
 | `tests/program.rs` | The program with the real Python server |
