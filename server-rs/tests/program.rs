@@ -117,9 +117,9 @@ fn a_stop_signal_stops_both_processes_in_order() {
     }
 }
 
-/// The Python server creates and migrates the database, which until then may lack a table.
+/// The front door has made the database's tables by itself (tests/schema.rs).
 #[test]
-fn the_database_is_left_alone_until_the_python_server_is_ready() {
+fn it_answers_its_own_routes_before_the_python_server_is_ready() {
     let slow = ["--listen", "127.0.0.1:0", "--", "sh", "-c", "sleep 60"];
     let program = Program::start_with(&slow, &[]);
     program.wait_for_log("listening on", 1);
@@ -128,9 +128,12 @@ fn the_database_is_left_alone_until_the_python_server_is_ready() {
     let list = program.get("/api/v1/spools", token);
     let health = program.get("/api/v1/health", "");
 
-    assert!(list.starts_with("HTTP/1.1 502"), "{list}");
+    let forwarded = program.get("/api/v1/products", "");
+
+    assert!(list.starts_with("HTTP/1.1 401"), "{list}");
+    // Health is that of both servers.
     assert!(health.starts_with("HTTP/1.1 502"), "{health}");
-    assert!(!program.folder.path().join(DATABASE).exists());
+    assert!(forwarded.starts_with("HTTP/1.1 502"), "{forwarded}");
 }
 
 #[test]
@@ -150,9 +153,8 @@ fn a_server_that_will_not_stop_is_killed_before_docker_would() {
 }
 
 #[test]
-fn a_database_the_server_refuses_ends_the_program() {
-    // A folder is not a database file.
-    let mut program = Program::start_with(&ANY_PORT, &[("DATABASE_URL", "sqlite:////proc")]);
+fn a_setting_the_python_server_refuses_ends_the_program() {
+    let mut program = Program::start_with(&ANY_PORT, &[("SETTINGS_KEY", "not a key")]);
 
     // uvicorn's code for an app that fails to start.
     assert_eq!(program.wait_for_exit().code(), Some(3));

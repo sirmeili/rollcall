@@ -2,7 +2,7 @@
 
 The FastAPI server for RollCall, and the Docker image it ships in. See the [repository README](../README.md) for the project overview.
 
-The server is moving to Rust, one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)). In the image, a Rust front door runs it as its child process, and answers health and the spool list itself: see [server-rs/README.md](../server-rs/README.md).
+The server is moving to Rust, one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)). In the image, a Rust front door runs it as its child process, brings the database up to date before that, and answers health and the spool list itself: see [server-rs/README.md](../server-rs/README.md).
 
 ## Development
 
@@ -19,9 +19,9 @@ Inner loop, with coverage off: `uv run pytest <test files> --no-cov`.
 
 Changed-file coverage, without the 90% gate: `uv run pytest <test files> -o addopts="" --cov=<module> --cov-branch --cov-report=term-missing`, with one `--cov` per changed module (for example `--cov=rollcall.net`). Clearing `addopts` stops `pyproject.toml` from measuring the whole package.
 
-Run the Python server alone, with live reload: `uv run uvicorn rollcall.main:create_app --factory --reload`. It upgrades the database on startup; [Run it](#run-it) has the settings it needs, and how to run the whole server, with the routes that have moved to Rust.
+Run the Python server alone, with live reload: `uv run uvicorn rollcall.main:create_app --factory --reload`. It needs a database that is already made (Migrations, below); [Run it](#run-it) has the settings it needs, and how to run the whole server, with the routes that have moved to Rust.
 
-**Migrations.** Apply them by hand with `uv run alembic upgrade head`. After changing `db/models.py`, create one with `uv run alembic revision --autogenerate -m "describe the change"`, then review the generated file. Never edit a migration that has been merged. `uv run alembic check` checks that the models and migrations match.
+**Migrations.** The front door keeps the database's tables, with the migrations in `server-rs/migrations/` ([server-rs/README.md](../server-rs/README.md#migrations)). The tests here make their databases from those too, and check that `db/models.py` matches them. This server only checks, when it starts, that the database is ready, and stops if it isn't. The Alembic migrations in `src/rollcall/migrations/` are frozen as release 1.4.0 left them: never add or change one. They are kept for the tests, and to make a database for running the Python server alone where the front door doesn't run, such as on Windows: `uv run alembic upgrade head`.
 
 **Audit dependencies.** `uv export --quiet --no-hashes --no-emit-project -o requirements-audit.txt`, then `uv run pip-audit --disable-pip --no-deps --ignore-vuln CVE-2026-137940 -r requirements-audit.txt`, which skips only the advisory approved in [CODING_STANDARDS.md](../CODING_STANDARDS.md#approved-exceptions). The exported file is ignored by git.
 
@@ -48,14 +48,14 @@ To run it on a server, see [docs/deploy.md](../docs/deploy.md).
 
 ## Run it
 
-From `server/`, set an admin token and start the server. It creates and migrates its SQLite database in `data/` on startup.
+From `server/`, set an admin token and start the server. It makes its SQLite database in `data/`, or brings it up to date, on startup.
 
 ```powershell
 $env:ADMIN_TOKEN = "choose-a-long-random-value"
 sh ../server-rs/dev/run.sh --listen 127.0.0.1:8000
 ```
 
-This is the whole server: the front door, which needs Rust and Linux, with the Python server behind it. On Windows, run it in a container ([server-rs/README.md](../server-rs/README.md#on-windows)). The Python server also runs alone, anywhere, with `uv run uvicorn rollcall.main:create_app --factory`, but without the routes that have moved to Rust: health and the spool list.
+This is the whole server: the front door, which needs Rust and Linux, with the Python server behind it. On Windows, run it in a container ([server-rs/README.md](../server-rs/README.md#on-windows)). The Python server also runs alone, anywhere, on a database already made ([Development](#development), Migrations), with `uv run uvicorn rollcall.main:create_app --factory`, but without the routes that have moved to Rust: health and the spool list.
 
 This listens on `127.0.0.1` only, so other machines cannot reach it. For scanners and the phone app, which connect over the LAN, listen on every address:
 

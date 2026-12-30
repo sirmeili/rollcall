@@ -1,6 +1,6 @@
 # RollCall's front door
 
-The Rust side of the server. The program, `rollcall`, is the Docker image's entrypoint: it listens on the server's port, answers the routes that have moved to Rust, and forwards every other request to the Python server ([server/](../server/README.md)), which it runs as its child process. The server moves here one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)); [ADR 0034](../docs/adr/0034-two-processes-behind-a-rust-front-door.md) explains the two processes and how the client's address is passed. See the [repository README](../README.md) for the project overview.
+The Rust side of the server. The program, `rollcall`, is the Docker image's entrypoint: it listens on the server's port, keeps the database's tables up to date, answers the routes that have moved to Rust, and forwards every other request to the Python server ([server/](../server/README.md)), which it runs as its child process. The server moves here one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)); [ADR 0034](../docs/adr/0034-two-processes-behind-a-rust-front-door.md) explains the two processes and how the client's address is passed. See the [repository README](../README.md) for the project overview.
 
 ## Development
 
@@ -42,11 +42,17 @@ From `server/`, with your settings ([docs/configuration.md](../docs/configuratio
 sh ../server-rs/dev/run.sh --listen 127.0.0.1:8000
 ```
 
-That builds the front door and starts it with the Python server behind it, as in the image. `--listen <address:port> -- <command>` runs another command in place of the Python server; it is given `--uds <socket>`.
+That builds the front door and starts it with the Python server behind it, as in the image. `--listen <address:port> -- <command>` runs another command in place of the Python server; it is given `--uds <socket>`. `--migrate-only` makes the database, or brings it up to date, and ends; `rc-admin` uses it on a database that isn't ready.
 
 ### Queries
 
 sqlx checks every query against the database's tables when the code is compiled. What it needs to know is saved in `.sqlx/`, so that compiling needs no database. After changing a query in `src/` or adding a migration, save it again with `sh dev/refresh-queries.sh` and commit the result.
+
+### Migrations
+
+The database's tables are made by the migrations in `migrations/`, which are compiled into the program and run when it starts (`src/schema.rs`). The first is release 1.4.0's schema; a database made by 1.4.0 has it already, and one from an earlier release is refused.
+
+To change the tables, add `migrations/<next number>_<what it does>.sql`, change `../server/src/rollcall/db/models.py` to match, save the queries again, and run `uv run pytest tests/db --no-cov` in `server/`. Never edit a migration that has been merged, not even a comment or a space: sqlx keeps a checksum of each in the database, and refuses to start when one differs.
 
 ## On Windows
 
@@ -81,7 +87,7 @@ let answer = send(server.get("/api/v1/spools").bearer_auth(&viewer)).await;
 assert_json_snapshot!(answer.json());                 // compare with tests/snapshots/
 ```
 
-Both processes are stopped, and the database deleted, when `server` goes out of scope, also when the test fails. Tests run at the same time, each with its own port. One takes about 2 seconds, nearly all of it Python starting. Before the first, `tests/prepare-python-server.sh` spends some seconds on making that start faster.
+Both processes are stopped, and the database deleted, when `server` goes out of scope, also when the test fails. Tests run at the same time, each with its own port. One takes about 2 seconds, nearly all of it Python starting. Before the first, `tests/prepare-python-server.sh` spends some seconds on making that start faster, and on making the 1.4.0 databases that `tests/schema.rs` needs.
 
 **Mail and push.** The server sends its email and phone notifications to fakes that run in the test:
 
@@ -117,7 +123,9 @@ phone.decrypt(&message);                              // the payload, as JSON
 | `src/networks.rs` | The client's address, and whether it is on the LAN |
 | `src/around.rs`, `src/answers.rs` | What every Rust route's answers share: headers, limits and refusals |
 | `src/query.rs`, `src/numbers.rs`, `src/times.rs`, `src/hash.rs` | Reading and writing values as Python does |
-| `src/database.rs` | Opening the database, once Python has migrated it |
+| `src/database.rs` | Opening the database |
+| `src/schema.rs`, `migrations/`, `build.rs` | The database's tables: making them, taking over 1.4.0's, refusing any other |
+| `src/old_name.rs` | The move from the database's old name, `filament.db` |
 | `src/settings.rs`, `src/variables.rs` | The settings, from the environment and `.env` |
 | `.sqlx/`, `dev/refresh-queries.sh` | What the compiler knows about the queries |
 | `tests/support/`, `tests/seeds/` | Starting the server for a test, the callers, the data, and the fakes for mail and push |
@@ -125,4 +133,5 @@ phone.decrypt(&message);                              // the payload, as JSON
 | `tests/email.rs`, `tests/phone_notifications.rs` | The test email and the test notification, as the mail server and the push services receive them |
 | `tests/reading.rs` | Who may read a route that Viewers can, and what surrounds its answer |
 | `tests/forwarding.rs` | Forwarding, byte for byte, with a stand-in for the Python server |
+| `tests/schema.rs`, `tests/databases_of_1_4_0.py` | The database's tables, and the databases those tests start from |
 | `tests/program.rs` | The program with the real Python server |

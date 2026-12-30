@@ -46,7 +46,7 @@ from rollcall.app_settings.offline import database_file
 from rollcall.app_settings.store import SettingsStore
 from rollcall.config import Settings
 from rollcall.db.engine import create_db_engine, create_session_factory
-from rollcall.db.migrate import upgrade
+from rollcall.db.schema import check_schema
 from rollcall.db.types import utcnow
 from rollcall.ha.link import HomeAssistantLink
 from rollcall.mail.sender import MailSender
@@ -125,7 +125,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        upgrade(settings.database_url)
+        check_schema(settings.database_url)
         engine = create_db_engine(settings.database_url)
         # Whatever has started is stopped, and the hooks unwired, in reverse, when the app
         # stops or fails to start: else the sessions' listeners keep the app in memory.

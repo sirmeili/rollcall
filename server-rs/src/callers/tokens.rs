@@ -42,7 +42,7 @@ pub async fn find(token: &str, app: &App) -> Result<Kind, Failure> {
 
 /// Whether this is a machine token that still counts. Saves that it was used now.
 async fn use_machine_token(hash: &Hash, app: &App) -> Result<bool, Failure> {
-    let connections = app.database.connections()?;
+    let connections = app.database.connections();
     let found = sqlx::query!(
         r#"SELECT id, last_used_at AS "last_used_at: Time"
            FROM machine_token WHERE token_hash = ? AND revoked_at IS NULL"#,
@@ -77,7 +77,7 @@ async fn is_scanner(hash: &Hash, app: &App) -> Result<bool, Failure> {
          WHERE device.token_hash = ? AND device.revoked_at IS NULL AND user.disabled_at IS NULL",
         hash
     )
-    .fetch_optional(app.database.connections()?)
+    .fetch_optional(app.database.connections())
     .await?;
     Ok(found.is_some())
 }

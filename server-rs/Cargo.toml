@@ -32,7 +32,7 @@ percent-encoding = "2.3.2"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.157"
 sha2 = "0.11.3"
-sqlx = { version = "0.9.1", default-features = false, features = ["macros", "runtime-tokio", "sqlite-bundled", "time"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate", "runtime-tokio", "sqlite-bundled", "time"] }
 tempfile = "3.27.0"
 time = { version = "0.3.55", default-features = false, features = ["formatting", "macros", "std"] }
 tokio = { version = "1.54.2", features = ["macros", "net", "rt-multi-thread", "signal", "time"] }

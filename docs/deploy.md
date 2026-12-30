@@ -324,7 +324,7 @@ docker run --rm --user 10001 --entrypoint sh \
 docker compose start rollcall
 ```
 
-The database that was replaced, `rollcall.db` or, from before the RollCall names, `filament.db`, is kept in `/data/before-restore/` with its `-wal` and `-shm` files. A `filament-<time>.db` backup is restored the same way, to `/data/rollcall.db`. The server upgrades a restored database from an older version on start.
+The database that was replaced, `rollcall.db` or, from before the RollCall names, `filament.db`, is kept in `/data/before-restore/` with its `-wal` and `-shm` files. A `filament-<time>.db` backup is restored the same way, to `/data/rollcall.db`. From 1.5.0, the server refuses a backup made by a release before 1.4.0: start 1.4.0 with it once first ([Updating](#updating)).
 
 `rc-admin restore --for-test <backups directory>` is a test-server command, never for the live server. It replaces the database at `DATABASE_URL` with the newest backup in that directory, without keeping the old one, and leaves the backups untouched. It then removes what could reach the household:
 
@@ -360,6 +360,8 @@ docker compose exec rollcall rc-admin backup
 docker compose pull
 docker compose up -d
 ```
+
+**From a release before 1.4.0, update to 1.4.0 first.** From 1.5.0, the server takes over only a database that 1.4.0 has used. It refuses any other: the container stops, `docker compose logs rollcall` says that the database can't be used, and the database is left as it was. Set `ROLLCALL_TAG=1.4.0`, run `docker compose up -d`, wait until `docker compose ps` shows it healthy, then go on to the newer release.
 
 The server upgrades the database on start. Account then shows the server's version, such as **RollCall server 1.4.0**, as does `/api/v1/health`. To go back to an earlier release, set `ROLLCALL_TAG` in `.env` to its version and run `docker compose up -d`; a database already upgraded by a newer version may need the backup made before the update.
 

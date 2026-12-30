@@ -1,4 +1,7 @@
-"""Run Alembic migrations from code; the server upgrades its database on startup.
+"""Run the Alembic migrations from code, for tests only.
+
+They are frozen as release 1.4.0 left them. The Rust front door keeps the database's tables now
+(`server-rs/migrations/`), and nothing in the server runs these.
 
 An upgrade to the latest revision first reads the database's recorded revision and returns
 at once when it is already the latest, so a start with nothing to migrate skips Alembic's
