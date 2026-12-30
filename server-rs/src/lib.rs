@@ -5,6 +5,7 @@
 //! file does what.
 
 mod answers;
+mod api_docs;
 pub mod app;
 mod around;
 mod backoff;
@@ -27,6 +28,7 @@ mod numbers;
 mod old_name;
 pub mod options;
 mod pages;
+mod paths;
 mod print_requests;
 mod products;
 pub mod python_server;
@@ -38,5 +40,7 @@ mod spools;
 mod stats;
 mod tags;
 mod times;
+mod unrouted;
 pub mod variables;
 mod version;
+pub mod web_app;

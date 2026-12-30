@@ -23,8 +23,10 @@ workspace = true
 
 [dependencies]
 axum = { version = "0.8.9", default-features = false, features = ["json"] }
+base64 = "0.23.1"
 form_urlencoded = "1.2.2"
 http-body-util = "0.1.5"
+httpdate = "1.0.4"
 hyper = { version = "1.13.1", features = ["client", "http1", "server"] }
 hyper-util = { version = "0.1.22", features = ["http1", "server-graceful", "tokio"] }
 # Time zones. The image has no zoneinfo files, so the copy inside jiff is used there.
@@ -46,11 +48,10 @@ tokio = { version = "1.54.2", features = ["macros", "net", "rt-multi-thread", "s
 tower = { version = "0.5.3", features = ["util"] }
 
 [dev-dependencies]
-# aes-gcm, base64, hkdf, p256 and rsa: the phones and the Firebase key that the fakes in
+# aes-gcm, hkdf, p256 and rsa: the phones and the Firebase key that the fakes in
 # tests/support check messages with.
 aes-gcm = "0.11.1"
 axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
-base64 = "0.23.1"
 hkdf = "0.13.0"
 insta = { version = "1.49.0", default-features = false, features = ["json"] }
 mail-parser = { version = "1.0.6", default-features = false }

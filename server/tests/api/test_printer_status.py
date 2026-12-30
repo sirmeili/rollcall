@@ -78,9 +78,3 @@ def test_a_machine_token_reads_printer_status_on_the_lan_only(
 
     assert client.get(STATUS, headers=bearer(token)).status_code == 200
     assert outside.get(STATUS, headers=bearer(token)).status_code == 403
-
-
-def test_printer_status_is_in_the_api_docs(client: TestClient) -> None:
-    paths = client.get("/openapi.json").json()["paths"]
-
-    assert "get" in paths[STATUS]

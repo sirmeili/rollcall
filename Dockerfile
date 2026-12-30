@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # The RollCall image: the Rust front door, which listens on the port and runs the Python server
-# as its child (ADR-0034), and the web app built with Node, which the Python server serves. Both
+# as its child (ADR-0034), and the web app built with Node, which the front door serves. Both
 # processes run as a non-root user. x86-64 only. Base images are pinned by digest; see
 # docs/deploy.md for how they are checked and updated.
 

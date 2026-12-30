@@ -4,10 +4,12 @@ use std::path::Path;
 use std::sync::Arc;
 
 use axum::Router;
-use axum::middleware::from_fn;
-use axum::routing::{MethodRouter, get, patch, post};
+use axum::handler::Handler;
+use axum::middleware::{from_fn, from_fn_with_state};
+use axum::routing::{MethodRouter, any, get, patch, post};
 
 use crate::answers::only_get;
+use crate::api_docs;
 use crate::around::around;
 use crate::database::Database;
 use crate::events::list_events;
@@ -19,6 +21,8 @@ use crate::review::get_review;
 use crate::settings::Settings;
 use crate::spools::{get_spool, list_spools};
 use crate::stats::get_stats;
+use crate::unrouted::{forward_the_api, web_app_or_nothing};
+use crate::web_app::WebApp;
 
 /// The Unix socket the Python server listens on.
 pub type PythonSocket = Arc<Path>;
@@ -29,10 +33,15 @@ pub struct App {
     pub python: PythonSocket,
     pub settings: Arc<Settings>,
     pub database: Database,
+    pub web: Arc<WebApp>,
 }
 
-/// Every route.
+/// Every route that Rust has. A request for any other route of the API goes to the Python server
+/// (`unrouted.rs`), so a route that moves is only added here.
 pub fn routes(app: App) -> Router {
+    let unrouted = web_app_or_nothing
+        .layer(from_fn(around))
+        .layer(from_fn_with_state(app.clone(), forward_the_api));
     Router::new()
         .route("/api/v1/health", read_only(get(get_health)))
         .route("/api/v1/inventory", read_only(get(get_inventory)))
@@ -56,7 +65,10 @@ pub fn routes(app: App) -> Router {
             "/api/v1/spools/{id}",
             read_only(get(get_spool)).merge(patch(forward)),
         )
-        .fallback(forward)
+        // Not in the API's document, so it is named here until it moves.
+        .route("/mcp", any(forward))
+        .merge(api_docs::routes(&app))
+        .fallback(unrouted)
         .with_state(app)
 }
 

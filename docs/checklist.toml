@@ -469,7 +469,7 @@ shared_web = true
 # logic. A page of the full web app is named here, so it never makes an unmapped file.
 web = ["**"]
 except = { web = ["lib/phone/", "lib/components/phone/", "routes/scan/", "routes/pair/"] }
-files = ["server/src/rollcall/webapp.py"]
+files = ["server-rs/src/web_app/"]
 
 # Its steps are all release specs now (web/e2e/release/), so it runs none by hand. It stays, so
 # that the web app's files are still named by a section.

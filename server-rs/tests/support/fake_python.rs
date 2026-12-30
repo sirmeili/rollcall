@@ -39,6 +39,7 @@ impl FrontDoor {
             python: Arc::from(socket),
             settings: Arc::new(Settings::read(&Variables::read()).unwrap()),
             database: Database::new(&folder.path().join("rollcall.db")),
+            web: Arc::default(),
         };
         tokio::spawn(async move {
             Connections::new(idle).accept(&listener, routes(app)).await;

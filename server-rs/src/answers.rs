@@ -21,7 +21,7 @@ pub enum Failure {
     TokenFromOutside,
     ScannerMayNot,
     TooLarge,
-    /// There is no such thing. The text says what.
+    /// There is no such thing, or nothing at this path. The text says what.
     NotFound(&'static str),
     /// What is wrong with the values in the URL.
     Invalid(Vec<Problem>),
@@ -88,9 +88,14 @@ fn detail(status: StatusCode, detail: impl Serialize) -> Response {
 
 /// The answer to any other method on a route that can only be read.
 pub async fn only_get() -> Response {
+    wrong_method("GET")
+}
+
+/// The answer to a method that a path doesn't have. `allowed` names those it has.
+pub fn wrong_method(allowed: &'static str) -> Response {
     let mut answer = detail(StatusCode::METHOD_NOT_ALLOWED, "Method Not Allowed");
-    let get = HeaderValue::from_static("GET");
-    answer.headers_mut().insert(ALLOW, get);
+    let allowed = HeaderValue::from_static(allowed);
+    answer.headers_mut().insert(ALLOW, allowed);
     answer
 }
 
