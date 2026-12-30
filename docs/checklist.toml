@@ -510,8 +510,7 @@ web = ["lib/components/account/ReleaseVersions.svelte", "lib/release-versions.ts
 [sections.steps.65]
 flavor = "browser"
 files = [
-    "server/src/rollcall/api/setup.py",
-    "server/src/rollcall/services/setup.py",
+    "server-rs/src/accounts/setup.rs",
     "server/src/rollcall/migrations/",
     "server-rs/migrations/",
 ]
