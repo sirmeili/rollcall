@@ -1,0 +1,12 @@
+---
+source: tests/activity.rs
+expression: one.summary()
+---
+200 {"items":[{"id":"10000000-0000-4000-8000-000000000008","spool_id":4,"product_name":"Vert forêt — PETG 森","color_rgba":"00AE42FF","type":"revert","source":"machine_token","occurred_at":"2026-11-03T09:05:00Z","recorded_at":"2026-11-03T09:05:00Z","flagged":false,"device_id":null,"device_name":null,"username":null,"token_name":"Label printer","reverts":"10000000-0000-4000-8000-000000000007","reverted_by":null,"can_undo":false,"can_accept_as_new":false,"reviewed_at":null,"reviewed_by":null}],"total":13,"limit":1,"offset":7}
+content-length: 529
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/json
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
