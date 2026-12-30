@@ -16,6 +16,7 @@ use rollcall::python_server::PythonServer;
 use rollcall::schema::migrate;
 use rollcall::settings::Settings;
 use rollcall::variables::Variables;
+use rollcall::web_app::WebApp;
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
 
@@ -53,6 +54,11 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
         return Ok(ExitCode::SUCCESS);
     }
 
+    let web = WebApp::read(&settings.web_dir).map_err(|error| {
+        let folder = settings.web_dir.display();
+        format!("could not read the web app in {folder}: {error}")
+    })?;
+
     // A new folder only this user can open. uvicorn lets everyone use the socket itself.
     let folder = tempfile::Builder::new()
         .prefix("rollcall-")
@@ -72,7 +78,7 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
 
     let connections = Connections::new(IDLE);
     let clock = Arc::new(SystemClock::start());
-    let app = App::new(Arc::from(socket), settings, database.clone(), clock).await?;
+    let app = App::new(Arc::from(socket), settings, database.clone(), web, clock).await?;
     tokio::select! {
         why = python.keep_running() => {
             eprintln!("rollcall: the Python server can't start: {why}");

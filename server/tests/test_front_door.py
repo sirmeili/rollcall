@@ -142,28 +142,31 @@ async def test_the_socket_path_is_not_taken_for_the_servers_address() -> None:
     assert scope["server"] is None
 
 
-@pytest.mark.parametrize(("peer", "status"), [(LAN, 200), (OUTSIDE, 404)])
+def _with_a_token(client: TestClient, peer: str) -> int:
+    """A token is accepted only on the LAN (ADR-0006)."""
+    headers = {PEER_HEADER.decode(): f"{peer} 1234", "Authorization": "Bearer test-admin-token"}
+    return client.get("/api/v1/devices", headers=headers).status_code
+
+
+@pytest.mark.parametrize(("peer", "status"), [(LAN, 200), (OUTSIDE, 403)])
 def test_the_real_app_starts_behind_the_front_door(
     peer: str, status: int, db_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", db_url)
+    monkeypatch.setenv("ADMIN_TOKEN", "test-admin-token")
 
     with TestClient(front_door.create_app()) as client:
-        # The API docs are answered only on the LAN (ADR-0006).
-        docs = client.get("/docs", headers={PEER_HEADER.decode(): f"{peer} 1234"})
-
-    assert docs.status_code == status
+        assert _with_a_token(client, peer) == status
 
 
 def test_the_header_is_ignored_when_the_server_listens_itself(
     db_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", db_url)
+    monkeypatch.setenv("ADMIN_TOKEN", "test-admin-token")
 
     with TestClient(main.create_app(), client=(OUTSIDE, 1234)) as client:
-        docs = client.get("/docs", headers={PEER_HEADER.decode(): f"{LAN} 1234"})
-
-    assert docs.status_code == 404
+        assert _with_a_token(client, LAN) == 403
 
 
 def _home_assistant(client: TestClient, headers: dict[str, str]) -> tuple[int, object]:

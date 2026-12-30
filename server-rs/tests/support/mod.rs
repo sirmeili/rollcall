@@ -15,3 +15,4 @@ pub mod program;
 pub mod server;
 pub mod service_account;
 pub mod waiting;
+pub mod web_build;

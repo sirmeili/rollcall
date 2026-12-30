@@ -5,7 +5,7 @@ use std::fmt::Display;
 use axum::Json;
 use axum::body::Body;
 use axum::http::header::{ALLOW, CACHE_CONTROL, CONTENT_TYPE, WWW_AUTHENTICATE};
-use axum::http::{HeaderName, HeaderValue, Method, StatusCode};
+use axum::http::{HeaderName, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use serde::{Serialize, Serializer};
 
@@ -29,6 +29,8 @@ pub enum Failure {
     NoWriteHeader,
     WrongPassword,
     TooLarge,
+    /// There is nothing at this path.
+    NotFound,
     /// The body isn't JSON from this character on.
     NotJson(usize),
     /// What is wrong with the query's values or the body's fields.
@@ -90,6 +92,7 @@ impl IntoResponse for Failure {
             }
             Self::InForm(problems) => detail(StatusCode::UNPROCESSABLE_ENTITY, Form { problems }),
             Self::Refused(status, why) => detail(status, why),
+            Self::NotFound => detail(StatusCode::NOT_FOUND, "Not Found"),
             Self::Invalid(problems) => detail(StatusCode::UNPROCESSABLE_ENTITY, problems),
             Self::Starting => starting(),
             Self::Broken(reason) => {
@@ -130,17 +133,11 @@ fn detail(status: StatusCode, detail: impl Serialize) -> Response {
     (status, Json(Refusal { detail })).into_response()
 }
 
-/// The answer to a method that a route doesn't take. `first` is the first method it takes, and
-/// the only one that is named.
-pub fn other_method(method: &Method, first: &Method) -> Response {
-    // The Python server answers GET on every other path with a page of the web app, or with
-    // this under /api.
-    if method == Method::GET {
-        return detail(StatusCode::NOT_FOUND, "Not Found");
-    }
+/// The answer to a method that a path doesn't have. `allowed` names those it has.
+pub fn wrong_method(allowed: &'static str) -> Response {
     let mut answer = detail(StatusCode::METHOD_NOT_ALLOWED, "Method Not Allowed");
-    let first = HeaderValue::from_str(first.as_str()).expect("a method's name is plain ASCII");
-    answer.headers_mut().insert(ALLOW, first);
+    let allowed = HeaderValue::from_static(allowed);
+    answer.headers_mut().insert(ALLOW, allowed);
     answer
 }
 

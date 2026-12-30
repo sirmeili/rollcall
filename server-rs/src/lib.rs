@@ -6,6 +6,7 @@
 
 mod accounts;
 mod answers;
+mod api_docs;
 pub mod app;
 mod around;
 mod backoff;
@@ -26,6 +27,7 @@ mod numbers;
 mod old_name;
 pub mod options;
 mod passwords;
+mod paths;
 mod products;
 pub mod python_server;
 mod query;
@@ -39,7 +41,9 @@ mod spaces;
 mod spools;
 mod time_zones;
 mod times;
+mod unrouted;
 pub mod variables;
 mod version;
+pub mod web_app;
 
 pub use forward::Peer;

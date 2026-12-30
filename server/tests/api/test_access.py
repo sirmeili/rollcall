@@ -30,7 +30,6 @@ from rollcall.db.models import Event
 from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import EventSource, Role
 from rollcall.main import create_app
-from rollcall.moved_routes import moved_routes
 
 # Every route that needs a role, and the lowest role allowed.
 ROUTES = [
@@ -150,11 +149,8 @@ def _template_of(method: str, path: str, served: set[tuple[str, str]]) -> tuple[
 
 
 def test_every_served_route_is_in_the_matrix_or_exempt(app: FastAPI) -> None:
-    described = {(m, path) for path, ops in app.openapi()["paths"].items() for m in ops}
-    # Those the Rust front door serves are described too; its own tests are in server-rs/.
-    moved = {(m, path) for path, ops in moved_routes()["paths"].items() for m in ops}
-    assert moved <= described
-    served = described - moved
+    # Those the Rust front door serves aren't here; its own tests are in server-rs/.
+    served = {(m, path) for path, ops in app.openapi()["paths"].items() for m in ops}
 
     listed = {_template_of(m, path, served) for m, path, _ in ROUTES + USER_ROUTES + REQUEST_ROUTES}
     listed |= {_template_of(m, path, served) for m, path in COLLECTION_ROUTES}
@@ -355,13 +351,7 @@ def test_behind_the_proxy_the_forwarded_address_counts(
     assert response.status_code == expected
 
 
-# --- API docs and headers ------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
-def test_api_docs_are_lan_only(app: FastAPI, client: TestClient, path: str) -> None:
-    assert client.get(path).status_code == 200
-    assert browser(app, INTERNET_CLIENT).get(path).status_code == 404
+# --- Headers -------------------------------------------------------------------------------
 
 
 def test_security_headers_are_on_every_response(client: TestClient) -> None:
@@ -383,14 +373,6 @@ def test_every_response_says_it_is_rollcall(app: FastAPI, client: TestClient) ->
         client.get("/api/v1/devices"),
         client.post("/api/v1/scans", content=b"x" * 20_000),
         client.get("/api/v1/no-such-route"),
-        browser(app, INTERNET_CLIENT).get("/docs"),
         browser(app, INTERNET_CLIENT).post("/api/v1/devices/heartbeat", headers=admin()),
     ):
         assert response.headers["x-rollcall"] == "1"
-
-
-def test_the_docs_get_a_policy_that_allows_their_cdn(client: TestClient) -> None:
-    policy = client.get("/docs").headers["content-security-policy"]
-
-    assert "https://cdn.jsdelivr.net" in policy
-    assert "frame-ancestors 'none'" in policy

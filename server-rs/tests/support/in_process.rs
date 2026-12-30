@@ -26,6 +26,7 @@ use rollcall::database::Database;
 use rollcall::schema::migrate;
 use rollcall::settings::Settings;
 use rollcall::variables::Variables;
+use rollcall::web_app::WebApp;
 use sqlx::AssertSqlSafe;
 use tempfile::TempDir;
 use time::{Duration, OffsetDateTime};
@@ -82,7 +83,13 @@ impl InProcess {
         let settings = Settings::read(&Variables::new(&[("DATABASE_URL", &url)], "")).unwrap();
         let clock = Arc::new(TestClock::start());
         let no_python = Arc::from(Path::new("no-python.sock"));
-        let app = App::new(no_python, settings, database.clone(), clock.clone());
+        let app = App::new(
+            no_python,
+            settings,
+            database.clone(),
+            WebApp::default(),
+            clock.clone(),
+        );
         Self {
             clock,
             routes: routes(app.await.unwrap()),

@@ -26,6 +26,8 @@ const COOKIE_SECURE: &str = "true";
 const CURRENCY: &str = "USD";
 /// The proxies that are believed when FORWARDED_ALLOW_IPS isn't in the environment.
 const LOCAL_PROXIES: &str = "127.0.0.1,::1";
+/// `web/build` in the source checkout that the program was compiled in. The image sets its own.
+const WEB_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../web/build");
 /// Google's push service (FCM), up to the path, and its OAuth token endpoint.
 const FCM_URL: &str = "https://fcm.googleapis.com";
 const OAUTH_URL: &str = "https://oauth2.googleapis.com/token";
@@ -50,6 +52,8 @@ pub struct Settings {
     pub smtp_host: Option<String>,
     /// Whether BAMBU_KDF_SALT is set.
     pub has_tag_key_constant: bool,
+    /// The folder with the built web app.
+    pub web_dir: PathBuf,
     /// Where FCM messages go, and where their access tokens come from. TEST_FCM_URL and
     /// TEST_OAUTH_URL replace them with a fake. Those two are for tests only, and so left out of
     /// docs/configuration.md.
@@ -94,6 +98,7 @@ impl Settings {
             currency: variables.get_or("CURRENCY", CURRENCY).trim().to_uppercase(),
             smtp_host: given(variables, "SMTP_HOST"),
             has_tag_key_constant: given(variables, "BAMBU_KDF_SALT").is_some(),
+            web_dir: PathBuf::from(variables.get_or("WEB_DIR", WEB_DIR)),
             fcm_url: unless_empty(variables, "TEST_FCM_URL", FCM_URL),
             oauth_url: unless_empty(variables, "TEST_OAUTH_URL", OAUTH_URL),
             version: version(
@@ -182,6 +187,17 @@ mod tests {
         assert_eq!(settings.fcm_url, "https://fcm.googleapis.com");
         assert_eq!(settings.oauth_url, "https://oauth2.googleapis.com/token");
         assert_eq!(settings.version, "dev");
+    }
+
+    #[test]
+    fn the_web_app_is_the_checkout_s_unless_set() {
+        let checkout = read(&[]).unwrap().web_dir;
+        assert!(checkout.ends_with("web/build"), "{checkout:?}");
+        let web = checkout.parent().unwrap();
+        assert!(web.join("package.json").is_file(), "{checkout:?}");
+
+        let set = read(&[("WEB_DIR", "/app/web")]).unwrap();
+        assert_eq!(set.web_dir, PathBuf::from("/app/web"));
     }
 
     #[test]

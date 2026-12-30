@@ -55,7 +55,7 @@ $env:ADMIN_TOKEN = "choose-a-long-random-value"
 sh ../server-rs/dev/run.sh --listen 127.0.0.1:8000
 ```
 
-This is the whole server: the front door, which needs Rust and Linux, with the Python server behind it. On Windows, run it in a container ([server-rs/README.md](../server-rs/README.md#on-windows)). The Python server also runs alone, anywhere, on a database already made ([Development](#development), Migrations), with `uv run uvicorn rollcall.main:create_app --factory`, but without the routes that have moved to Rust: health, the spool list, signing in, first-start setup, users and machine tokens. So the web app can't be used with it alone.
+This is the whole server: the front door, which needs Rust and Linux, with the Python server behind it. On Windows, run it in a container ([server-rs/README.md](../server-rs/README.md#on-windows)). The Python server also runs alone, anywhere, on a database already made ([Development](#development), Migrations), with `uv run uvicorn rollcall.main:create_app --factory`, but without what has moved to Rust: health, the spool list, signing in, first-start setup, users, machine tokens, the web app and the API docs.
 
 This listens on `127.0.0.1` only, so other machines cannot reach it. For scanners and the phone app, which connect over the LAN, listen on every address:
 

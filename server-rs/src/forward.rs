@@ -19,6 +19,7 @@ use crate::answers::Failure;
 use crate::app::{App, PythonSocket};
 use crate::body::UploadBody;
 use crate::headers::{remove_connection_headers, set_peer};
+use crate::paths::untidy;
 
 type Error = Box<dyn std::error::Error + Send + Sync>;
 
@@ -30,8 +31,9 @@ pub struct Peer(pub SocketAddr);
 pub async fn forward(
     State(app): State<App>,
     Extension(Peer(peer)): Extension<Peer>,
-    request: Request,
+    mut request: Request,
 ) -> Response {
+    untidy(&mut request);
     let summary = format!("{} {}", request.method(), request.uri().path());
     match pass_on(&app.python, peer, request).await {
         Ok(answer) => answer,

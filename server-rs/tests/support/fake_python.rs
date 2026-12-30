@@ -12,6 +12,7 @@ use rollcall::database::Database;
 use rollcall::schema::migrate;
 use rollcall::settings::Settings;
 use rollcall::variables::Variables;
+use rollcall::web_app::WebApp;
 use tempfile::TempDir;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream, UnixListener, UnixStream};
@@ -38,9 +39,16 @@ impl FrontDoor {
         let address = listener.local_addr().unwrap();
         let database = folder.path().join("rollcall.db");
         migrate(&database).await.unwrap();
+        let database = Database::new(&database);
         let settings = Settings::read(&Variables::read()).unwrap();
         let clock = Arc::new(SystemClock::start());
-        let app = App::new(Arc::from(socket), settings, Database::new(&database), clock);
+        let app = App::new(
+            Arc::from(socket),
+            settings,
+            database,
+            WebApp::default(),
+            clock,
+        );
         let app = app.await.unwrap();
         tokio::spawn(async move {
             Connections::new(idle).accept(&listener, routes(app)).await;

@@ -4,9 +4,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use axum::Router;
-use axum::http::Method;
-use axum::middleware::from_fn;
-use axum::routing::{MethodRouter, delete, get, patch, post};
+use axum::handler::Handler;
+use axum::middleware::{from_fn, from_fn_with_state};
+use axum::routing::{MethodRouter, any, delete, get, patch, post};
 
 use crate::accounts::machine_tokens::{add_token, list_tokens, revoke_token};
 use crate::accounts::me::{change_password, get_me, update_me};
@@ -14,7 +14,7 @@ use crate::accounts::setup::{finish_setup, get_setup};
 use crate::accounts::sign_in::{login, logout};
 use crate::accounts::users::{add_user, list_users, update_user};
 use crate::accounts::{Setup, Throttle};
-use crate::answers::other_method;
+use crate::api_docs;
 use crate::around::around;
 use crate::clock::Clock;
 use crate::database::Database;
@@ -23,6 +23,8 @@ use crate::health::get_health;
 use crate::settings::Settings;
 use crate::spools::list_spools;
 use crate::times::Time;
+use crate::unrouted::{forward_the_api, web_app_or_nothing};
+use crate::web_app::WebApp;
 
 /// The Unix socket the Python server listens on.
 pub type PythonSocket = Arc<Path>;
@@ -33,6 +35,7 @@ pub struct App {
     pub(crate) python: PythonSocket,
     pub(crate) settings: Arc<Settings>,
     pub(crate) database: Database,
+    pub(crate) web: Arc<WebApp>,
     clock: Arc<dyn Clock>,
     /// Wrong passwords.
     pub(crate) sign_ins: Arc<Throttle>,
@@ -46,6 +49,7 @@ impl App {
         python: PythonSocket,
         settings: Settings,
         database: Database,
+        web: WebApp,
         clock: Arc<dyn Clock>,
     ) -> Result<Self, String> {
         let setup = Setup::start(&database, clock.clone()).await;
@@ -54,6 +58,7 @@ impl App {
             python,
             settings: Arc::new(settings),
             database,
+            web: Arc::new(web),
             sign_ins: Arc::new(Throttle::new(clock.clone())),
             setup: Arc::new(setup),
             clock,
@@ -65,8 +70,12 @@ impl App {
     }
 }
 
-/// Every route.
+/// Every route that Rust has. A request for any other route of the API goes to the Python server
+/// (`unrouted.rs`), so a route that moves is only added here.
 pub fn routes(app: App) -> Router {
+    let unrouted = web_app_or_nothing
+        .layer(from_fn(around))
+        .layer(from_fn_with_state(app.clone(), forward_the_api));
     Router::new()
         .route("/api/v1/health", read_only(get(get_health)))
         // Adding and changing spools is still the Python server's.
@@ -74,58 +83,47 @@ pub fn routes(app: App) -> Router {
             "/api/v1/spools",
             read_only(get(list_spools)).merge(post(forward).patch(forward)),
         )
-        .route("/api/v1/auth/login", route(Method::POST, post(login)))
-        .route("/api/v1/auth/logout", route(Method::POST, post(logout)))
-        .route(
-            "/api/v1/auth/me",
-            route(Method::GET, get(get_me).patch(update_me)),
-        )
+        .route("/api/v1/auth/login", route_without_get(post(login)))
+        .route("/api/v1/auth/logout", route_without_get(post(logout)))
+        .route("/api/v1/auth/me", route(get(get_me).patch(update_me)))
         .route(
             "/api/v1/auth/password",
-            route(Method::POST, post(change_password)),
+            route_without_get(post(change_password)),
         )
-        .route(
-            "/api/v1/setup",
-            route(Method::GET, get(get_setup).post(finish_setup)),
-        )
-        .route(
-            "/api/v1/users",
-            route(Method::GET, get(list_users).post(add_user)),
-        )
+        .route("/api/v1/setup", route(get(get_setup).post(finish_setup)))
+        .route("/api/v1/users", route(get(list_users).post(add_user)))
         .route(
             "/api/v1/users/{user_id}",
-            route(Method::PATCH, patch(update_user)),
+            route_without_get(patch(update_user)),
         )
-        .route(
-            "/api/v1/tokens",
-            route(Method::GET, get(list_tokens).post(add_token)),
-        )
+        .route("/api/v1/tokens", route(get(list_tokens).post(add_token)))
         .route(
             "/api/v1/tokens/{token_id}",
-            route(Method::DELETE, delete(revoke_token)),
+            route_without_get(delete(revoke_token)),
         )
-        .fallback(forward)
+        // Not in the API's document, so it is named here until it moves.
+        .route("/mcp", any(forward))
+        .merge(api_docs::routes(&app))
+        .fallback(unrouted)
         .with_state(app)
 }
 
 /// A route of Rust's own that is only read, with GET.
 fn read_only(get: MethodRouter<App>) -> MethodRouter<App> {
-    route(Method::GET, get)
+    route(get)
 }
 
-/// A route of Rust's own. A request with another method is told the `first` one it takes. axum
-/// would answer HEAD like GET, but the Python server doesn't.
-fn route(first: Method, methods: MethodRouter<App>) -> MethodRouter<App> {
-    let answers_get = first == Method::GET;
-    let other = move |method: Method| async move { other_method(&method, &first) };
-    // Named here, because axum adds its own `Allow` header to what the fallback answers.
-    let methods = if answers_get {
-        methods
-    } else {
-        methods.get(other.clone())
-    };
+/// A route of Rust's own that GET and maybe other methods have. Any other method is refused as on
+/// a path that no route has. axum would answer HEAD like GET, but the Python server doesn't.
+fn route(methods: MethodRouter<App>) -> MethodRouter<App> {
     methods
-        .head(other.clone())
-        .fallback(other)
+        .head(web_app_or_nothing)
+        .fallback(web_app_or_nothing)
         .layer(from_fn(around))
+}
+
+/// A route of Rust's own that GET doesn't have. It is refused here, because axum adds its own
+/// `Allow` header to what a fallback answers.
+fn route_without_get(methods: MethodRouter<App>) -> MethodRouter<App> {
+    route(methods.get(web_app_or_nothing))
 }

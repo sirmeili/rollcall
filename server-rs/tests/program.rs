@@ -7,27 +7,33 @@ use std::net::TcpListener;
 use std::time::{Duration, Instant};
 
 use nix::sys::signal::{Signal, kill};
-use support::program::{DATABASE, Program, WEB_PAGE, is_running};
+use support::program::{ADMIN_TOKEN, DATABASE, Program, WEB_PAGE, is_running};
 
 const ANY_PORT: [&str; 2] = ["--listen", "127.0.0.1:0"];
+
+/// Ask for a route that the Python server still has, with a token, which it accepts only on the
+/// LAN (ADR-0006).
+fn ask_python(program: &Program, headers: &str) -> String {
+    let token = format!("Authorization: Bearer {ADMIN_TOKEN}\r\n");
+    program.get("/api/v1/devices", &(token + headers))
+}
 
 #[test]
 fn the_real_server_answers_through_the_front_door() {
     let program = Program::start();
     program.wait_until_ready();
 
-    let page = program.get("/", "");
+    let devices = ask_python(&program, "");
 
-    assert!(page.starts_with("HTTP/1.1 200 OK"), "{page}");
-    assert!(page.contains("x-rollcall: 1"), "{page}");
-    assert!(page.contains(WEB_PAGE), "{page}");
+    assert!(devices.starts_with("HTTP/1.1 200 OK"), "{devices}");
+    assert!(devices.contains("x-rollcall: 1"), "{devices}");
+    assert!(devices.ends_with("\r\n\r\n[]"), "{devices}");
     // uvicorn's access log names the client, not the socket.
     assert!(program.log().contains("127.0.0.1:"), "{}", program.log());
-    program.wait_for_log("\"GET / HTTP/1.1\" 200", 1);
+    program.wait_for_log("\"GET /api/v1/devices HTTP/1.1\" 200", 1);
 }
 
-/// The API docs are answered only on the LAN (ADR-0006). Here 10.0.0.0/8 is the LAN, so the
-/// test, on 127.0.0.1, is a client from outside it.
+/// Here 10.0.0.0/8 is the LAN, so the test, on 127.0.0.1, is a client from outside it.
 #[test]
 fn a_client_from_outside_cannot_pass_for_one_on_the_lan() {
     let program = Program::start_with(&ANY_PORT, &[("TRUSTED_NETWORKS", "10.0.0.0/8")]);
@@ -39,8 +45,8 @@ fn a_client_from_outside_cannot_pass_for_one_on_the_lan() {
         "x-rollcall-peer: 10.0.0.1 1\r\nX-ROLLCALL-PEER: 10.0.0.1 1\r\n",
         "Connection: x-rollcall-peer\r\nX-RollCall-Peer: 10.0.0.1 1\r\n",
     ] {
-        let docs = program.get("/docs", claim);
-        assert!(docs.starts_with("HTTP/1.1 404"), "{claim}: {docs}");
+        let devices = ask_python(&program, claim);
+        assert!(devices.starts_with("HTTP/1.1 403"), "{claim}: {devices}");
     }
 }
 
@@ -49,7 +55,7 @@ fn a_client_on_the_lan_is_trusted() {
     let program = Program::start_with(&ANY_PORT, &[("TRUSTED_NETWORKS", "127.0.0.0/8")]);
     program.wait_until_ready();
 
-    assert!(program.get("/docs", "").starts_with("HTTP/1.1 200"));
+    assert!(ask_python(&program, "").starts_with("HTTP/1.1 200"));
 }
 
 #[test]
@@ -63,18 +69,18 @@ fn a_trusted_proxy_says_who_its_client_is() {
 
     for (forwarded, status) in [
         ("X-Forwarded-For: 10.0.0.1\r\n", "200"),
-        ("X-Forwarded-For: 203.0.113.7\r\n", "404"),
+        ("X-Forwarded-For: 203.0.113.7\r\n", "403"),
         // The left entry came from the client.
-        ("X-Forwarded-For: 10.0.0.1, 203.0.113.7\r\n", "404"),
+        ("X-Forwarded-For: 10.0.0.1, 203.0.113.7\r\n", "403"),
         // Without the header, the client would be taken for the proxy.
         (
             "X-Forwarded-For: 203.0.113.7\r\nConnection: X-Forwarded-For\r\n",
-            "404",
+            "403",
         ),
     ] {
-        let docs = program.get("/docs", forwarded);
+        let devices = ask_python(&program, forwarded);
         let expected = format!("HTTP/1.1 {status}");
-        assert!(docs.starts_with(&expected), "{forwarded}: {docs}");
+        assert!(devices.starts_with(&expected), "{forwarded}: {devices}");
     }
 }
 
@@ -87,7 +93,7 @@ fn a_server_that_dies_is_started_again() {
     kill(first, Signal::SIGKILL).unwrap();
 
     program.wait_for_log("was killed by SIGKILL; starting it again in 1 s", 1);
-    assert!(program.get("/", "").starts_with("HTTP/1.1 502"));
+    assert!(ask_python(&program, "").starts_with("HTTP/1.1 502"));
     program.wait_for_log("the Python server is ready", 2);
     assert_ne!(program.python(), first);
     let health = program.get("/api/v1/health", "");
@@ -127,10 +133,11 @@ fn it_answers_its_own_routes_before_the_python_server_is_ready() {
     let token = "Authorization: Bearer rcm_unknown\r\n";
     let list = program.get("/api/v1/spools", token);
     let health = program.get("/api/v1/health", "");
-
+    let page = program.get("/", "");
     let forwarded = program.get("/api/v1/products", "");
 
     assert!(list.starts_with("HTTP/1.1 401"), "{list}");
+    assert!(page.contains(WEB_PAGE), "{page}");
     // Health is that of both servers.
     assert!(health.starts_with("HTTP/1.1 502"), "{health}");
     assert!(forwarded.starts_with("HTTP/1.1 502"), "{forwarded}");

@@ -19,6 +19,9 @@ pub const DATABASE: &str = "rollcall.db";
 /// What the web app's pages hold in the tests.
 pub const WEB_PAGE: &str = "<!doctype html><title>The web app</title>";
 
+/// The setting ADMIN_TOKEN, which the servers accept as an Admin's token.
+pub const ADMIN_TOKEN: &str = "test-admin-token";
+
 pub struct Program {
     process: Child,
     log: PathBuf,
@@ -50,6 +53,7 @@ impl Program {
             .current_dir(folder.path())
             .env("DATABASE_URL", database)
             .env("CATALOG_SYNC", "off")
+            .env("ADMIN_TOKEN", ADMIN_TOKEN)
             .env("WEB_DIR", web)
             .envs(settings.iter().copied())
             .stdout(output.try_clone().unwrap())

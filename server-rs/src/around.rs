@@ -5,7 +5,7 @@ use axum::http::header::{
     CONTENT_LENGTH, CONTENT_SECURITY_POLICY, REFERRER_POLICY, SET_COOKIE, X_CONTENT_TYPE_OPTIONS,
     X_FRAME_OPTIONS,
 };
-use axum::http::{HeaderName, HeaderValue};
+use axum::http::{HeaderMap, HeaderName, HeaderValue};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 
@@ -15,7 +15,7 @@ use crate::callers::RenewedCookie;
 /// The largest body a request may have, in bytes. The routes that take a file aren't here yet.
 pub const LARGEST_BODY: usize = 16 * 1024;
 
-const POLICY: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; \
+pub const POLICY: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; \
      img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; \
      form-action 'self'; frame-ancestors 'none'";
 
@@ -46,11 +46,17 @@ pub async fn around(mut request: Request, next: Next) -> Response {
     if let Some(cookie) = renewed.0.get() {
         answer.headers_mut().append(SET_COOKIE, cookie.clone());
     }
+    add_headers(answer.headers_mut());
+    answer
+}
+
+/// Add the headers that every answer has. One that the answer has already stays, such as the
+/// web app's own policy.
+pub fn add_headers(headers: &mut HeaderMap) {
     for (name, value) in HEADERS {
         let value = HeaderValue::from_static(value);
-        answer.headers_mut().insert(name, value);
+        headers.entry(name).or_insert(value);
     }
-    answer
 }
 
 /// Going by the length the request declares. A body without one is counted as it is read
