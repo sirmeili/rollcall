@@ -64,6 +64,14 @@ pub fn read_date(text: &str) -> Result<Date, Mistake> {
         Ok(date) => date,
         Err(_) => day_of_midnight(text)?,
     };
+    if found.year == 0 {
+        let message =
+            "Input should be a valid date in the format YYYY-MM-DD, year 0 is out of range";
+        return Err(Mistake {
+            kind: "date_parsing",
+            message: message.to_owned(),
+        });
+    }
     match (
         i16::try_from(found.year),
         i8::try_from(found.month),
@@ -104,5 +112,40 @@ fn not_a_date(reason: impl std::fmt::Display) -> Mistake {
     Mistake {
         kind: "date_from_datetime_parsing",
         message: format!("Input should be a valid date or datetime, {reason}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What Pydantic answers to each, from tests/stats.rs and a comparison of 6,800 texts.
+    #[test]
+    fn a_day_is_read_as_pydantic_reads_it() {
+        for (text, day) in [
+            ("2024-02-29", "2024-02-29"),
+            ("2026-01-01_00:00", "2026-01-01"),
+            ("2026-01-01T00:00+14:00", "2026-01-01"),
+            // Smaller than a microsecond.
+            ("2026-01-01T00:00:00.0000001", "2026-01-01"),
+            ("-86400", "1969-12-31"),
+            ("0001-01-01", "0001-01-01"),
+        ] {
+            let read = read_date(text).map_err(|mistake| mistake.message);
+            assert_eq!(
+                read.map(|day| day.to_string()),
+                Ok(day.to_owned()),
+                "{text}"
+            );
+        }
+        for (text, kind) in [
+            ("2023-02-29", "date_from_datetime_parsing"),
+            (" 2026-01-01", "date_from_datetime_parsing"),
+            ("2026-01-01T00:00:00.000001", "date_from_datetime_inexact"),
+            ("0000-01-01", "date_parsing"),
+        ] {
+            let mistake = read_date(text).map_err(|mistake| mistake.kind);
+            assert_eq!(mistake, Err(kind), "{text}");
+        }
     }
 }
