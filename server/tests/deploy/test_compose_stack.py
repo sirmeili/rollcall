@@ -24,7 +24,6 @@ import httpx
 import pytest
 
 from rollcall.ha.entities import TOTALS_TOPIC
-from rollcall.simulator.cli import main as rc_sim
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("RC_COMPOSE_STACK"), reason="set RC_COMPOSE_STACK to run the image"
@@ -33,10 +32,10 @@ pytestmark = pytest.mark.skipif(
 COMPOSE_FILE = Path(__file__).parents[3] / "deploy" / "test" / "compose.yaml"
 PORT = int(os.environ.get("TEST_PORT", "18000"))
 BROKER_PORT = int(os.environ.get("TEST_BROKER_PORT", "21883"))
-SERVER = f"http://127.0.0.1:{PORT}"
-API = f"{SERVER}/api/v1"
+API = f"http://127.0.0.1:{PORT}/api/v1"
 ADMIN = {"Authorization": "Bearer compose-test-admin-token-0123456789"}
 CSRF = {"X-Requested-With": "rollcall"}
+DUMP = "/tmp/spool.bin"  # noqa: S108 - in the container
 EXPECTED_VERSION = os.environ.get("ROLLCALL_EXPECTED_VERSION", "dev")
 PASSWORD = "correct horse battery"  # noqa: S105 - test value
 CODE = re.compile(r"setup code: ([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})")
@@ -94,7 +93,7 @@ def totals(done: Callable[[dict], bool]) -> dict:
         loop.close()
 
 
-def test_the_image_end_to_end(stack: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_image_end_to_end(stack: None, monkeypatch: pytest.MonkeyPatch) -> None:
     http = httpx.Client(timeout=10)
 
     # Health, with the version the image was built with, and the setup code in the log.
@@ -119,9 +118,12 @@ def test_the_image_end_to_end(stack: None, tmp_path: Path, monkeypatch: pytest.M
     )
     assert device.status_code == 201, device.text
     monkeypatch.setenv("RC_TOKEN", device.json()["token"])
-    monkeypatch.setenv("RC_DEVICE_ID", "compose-sim")
-    dump = tmp_path / "spool.bin"
-    assert rc_sim(["generate", str(dump)]) == 0
+    scanner = ["--env=RC_TOKEN", "--env=RC_DEVICE_ID=compose-sim"]
+
+    def rc_sim(*args: str) -> str:
+        return compose("exec", "-T", *scanner, "rollcall", "rc-sim", *args)
+
+    rc_sim("generate", DUMP)
 
     expected = [
         ("received", {"spools": 1, "sealed": 1, "open": 0}),
@@ -129,7 +131,7 @@ def test_the_image_end_to_end(stack: None, tmp_path: Path, monkeypatch: pytest.M
         ("empty", {"sealed": 0, "open": 0}),
     ]
     for action, counts in expected:
-        assert rc_sim(["scan", str(dump), "--action", action, "--server", SERVER]) == 0
+        assert "spool.bin: ok" in rc_sim("scan", DUMP, "--action", action)
 
         def matches(latest: dict, counts: dict = counts) -> bool:
             return all(latest.get(key) == value for key, value in counts.items())
