@@ -32,6 +32,7 @@ RUN uv sync --locked --no-dev --no-editable
 # --- The front door ---------------------------------------------------------------------------
 # The version in server-rs/rust-toolchain.toml, which is left out so that rustup doesn't fetch
 # the lint and coverage tools it lists. Debian's release is the final image's, for its glibc.
+# An approved exception: listed in CODING_STANDARDS.md, Approved exceptions.
 FROM rust:1.99.1-slim-trixie@sha256:f6c4a35d21dbb3c89d7a8d056c193e94fc09037f2b58dd858b09c39a47dd02d7 AS front-door
 WORKDIR /src/server-rs
 COPY server-rs/Cargo.toml server-rs/Cargo.lock ./
