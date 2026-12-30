@@ -1,0 +1,42 @@
+---
+source: tests/machine_tokens.rs
+expression: listed.json_without(&TIMES)
+---
+[
+  {
+    "id": 4,
+    "name": "New",
+    "role": "viewer",
+    "created_at": "<created_at>",
+    "created_by": "a token",
+    "last_used_at": null,
+    "revoked": false
+  },
+  {
+    "id": 2,
+    "name": "Garage",
+    "role": "viewer",
+    "created_at": "<created_at>",
+    "created_by": "Agent",
+    "last_used_at": null,
+    "revoked": false
+  },
+  {
+    "id": 3,
+    "name": "Old",
+    "role": "viewer",
+    "created_at": "<created_at>",
+    "created_by": "a token",
+    "last_used_at": null,
+    "revoked": true
+  },
+  {
+    "id": 1,
+    "name": "Agent",
+    "role": "admin",
+    "created_at": "<created_at>",
+    "created_by": "a token",
+    "last_used_at": "<last_used_at>",
+    "revoked": true
+  }
+]

@@ -96,6 +96,11 @@ impl Server {
         sqlx::Row::try_get_unchecked(&row, 0).unwrap()
     }
 
+    /// The one number that `query` gives.
+    pub async fn count(&self, query: &str) -> i64 {
+        self.value(query).await.unwrap().parse().unwrap()
+    }
+
     async fn database(&self) -> SqliteConnection {
         let options = SqliteConnectOptions::new()
             .filename(self.program.folder.path().join(DATABASE))

@@ -26,6 +26,14 @@ impl Answer {
         serde_json::from_str(&self.text).unwrap_or_else(|error| panic!("{error}: {}", self.text))
     }
 
+    /// The body, with the values that differ on every run replaced by their field's name, for a
+    /// snapshot. A null stays.
+    pub fn json_without(&self, fields: &[&str]) -> Value {
+        let mut json = self.json();
+        hide(&mut json, fields);
+        json
+    }
+
     /// The one value of a header, or None without it.
     pub fn header(&self, name: &str) -> Option<&str> {
         let mut values = self.headers.get_all(name).iter();
@@ -48,5 +56,21 @@ impl Answer {
         headers.sort();
         lines.append(&mut headers);
         lines.join("\n")
+    }
+}
+
+fn hide(value: &mut Value, fields: &[&str]) {
+    match value {
+        Value::Array(items) => items.iter_mut().for_each(|item| hide(item, fields)),
+        Value::Object(object) => {
+            for (name, value) in object.iter_mut() {
+                if fields.contains(&name.as_str()) && !value.is_null() {
+                    *value = Value::from(format!("<{name}>"));
+                } else {
+                    hide(value, fields);
+                }
+            }
+        }
+        _ => {}
     }
 }

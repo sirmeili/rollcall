@@ -1,0 +1,90 @@
+---
+source: tests/first_start.rs
+expression: answer.json()
+---
+{
+  "id": 1,
+  "username": "frank",
+  "role": "admin",
+  "requester": false,
+  "email": null,
+  "time_zone": "America/Chicago",
+  "currency": "USD",
+  "has_requests": false,
+  "notifications": [
+    {
+      "kind": "new_request",
+      "channel": "email",
+      "on": true,
+      "default": true
+    },
+    {
+      "kind": "new_request",
+      "channel": "phone",
+      "on": true,
+      "default": true
+    },
+    {
+      "kind": "low_stock",
+      "channel": "email",
+      "on": false,
+      "default": true
+    },
+    {
+      "kind": "low_stock",
+      "channel": "phone",
+      "on": true,
+      "default": true
+    },
+    {
+      "kind": "suggestion",
+      "channel": "email",
+      "on": false,
+      "default": true
+    },
+    {
+      "kind": "suggestion",
+      "channel": "phone",
+      "on": true,
+      "default": true
+    },
+    {
+      "kind": "nearly_out",
+      "channel": "email",
+      "on": false,
+      "default": true
+    },
+    {
+      "kind": "nearly_out",
+      "channel": "phone",
+      "on": true,
+      "default": true
+    },
+    {
+      "kind": "almost_gone",
+      "channel": "email",
+      "on": false,
+      "default": true
+    },
+    {
+      "kind": "almost_gone",
+      "channel": "phone",
+      "on": true,
+      "default": true
+    },
+    {
+      "kind": "backup_failed",
+      "channel": "email",
+      "on": false,
+      "default": true
+    },
+    {
+      "kind": "backup_failed",
+      "channel": "phone",
+      "on": true,
+      "default": true
+    }
+  ],
+  "email_set_up": false,
+  "phone_registered": false
+}

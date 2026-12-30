@@ -1,0 +1,54 @@
+---
+source: tests/account.rs
+expression: answer.json()
+---
+{
+  "id": 1,
+  "username": "viewer",
+  "role": "viewer",
+  "requester": false,
+  "email": null,
+  "time_zone": "UTC",
+  "currency": "USD",
+  "has_requests": false,
+  "notifications": [
+    {
+      "kind": "low_stock",
+      "channel": "email",
+      "on": false,
+      "default": true
+    },
+    {
+      "kind": "low_stock",
+      "channel": "phone",
+      "on": true,
+      "default": true
+    },
+    {
+      "kind": "nearly_out",
+      "channel": "email",
+      "on": false,
+      "default": true
+    },
+    {
+      "kind": "nearly_out",
+      "channel": "phone",
+      "on": true,
+      "default": true
+    },
+    {
+      "kind": "almost_gone",
+      "channel": "email",
+      "on": false,
+      "default": true
+    },
+    {
+      "kind": "almost_gone",
+      "channel": "phone",
+      "on": true,
+      "default": true
+    }
+  ],
+  "email_set_up": false,
+  "phone_registered": false
+}

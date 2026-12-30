@@ -1,0 +1,14 @@
+---
+source: tests/machine_tokens.rs
+expression: "made.json_without(&[\"created_at\", \"token\"])"
+---
+{
+  "id": 1,
+  "name": "Home Assistant",
+  "role": "editor",
+  "created_at": "<created_at>",
+  "created_by": "admin",
+  "last_used_at": null,
+  "revoked": false,
+  "token": "<token>"
+}
