@@ -5,7 +5,7 @@ the catalog" product linked to that color is filled in rather than a new product
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, scan, signed_in
+from api_helpers import CSRF, admin, listed_spools, scan, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import refresh
@@ -57,7 +57,7 @@ def test_the_first_scan_fills_in_the_from_the_catalog_product(
     assert product["low_stock_threshold"] == 3
     link = product["catalog_link"]
     assert (link["uuid"], link["how"], link["linked_by"]) == ("var-black", "hand", "frank")
-    [spool] = client.get("/api/v1/spools", headers=admin()).json()["items"]
+    [spool] = listed_spools(client)
     assert spool["product"]["id"] == made
     [kept] = [
         i

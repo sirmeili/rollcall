@@ -5,7 +5,7 @@ for Editors and Admins and the over-held flag."""
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin
+from api_helpers import CSRF, admin, listed_spools
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import approve, person, put_in, stock, submitted
@@ -66,8 +66,7 @@ def test_an_open_spool_with_unknown_grams_makes_its_products_grams_unknown(
 
 
 def _spool_of(client: TestClient, product_id: int) -> int:
-    spools = client.get(f"/api/v1/spools?product_id={product_id}", headers=admin()).json()
-    [spool] = spools["items"]
+    [spool] = listed_spools(client, product_id)
     return spool["id"]
 
 

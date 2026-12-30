@@ -1,28 +1,23 @@
-"""Inventory, products and spools: what is on the shelf (Viewer and up)."""
+"""Inventory, products and a spool: what is on the shelf (Viewer and up). The list of spools is
+in the Rust front door (`server-rs/src/spools/`)."""
 
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
 
 from rollcall.api.read_schemas import (
-    Page,
     ProductDetail,
     ProductSummary,
     SpoolDetail,
-    SpoolRow,
 )
 from rollcall.api.spool_holders import Holding, spool_held
-from rollcall.api.views import product_detail, product_summary, spool_detail, spool_row
+from rollcall.api.views import product_detail, product_summary, spool_detail
 from rollcall.auth import DbSession, Viewer
 from rollcall.db.models import Product, Spool
 from rollcall.services import holds, queries, shopping_list
-from rollcall.services.queries import InventorySort, SpoolFilter
+from rollcall.services.queries import InventorySort
 
 router = APIRouter(tags=["stock"])
-
-Limit = Annotated[int, Query(ge=1, le=200)]
-Offset = Annotated[int, Query(ge=0)]
-StateName = Annotated[str, Query(pattern="^(sealed|open|empty|unknown)$")]
 
 
 @router.get("/inventory", response_model=list[ProductSummary])
@@ -60,35 +55,6 @@ def get_product(product_id: int, _: Viewer, session: DbSession) -> ProductSummar
     grams = holds.product_grams(session, [product.id])[product.id]
     on_order = shopping_list.on_order_by_product(session, [product.id])[product.id]
     return product_summary(queries.product_counts(session, product), grams, on_order)
-
-
-@router.get("/spools", response_model=Page[SpoolRow])
-def list_spools(
-    _: Viewer,
-    session: DbSession,
-    state: Annotated[list[StateName] | None, Query()] = None,
-    product_id: int | None = None,
-    filament_type: Annotated[
-        str | None, Query(alias="type", max_length=32, description="Filament type, e.g. PLA")
-    ] = None,
-    location: Annotated[str | None, Query(max_length=100)] = None,
-    q: Annotated[str | None, Query(max_length=100, description="Search text")] = None,
-    limit: Limit = 50,
-    offset: Offset = 0,
-) -> Page[SpoolRow]:
-    """Spools, newest first. `state` may be repeated; search matches product name, filament
-    type, location and notes."""
-    spool_filter = SpoolFilter(
-        states=tuple(state or ()),
-        product_id=product_id,
-        filament_type=filament_type,
-        location=location,
-        search=q,
-    )
-    items, total = queries.spools(session, spool_filter, limit=limit, offset=offset)
-    return Page[SpoolRow](
-        items=[spool_row(s) for s in items], total=total, limit=limit, offset=offset
-    )
 
 
 @router.get("/spools/{spool_id}", response_model=SpoolDetail)

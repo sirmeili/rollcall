@@ -22,7 +22,7 @@ def test_startup_migrates_the_database_and_opens_sessions(tmp_path: Path) -> Non
     app = create_app(Settings(database_url=db_url, _env_file=None))
 
     with TestClient(app) as client:
-        assert client.get("/api/v1/health").status_code == 200
+        assert client.get("/api/v1/auth/me").status_code == 401
         with app.state.session_factory() as session:
             assert "spool" in inspect(session.get_bind()).get_table_names()
 
@@ -47,7 +47,7 @@ def test_an_install_from_before_the_rename_starts_with_its_spools(
     app = create_app(Settings(database_url=f"sqlite:///{tmp_path / 'rollcall.db'}", _env_file=None))
 
     with TestClient(app) as client:
-        assert client.get("/api/v1/health").status_code == 200
+        assert client.get("/api/v1/auth/me").status_code == 401
         with app.state.session_factory() as session:
             spools = session.scalars(select(Spool)).all()
             assert [s.product.display_name for s in spools] == ["Black PLA Basic"]

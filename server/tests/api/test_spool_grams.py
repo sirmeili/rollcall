@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 import pytest
-from api_helpers import CSRF, scan, signed_in
+from api_helpers import CSRF, listed_spools, scan, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -292,7 +292,7 @@ def test_a_spool_the_ams_sees_first_takes_the_fallback_net_weight(
 ) -> None:
     _ams_reports(db, 50)
 
-    [row] = viewer.get("/api/v1/spools").json()["items"]
+    [row] = listed_spools(viewer)
     assert (row["net_weight_g"], row["grams_left_g"]) == (1000, 500)
 
 
@@ -301,5 +301,5 @@ def test_a_spool_the_ams_sees_first_without_a_remaining_pct_has_unknown_grams_le
 ) -> None:
     _ams_reports(db, None)
 
-    [row] = viewer.get("/api/v1/spools").json()["items"]
+    [row] = listed_spools(viewer)
     assert (row["state"], row["net_weight_g"], row["grams_left_g"]) == ("open", 1000, None)

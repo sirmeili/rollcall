@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-from api_helpers import admin, scan
+from api_helpers import admin, listed_spools, scan
 from bambustudio_fake import body, color_codes, entry
 from fastapi.testclient import TestClient
 from ofdb_fake import FakeSource, export, gz, ok, refresh, status
@@ -60,7 +60,7 @@ def test_the_link_shows_on_every_product_read(client: TestClient, token: str) ->
     refresh(client)
     scan(client, token, BLACK, "received")
 
-    spool = client.get("/api/v1/spools", headers=admin()).json()["items"][0]
+    spool = listed_spools(client)[0]
     inventory = client.get("/api/v1/inventory", headers=admin()).json()[0]
     assert spool["product"]["catalog_link"] == FROM_TAG
     assert inventory["product"]["catalog_link"] == FROM_TAG

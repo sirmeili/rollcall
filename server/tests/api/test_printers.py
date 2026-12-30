@@ -4,7 +4,7 @@ AMS slot on spools, and dismissing "Likely empty" suggestions."""
 from datetime import timedelta
 
 import pytest
-from api_helpers import CSRF, signed_in
+from api_helpers import CSRF, listed_spools, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -120,7 +120,7 @@ def test_unpinning_forgets_the_certificate(admin: TestClient, db: Session) -> No
 def test_spools_show_their_ams_slot(admin: TestClient, db: Session) -> None:
     add_printer(db)
 
-    rows = admin.get("/api/v1/spools").json()["items"]
+    rows = listed_spools(admin)
     slots = {r["product"]["display_name"]: r["ams_slot"] for r in rows}
     assert slots["PLA Basic #000000"]["tray_index"] == 0
     assert slots["PETG HF #515151"] == {
@@ -138,7 +138,7 @@ def test_an_unloaded_spool_has_no_slot(admin: TestClient, db: Session) -> None:
     ingest(db, printer, [TrayReport(0, 0)], utcnow())
     db.commit()
 
-    rows = admin.get("/api/v1/spools").json()["items"]
+    rows = listed_spools(admin)
 
     assert [r["ams_slot"] for r in rows] == [None, None]
 
@@ -161,7 +161,7 @@ def test_dismissing_a_likely_empty_spool_and_bringing_it_back(
 
 def test_only_likely_empty_spools_can_be_dismissed(editor: TestClient, db: Session) -> None:
     add_printer(db)
-    rows = editor.get("/api/v1/spools").json()["items"]
+    rows = listed_spools(editor)
     not_empty = next(r["id"] for r in rows if r["remaining_pct"] == 85)
 
     response = editor.post(f"/api/v1/review/spools/{not_empty}/dismiss", headers=CSRF)

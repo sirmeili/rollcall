@@ -396,8 +396,7 @@ def test_the_salt_is_only_for_devices(db_url: str, caplog: pytest.LogCaptureFixt
         assert refused.headers["x-rollcall-refused"] == "local-network-only"
         client.post("/api/v1/devices/scanner-1/revoke", headers=admin())
         assert client.get(url, headers=bearer(token)).status_code == 401
-        for path in ("/api/v1/devices", "/api/v1/health"):
-            assert SALT not in client.get(path, headers=admin()).text
+        assert SALT not in client.get("/api/v1/devices", headers=admin()).text
 
     assert SALT not in caplog.text
 

@@ -7,7 +7,7 @@ again."""
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, bearer
+from api_helpers import CSRF, admin, bearer, listed_spools
 from email_helpers import email_on, sent
 from fake_outbox import FakeOutbox
 from fastapi import FastAPI
@@ -103,7 +103,7 @@ def test_new_grams_hold_again_and_queue_a_waiting_request_they_cover(
 
 
 def _spool(client: TestClient, product_id: int) -> int:
-    [spool] = client.get(f"/api/v1/spools?product_id={product_id}", headers=admin()).json()["items"]
+    [spool] = listed_spools(client, product_id)
     return spool["id"]
 
 
