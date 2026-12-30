@@ -2,7 +2,7 @@
 
 The FastAPI server for RollCall, and the Docker image it ships in. See the [repository README](../README.md) for the project overview.
 
-The server is moving to Rust, one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)). In the image, a Rust front door runs it as its child process, brings the database up to date before that, and answers health and the spool list itself: see [server-rs/README.md](../server-rs/README.md).
+The server is moving to Rust, one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)). In the image, a Rust front door runs it as its child process, brings the database up to date before that, and answers health and the stock, Activity, Review and Stats pages' reads itself: see [server-rs/README.md](../server-rs/README.md).
 
 ## Development
 

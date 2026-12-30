@@ -3,7 +3,7 @@
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, scan, signed_in
+from api_helpers import CSRF, admin, scan, shown_products, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import refresh
@@ -70,7 +70,7 @@ def test_lists_in_stock_products_within_the_cutoff_closest_first(
 
 
 def test_each_match_names_its_product(client: TestClient, shelf: None) -> None:
-    products = {p["id"]: p for p in client.get("/api/v1/products", headers=admin()).json()}
+    products = {p["id"]: p for p in shown_products(client)}
 
     for match in colors(client)["Black"]["similar"]:
         product = products[match["product_id"]]

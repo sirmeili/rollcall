@@ -33,17 +33,10 @@ from rollcall.moved_routes import moved_routes
 
 # Every route that needs a role, and the lowest role allowed.
 ROUTES = [
-    ("get", "/api/v1/inventory", Role.VIEWER),
-    ("get", "/api/v1/products", Role.VIEWER),
-    ("get", "/api/v1/products/99", Role.VIEWER),
-    ("get", "/api/v1/spools/99", Role.VIEWER),
-    ("get", "/api/v1/events", Role.VIEWER),
-    ("get", "/api/v1/review", Role.VIEWER),
     ("get", "/api/v1/catalog", Role.VIEWER),
     ("get", "/api/v1/catalog/sync", Role.ADMIN),
     ("post", "/api/v1/catalog/sync", Role.ADMIN),
     ("get", "/api/v1/shopping-list", Role.VIEWER),
-    ("get", "/api/v1/stats", Role.VIEWER),
     ("post", "/api/v1/shopping-list/hand-reasons", Role.EDITOR),
     ("delete", "/api/v1/shopping-list/hand-reasons/99", Role.EDITOR),
     ("post", "/api/v1/shopping-list/items/99/ordered", Role.EDITOR),

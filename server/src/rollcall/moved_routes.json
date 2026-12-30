@@ -173,6 +173,407 @@
           }
         }
       }
+    },
+    "/api/v1/inventory": {
+      "get": {
+        "tags": [
+          "stock"
+        ],
+        "summary": "Get Inventory",
+        "description": "Spool counts per product, with low-stock flags, each open spool's remaining % and its\ngrams not held. Low stock: sealed count at or below the product's threshold, when the\nthreshold is above 0. Nearly out: an open spool's AMS % at or below the product's\nnearly-out %.",
+        "operationId": "get_inventory_api_v1_inventory_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filament type, e.g. PLA",
+              "title": "Type"
+            },
+            "description": "Filament type, e.g. PLA"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/InventorySort",
+              "default": "name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductSummary"
+                  },
+                  "title": "Response Get Inventory Api V1 Inventory Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products": {
+      "get": {
+        "tags": [
+          "stock"
+        ],
+        "summary": "List Products",
+        "operationId": "list_products_api_v1_products_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProductDetail"
+                  },
+                  "type": "array",
+                  "title": "Response List Products Api V1 Products Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/products/{product_id}": {
+      "get": {
+        "tags": [
+          "stock"
+        ],
+        "summary": "Get Product",
+        "operationId": "get_product_api_v1_products__product_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/spools/{spool_id}": {
+      "get": {
+        "tags": [
+          "stock"
+        ],
+        "summary": "Get Spool",
+        "description": "A spool with its tags, events and held grams; the requests holding it go only to\nEditors and Admins.",
+        "operationId": "get_spool_api_v1_spools__spool_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "spool_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Spool Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpoolDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events": {
+      "get": {
+        "tags": [
+          "activity"
+        ],
+        "summary": "List Events",
+        "operationId": "list_events_api_v1_events_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "spool_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Spool Id"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EventSource"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_EventOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/review": {
+      "get": {
+        "tags": [
+          "activity"
+        ],
+        "summary": "Get Review",
+        "operationId": "get_review_api_v1_review_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/stats": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Get Stats",
+        "description": "Grams used, filament cost and spools emptied per day, week or month in TZ, from `from`\nto `to`, both included; use by product, filament line and material; and each person's\nuse. The range defaults to the 12 months up to today, this month included. Also how long\nspools stay open: each product's median days from Opened to Empty over its spools emptied\nin the range, and the spools Open now.",
+        "operationId": "get_stats_api_v1_stats_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day, in TZ",
+              "title": "From"
+            },
+            "description": "First day, in TZ"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day, in TZ; defaults to today",
+              "title": "To"
+            },
+            "description": "Last day, in TZ; defaults to today"
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Grouping",
+              "default": "month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "schemas": {
@@ -207,6 +608,613 @@
         "offset"
       ],
       "title": "Page[SpoolRow]"
+    },
+    "Counts": {
+      "properties": {
+        "sealed": {
+          "type": "integer",
+          "title": "Sealed",
+          "default": 0
+        },
+        "open": {
+          "type": "integer",
+          "title": "Open",
+          "default": 0
+        },
+        "empty": {
+          "type": "integer",
+          "title": "Empty",
+          "default": 0
+        },
+        "unknown": {
+          "type": "integer",
+          "title": "Unknown",
+          "default": 0
+        }
+      },
+      "type": "object",
+      "title": "Counts"
+    },
+    "EventSource": {
+      "type": "string",
+      "enum": [
+        "scanner",
+        "ui",
+        "ams",
+        "machine_token"
+      ],
+      "title": "EventSource"
+    },
+    "GramsOut": {
+      "properties": {
+        "grams": {
+          "type": "integer",
+          "title": "Grams",
+          "description": "Grams used, to the nearest gram"
+        },
+        "provisional": {
+          "type": "boolean",
+          "title": "Provisional",
+          "description": "Some of it is on a spool not yet Empty, so it may change: shown as \"about\""
+        }
+      },
+      "type": "object",
+      "required": [
+        "grams",
+        "provisional"
+      ],
+      "title": "GramsOut"
+    },
+    "GroupUseOut": {
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "Name",
+          "description": "The filament line, such as \"PLA Basic\"; or the material, such as \"PLA\""
+        },
+        "grams_used": {
+          "$ref": "#/components/schemas/GramsOut"
+        },
+        "filament_cost": {
+          "$ref": "#/components/schemas/FilamentCostOut"
+        }
+      },
+      "type": "object",
+      "required": [
+        "name",
+        "grams_used",
+        "filament_cost"
+      ],
+      "title": "GroupUseOut"
+    },
+    "Grouping": {
+      "type": "string",
+      "enum": [
+        "day",
+        "week",
+        "month"
+      ],
+      "title": "Grouping"
+    },
+    "InventorySort": {
+      "type": "string",
+      "enum": [
+        "name",
+        "low_stock"
+      ],
+      "title": "InventorySort"
+    },
+    "OpenDurationOut": {
+      "properties": {
+        "product": {
+          "$ref": "#/components/schemas/StatsProductOut"
+        },
+        "median_days": {
+          "type": "number",
+          "title": "Median Days",
+          "description": "Median days from Opened to Empty, in TZ, over its spools emptied in the range"
+        },
+        "spools": {
+          "type": "integer",
+          "title": "Spools",
+          "description": "How many spools the median is based on"
+        }
+      },
+      "type": "object",
+      "required": [
+        "product",
+        "median_days",
+        "spools"
+      ],
+      "title": "OpenDurationOut"
+    },
+    "OpenNowOut": {
+      "properties": {
+        "spool_id": {
+          "type": "integer",
+          "title": "Spool Id"
+        },
+        "product": {
+          "$ref": "#/components/schemas/StatsProductOut"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Location"
+        },
+        "opened_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Opened At"
+        },
+        "days_open": {
+          "type": "integer",
+          "title": "Days Open",
+          "description": "Days since it was Opened, in TZ"
+        }
+      },
+      "type": "object",
+      "required": [
+        "spool_id",
+        "product",
+        "location",
+        "opened_at",
+        "days_open"
+      ],
+      "title": "OpenNowOut"
+    },
+    "OpenSpool": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "remaining_pct": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Remaining Pct",
+          "description": "From the AMS; null until it reports one"
+        },
+        "nearly_out": {
+          "type": "boolean",
+          "title": "Nearly Out",
+          "description": "Remaining % known and at or below the product's cutoff"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "remaining_pct",
+        "nearly_out"
+      ],
+      "title": "OpenSpool"
+    },
+    "Page_EventOut_": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/EventOut"
+          },
+          "type": "array",
+          "title": "Items"
+        },
+        "total": {
+          "type": "integer",
+          "title": "Total",
+          "description": "Matching items across all pages"
+        },
+        "limit": {
+          "type": "integer",
+          "title": "Limit"
+        },
+        "offset": {
+          "type": "integer",
+          "title": "Offset"
+        }
+      },
+      "type": "object",
+      "required": [
+        "items",
+        "total",
+        "limit",
+        "offset"
+      ],
+      "title": "Page[EventOut]"
+    },
+    "PeriodOut": {
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date",
+          "title": "Start",
+          "description": "The period's first day, in TZ; weeks start on Monday"
+        },
+        "grams_used": {
+          "$ref": "#/components/schemas/GramsOut"
+        },
+        "filament_cost": {
+          "$ref": "#/components/schemas/FilamentCostOut"
+        },
+        "spools_emptied": {
+          "type": "integer",
+          "title": "Spools Emptied"
+        }
+      },
+      "type": "object",
+      "required": [
+        "start",
+        "grams_used",
+        "filament_cost",
+        "spools_emptied"
+      ],
+      "title": "PeriodOut"
+    },
+    "PersonUseOut": {
+      "properties": {
+        "person": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/UsePersonOut"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "None: Unassigned"
+        },
+        "grams_used": {
+          "$ref": "#/components/schemas/GramsOut"
+        },
+        "filament_cost": {
+          "$ref": "#/components/schemas/FilamentCostOut"
+        }
+      },
+      "type": "object",
+      "required": [
+        "person",
+        "grams_used",
+        "filament_cost"
+      ],
+      "title": "PersonUseOut"
+    },
+    "PossibleDuplicateOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "product": {
+          "$ref": "#/components/schemas/ProductDetail",
+          "description": "The product the scan made"
+        },
+        "candidates": {
+          "items": {
+            "$ref": "#/components/schemas/ProductDetail"
+          },
+          "type": "array",
+          "title": "Candidates",
+          "description": "The \"From the catalog\" products it may be the same as, oldest first"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "product",
+        "candidates",
+        "created_at"
+      ],
+      "title": "PossibleDuplicateOut"
+    },
+    "ProductSummary": {
+      "properties": {
+        "product": {
+          "$ref": "#/components/schemas/ProductDetail"
+        },
+        "counts": {
+          "$ref": "#/components/schemas/Counts"
+        },
+        "low_stock": {
+          "type": "boolean",
+          "title": "Low Stock"
+        },
+        "open_spools": {
+          "items": {
+            "$ref": "#/components/schemas/OpenSpool"
+          },
+          "type": "array",
+          "title": "Open Spools",
+          "description": "Open spools, oldest opened first"
+        },
+        "available_g": {
+          "type": "integer",
+          "title": "Available G",
+          "description": "About how many grams of its Sealed and Open spools are not held, leaving out spools whose grams are unknown"
+        },
+        "available_unknown": {
+          "type": "boolean",
+          "title": "Available Unknown",
+          "description": "An Open spool's grams are unknown"
+        },
+        "on_order": {
+          "type": "integer",
+          "title": "On Order",
+          "description": "Spools of the product ordered and not yet received; 0 when it has no shopping list item. Never one of its spool counts"
+        }
+      },
+      "type": "object",
+      "required": [
+        "product",
+        "counts",
+        "low_stock",
+        "open_spools",
+        "available_g",
+        "available_unknown",
+        "on_order"
+      ],
+      "title": "ProductSummary",
+      "description": "A product with its spool counts: one inventory card."
+    },
+    "ProductUseOut": {
+      "properties": {
+        "product": {
+          "$ref": "#/components/schemas/StatsProductOut"
+        },
+        "grams_used": {
+          "$ref": "#/components/schemas/GramsOut"
+        },
+        "filament_cost": {
+          "$ref": "#/components/schemas/FilamentCostOut"
+        }
+      },
+      "type": "object",
+      "required": [
+        "product",
+        "grams_used",
+        "filament_cost"
+      ],
+      "title": "ProductUseOut"
+    },
+    "ReviewOut": {
+      "properties": {
+        "flagged_events": {
+          "items": {
+            "$ref": "#/components/schemas/EventOut"
+          },
+          "type": "array",
+          "title": "Flagged Events",
+          "description": "Flagged and not undone, newest first"
+        },
+        "unidentified_tags": {
+          "items": {
+            "$ref": "#/components/schemas/UnidentifiedTag"
+          },
+          "type": "array",
+          "title": "Unidentified Tags"
+        },
+        "likely_empty": {
+          "items": {
+            "$ref": "#/components/schemas/SpoolRow"
+          },
+          "type": "array",
+          "title": "Likely Empty",
+          "description": "Open spools the AMS reports at 0%, not dismissed"
+        },
+        "possible_duplicates": {
+          "items": {
+            "$ref": "#/components/schemas/PossibleDuplicateOut"
+          },
+          "type": "array",
+          "title": "Possible Duplicates",
+          "description": "Waiting for Same product or Keep separate, newest first"
+        }
+      },
+      "type": "object",
+      "required": [
+        "flagged_events",
+        "unidentified_tags",
+        "likely_empty",
+        "possible_duplicates"
+      ],
+      "title": "ReviewOut"
+    },
+    "StatsOut": {
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date",
+          "title": "From"
+        },
+        "to": {
+          "type": "string",
+          "format": "date",
+          "title": "To"
+        },
+        "group": {
+          "$ref": "#/components/schemas/Grouping"
+        },
+        "grams_used": {
+          "$ref": "#/components/schemas/GramsOut",
+          "description": "Over the whole range"
+        },
+        "filament_cost": {
+          "$ref": "#/components/schemas/FilamentCostOut",
+          "description": "Over the whole range"
+        },
+        "spools_emptied": {
+          "type": "integer",
+          "title": "Spools Emptied",
+          "description": "Over the whole range"
+        },
+        "periods": {
+          "items": {
+            "$ref": "#/components/schemas/PeriodOut"
+          },
+          "type": "array",
+          "title": "Periods",
+          "description": "Every period in the range, oldest first"
+        },
+        "by_product": {
+          "items": {
+            "$ref": "#/components/schemas/ProductUseOut"
+          },
+          "type": "array",
+          "title": "By Product",
+          "description": "Each product with use in the range, most used first"
+        },
+        "by_line": {
+          "items": {
+            "$ref": "#/components/schemas/GroupUseOut"
+          },
+          "type": "array",
+          "title": "By Line",
+          "description": "By filament line, a product with no known line under its material; most used first"
+        },
+        "by_material": {
+          "items": {
+            "$ref": "#/components/schemas/GroupUseOut"
+          },
+          "type": "array",
+          "title": "By Material",
+          "description": "By material (the products' filament type), most used first"
+        },
+        "by_person": {
+          "items": {
+            "$ref": "#/components/schemas/PersonUseOut"
+          },
+          "type": "array",
+          "title": "By Person",
+          "description": "Each person with use in the range, most used first, then Unassigned (person null): jobs linked to a request are its requester's, other jobs their person set by hand"
+        },
+        "open_durations": {
+          "items": {
+            "$ref": "#/components/schemas/OpenDurationOut"
+          },
+          "type": "array",
+          "title": "Open Durations",
+          "description": "Per product with spools emptied in the range, by product name"
+        },
+        "open_now": {
+          "items": {
+            "$ref": "#/components/schemas/OpenNowOut"
+          },
+          "type": "array",
+          "title": "Open Now",
+          "description": "The spools Open now, whatever the range, oldest first"
+        }
+      },
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "group",
+        "grams_used",
+        "filament_cost",
+        "spools_emptied",
+        "periods",
+        "by_product",
+        "by_line",
+        "by_material",
+        "by_person",
+        "open_durations",
+        "open_now"
+      ],
+      "title": "StatsOut"
+    },
+    "StatsProductOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "display_name": {
+          "type": "string",
+          "title": "Display Name"
+        },
+        "color_rgba": {
+          "type": "string",
+          "title": "Color Rgba"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "display_name",
+        "color_rgba"
+      ],
+      "title": "StatsProductOut"
+    },
+    "UnidentifiedTag": {
+      "properties": {
+        "uid": {
+          "type": "string",
+          "title": "Uid"
+        },
+        "first_seen_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "First Seen At"
+        },
+        "readable": {
+          "type": "boolean",
+          "title": "Readable",
+          "description": "False if the tag's blocks could not be decoded"
+        },
+        "decoded": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Decoded"
+        }
+      },
+      "type": "object",
+      "required": [
+        "uid",
+        "first_seen_at",
+        "readable",
+        "decoded"
+      ],
+      "title": "UnidentifiedTag"
+    },
+    "UsePersonOut": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "username": {
+          "type": "string",
+          "title": "Username"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "username"
+      ],
+      "title": "UsePersonOut"
     }
   }
 }

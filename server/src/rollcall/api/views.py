@@ -14,7 +14,6 @@ from rollcall.api.read_schemas import (
     SpoolHeld,
     SpoolRow,
     TagOut,
-    UnidentifiedTag,
 )
 from rollcall.db.models import Event, Product, Spool, Tag
 from rollcall.domain.enums import BY_HAND, EventType
@@ -165,13 +164,4 @@ def spool_detail(spool: Spool, events: list[Event], held: SpoolHeld) -> SpoolDet
         notes=spool.notes,
         tags=[tag_out(t) for t in tags],
         events=[event_out(e) for e in events],
-    )
-
-
-def unidentified_tag(tag: Tag) -> UnidentifiedTag:
-    return UnidentifiedTag(
-        uid=tag.uid,
-        first_seen_at=tag.first_seen_at,
-        readable=tag.decoded_json is not None,
-        decoded=tag.decoded_json,
     )

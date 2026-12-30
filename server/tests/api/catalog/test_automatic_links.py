@@ -7,7 +7,15 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-from api_helpers import admin, listed_spools, scan
+from api_helpers import (
+    admin,
+    listed_spools,
+    scan,
+    shown_events,
+    shown_inventory,
+    shown_products,
+    shown_review,
+)
 from bambustudio_fake import body, color_codes, entry
 from fastapi.testclient import TestClient
 from ofdb_fake import FakeSource, export, gz, ok, refresh, status
@@ -42,9 +50,7 @@ FROM_TAG = {
 
 def links(client: TestClient) -> dict[str, Any]:
     """Each product's catalog link, by display name."""
-    return {
-        p["display_name"]: p["catalog_link"] for p in client.get(PRODUCTS, headers=admin()).json()
-    }
+    return {p["display_name"]: p["catalog_link"] for p in shown_products(client)}
 
 
 def test_a_sync_links_a_scanned_product_from_its_tag(client: TestClient, token: str) -> None:
@@ -61,7 +67,7 @@ def test_the_link_shows_on_every_product_read(client: TestClient, token: str) ->
     scan(client, token, BLACK, "received")
 
     spool = listed_spools(client)[0]
-    inventory = client.get("/api/v1/inventory", headers=admin()).json()[0]
+    inventory = shown_inventory(client)[0]
     assert spool["product"]["catalog_link"] == FROM_TAG
     assert inventory["product"]["catalog_link"] == FROM_TAG
 
@@ -195,12 +201,12 @@ def test_links_are_worked_out_whatever_each_source_did(
 
 def test_a_changed_link_makes_no_review_item_or_event(client: TestClient, token: str) -> None:
     scan(client, token, BLACK, "received")
-    events = client.get("/api/v1/events", headers=admin()).json()["total"]
+    events = len(shown_events(client))
 
     refresh(client)
 
-    assert client.get("/api/v1/events", headers=admin()).json()["total"] == events
-    review = client.get("/api/v1/review", headers=admin()).json()
+    assert len(shown_events(client)) == events
+    review = shown_review(client)
     assert review["flagged_events"] == review["unidentified_tags"] == review["likely_empty"] == []
 
 
@@ -219,7 +225,7 @@ def _size(uuid: str, variant_id: str, code: str) -> dict[str, Any]:
 
 
 def _names(client: TestClient) -> list[str]:
-    return [p["display_name"] for p in client.get(PRODUCTS, headers=admin()).json()]
+    return [p["display_name"] for p in shown_products(client)]
 
 
 def test_a_scan_that_creates_and_links_a_product_gives_it_the_catalog_name(

@@ -5,7 +5,7 @@ similar in-stock colors."""
 from typing import Any
 
 import pytest
-from api_helpers import admin, scan
+from api_helpers import admin, scan, shown_products
 from fastapi.testclient import TestClient
 from ofdb_fake import FakeSource, changed_export, gz, ok, refresh
 
@@ -56,9 +56,7 @@ def shelf(client: TestClient, token: str) -> dict[str, int]:
     )
     scan(client, token, petg, "received")
     scan(client, token, petg, "opened")
-    ids = {
-        p["display_name"]: p["id"] for p in client.get("/api/v1/products", headers=admin()).json()
-    }
+    ids = {p["display_name"]: p["id"] for p in shown_products(client)}
     assert ids["Black PLA"] == black_pla
     ids["Jade PLA"] = by_hand(client, "Jade PLA", "FFFFFFFF", "var-jade", "opened", "empty")
     return ids

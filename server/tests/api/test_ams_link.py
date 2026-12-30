@@ -4,7 +4,7 @@ and Review lists spools the AMS reports at 0%."""
 from datetime import UTC, datetime
 
 import pytest
-from api_helpers import scan, signed_in
+from api_helpers import scan, shown_review, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
@@ -211,7 +211,7 @@ def test_review_lists_spools_the_ams_reports_at_zero(
     _from_ams(db, TrayReport(0, 0, UID, "GFA00", "PLA", None, "000000FF", remaining))
     viewer = signed_in(app, Role.VIEWER)
 
-    likely = viewer.get("/api/v1/review").json()["likely_empty"]
+    likely = shown_review(viewer)["likely_empty"]
 
     if remaining:
         assert likely == []

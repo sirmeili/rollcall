@@ -1,6 +1,6 @@
 """Helpers for API tests: auth headers, device registration, scan bodies and users."""
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from typing import Any
@@ -9,15 +9,21 @@ from uuid import uuid4
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
+from pydantic import BaseModel
 from sqlalchemy import select
 
-from rollcall.api.views import spool_row
+from rollcall.api.spool_holders import spool_held
+from rollcall.api.stock import get_inventory
+from rollcall.api.views import event_out, product_detail, spool_detail, spool_row
+from rollcall.auth import Principal
 from rollcall.config import Settings
-from rollcall.db.models import Spool
+from rollcall.db.models import Event, MachineToken, Product, Spool
 from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 from rollcall.main import create_app
+from rollcall.services import queries
 from rollcall.services.accounts import create_user
+from rollcall.services.shopping_list import duplicates
 
 ADMIN_TOKEN = "test-admin-token-0123456789abcdef"  # noqa: S105 - test value
 BASE_URL = "https://testserver"
@@ -84,6 +90,69 @@ def listed_spools(client: TestClient, product_id: int | None = None) -> list[dic
         query = query.where(Spool.product_id == product_id)
     with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
         return [spool_row(spool).model_dump(mode="json") for spool in session.scalars(query)]
+
+
+# What the app shows of the stock and its events, as these reads' own routes gave it. Those are
+# in the Rust front door now, with their tests.
+
+
+def _shown(rows: Iterable[BaseModel]) -> list[dict[str, Any]]:
+    return [row.model_dump(mode="json") for row in rows]
+
+
+def shown_inventory(client: TestClient) -> list[dict[str, Any]]:
+    """Every product with its spool counts and available grams, by name."""
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        return _shown(get_inventory(session))
+
+
+def shown_products(client: TestClient) -> list[dict[str, Any]]:
+    return [card["product"] for card in shown_inventory(client)]
+
+
+def shown_product(client: TestClient, product_id: int) -> dict[str, Any]:
+    [card] = [c for c in shown_inventory(client) if c["product"]["id"] == product_id]
+    return card
+
+
+def shown_spool(client: TestClient, spool_id: int, role: Role = Role.ADMIN) -> dict[str, Any]:
+    """A spool with its tags, events and held grams, as a machine token of the role sees it."""
+    caller = Principal(token=MachineToken(role=role))
+    state = client.app.state  # type: ignore[attr-defined]
+    with state.session_factory() as session:
+        spool = session.get_one(Spool, spool_id)
+        held = spool_held(session, spool, state.holder_reader, caller)
+        detail = spool_detail(spool, queries.spool_events(session, spool), held)
+        return detail.model_dump(mode="json")
+
+
+def shown_events(client: TestClient) -> list[dict[str, Any]]:
+    """Every event, newest first."""
+    query = select(Event).order_by(Event.recorded_at.desc(), Event.id)
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        return _shown(event_out(event) for event in session.scalars(query))
+
+
+def shown_review(client: TestClient) -> dict[str, list[dict[str, Any]]]:
+    """What needs a person's attention."""
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+
+        def product(product_id: int) -> dict[str, Any]:
+            return product_detail(session.get_one(Product, product_id)).model_dump(mode="json")
+
+        return {
+            "flagged_events": _shown(event_out(e) for e in queries.flagged_events(session)),
+            "unidentified_tags": [{"uid": t.uid} for t in queries.unidentified_tags(session)],
+            "likely_empty": _shown(spool_row(s) for s in queries.likely_empty(session)),
+            "possible_duplicates": [
+                {
+                    "id": found.id,
+                    "product": product(found.product_id),
+                    "candidates": [product(c.product_id) for c in found.candidates],
+                }
+                for found in duplicates.open_duplicates(session)
+            ],
+        }
 
 
 # --- Web app users ------------------------------------------------------------------------

@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from api_helpers import CSRF, admin, scan, signed_in
+from api_helpers import CSRF, admin, scan, shown_inventory, shown_product, shown_spool, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -62,7 +62,7 @@ def test_moving_several_spools(client: TestClient, token: str, editor: TestClien
     rows = _patch(editor, "/api/v1/spools", {"spool_ids": ids[:2], "location": "Dry box"})
 
     assert [(r["id"], r["location"]) for r in rows] == [(ids[0], "Dry box"), (ids[1], "Dry box")]
-    assert editor.get(f"/api/v1/spools/{ids[2]}").json()["location"] is None
+    assert shown_spool(editor, ids[2])["location"] is None
 
 
 def test_moving_is_all_or_nothing(editor: TestClient, spool_id: int) -> None:
@@ -72,7 +72,7 @@ def test_moving_is_all_or_nothing(editor: TestClient, spool_id: int) -> None:
 
     assert response.status_code == 404
     assert "98, 99" in response.json()["detail"]
-    assert editor.get(f"/api/v1/spools/{spool_id}").json()["location"] is None
+    assert shown_spool(editor, spool_id)["location"] is None
 
 
 def test_moving_needs_at_least_one_spool(editor: TestClient) -> None:
@@ -266,7 +266,7 @@ def test_renaming_a_product_and_setting_its_threshold(
     product = _patch(editor, "/api/v1/products/1", {"low_stock_threshold": 3})
 
     assert (product["display_name"], product["low_stock_threshold"]) == ("Black PLA", 3)
-    assert editor.get("/api/v1/inventory").json()[0]["low_stock"] is True
+    assert shown_inventory(editor)[0]["low_stock"] is True
 
 
 def test_setting_a_products_nearly_out_pct(
@@ -279,7 +279,7 @@ def test_setting_a_products_nearly_out_pct(
     product = _patch(editor, "/api/v1/products/1", {"nearly_out_pct": 25})
 
     assert product["nearly_out_pct"] == 25
-    assert editor.get("/api/v1/inventory").json()[0]["open_spools"][0]["nearly_out"] is True
+    assert shown_inventory(editor)[0]["open_spools"][0]["nearly_out"] is True
 
 
 def test_setting_a_products_almost_gone_pct(
@@ -321,7 +321,7 @@ def test_a_change_leaving_almost_gone_not_lower_than_nearly_out_is_refused(
     assert response.json()["detail"] == (
         "The almost-gone % must be lower than the nearly-out %, or 0 for off."
     )
-    product = editor.get("/api/v1/products/1").json()["product"]
+    product = shown_product(editor, 1)["product"]
     assert (product["nearly_out_pct"], product["almost_gone_pct"]) == (15, 5)
 
 

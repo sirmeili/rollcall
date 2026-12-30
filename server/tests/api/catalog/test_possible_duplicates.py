@@ -5,7 +5,7 @@ the catalog" product of the same filament line with a close color."""
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, listed_spools, scan, signed_in
+from api_helpers import CSRF, admin, listed_spools, scan, shown_products, shown_review, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import refresh
@@ -42,7 +42,7 @@ def _from_the_catalog(editor: TestClient, color: str, spools: int = 1) -> int:
 
 
 def _duplicates(client: TestClient) -> list[dict[str, Any]]:
-    return client.get(REVIEW, headers=admin()).json()["possible_duplicates"]
+    return shown_review(client)["possible_duplicates"]
 
 
 def test_a_scan_the_chain_cannot_place_puts_a_possible_duplicate_in_review(
@@ -156,7 +156,7 @@ def test_same_product_merges_the_candidate_into_the_scanned_product(
     response = _same(editor, duplicate, black)
 
     assert response.status_code == 204, response.text
-    [product] = client.get(PRODUCTS, headers=admin()).json()
+    [product] = shown_products(client)
     assert product["id"] == scanned
     assert (product["material_id"], product["variant_id"]) == ("GFA00", "A00-K00")
     assert (product["color_rgba"], product["display_name"]) == ("050505FF", "PLA Basic #050505")
@@ -279,7 +279,7 @@ def test_keep_separate_leaves_both_and_bring_back_reopens_it(
     assert _post(editor, duplicate, "keep-separate").status_code == 204
 
     assert _duplicates(client) == []
-    assert {p["id"] for p in client.get(PRODUCTS, headers=admin()).json()} == {black, scanned}
+    assert {p["id"] for p in shown_products(client)} == {black, scanned}
     # Keeping it separate twice changes nothing.
     assert _post(editor, duplicate, "keep-separate").status_code == 204
 

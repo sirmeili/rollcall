@@ -18,6 +18,7 @@ from api_helpers import (
     over_plain_http,
     register,
     scan_body,
+    shown_events,
     signed_in,
 )
 from fastapi import FastAPI
@@ -126,8 +127,7 @@ def test_an_editors_phone_records_scans_as_the_editor(
     event = db.scalar(select(Event))
     assert event is not None and event.user is not None
     assert (event.device_id, event.user.username) == (phone["id"], "ann")
-    activity = client.get("/api/v1/events", headers=admin()).json()
-    entry = activity["items"][0] if isinstance(activity, dict) else activity[0]
+    [entry] = shown_events(client)
     assert (entry["username"], entry["device_name"]) == ("ann", "Pixel 9")
 
     undo = client.post(f"/api/v1/events/{body['event_id']}/revert", headers=bearer(phone["token"]))
