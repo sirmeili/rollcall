@@ -130,6 +130,7 @@ async fn it_answers_each_pushall_and_nothing_else() {
     }
     broker.publish(REQUESTS, PUSHALL);
     printer.wait_for_line("answered pushall");
+    broker.wait_for_messages(REPORTS, 2).await;
     broker.publish(REQUESTS, PUSHALL);
     let reports = broker.wait_for_messages(REPORTS, 3).await;
 

@@ -14,6 +14,7 @@ use rollcall::options::Options;
 use rollcall::python_server::PythonServer;
 use rollcall::schema::migrate;
 use rollcall::settings::Settings;
+use rollcall::tools;
 use rollcall::variables::Variables;
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
@@ -26,6 +27,10 @@ const BAD_ARGUMENTS: u8 = 2;
 
 #[tokio::main]
 async fn main() -> ExitCode {
+    // The command-line tools are this program under other names.
+    if let Some(code) = tools::run(std::env::args_os()).await {
+        return code;
+    }
     let options = match Options::parse(std::env::args().skip(1)) {
         Ok(options) => options,
         Err(mistake) => {

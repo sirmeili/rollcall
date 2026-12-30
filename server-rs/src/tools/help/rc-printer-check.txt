@@ -1,0 +1,9 @@
+usage: rc-printer check [-h] [--name NAME] [--dump [DUMP ...]] [--save SAVE]
+                        [--seconds SECONDS]
+
+options:
+  -h, --help         show this help message and exit
+  --name NAME        the printer's name (default: the first)
+  --dump [DUMP ...]  tag dumps to match
+  --save SAVE        write the redacted messages (JSON lines)
+  --seconds SECONDS  how long to listen (Ctrl+C stops it early)

@@ -1,0 +1,7 @@
+usage: rc-sim check-salt [-h] dumps [dumps ...]
+
+positional arguments:
+  dumps       .bin images or BambuTagScanner ZIPs
+
+options:
+  -h, --help  show this help message and exit

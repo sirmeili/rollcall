@@ -28,8 +28,9 @@ pub fn sector_keys(uid: &[u8], salt: &[u8]) -> Vec<Key> {
 /// How many of the 16 keys in a whole tag image the salt gives.
 pub fn matching_keys(image: &[u8], salt: &[u8]) -> Result<usize, String> {
     check_size(image)?;
-    let sectors = image.chunks_exact(BLOCKS_PER_SECTOR * BLOCK_SIZE);
+    let (sectors, _) = image.as_chunks::<{ BLOCKS_PER_SECTOR * BLOCK_SIZE }>();
     let matching = sectors
+        .iter()
         .zip(sector_keys(&image[..4], salt))
         .filter(|(sector, key)| {
             let trailer = &sector[(BLOCKS_PER_SECTOR - 1) * BLOCK_SIZE..];

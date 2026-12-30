@@ -6,7 +6,7 @@ The Rust side of the server. The program, `rollcall`, is the Docker image's entr
 
 It needs Linux. On Windows, run everything in a container: see [On Windows](#on-windows).
 
-[rustup](https://rustup.rs) installs the compiler that `rust-toolchain.toml` pins. The other tools, at the versions CI uses:
+[rustup](https://rustup.rs) installs the compiler that `rust-toolchain.toml` pins. OpenSSL's headers come from the system (`libssl-dev` and `pkg-config` on Debian). The other tools, at the versions CI uses:
 
 ```sh
 cargo install --locked cargo-nextest@0.9.154 cargo-llvm-cov@0.9.4 cargo-deny@0.22.3
@@ -44,6 +44,16 @@ sh ../server-rs/dev/run.sh --listen 127.0.0.1:8000
 
 That builds the front door and starts it with the Python server behind it, as in the image. `--listen <address:port> -- <command>` runs another command in place of the Python server; it is given `--uds <socket>`. `--migrate-only` makes the database, or brings it up to date, and ends; `rc-admin` uses it on a database that isn't ready.
 
+### The command-line tools
+
+`rc-sim`, `rc-fakeprinter` and `rc-printer` are the same program under other names: in the image each is a link to `rollcall`. To build it and run one, from any folder:
+
+```sh
+sh ../server-rs/dev/run-tool.sh rc-sim generate black.bin
+```
+
+[server/README.md](../server/README.md#scan-simulator) says what each does. The names, options, output and exit codes are part of what a tool promises, so `tests/rc_sim.rs` and the files beside it hold them.
+
 ### Queries
 
 sqlx checks every query against the database's tables when the code is compiled. What it needs to know is saved in `.sqlx/`, so that compiling needs no database. After changing a query in `src/` or adding a migration, save it again with `sh dev/refresh-queries.sh` and commit the result.
@@ -75,6 +85,14 @@ docker run --rm -it -p 8000:8000 -v "${PWD}:/repo" -v rollcall-rust-cargo:/usr/l
 
 It reads `server/.env`. Its database is on a volume, because SQLite can't share a file between two processes on a Windows disk seen through Docker. Every client seems to come from Docker's own network, so all of them count as on the LAN.
 
+To run one of the command-line tools, mount what it reads, and give it the variables it needs. This computer is `host.docker.internal` to it:
+
+```powershell
+docker run --rm -it -v "${PWD}:/repo" -v rollcall-rust-cargo:/usr/local/cargo/registry -v rollcall-rust-target:/target -v C:\tag-dumps:/tag-dumps:ro -e RC_SERVER=http://host.docker.internal:8000 -e RC_TOKEN -e RC_DEVICE_ID -w /repo/server rollcall-rust-dev sh ../server-rs/dev/run-tool.sh rc-sim scan /tag-dumps/roll1.zip
+```
+
+`rc-printer` and `rc-sim check-salt` read the settings saved in the app when they can see the server's database: add `-v rollcall-rust-data:/data -e DATABASE_URL=sqlite:////data/rollcall.db` for the one above. `rc-fakeprinter` finds the broker with `--host host.docker.internal`.
+
 ## Tests
 
 The tests in `tests/` are black-box tests: each starts the real program, with the Python server behind it, on a database of its own, and calls it over HTTP. They don't know which process answers. A route's tests are written first and run against Python, then the route is moved, and the same tests must still pass.
@@ -105,6 +123,19 @@ phone.decrypt(&message);                              // the payload, as JSON
 
 `FakePush` also stands in for FCM and Google's OAuth token endpoint. Two settings point the server at it, `TEST_FCM_URL` and `TEST_OAUTH_URL`. They are for tests only, so `docs/configuration.md` leaves them out.
 
+**A printer.** `FakeBroker` is a printer's MQTT server, with a certificate of its own:
+
+```rust
+let broker = FakeBroker::start();
+let server = Server::start_with(&[("PRINTERS", &broker.printers("P1S", "FAKE01"))]);
+broker.answer_pushall("FAKE01", &full_report);        // whenever the server asks for one
+broker.wait_for_subscriber("device/FAKE01/report").await;
+broker.publish("device/FAKE01/report", &change);      // a report now
+broker.hang_up();                                     // the printer is turned off
+```
+
+**The command-line tools.** `Tool` runs one as a process: `Tool::new("rc-sim", folder).arguments(&["scan", "t.bin"]).set("RC_TOKEN", token).run()` gives its exit code and output. `SavedDatabase` is what it can read: a server's database and settings key, without the server.
+
 **Snapshots.** `assert_json_snapshot!` compares an answer with a file in `tests/snapshots/`. A new or different answer fails the test and is saved beside it as `.snap.new` (not on CI). If it is right, rename it to `.snap` and commit it. For a route that is moving, make the snapshots with Python answering, and don't change them afterwards.
 
 ## Where things are
@@ -123,14 +154,21 @@ phone.decrypt(&message);                              // the payload, as JSON
 | `src/networks.rs` | The client's address, and whether it is on the LAN |
 | `src/around.rs`, `src/answers.rs` | What every Rust route's answers share: headers, limits and refusals |
 | `src/query.rs`, `src/numbers.rs`, `src/times.rs`, `src/hash.rs` | Reading and writing values as Python does |
+| `src/tools/` | The command-line tools: `rc_sim/`, `rc_printer/` and `rc_fakeprinter.rs`, and what they share, such as reading their options as Python's argparse did |
+| `src/decoder/` | Reading Bambu tags, and making synthetic ones |
+| `src/printer/`, `src/mqtt.rs` | Connecting to a printer with a pinned certificate, and reading its reports |
+| `src/sealed.rs` | Opening the secrets saved in the app |
+| `src/python.rs` | Writing values and errors as Python does, for the tools' output |
 | `src/database.rs` | Opening the database |
 | `src/schema.rs`, `migrations/`, `build.rs` | The database's tables: making them, taking over 1.4.0's, refusing any other |
 | `src/old_name.rs` | The move from the database's old name, `filament.db` |
 | `src/settings.rs`, `src/variables.rs` | The settings, from the environment and `.env` |
 | `.sqlx/`, `dev/refresh-queries.sh` | What the compiler knows about the queries |
-| `tests/support/`, `tests/seeds/` | Starting the server for a test, the callers, the data, and the fakes for mail and push |
+| `tests/support/`, `tests/seeds/` | Starting the server for a test, the callers, the data, and the fakes for mail, push and printers |
 | `tests/health.rs`, `tests/spool_list.rs` | Those two routes |
 | `tests/email.rs`, `tests/phone_notifications.rs` | The test email and the test notification, as the mail server and the push services receive them |
+| `tests/rc_sim.rs`, `tests/rc_fakeprinter.rs`, `tests/rc_printer.rs` | The command-line tools, run as processes |
+| `tests/printer_link.rs` | The server's connection to a printer |
 | `tests/reading.rs` | Who may read a route that Viewers can, and what surrounds its answer |
 | `tests/forwarding.rs` | Forwarding, byte for byte, with a stand-in for the Python server |
 | `tests/schema.rs`, `tests/databases_of_1_4_0.py` | The database's tables, and the databases those tests start from |

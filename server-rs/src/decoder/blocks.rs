@@ -26,10 +26,12 @@ pub fn data_index(absolute: usize) -> usize {
 /// The data blocks of a whole tag image, without its sector trailers and so without its keys.
 pub fn strip_trailers(image: &[u8]) -> Result<Vec<&[u8]>, String> {
     check_size(image)?;
-    let blocks = image.chunks_exact(BLOCK_SIZE).enumerate();
+    let (blocks, _) = image.as_chunks::<BLOCK_SIZE>();
     Ok(blocks
+        .iter()
+        .enumerate()
         .filter(|(absolute, _)| !is_trailer(*absolute))
-        .map(|(_, block)| block)
+        .map(|(_, block)| block.as_slice())
         .collect())
 }
 

@@ -1,0 +1,11 @@
+usage: rc-printer [-h] {check} ...
+
+rc-printer check: connect to a real printer once and show what its AMS
+reports.
+
+positional arguments:
+  {check}
+    check     show what the AMS reports
+
+options:
+  -h, --help  show this help message and exit

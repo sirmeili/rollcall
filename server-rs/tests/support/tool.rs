@@ -1,6 +1,7 @@
 //! The command-line tools, run as processes in a folder of their own.
 
 use std::io::{BufRead, BufReader, Read};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStderr, Command, Output, Stdio};
 
@@ -30,8 +31,10 @@ pub struct Tool(Command);
 impl Tool {
     /// A tool as it is run in the image, by its name, in `folder`, with none of its settings.
     pub fn new(name: &str, folder: &Path) -> Self {
-        let mut command = Command::new(name);
+        let mut command = Command::new(env!("CARGO_BIN_EXE_rollcall"));
         command
+            // As the link in the image does.
+            .arg0(name)
             // Away from any .env file, which the tools read.
             .current_dir(folder)
             // Python fits its help to the terminal.
