@@ -7,10 +7,13 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
-use rollcall::app::app;
+use rollcall::app::{App, routes};
 use rollcall::connections::{Connections, IDLE};
+use rollcall::database::Database;
 use rollcall::options::Options;
 use rollcall::python_server::PythonServer;
+use rollcall::settings::Settings;
+use rollcall::variables::Variables;
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
 
@@ -42,6 +45,8 @@ async fn main() -> ExitCode {
 async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
     let mut terminate = signal(SignalKind::terminate())?;
     let mut interrupt = signal(SignalKind::interrupt())?;
+    let settings = Settings::read(&Variables::read())?;
+    let database = Database::new(&settings.database);
 
     // A new folder only this user can open. uvicorn lets everyone use the socket itself.
     let folder = tempfile::Builder::new()
@@ -57,13 +62,17 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
     eprintln!("rollcall: listening on http://{}", listener.local_addr()?);
 
     let connections = Connections::new(IDLE);
-    let app = app(Arc::from(socket));
+    let app = App {
+        python: Arc::from(socket),
+        settings: Arc::new(settings),
+        database: database.clone(),
+    };
     tokio::select! {
-        why = python.keep_running() => {
+        why = python.keep_running(|| database.set_migrated()) => {
             eprintln!("rollcall: the Python server can't start: {why}");
             return Ok(ExitCode::from(why.exit_code()));
         }
-        () = connections.accept(&listener, app) => {}
+        () = connections.accept(&listener, routes(app)) => {}
         _ = terminate.recv() => {}
         _ = interrupt.recv() => {}
     }
@@ -75,6 +84,8 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
         connections.finish(STOP_CONNECTIONS),
         python.stop(STOP_PYTHON)
     );
+    // Last, once nothing else uses the database.
+    database.close().await;
     eprintln!("rollcall: stopped");
     Ok(ExitCode::SUCCESS)
 }

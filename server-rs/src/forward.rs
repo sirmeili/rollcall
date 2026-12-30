@@ -2,22 +2,25 @@
 //!
 //! Bodies are passed on piece by piece as they arrive, never held whole: model files are large.
 
-use std::error::Error;
 use std::net::SocketAddr;
 
 use axum::Extension;
-use axum::body::Body;
+use axum::body::{Body, Bytes};
 use axum::extract::{Request, State};
-use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
-use axum::http::{HeaderValue, StatusCode};
-use axum::response::Response;
+use axum::http::StatusCode;
+use axum::http::header::HOST;
+use axum::response::{IntoResponse, Response};
+use http_body_util::BodyExt;
 use hyper::client::conn::http1;
 use hyper_util::rt::TokioIo;
 use tokio::net::UnixStream;
 
-use crate::app::PythonSocket;
+use crate::answers::Failure;
+use crate::app::{App, PythonSocket};
 use crate::body::UploadBody;
 use crate::headers::{remove_connection_headers, set_peer};
+
+type Error = Box<dyn std::error::Error + Send + Sync>;
 
 /// The client's address, which `connections.rs` puts on every request.
 #[derive(Clone, Copy)]
@@ -25,28 +28,44 @@ pub struct Peer(pub SocketAddr);
 
 /// Answer a request with the Python server's answer, or a 502 if it can't give one.
 pub async fn forward(
-    State(python): State<PythonSocket>,
+    State(app): State<App>,
     Extension(Peer(peer)): Extension<Peer>,
     request: Request,
 ) -> Response {
     let summary = format!("{} {}", request.method(), request.uri().path());
-    match ask_python(&python, peer, request).await {
+    match pass_on(&app.python, peer, request).await {
         Ok(answer) => answer,
         Err(error) => {
             eprintln!("rollcall: no answer from the Python server to {summary}: {error}");
-            unavailable()
+            Failure::Starting.into_response()
         }
     }
 }
 
-async fn ask_python(
+async fn pass_on(
     python: &PythonSocket,
     peer: SocketAddr,
     mut request: Request,
-) -> Result<Response, Box<dyn Error + Send + Sync>> {
+) -> Result<Response, Error> {
     remove_connection_headers(request.headers_mut());
     set_peer(request.headers_mut(), peer);
+    let mut answer = ask(python, request).await?;
+    remove_connection_headers(answer.headers_mut());
+    Ok(answer)
+}
 
+/// Ask the Python server something of the front door's own. Without the header that names a
+/// client, it knows that no client is asking (`front_door.py`).
+pub async fn get_from_python(python: &PythonSocket, path: &str) -> Result<Bytes, Error> {
+    let request = Request::get(path).header(HOST, "front-door");
+    let answer = ask(python, request.body(Body::empty())?).await?;
+    if answer.status() != StatusCode::OK {
+        return Err(format!("it answered {}", answer.status()).into());
+    }
+    Ok(answer.into_body().collect().await?.to_bytes())
+}
+
+async fn ask(python: &PythonSocket, request: Request) -> Result<Response, Error> {
     // A new connection for each request: over a Unix socket it costs next to nothing, and a
     // request can't fail because the Python server was just closing an idle one.
     let stream = UnixStream::connect(python).await?;
@@ -57,22 +76,6 @@ async fn ask_python(
         // An error here also reaches whoever waits for the answer or reads its body.
         let _ = connection.await;
     });
-
     let answer = sender.send_request(request.map(UploadBody::new)).await?;
-    let mut answer = answer.map(Body::new);
-    remove_connection_headers(answer.headers_mut());
-    Ok(answer)
-}
-
-/// The answer while the Python server is starting, restarting or stopped. It is a 502, as from
-/// any proxy: the app reads a 503 as "no tag key constant". And it has no `X-RollCall` header,
-/// which tells a paired phone that the server itself answered.
-fn unavailable() -> Response {
-    let detail = r#"{"detail":"RollCall is starting or restarting. Try again in a moment."}"#;
-    let mut answer = Response::new(Body::from(detail));
-    *answer.status_mut() = StatusCode::BAD_GATEWAY;
-    let headers = answer.headers_mut();
-    headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
-    headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    answer
+    Ok(answer.map(Body::new))
 }

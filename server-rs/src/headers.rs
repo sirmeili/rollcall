@@ -58,3 +58,13 @@ pub fn set_peer(headers: &mut HeaderMap, peer: SocketAddr) {
     // `insert` removes every value the name had, in any letter case.
     headers.insert(PEER, value);
 }
+
+/// A header's value as text. HTTP doesn't say how to read bytes that aren't ASCII; the Python
+/// server takes each as the Latin-1 character with that number.
+pub fn latin1(value: &HeaderValue) -> String {
+    value
+        .as_bytes()
+        .iter()
+        .map(|byte| char::from(*byte))
+        .collect()
+}

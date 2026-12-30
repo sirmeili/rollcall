@@ -2,7 +2,7 @@
 
 mod support;
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use insta::assert_snapshot;
 use nix::sys::signal::{Signal, kill};
@@ -97,4 +97,36 @@ async fn it_is_unhealthy_while_the_python_server_is_down() {
 
     assert_snapshot!(down.summary());
     assert_eq!(back.status, 200);
+}
+
+#[tokio::test]
+async fn it_is_unhealthy_while_the_python_server_does_not_answer() {
+    let server = Server::start();
+    let python = server.program.python();
+
+    kill(python, Signal::SIGSTOP).unwrap();
+    let asked = Instant::now();
+    let hung = send(server.get(HEALTH)).await;
+    let waited = asked.elapsed();
+    kill(python, Signal::SIGCONT).unwrap();
+
+    assert_eq!(hung.status, 502);
+    // The container's health check gives up after 4 seconds.
+    assert!(waited < Duration::from_secs(4), "{waited:?}");
+    assert_eq!(send(server.get(HEALTH)).await.status, 200);
+}
+
+/// The front door asks the Python server for part of the answer at a path of its own. For a
+/// client it is a page of the web app, like any other path.
+#[tokio::test]
+async fn a_client_cannot_ask_the_python_server_what_the_front_door_asks() {
+    let server = Server::start();
+
+    for peer in [None, Some("127.0.0.1 1"), Some("")] {
+        let mut request = server.get("/front-door/home-assistant");
+        if let Some(peer) = peer {
+            request = request.header("X-RollCall-Peer", peer);
+        }
+        assert_eq!(send(request).await.text, WEB_PAGE, "{peer:?}");
+    }
 }

@@ -13,6 +13,7 @@ RUN apt-get update && apt-get install --yes --no-install-recommends ca-certifica
 RUN cargo install --locked cargo-nextest@0.9.154 \
     && cargo install --locked cargo-llvm-cov@0.9.4 \
     && cargo install --locked cargo-deny@0.22.3 \
+    && cargo install --locked sqlx-cli@0.9.1 --no-default-features --features sqlite \
     && rm -rf /usr/local/cargo/registry
 # The tests start the real Python server, which uv installs in /venv.
 COPY --from=uv /uv /usr/local/bin/uv

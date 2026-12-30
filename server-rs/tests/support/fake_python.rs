@@ -5,8 +5,11 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use rollcall::app::app;
+use rollcall::app::{App, routes};
 use rollcall::connections::Connections;
+use rollcall::database::Database;
+use rollcall::settings::Settings;
+use rollcall::variables::Variables;
 use tempfile::TempDir;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream, UnixListener, UnixStream};
@@ -31,9 +34,14 @@ impl FrontDoor {
         let python = UnixListener::bind(&socket).unwrap();
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
+        // Nothing here uses the database, which is never opened.
+        let app = App {
+            python: Arc::from(socket),
+            settings: Arc::new(Settings::read(&Variables::read()).unwrap()),
+            database: Database::new(&folder.path().join("rollcall.db")),
+        };
         tokio::spawn(async move {
-            let app = app(Arc::from(socket));
-            Connections::new(idle).accept(&listener, app).await;
+            Connections::new(idle).accept(&listener, routes(app)).await;
         });
         Self {
             address,

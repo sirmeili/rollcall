@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT device.id FROM device LEFT JOIN user ON user.id = device.user_id\n         WHERE device.token_hash = ? AND device.revoked_at IS NULL AND user.disabled_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "device",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e8818479f43941dae52b5a9c253b59d12277839e18dd8d65ae8f48a5808b05d6"
+}

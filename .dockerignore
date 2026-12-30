@@ -6,6 +6,7 @@
 !server/src/
 !server-rs/Cargo.toml
 !server-rs/Cargo.lock
+!server-rs/.sqlx/
 !server-rs/src/
 !web/
 web/node_modules/
