@@ -4,7 +4,6 @@
 
 mod support;
 
-use std::fs;
 use std::time::Duration;
 
 use reqwest::Method;
@@ -244,6 +243,15 @@ async fn save(server: &Server, group: &str, values: Value) -> Answer {
     saved
 }
 
+/// What a tool of the Python server's MCP endpoint answers.
+async fn with_mcp(server: &Server, agent: &str, tool: &str, arguments: Value) -> Value {
+    let call = json!({"name": tool, "arguments": arguments});
+    let call = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": call});
+    let request = server.request(Method::POST, "/mcp").bearer_auth(agent);
+    let request = request.header("Accept", "application/json, text/event-stream");
+    send(request.json(&call)).await.json()
+}
+
 /// The Python server reads a setting each time it needs it, so none has to be told to it.
 #[tokio::test]
 async fn python_uses_the_settings_that_are_saved() {
@@ -254,11 +262,8 @@ async fn python_uses_the_settings_that_are_saved() {
     save(&server, "catalog", store).await;
 
     // An MCP client asks for a color of the catalog.
-    let search = json!({"name": "catalog_search", "arguments": {"query": "jade"}});
-    let search = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": search});
-    let request = server.request(Method::POST, "/mcp").bearer_auth(agent);
-    let request = request.header("Accept", "application/json, text/event-stream");
-    let found = send(request.json(&search)).await.json();
+    let search = json!({"query": "jade"});
+    let found = with_mcp(&server, &agent, "catalog_search", search).await;
     let found = &found["result"]["structuredContent"]["result"];
     assert_eq!(found["store_address"], "https://eu.store.bambulab.com");
 }
@@ -330,38 +335,24 @@ async fn saving_home_assistant_s_settings_starts_its_links_again() {
     assert_eq!(events().await, "off");
 }
 
-/// A request of the viewer that is done, so photos can be added to it.
-async fn done_request(server: &Server) {
+/// A request of the viewer that is about to be printed.
+async fn queued_request(server: &Server) {
     server
         .sql(
             "INSERT INTO print_request (requester_id, title, notes, quantity, priority, status,
                                         job_count, created_at, updated_at)
-             SELECT id, 'A lamp', 'In the box.', 1, 'normal', 'done', 1,
+             SELECT id, 'A lamp', 'In the box.', 1, 'normal', 'queued', 1,
                     '2026-11-01 08:00:00.000000', '2026-11-01 08:00:00.000000'
              FROM user WHERE username = 'viewer'",
         )
         .await;
 }
 
-/// Python's part: `admin` adds a photo to that request.
-async fn add_photo(server: &Server, admin: &str, number: u8) {
-    let files = server.program.folder.path().join("request-files");
-    fs::create_dir_all(&files).unwrap();
-    fs::write(files.join(format!("email-{number}.jpg")), "a photo").unwrap();
-    let id = format!("{number}1111111-1111-4111-8111-111111111111");
-    let stored = id.replace('-', "");
-    server
-        .sql(&format!(
-            "INSERT INTO request_photo (id, stored_name, email_stored_name, uploaded_by,
-                                        uploaded_at, file_name)
-             SELECT '{stored}', 'full-{number}.jpg', 'email-{number}.jpg', id,
-                    '2026-11-01 08:00:00.000000', 'photo.jpg'
-             FROM user WHERE username = 'admin'"
-        ))
-        .await;
-    let request = server.write(Method::POST, "/api/v1/requests/1/photos", admin);
-    let added = send(request.json(&json!({"photo_ids": [id]}))).await;
-    assert_eq!(added.status, 200, "{}", added.text);
+/// Python's part: an MCP client moves that request, which its requester is told of.
+async fn move_on(server: &Server, agent: &str, from: &str, to: &str) {
+    let moved = json!({"request_id": 1, "from_status": from, "to_status": to});
+    let moved = with_mcp(server, agent, "request_set_status", moved).await;
+    assert_eq!(moved["result"]["isError"], false, "{moved}");
 }
 
 /// Both send email while some notifications are the Python server's, and Settings shows the last
@@ -377,7 +368,8 @@ async fn both_send_email_with_the_saved_settings() {
     server
         .sql("UPDATE user SET email = username || '@example.com'")
         .await;
-    done_request(&server).await;
+    queued_request(&server).await;
+    let agent = server.machine_token("admin").await;
     let status = async || {
         let request = server.get("/api/v1/settings/email/status");
         send(request.header("Cookie", cookie(&boss))).await.json()
@@ -390,8 +382,8 @@ async fn both_send_email_with_the_saved_settings() {
     save(&server, "email", settings).await;
     assert_eq!(status().await["on"], true);
 
-    // Python's: the requester is told of a new photo.
-    add_photo(&server, &boss, 1).await;
+    // Python's: the requester is told of a move by an MCP client.
+    move_on(&server, &agent, "queued", "printing").await;
     let [email] = mail.wait_for().await;
     let login = Some((USER.to_owned(), MAIL_PASSWORD.to_owned()));
     assert_eq!(email.login, login);
@@ -412,7 +404,7 @@ async fn both_send_email_with_the_saved_settings() {
     let later = status().await["last_success"].clone();
     assert!(later.as_str() > sent["last_success"].as_str(), "{later}");
     mail.refuse(Refuse::Login, 1);
-    add_photo(&server, &boss, 2).await;
+    move_on(&server, &agent, "printing", "done").await;
     let mut failed = status().await;
     while failed["last_failure"].is_null() {
         tokio::time::sleep(Duration::from_millis(20)).await;
@@ -433,19 +425,19 @@ async fn both_send_phone_notifications_with_one_key() {
     let server = Server::start_with(&[push.settings(), account.settings()].concat());
     server.sql(include_str!("seeds/stock.sql")).await;
     server.sql("DELETE FROM user WHERE id = 90").await;
-    let boss = server.session("admin").await;
     let viewer = server.session("viewer").await;
-    done_request(&server).await;
+    queued_request(&server).await;
+    let agent = server.machine_token("admin").await;
     let pixel = WebPushPhone::new("pixel", &push);
     pixel.register(&server, "viewer").await;
     let config = server.get("/api/v1/push/config");
     let config = send(config.header("Cookie", cookie(&viewer))).await.json();
     let key = config["vapid_public_key"].as_str().unwrap();
 
-    // Python's: the requester is told of a new photo.
-    add_photo(&server, &boss, 1).await;
+    // Python's: the requester is told of a move by an MCP client.
+    move_on(&server, &agent, "queued", "printing").await;
     let [first] = push.wait_for().await;
-    assert_eq!(pixel.decrypt(&first)["kind"], "new_photo");
+    assert_eq!(pixel.decrypt(&first)["kind"], "request_update");
     pixel.vapid_claims(&first, key);
 
     let test = "/api/v1/push/devices/pixel/test";
@@ -457,7 +449,7 @@ async fn both_send_phone_notifications_with_one_key() {
 
     // An endpoint that one finds gone is gone for the other.
     push.reply(&[Reply::Status(410)]);
-    add_photo(&server, &boss, 2).await;
+    move_on(&server, &agent, "printing", "done").await;
     while server.count("SELECT count(*) FROM push_endpoint").await > 0 {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }

@@ -18,6 +18,7 @@ pub enum Kind {
     PriorityChanged,
     StatusChanged,
     PhotoAdded,
+    PhotoRemoved,
     HoldsChanged,
     /// Marked on the printer that `to` names.
     NextToPrint,

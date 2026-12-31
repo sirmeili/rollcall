@@ -1,5 +1,5 @@
-//! One file of the web app, and the answers that hold all of it, a part of it, or only that it
-//! hasn't changed.
+//! One file of the web app, or a photo of a request, and the answers that hold all of it, a part of
+//! it, or only that it hasn't changed.
 
 use std::fs;
 use std::io;

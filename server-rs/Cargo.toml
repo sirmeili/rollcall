@@ -38,14 +38,19 @@ http-body-util = { version = "0.1.5", features = ["channel"] }
 httpdate = "1.0.4"
 hyper = { version = "1.13.1", features = ["client", "http1", "server"] }
 hyper-util = { version = "0.1.22", features = ["http1", "server-graceful", "tokio"] }
+# Only to make a photo smaller, and to write JPEGs. It reads JPEGs that are cut off, so jpeg-decoder
+# reads them.
+image = { version = "0.25.10", default-features = false, features = ["jpeg"] }
 # Time zones. The image has no zoneinfo files, so the copy inside jiff is used there.
 jiff = { version = "1.1.1", default-features = false, features = ["serde", "std", "tzdb-bundle-always", "tzdb-zoneinfo"] }
+jpeg-decoder = { version = "0.3.2", default-features = false }
 # Only for SMTP: `builder`, which writes messages, needs a crate with another licence.
 # native-tls: as for reqwest.
 lettre = { version = "0.11.26", default-features = false, features = ["smtp-transport", "tokio1", "tokio1-native-tls"] }
 nix = { version = "0.31.4", default-features = false, features = ["hostname", "process", "signal"] }
 openssl = "0.10.82"
 percent-encoding = "2.3.2"
+png = "0.18.1"
 regex = { version = "1", default-features = false, features = ["std", "unicode-gencat", "unicode-perl"] }
 # native-tls: OpenSSL, as for the printer. rustls needs a licence that deny.toml doesn't allow.
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "native-tls"] }
@@ -95,6 +100,14 @@ opt-level = 3
 [profile.dev.package.argon2]
 opt-level = 3
 [profile.dev.package.blake2]
+opt-level = 3
+
+# And photos.
+[profile.dev.package.image]
+opt-level = 3
+[profile.dev.package.jpeg-decoder]
+opt-level = 3
+[profile.dev.package.png]
 opt-level = 3
 
 # And reading a model file, which has a limited time for it.

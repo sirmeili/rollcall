@@ -265,13 +265,7 @@ def over_plain_http(db_url: str) -> Iterator[tuple[FastAPI, TestClient]]:
 # Every print request route that is still in Python, and the lowest role allowed (None: depends on
 # the request), checked by requests/test_request_security.py.
 _REQUESTS = "/api/v1/requests"
-PHOTO_UPLOADS = f"{_REQUESTS}/photo-uploads"
-A_PHOTO = f"{_REQUESTS}/1/photos/00000000-0000-0000-0000-000000000001"
 REQUEST_ROUTES = [
-    ("post", PHOTO_UPLOADS, None),
-    ("post", f"{_REQUESTS}/1/photos", None),
-    ("delete", A_PHOTO, None),
-    ("get", A_PHOTO, Role.EDITOR),
     ("post", f"{_REQUESTS}/1/print-jobs", None),
     ("delete", f"{_REQUESTS}/1/print-jobs/1?from_status=queued", None),
     ("put", "/api/v1/print-jobs/1/result", None),

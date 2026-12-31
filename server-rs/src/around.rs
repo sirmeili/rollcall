@@ -17,8 +17,12 @@ use crate::callers::RenewedCookie;
 pub const LARGEST_BODY: usize = 16 * 1024;
 /// The largest model file. Cloudflare lets no more than 100 MB through.
 pub const LARGEST_MODEL_FILE: usize = 95 * 1024 * 1024;
+pub const LARGEST_PHOTO: usize = 20 * 1024 * 1024;
 /// Where a file is sent to, and the largest that may be.
-const FILES: [(&str, usize); 1] = [("/api/v1/requests/uploads", LARGEST_MODEL_FILE)];
+const FILES: [(&str, usize); 2] = [
+    ("/api/v1/requests/uploads", LARGEST_MODEL_FILE),
+    ("/api/v1/requests/photo-uploads", LARGEST_PHOTO),
+];
 
 pub const POLICY: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; \
      img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; \

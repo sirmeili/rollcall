@@ -15,11 +15,12 @@
 //!   it back, and `reread.rs` reads those that are stored once more. `files.rs` has their folder.
 //! - Moving one along: `pipeline.rs` says who makes which move, and `moves.rs` does what goes with
 //!   it. `holds_by_hand.rs` changes what a request holds, and `printing.rs` where it is printed.
+//! - Photos of the print: `photo_routes.rs`, and `photos.rs` for what is stored.
 //! - `notices.rs`: what people are told.
 //!
-//! Photos on their own, collections, and what is done with print jobs are still routes of
-//! the Python server (`print_requests/`). It also has what is here, for its MCP tools and for what
-//! the printers do. A change to one is made in both.
+//! Collections, and what is done with print jobs, are still routes of the Python server
+//! (`print_requests/`). It also has what is here, for its MCP tools and for what the printers do. A
+//! change to one is made in both.
 
 mod access;
 mod active;
@@ -42,6 +43,7 @@ mod names;
 mod needs;
 mod notices;
 mod partial;
+mod photo_routes;
 mod photos;
 mod pipeline;
 mod print_jobs;
@@ -63,6 +65,7 @@ pub use edit::{change_priority, edit};
 pub use holds_by_hand::{add_hold, change_hold, remove_hold, set_grams};
 pub use list::{count_requests, list_requests};
 pub use moves::move_request;
+pub use photo_routes::{add_photos, get_photo, remove_photo, upload_photo};
 pub use printing::{mark_next_to_print, set_job_count};
 pub use submit::submit;
 pub use uploading::upload;

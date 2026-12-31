@@ -1,0 +1,29 @@
+---
+source: tests/request_photos.rs
+expression: said
+---
+200
+accept-ranges: bytes
+content-disposition: inline; filename="lamp.jpg"; filename*=UTF-8''lamp.jpg
+content-length: <length>
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: image/jpeg
+etag: <tag>
+last-modified: <time>
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+200
+accept-ranges: bytes
+content-disposition: inline; filename="L_mpchen (1).png"; filename*=UTF-8''L%C3%A4mpchen%20%281%29.png
+content-length: <length>
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: image/png
+etag: <tag>
+last-modified: <time>
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1

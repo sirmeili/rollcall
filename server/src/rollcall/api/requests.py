@@ -2,7 +2,7 @@
 the MCP tools.
 
 The Rust front door (`server-rs/src/print_requests/`) serves the requests themselves. The routes
-still here are about their files, photos, print jobs and collections. Another user's request
+still here are about their files, print jobs and collections. Another user's request
 answers 404, so its existence isn't revealed.
 
 A Print Requests refusal answers, from every request route, with its kind's status code
@@ -60,7 +60,6 @@ def allowed(gate: Gate) -> Callable[..., Principal]:
 
 
 RequestsCaller = Annotated[Principal, Depends(allowed(Gate.OPEN))]
-PhotosCaller = Annotated[Principal, Depends(allowed(Gate.PHOTOS))]
 PrintingCaller = Annotated[Principal, Depends(allowed(Gate.PRINTING))]
 
 
@@ -89,11 +88,10 @@ def read(request_id: int, caller: Principal, requests: PrintRequests) -> Request
 def make_move(
     request_id: int, body: MoveIn, caller: Principal, requests: PrintRequests
 ) -> RequestOut:
-    """Move the request to another status, saving any photo uploads with a move that takes
-    them (Done). Approve takes grams for every filament choice, holds them and moves on by
-    itself to Queued or Waiting on Filament; Done, Failed and Cancelled release its holds.
-    It is refused when the request is no longer in `from_status`, and when the pipeline
-    has no such move for the caller. Nothing is saved when it is refused."""
+    """Move the request to another status. Approve takes grams for every filament choice, holds
+    them and moves on by itself to Queued or Waiting on Filament; Done, Failed and Cancelled
+    release its holds. It is refused when the request is no longer in `from_status`, and when the
+    pipeline has no such move for the caller. Nothing is saved when it is refused."""
     return request_out(
         requests.move(
             caller,
@@ -102,6 +100,5 @@ def make_move(
             body.to_status,
             grams=body.grams,
             note=body.note,
-            photo_ids=body.photo_ids,
         )
     )
