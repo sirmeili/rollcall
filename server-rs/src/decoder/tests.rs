@@ -115,6 +115,28 @@ fn a_synthetic_tag_has_the_blocks_that_python_wrote() {
     assert_eq!(blocks[1..13], BLOCKS_BEFORE_SIGNATURE[1..]);
 }
 
+/// The phone's own decoder is tested with these tags too, so the two read them alike.
+#[test]
+fn the_web_app_s_test_tags_are_read_as_its_tests_expect() {
+    let tags: Vec<Value> =
+        serde_json::from_str(include_str!("../../../web/src/test/tags.json")).unwrap();
+    assert!(!tags.is_empty());
+    for tag in tags {
+        let blocks: Vec<String> = serde_json::from_value(tag["blocks"].clone()).unwrap();
+        let read = decode(&blocks).ok().map(|record| {
+            json!({
+                "materialId": record.material_id,
+                "variantId": record.variant_id,
+                "filamentType": record.filament_type,
+                "detailedType": record.detailed_filament_type,
+                "colorRgba": record.color_rgba,
+                "trayUid": record.tray_uid,
+            })
+        });
+        assert_eq!(json!(read), tag["expected"], "{}", tag["name"]);
+    }
+}
+
 #[test]
 fn lower_case_is_read_too() {
     let blocks: Vec<String> = known_tag().data_blocks().unwrap();
