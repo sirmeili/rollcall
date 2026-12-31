@@ -34,10 +34,12 @@ use crate::health::get_health;
 use crate::inventory::{get_inventory, get_product};
 use crate::mail::{MailSender, get_status, send_test_email};
 use crate::print_requests::{
-    add_hold, add_photos, change_hold, change_priority, correct_result, correct_usage,
-    count_requests, download, edit, get_photo, get_request, link_job, list_requests,
-    mark_next_to_print, move_request, remove_hold, remove_photo, set_grams, set_job_count, submit,
-    unlink_job, upload, upload_photo,
+    add_hold, add_photos, change_hold, change_owner, change_priority, collection_labels,
+    collection_totals, correct_result, correct_usage, count_requests, create_collection,
+    delete_collection, download, edit, edit_collection, get_collection, get_photo, get_request,
+    label_collection, link_job, list_collections, list_requests, mark_next_to_print, move_request,
+    put_job_in, put_request_in, remove_hold, remove_photo, set_grams, set_job_count, submit,
+    take_job_out, unlink_job, upload, upload_photo,
 };
 use crate::products::{add_product, list_products, update_product};
 use crate::push::{PushSender, VapidKeys, get_config, register, remove, send_test};
@@ -173,6 +175,7 @@ pub fn routes(app: App) -> Router {
         .merge(shopping_list_routes())
         .merge(request_routes())
         .merge(print_job_routes())
+        .merge(collection_routes())
         .route("/api/v1/auth/login", route_without_get(post(login)))
         .route("/api/v1/auth/logout", route_without_get(post(logout)))
         .route("/api/v1/auth/me", route(get(get_me).patch(update_me)))
@@ -425,6 +428,55 @@ fn request_routes() -> Router<App> {
         .route(
             "/api/v1/requests/{request_id}/print-jobs/{job_id}",
             route_without_get(delete(unlink_job)),
+        )
+        .route(
+            "/api/v1/requests/{request_id}/collection",
+            route_without_get(put(put_request_in)),
+        )
+}
+
+fn collection_routes() -> Router<App> {
+    Router::new()
+        .route(
+            "/api/v1/collections",
+            route(get(list_collections).post(create_collection)),
+        )
+        // These two also have the form of a collection's path.
+        .route(
+            "/api/v1/collections/totals",
+            route(
+                get(collection_totals)
+                    .patch(edit_collection)
+                    .delete(delete_collection),
+            ),
+        )
+        .route(
+            "/api/v1/collections/labels",
+            route(
+                get(collection_labels)
+                    .patch(edit_collection)
+                    .delete(delete_collection),
+            ),
+        )
+        .route(
+            "/api/v1/collections/{collection_id}",
+            route(
+                get(get_collection)
+                    .patch(edit_collection)
+                    .delete(delete_collection),
+            ),
+        )
+        .route(
+            "/api/v1/collections/{collection_id}/owner",
+            route_without_get(put(change_owner)),
+        )
+        .route(
+            "/api/v1/collections/{collection_id}/labels",
+            route_without_get(put(label_collection)),
+        )
+        .route(
+            "/api/v1/collections/{collection_id}/print-jobs/{job_id}",
+            route_without_get(put(put_job_in).delete(take_job_out)),
         )
 }
 

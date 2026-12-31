@@ -1,5 +1,22 @@
-//! Putting a request in a collection, moving it to another, or taking it out (ADR-0031). It is in
-//! at most one. The history has the names that the collections had then.
+//! Collections: groups of print requests and print jobs that belong together (ADR-0031).
+//!
+//! They are for people who signed in: Requesters, Editors and Admins. No token has any. A Requester
+//! has their own; Editors and Admins see and change every one, and alone hand one to another owner
+//! or put print jobs in one directly. A collection that a caller may not see is not found.
+//!
+//! - `routes.rs`: making, reading, changing and deleting them, and putting print jobs in.
+//! - `labels.rs`, `filter.rs`: their labels, and the list's filters.
+//! - `shown.rs`: a row of the list, and a collection with all that is in it; `totals.rs` adds up
+//!   what that used.
+//!
+//! A request is in at most one, put in by its own route (`place`). The history has the names that
+//! the collections had then.
+
+mod filter;
+mod labels;
+mod routes;
+mod shown;
+mod totals;
 
 use super::access::{may_collect, may_see_collection};
 use super::gates::forbidden;
@@ -8,6 +25,14 @@ use super::request::PrintRequest;
 use crate::answers::Failure;
 use crate::callers::Caller;
 use crate::stock::Change;
+
+pub use routes::{
+    change_owner, collection_labels, collection_totals, create_collection, delete_collection,
+    edit_collection, get_collection, label_collection, list_collections, put_job_in,
+    put_request_in, take_job_out,
+};
+
+const NO_SUCH_COLLECTION: Failure = Failure::NotFound("no such collection");
 
 /// `to` is the collection it is to be in. None: in none.
 pub async fn place(

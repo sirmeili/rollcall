@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM collection_print_job WHERE print_job_id = ? AND collection_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "6eda085b00dd0bc799eacd855eb658a68e22c21c4cc772ec3b283a623e9a4fe1"
+}

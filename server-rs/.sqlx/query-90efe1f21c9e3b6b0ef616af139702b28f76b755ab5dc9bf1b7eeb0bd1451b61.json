@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT print_job_id FROM collection_print_job\n         WHERE collection_id IN (SELECT value FROM json_each(?)) ORDER BY id",
+  "describe": {
+    "columns": [
+      {
+        "name": "print_job_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "collection_print_job",
+            "name": "print_job_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "90efe1f21c9e3b6b0ef616af139702b28f76b755ab5dc9bf1b7eeb0bd1451b61"
+}

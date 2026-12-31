@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT label FROM collection_label JOIN collection ON collection.id = collection_id\n         WHERE lower(label) = ?1 AND (?2 IS NULL OR owner_id = ?2)\n         ORDER BY collection_label.id LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "label",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "collection_label",
+            "name": "label"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3cbb4e47e51a0f8978fe3b92a53ff5e0b78b4b23c4afcd236166076d70d4c6ce"
+}

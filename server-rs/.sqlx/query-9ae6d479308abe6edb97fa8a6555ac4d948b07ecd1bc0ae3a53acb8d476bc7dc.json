@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT label FROM collection_label JOIN collection ON collection.id = collection_id\n         WHERE lower(label) LIKE ?1 ESCAPE '/' AND (?2 IS NULL OR owner_id = ?2)\n         ORDER BY collection_label.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "label",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "collection_label",
+            "name": "label"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "9ae6d479308abe6edb97fa8a6555ac4d948b07ecd1bc0ae3a53acb8d476bc7dc"
+}

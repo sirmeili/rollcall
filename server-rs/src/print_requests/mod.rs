@@ -63,6 +63,11 @@ mod upload;
 mod uploading;
 
 // For the routes (app.rs).
+pub use collections::{
+    change_owner, collection_labels, collection_totals, create_collection, delete_collection,
+    edit_collection, get_collection, label_collection, list_collections, put_job_in,
+    put_request_in, take_job_out,
+};
 pub use detail::get_request;
 pub use download::download;
 pub use edit::{change_priority, edit};

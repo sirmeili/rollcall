@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT request.id AS \"id!\", title, status AS \"status: Status\", requester_id,\n                  username AS requester\n           FROM print_request AS request JOIN user ON user.id = requester_id\n           WHERE collection_id = ?\n           ORDER BY collection_put_in_at DESC, request.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "status: Status",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "name": "requester_id",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "requester_id"
+          }
+        }
+      },
+      {
+        "name": "requester",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "username"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "e3199252b4b22770389eee16a76eb3176e7cc9d6136cce1221275acc96b77932"
+}

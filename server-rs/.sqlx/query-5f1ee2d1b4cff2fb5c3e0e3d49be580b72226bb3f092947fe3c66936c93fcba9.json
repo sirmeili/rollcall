@@ -1,0 +1,33 @@
+{
+  "db_name": "SQLite",
+  "query": "WITH chosen AS (SELECT value AS id FROM json_each(?1)),\n                times (collection, at) AS (\n                    SELECT collection_id, put_in_at FROM collection_print_job\n                    UNION ALL\n                    SELECT collection_id, ended_at\n                    FROM collection_print_job JOIN print_job ON print_job.id = print_job_id\n                    UNION ALL\n                    SELECT collection_id, collection_put_in_at FROM print_request\n                    UNION ALL\n                    SELECT collection_id, ended_at\n                    FROM print_request\n                    JOIN request_print_job AS link ON link.request_id = print_request.id\n                    JOIN print_job ON print_job.id = link.print_job_id\n                    UNION ALL\n                    SELECT id, created_at FROM collection\n                    UNION ALL\n                    SELECT id, renamed_at FROM collection\n                )\n           SELECT collection AS \"collection!: i64\", max(at) AS \"at!: Time\"\n           FROM times WHERE at IS NOT NULL AND collection IN (SELECT id FROM chosen)\n           GROUP BY collection",
+  "describe": {
+    "columns": [
+      {
+        "name": "collection!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "collection",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "at!: Time",
+        "ordinal": 1,
+        "type_info": "Null",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "5f1ee2d1b4cff2fb5c3e0e3d49be580b72226bb3f092947fe3c66936c93fcba9"
+}
