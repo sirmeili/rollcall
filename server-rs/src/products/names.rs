@@ -1,6 +1,7 @@
 //! What a product is called until a person names it.
 //!
-//! The Python server has the same in `services/naming.py`. A change to one is made in both.
+//! The Python server makes the same names in `services/naming.py`, for the AMS and for products
+//! made from the catalog. A change to them is made in both.
 
 use sqlx::SqliteConnection;
 
@@ -62,8 +63,7 @@ mod tests {
 
     use super::is_default;
 
-    // The same examples as in the web app's tests (web/src/lib/product-names.test.ts) and the
-    // Python server's (server/tests/api/catalog/test_automatic_links.py).
+    // The same examples as in the web app's tests (web/src/lib/product-names.test.ts).
     #[rstest]
     #[case("PLA Basic #FF5C8D", "FF5C8DFF", true)]
     #[case("PLA #FFFFFF", "FFFFFFFF", true)]

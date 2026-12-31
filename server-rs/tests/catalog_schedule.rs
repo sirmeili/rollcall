@@ -8,6 +8,7 @@ mod support;
 use axum::body::Body;
 use axum::http::Request;
 use rollcall::clock::Clock;
+use rstest::rstest;
 use support::fake_catalog::{FakeCatalog, Reply};
 use support::in_process::InProcess;
 use support::program::{ADMIN_TOKEN, Program};
@@ -33,12 +34,16 @@ impl Schedule {
     /// One whose catalog was synced already.
     async fn start_synced(schedule: &str) -> Self {
         let app = Self::before_it_starts(schedule).await;
+        app.synced().await;
+        app.go().await;
+        app
+    }
+
+    async fn synced(&self) {
         let synced = "INSERT INTO catalog_sync (source, started_at, finished_at, result) VALUES
             ('ofdb', '2026-10-31 04:00:00.000000', '2026-10-31 04:00:01.000000', 'updated'),
             ('bambustudio', '2026-10-31 04:00:00.000000', '2026-10-31 04:00:01.000000', 'updated')";
-        app.app.sql(synced).await;
-        app.go().await;
-        app
+        self.app.sql(synced).await;
     }
 
     async fn before_it_starts(schedule: &str) -> Self {
@@ -106,6 +111,24 @@ async fn a_catalog_that_was_synced_waits_for_the_next_morning() {
     schedule.pass_days(1).await;
 
     assert_eq!(schedule.syncs().await, ["11-02 04:00"]);
+}
+
+/// As after an update from a version that didn't download BambuStudio's list, or after its first
+/// sync failed.
+#[rstest]
+#[case::the_list("source = 'bambustudio'")]
+#[case::the_export("source = 'ofdb'")]
+#[tokio::test]
+async fn an_install_with_a_file_that_was_never_synced_is_new(#[case] missing: &str) {
+    let schedule = Schedule::before_it_starts("daily").await;
+    schedule.synced().await;
+    let failed = format!("UPDATE catalog_sync SET result = 'failed' WHERE {missing}");
+    schedule.app.sql(&failed).await;
+    schedule.go().await;
+
+    schedule.pass_days(1).await;
+
+    assert_eq!(schedule.syncs().await, ["11-01 09:01", "11-02 04:00"]);
 }
 
 /// November 2nd is a Monday.
