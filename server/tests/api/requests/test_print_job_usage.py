@@ -1,5 +1,7 @@
 """What each print job used (#356): the captured P1S prints fed through the printer link's
 report handler, with Print Requests wired into the app's sessions as at start (ADR-0020).
+Correcting it by hand, and linking, unlinking and correcting a job afterwards, are the Rust
+front door's (`server-rs/tests/print_job_fixes.rs`).
 
 The AMS reports remaining % in whole percent, and both captures stayed at 78 %, so a drop
 is made by editing slot 1's `remain` in the reports after the job has started using it.
@@ -9,30 +11,25 @@ import hashlib
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from httpx import Response
 from printing_helpers import (
     FAILED_ENDING,
     FAILED_UNTIL_RUNNING,
     Feed,
     add_printer,
     finished_print,
-    latest_job,
-    link,
     marked,
     queued,
     read,
-    unlink,
 )
-from printing_helpers import correct as correct_result
 from request_helpers import person
 from sqlalchemy import select
 
 from rollcall.db.models import Product, Spool
-from rollcall.db.print_job_models import PrintJob
+from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.domain.enums import Role, SpoolState
+from rollcall.services import job_usage
 
 # Slot 1 in both captures: a gray PLA Basic roll at 78 %.
 SLOT_1 = '"id": "0", "state": 3, "remain": 78'
@@ -111,10 +108,28 @@ def grams_left(app: FastAPI, spool_id: int) -> int | None:
         return session.get_one(Spool, spool_id).grams_left_g
 
 
-def jobs(user: TestClient) -> list[dict[str, Any]]:
-    response = user.get("/api/v1/print-jobs")
-    assert response.status_code == 200, response.text
-    return response.json()
+def jobs(app: FastAPI) -> list[dict[str, Any]]:
+    """The print jobs, newest first, each with what it used of each spool as the Printer page
+    shows it. The page's list is the Rust front door's, so this reads the database."""
+    query = select(PrintJob).order_by(PrintJob.started_at.desc(), PrintJob.id.desc())
+    with app.state.session_factory() as session:
+        return [
+            {"slots": [{"usage": _usage_of(slot)} for slot in job.slots]}
+            for job in session.scalars(query)
+        ]
+
+
+def _usage_of(slot: PrintJobSlot) -> dict[str, Any] | None:
+    if slot.spool_id is None:
+        return None
+    found = job_usage.used_on(slot)
+    return {
+        "spool_id": slot.spool_id,
+        "used_g": found.grams,
+        "source": found.source.value,
+        "ams_g": slot.ams_g,
+        "estimate_g": slot.estimate_g,
+    }
 
 
 def usage(job: dict[str, Any]) -> list[dict[str, Any]]:
@@ -129,7 +144,7 @@ def test_an_unlinked_job_uses_the_ams_figure_and_the_ams_keeps_grams_left(
 
     p1s.play(dropping("2000000001", 75))
 
-    [job] = jobs(frank)
+    [job] = jobs(app)
     [used] = usage(job)
     # 78 % to 75 % of a 1 kg roll.
     assert used["spool_id"] == roll
@@ -147,7 +162,7 @@ def test_an_unlinked_job_counts_a_negative_ams_figure_as_nothing_used(
 
     p1s.play(dropping("2000000001", 80))
 
-    [used] = usage(jobs(frank)[0])
+    [used] = usage(jobs(app)[0])
     assert (used["used_g"], used["source"], used["ams_g"]) == (0, "ams", -20)
     assert grams_left(app, roll) == 800
 
@@ -160,7 +175,7 @@ def test_an_unlinked_job_on_a_spool_the_ams_doesnt_measure_used_unknown_grams(
 
     p1s.play(remain([*start, *end], -1))
 
-    [used] = usage(jobs(frank)[0])
+    [used] = usage(jobs(app)[0])
     assert used["spool_id"] == roll
     assert (used["used_g"], used["source"], used["ams_g"], used["estimate_g"]) == (
         None,
@@ -191,7 +206,7 @@ def test_a_linked_job_uses_its_estimate_and_keeps_the_ams_figure_beside_it(
 
     p1s.play(dropping("2000000001", 75))
 
-    [used] = usage(jobs(frank)[0])
+    [used] = usage(jobs(app)[0])
     # 100 g held over 2 jobs: 50 g this job.
     assert (used["spool_id"], used["used_g"], used["source"]) == (roll, 50, "estimate")
     assert (used["ams_g"], used["estimate_g"]) == (30, 50)
@@ -212,7 +227,7 @@ def test_a_linked_job_with_no_drop_uses_its_estimate(
 
     p1s.play([*start, *end])
 
-    [used] = usage(jobs(frank)[0])
+    [used] = usage(jobs(app)[0])
     assert (used["used_g"], used["source"], used["ams_g"], used["estimate_g"]) == (
         50,
         "estimate",
@@ -231,7 +246,7 @@ def test_a_linked_job_lowers_grams_left_on_a_spool_the_ams_doesnt_measure(
 
     p1s.play(remain([*start, *end], -1))
 
-    [used] = usage(jobs(frank)[0])
+    [used] = usage(jobs(app)[0])
     assert (used["used_g"], used["source"], used["ams_g"]) == (50, "estimate", None)
     assert grams_left(app, roll) == 450
 
@@ -245,7 +260,7 @@ def test_a_failed_jobs_estimate_is_scaled_by_how_far_it_got(
     p1s.play(remain([*FAILED_UNTIL_RUNNING, *FAILED_ENDING], -1))
 
     # Stopped at 80 %: 80 % of the job's 50 g.
-    [used] = usage(jobs(frank)[0])
+    [used] = usage(jobs(app)[0])
     assert (used["spool_id"], used["used_g"], used["source"]) == (roll, 40, "estimate")
     assert grams_left(app, roll) == 460
 
@@ -267,108 +282,13 @@ def test_an_estimate_is_split_evenly_over_the_spools_of_the_product_the_job_used
 
     p1s.play(remain([*start, *end[:half], TO_SLOT_3, *end[half:]], -1))
 
-    used = usage(jobs(frank)[0])
+    used = usage(jobs(app)[0])
     assert [(u["spool_id"], u["used_g"], u["source"]) for u in used] == [
         (first, 25, "estimate"),
         (second, 25, "estimate"),
     ]
     # The AMS measures slot 3's roll (74 % in the captures), so it keeps setting its grams.
     assert (grams_left(app, first), grams_left(app, second)) == (475, 740)
-
-
-# Correcting a job's usage by hand
-
-
-def correct(
-    user: TestClient, job_id: int, spool_id: int, grams: int, headers: dict[str, str] = CSRF
-) -> Response:
-    return user.put(
-        f"/api/v1/print-jobs/{job_id}/usage/{spool_id}", json={"grams": grams}, headers=headers
-    )
-
-
-def test_an_editor_corrects_a_jobs_grams_and_grams_left_follows_on_an_unmeasured_spool(
-    app: FastAPI, sam: TestClient, frank: TestClient, gray: int, p1s: Feed
-) -> None:
-    request_id, _ = _linked(app, sam, frank, gray, p1s)
-    roll = slot_1_roll(app, gray, grams_left=500)
-    start, end = finished_print("2000000001")
-    p1s.play(remain([*start, *end], -1))
-    [job] = jobs(frank)
-    ed = person(app, "edna", Role.EDITOR, requester=False)
-
-    response = correct(ed, job["id"], roll, 65)
-
-    assert response.status_code == 200, response.text
-    [shown] = response.json()
-    assert (shown["used_g"], shown["source"], shown["estimate_g"]) == (65, "admin", 50)
-    assert shown["corrected_by"] == "edna" and shown["corrected_at"] is not None
-    # The estimate's 50 g came off first; the correction takes 15 g more.
-    assert grams_left(app, roll) == 435
-    [listed] = usage(jobs(frank)[0])
-    assert (listed["used_g"], listed["source"], listed["corrected_by"]) == (65, "admin", "edna")
-    [in_request] = read(frank, request_id)["print_jobs"][0]["jobs"]
-    assert [(u["used_g"], u["source"]) for u in in_request["usage"]] == [(65, "admin")]
-
-    lower = correct(ed, job["id"], roll, 20)
-
-    assert lower.status_code == 200, lower.text
-    assert grams_left(app, roll) == 480
-
-
-def test_a_correction_on_a_spool_the_ams_measures_leaves_grams_left_to_the_ams(
-    app: FastAPI, frank: TestClient, gray: int, p1s: Feed
-) -> None:
-    roll = slot_1_roll(app, gray)
-    p1s.play(dropping("2000000001", 75))
-    [job] = jobs(frank)
-
-    response = correct(frank, job["id"], roll, 12)
-
-    assert response.status_code == 200, response.text
-    [shown] = response.json()
-    assert (shown["used_g"], shown["source"], shown["ams_g"]) == (12, "admin", 30)
-    assert grams_left(app, roll) == 750
-
-
-def test_requesters_viewers_and_tokens_may_not_correct_usage(
-    app: FastAPI, client: TestClient, sam: TestClient, gray: int, p1s: Feed
-) -> None:
-    roll = slot_1_roll(app, gray, grams_left=500)
-    start, end = finished_print("2000000001")
-    p1s.play(remain([*start, *end], -1))
-    with app.state.session_factory() as session:
-        job_id = session.scalars(select(PrintJob.id)).one()
-    viewer = person(app, "vera", Role.VIEWER, requester=False)
-
-    by_sam = correct(sam, job_id, roll, 10)
-    by_viewer = correct(viewer, job_id, roll, 10)
-    by_token = correct(client, job_id, roll, 10, headers={**admin(), **CSRF})
-
-    assert (by_sam.status_code, by_viewer.status_code, by_token.status_code) == (403, 403, 403)
-    assert grams_left(app, roll) == 500
-
-
-def test_a_correction_needs_an_ended_job_a_spool_it_used_and_grams_in_range(
-    app: FastAPI, frank: TestClient, gray: int, p1s: Feed
-) -> None:
-    roll = slot_1_roll(app, gray)
-    other = add_spool(app, gray, 1000)
-    start, end = finished_print("2000000001")
-    half = len(end) // 2
-    p1s.play([*start, *end[:half]])
-    [running] = jobs(frank)
-
-    while_running = correct(frank, running["id"], roll, 10)
-    p1s.play(end[half:])
-    not_used = correct(frank, running["id"], other, 10)
-    no_job = correct(frank, running["id"] + 1, roll, 10)
-    too_many = correct(frank, running["id"], roll, 10_001)
-    negative = correct(frank, running["id"], roll, -1)
-
-    assert while_running.status_code == 403, while_running.text
-    assert (not_used.status_code, no_job.status_code) == (404, 404)
-    assert (too_many.status_code, negative.status_code) == (422, 422)
 
 
 def test_a_request_says_whether_the_caller_may_correct_its_jobs_grams(
@@ -412,7 +332,7 @@ def test_a_linked_job_on_a_product_its_request_doesnt_hold_has_no_estimate(
 
     p1s.play(dropping("2000000001", 75))
 
-    [used] = usage(jobs(frank)[0])
+    [used] = usage(jobs(app)[0])
     assert (used["used_g"], used["source"], used["estimate_g"]) == (30, "ams", None)
 
 
@@ -428,67 +348,9 @@ def test_a_failed_job_whose_progress_wasnt_seen_has_no_estimate(
     after.now = p1s.now
     after.play(remain(FAILED_ENDING[failed:], -1))
 
-    [used] = usage(jobs(frank)[0])
+    [used] = usage(jobs(app)[0])
     assert (used["used_g"], used["source"], used["estimate_g"]) == (None, "unknown", None)
     assert grams_left(app, roll) == 500
-
-
-def test_unlinking_a_job_clears_its_estimate_and_puts_grams_left_back(
-    app: FastAPI, sam: TestClient, frank: TestClient, gray: int, p1s: Feed
-) -> None:
-    request_id, _ = _linked(app, sam, frank, gray, p1s)
-    roll = slot_1_roll(app, gray, grams_left=500)
-    start, end = finished_print("2000000001")
-    p1s.play(remain([*start, *end], -1))
-    assert grams_left(app, roll) == 450
-
-    response = unlink(frank, request_id, latest_job(frank))
-
-    assert response.status_code == 200, response.text
-    [used] = usage(jobs(frank)[0])
-    assert (used["used_g"], used["source"], used["estimate_g"]) == (None, "unknown", None)
-    assert grams_left(app, roll) == 500
-
-
-def test_a_job_linked_afterwards_gets_its_estimate(
-    app: FastAPI, sam: TestClient, frank: TestClient, gray: int, p1s: Feed
-) -> None:
-    """Printed with nothing marked, then linked to a request holding 100 g for 1 job."""
-    add_spool(app, gray, 1000)
-    request_id = queued(sam, frank, gray, grams=100)
-    roll = slot_1_roll(app, gray, grams_left=500)
-    start, end = finished_print("2000000001")
-    p1s.play(remain([*start, *end], -1))
-    assert grams_left(app, roll) == 500
-
-    response = link(frank, request_id, latest_job(frank))
-
-    assert response.status_code == 200, response.text
-    [used] = usage(jobs(frank)[0])
-    assert (used["used_g"], used["source"], used["estimate_g"]) == (100, "estimate", 100)
-    assert grams_left(app, roll) == 400
-
-
-def test_correcting_a_jobs_result_scales_its_estimate_again(
-    app: FastAPI, sam: TestClient, frank: TestClient, gray: int, p1s: Feed
-) -> None:
-    """Stopped at 80 %, then settled as finished, then as failed again."""
-    _linked(app, sam, frank, gray, p1s)
-    roll = slot_1_roll(app, gray, grams_left=500, uid=STOPPED_SLOT_1_UID)
-    p1s.play(remain([*FAILED_UNTIL_RUNNING, *FAILED_ENDING], -1))
-    job_id = latest_job(frank)
-
-    finished = correct_result(frank, job_id, "finished")
-    as_finished = usage(jobs(frank)[0])
-    left_finished = grams_left(app, roll)
-    failed = correct_result(frank, job_id, "failed")
-
-    assert (finished.status_code, failed.status_code) == (204, 204)
-    assert [(u["used_g"], u["source"]) for u in as_finished] == [(50, "estimate")]
-    assert left_finished == 450
-    [used] = usage(jobs(frank)[0])
-    assert (used["used_g"], used["source"]) == (40, "estimate")
-    assert grams_left(app, roll) == 460
 
 
 def test_a_job_on_a_spool_of_unknown_grams_left_leaves_them_unknown(
@@ -503,6 +365,6 @@ def test_a_job_on_a_spool_of_unknown_grams_left_leaves_them_unknown(
 
     p1s.play(remain([*start, *end], -1))
 
-    [used] = usage(jobs(frank)[0])
+    [used] = usage(jobs(app)[0])
     assert (used["used_g"], used["source"]) == (50, "estimate")
     assert grams_left(app, roll) is None

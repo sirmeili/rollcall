@@ -13,9 +13,13 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
 from request_helpers import REQUESTS, approve, submitted
+from sqlalchemy import select
 
 from rollcall.config import PrinterConfig
 from rollcall.db.models import Printer
+from rollcall.db.print_job_models import PrintJob
+from rollcall.db.request_models import PrintRequest, RequestPrintJob
+from rollcall.print_requests import pipeline
 from rollcall.printer.link import PrinterLink
 
 REPORTS = Path(__file__).parents[2] / "printer" / "reports"
@@ -160,30 +164,21 @@ class Feed:
             self.link.handle(line)
 
 
-def print_jobs(user: TestClient) -> list[dict[str, Any]]:
-    """Every printer's print jobs, newest first, as the Printer page reads them."""
-    response = user.get("/api/v1/print-jobs")
-    assert response.status_code == 200, response.text
-    return response.json()
-
-
-def latest_job(user: TestClient) -> int:
+def latest_job(app: FastAPI) -> int:
     """The ID of the newest print job."""
-    return print_jobs(user)[0]["id"]
+    query = select(PrintJob.id).order_by(PrintJob.started_at.desc(), PrintJob.id.desc())
+    with app.state.session_factory() as session:
+        found = session.scalars(query).first()
+        assert found is not None
+        return found
 
 
-def link(user: TestClient, request_id: int, job_id: int, from_status: str = "queued") -> Response:
-    body = {"from_status": from_status, "print_job_id": job_id}
-    return user.post(f"{REQUESTS}/{request_id}/print-jobs", json=body, headers=CSRF)
-
-
-def unlink(user: TestClient, request_id: int, job_id: int, from_status: str = "queued") -> Response:
-    return user.delete(
-        f"{REQUESTS}/{request_id}/print-jobs/{job_id}",
-        params={"from_status": from_status},
-        headers=CSRF,
-    )
-
-
-def correct(user: TestClient, job_id: int, result: str) -> Response:
-    return user.put(f"/api/v1/print-jobs/{job_id}/result", json={"result": result}, headers=CSRF)
+def link(app: FastAPI, request_id: int, job_id: int) -> None:
+    """Link a print job to the request's current attempt, without what follows from it: the
+    Rust front door links them, and its tests are in `server-rs/tests/print_job_fixes.rs`."""
+    with app.state.session_factory() as session:
+        request = session.get_one(PrintRequest, request_id)
+        request.print_jobs.append(
+            RequestPrintJob(print_job_id=job_id, attempt=pipeline.attempt(request))
+        )
+        session.commit()

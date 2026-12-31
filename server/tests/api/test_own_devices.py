@@ -20,7 +20,7 @@ from rollcall.db.models import User
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
 
-SIGNED_IN = "/api/v1/print-jobs"  # any route for signed-in Editors
+SIGNED_IN = "/api/v1/printers/current-jobs"  # any route for signed-in Editors
 
 
 def test_a_disabled_users_phone_is_refused(app: FastAPI, client: TestClient, db: Session) -> None:

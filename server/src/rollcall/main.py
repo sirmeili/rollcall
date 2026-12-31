@@ -6,15 +6,7 @@ from functools import partial
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
-from rollcall.api import (
-    collections,
-    print_jobs,
-    printers,
-    request_collections,
-    request_job_usage,
-    request_print_jobs,
-    requests,
-)
+from rollcall.api import print_jobs, printers, requests
 from rollcall.api import settings as app_settings
 from rollcall.api.errors import validation_error
 from rollcall.api.limits import BodySizeLimitMiddleware
@@ -182,15 +174,7 @@ def create_app(
     app.add_middleware(SessionRenewalMiddleware)
     # Added last, so it runs first: headers go on every response, including a 413.
     app.add_middleware(SecurityHeadersMiddleware)
-    for module in (
-        print_jobs,
-        printers,
-        app_settings,
-        request_job_usage,
-        request_print_jobs,
-        collections,
-        request_collections,
-    ):
+    for module in (print_jobs, printers, app_settings):
         app.include_router(module.router, prefix=API_PREFIX)
     # For agents with a machine token, always on (ADR-0027).
     app.state.mcp = McpEndpoint()

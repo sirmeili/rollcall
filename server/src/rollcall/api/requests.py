@@ -1,9 +1,8 @@
 """Print requests (ADR-0014, ADR-0017): what the request routes share, and the reads and moves of
 the MCP tools.
 
-The Rust front door (`server-rs/src/print_requests/`) serves the requests themselves. The routes
-still here are about their files, print jobs and collections. Another user's request
-answers 404, so its existence isn't revealed.
+The Rust front door (`server-rs/src/print_requests/`) serves every request route. Another user's
+request answers 404, so its existence isn't revealed.
 
 A Print Requests refusal answers, from every request route, with its kind's status code
 (`refused`): its message, or for INVALID each field's problem under `problems`.

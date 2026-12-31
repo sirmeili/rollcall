@@ -2,8 +2,8 @@
 used priced at each spool's cost per gram, as Stats prices them, and the request's adding up
 every job of every attempt. Print Requests reads the job costs from Inventory (ADR-0014).
 
-Print jobs are set up as rows, the way the printer link leaves them, linked through the API,
-and given their grams by hand so the figures are exact."""
+Print jobs are set up as rows, the way the printer link leaves them, linked and given their
+grams by hand in the database, as the Rust front door does, so the figures are exact."""
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -20,6 +20,7 @@ from stock_helpers import act, change_product
 from rollcall.db.models import Spool
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.domain.enums import PrintJobResult, Role
+from rollcall.services import job_usage
 
 BLACK_PLA = "000000FF"
 WHITE_PETG = "FFFFFFFF"
@@ -79,17 +80,14 @@ def printed(
         return job.id
 
 
-def used(frank: TestClient, job_id: int, spool_id: int, grams: int) -> None:
-    """Set the grams the job used on the spool by hand."""
-    response = frank.put(
-        f"/api/v1/print-jobs/{job_id}/usage/{spool_id}", json={"grams": grams}, headers=CSRF
-    )
-    assert response.status_code == 200, response.text
-
-
-def linked(frank: TestClient, request_id: int, job_id: int, from_status: str = "queued") -> None:
-    response = link(frank, request_id, job_id, from_status)
-    assert response.status_code == 200, response.text
+def used(app: FastAPI, job_id: int, spool_id: int, grams: int) -> None:
+    """Set the grams the job used on the spool by hand, as the Rust front door does."""
+    with app.state.session_factory() as session:
+        job = session.get_one(PrintJob, job_id)
+        [slot] = [slot for slot in job.slots if slot.spool_id == spool_id]
+        slot.admin_g = grams
+        job_usage.apply(session, job)
+        session.commit()
 
 
 def move(frank: TestClient, request_id: int, from_status: str, to_status: str, **body: Any) -> None:
@@ -122,15 +120,15 @@ def test_a_requests_cost_adds_up_every_job_of_every_attempt_failed_ones_and_repr
     spool = spool_of(app, pla)
     request_id = queued(sam, frank, pla, grams=100)
     failed = printed(app, [spool], result=PrintJobResult.FAILED, hours_ago=3)
-    linked(frank, request_id, failed)
-    used(frank, failed, spool, 40)
+    link(app, request_id, failed)
+    used(app, failed, spool, 40)
     move(frank, request_id, "queued", "printing")
     move(frank, request_id, "printing", "failed")
     [choice] = read(frank, request_id)["choices"]
     move(frank, request_id, "failed", "queued", grams={str(choice["id"]): 100})
     reprinted = printed(app, [spool])
-    linked(frank, request_id, reprinted)
-    used(frank, reprinted, spool, 110)
+    link(app, request_id, reprinted)
+    used(app, reprinted, spool, 110)
 
     shown = read(frank, request_id)
 
@@ -147,9 +145,9 @@ def test_a_jobs_grams_on_an_unpriced_spool_are_counted_apart_never_as_free(
     priced, unpriced = spool_of(app, pla), spool_of(app, petg)
     request_id = queued(sam, frank, pla, grams=100)
     job = printed(app, [priced, unpriced])
-    linked(frank, request_id, job)
-    used(frank, job, priced, 710)
-    used(frank, job, unpriced, 85)
+    link(app, request_id, job)
+    used(app, job, priced, 710)
+    used(app, job, unpriced, 85)
 
     shown = read(frank, request_id)
 
@@ -165,8 +163,8 @@ def test_a_cost_stops_being_provisional_once_every_spool_it_used_is_empty(
     spool = spool_of(app, pla)
     request_id = queued(sam, frank, pla, grams=100)
     job = printed(app, [spool])
-    linked(frank, request_id, job)
-    used(frank, job, spool, 1000)
+    link(app, request_id, job)
+    used(app, job, spool, 1000)
 
     act(frank, spool, "empty", ENDED)
 
@@ -182,10 +180,10 @@ def test_other_jobs_on_the_same_spool_dont_count_toward_the_request(
     spool = spool_of(app, pla)
     request_id = queued(sam, frank, pla, grams=100)
     other = printed(app, [spool], hours_ago=5)
-    used(frank, other, spool, 300)
+    used(app, other, spool, 300)
     job = printed(app, [spool])
-    linked(frank, request_id, job)
-    used(frank, job, spool, 50)
+    link(app, request_id, job)
+    used(app, job, spool, 50)
 
     shown = read(frank, request_id)
 
@@ -198,7 +196,7 @@ def test_a_running_job_has_no_cost_yet_nor_a_request_with_no_ended_job(
 ) -> None:
     request_id = queued(sam, frank, pla, grams=100)
     running = printed(app, [spool_of(app, pla)], result=None)
-    linked(frank, request_id, running)
+    link(app, request_id, running)
 
     shown = read(frank, request_id)
 
@@ -211,7 +209,7 @@ def test_an_ended_job_that_used_no_known_spool_costs_nothing(
 ) -> None:
     request_id = queued(sam, frank, pla, grams=100)
     job = printed(app, [])
-    linked(frank, request_id, job)
+    link(app, request_id, job)
 
     shown = read(frank, request_id)
 
@@ -226,8 +224,8 @@ def test_the_requester_sees_the_costs_but_not_the_grams(
     spool = spool_of(app, pla)
     request_id = queued(sam, frank, pla, grams=100)
     job = printed(app, [spool])
-    linked(frank, request_id, job)
-    used(frank, job, spool, 50)
+    link(app, request_id, job)
+    used(app, job, spool, 50)
 
     shown = read(sam, request_id)
 

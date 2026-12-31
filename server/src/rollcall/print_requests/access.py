@@ -150,13 +150,6 @@ def may_put_requests_in(principal: Principal, request: PrintRequest) -> bool:
     return manages_collections(principal) or user.id == request.requester_id
 
 
-def may_put_in(principal: Principal, request: PrintRequest, collection: Collection) -> bool:
-    """Whether the caller may put the request in that collection."""
-    return may_put_requests_in(principal, request) and (
-        manages_collections(principal) or owns(principal, collection)
-    )
-
-
 NOT_A_REQUESTER = "You can no longer submit or edit print requests."
 
 

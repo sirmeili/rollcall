@@ -8,14 +8,11 @@ import pytest
 from api_helpers import (
     ADMIN_TOKEN,
     BASE_URL,
-    COLLECTION_ROUTES,
     CSRF,
     INTERNET_CLIENT,
-    REQUEST_ROUTES,
     admin,
     bearer,
     browser,
-    make_token,
     signed_in,
 )
 from fastapi import FastAPI
@@ -30,8 +27,6 @@ from rollcall.main import create_app
 ROUTES = [
     ("get", "/api/v1/printers/current-jobs", Role.EDITOR),
     ("get", "/api/v1/printers/status", Role.EDITOR),
-    ("get", "/api/v1/print-jobs", Role.EDITOR),
-    ("get", "/api/v1/print-jobs/people", Role.EDITOR),
     ("get", "/api/v1/printers", Role.ADMIN),
     ("post", "/api/v1/printers/99/unpin", Role.ADMIN),
     ("post", "/api/v1/printers", Role.ADMIN),
@@ -42,12 +37,6 @@ ROUTES = [
     ("put", "/api/v1/settings/home-assistant", Role.ADMIN),
     ("delete", "/api/v1/settings/home-assistant/ha_url", Role.ADMIN),
     ("post", "/api/v1/settings/home-assistant/test", Role.ADMIN),
-]
-
-
-# Routes only a signed-in user can use, never a token, and the lowest role allowed.
-USER_ROUTES = [
-    ("put", "/api/v1/print-jobs/1/person", Role.EDITOR),
 ]
 
 
@@ -74,8 +63,7 @@ def test_every_served_route_is_in_the_matrix(app: FastAPI) -> None:
     # Those the Rust front door serves aren't here; its own tests are in server-rs/.
     served = {(m, path) for path, ops in app.openapi()["paths"].items() for m in ops}
 
-    listed = {_template_of(m, path, served) for m, path, _ in ROUTES + USER_ROUTES + REQUEST_ROUTES}
-    listed |= {_template_of(m, path, served) for m, path in COLLECTION_ROUTES}
+    listed = {_template_of(m, path, served) for m, path, _ in ROUTES}
 
     assert served - listed == set()  # a new route needs a row above
 
@@ -107,32 +95,6 @@ def test_each_route_needs_its_role(
         assert status == 403
 
 
-@pytest.mark.parametrize(("method", "path", "needed"), USER_ROUTES)
-@pytest.mark.parametrize("role", list(Role))
-def test_each_signed_in_route_needs_its_role(
-    app: FastAPI, client: TestClient, method: str, path: str, needed: Role, role: Role
-) -> None:
-    user = signed_in(app, role)
-
-    status = _call(user, method, path, CSRF).status_code
-
-    if role.allows(needed):
-        assert status not in (401, 403)
-    else:
-        assert status == 403
-
-
-@pytest.mark.parametrize(("method", "path", "needed"), USER_ROUTES)
-def test_signed_in_routes_refuse_every_token(
-    client: TestClient, method: str, path: str, needed: Role
-) -> None:
-    made = make_token(client, Role.ADMIN)
-
-    assert _call(client, method, path, admin()).status_code == 403
-    assert _call(client, method, path, bearer(made["token"])).status_code == 403
-    assert _call(client, method, path).status_code == 401
-
-
 @pytest.mark.parametrize(
     ("method", "path", "needed"), [r for r in ROUTES if r[2] in (Role.EDITOR, Role.ADMIN)]
 )
@@ -144,7 +106,7 @@ def test_requester_gains_no_editor_or_admin_route(
     assert _call(requester, method, path, CSRF).status_code == 403
 
 
-@pytest.mark.parametrize(("method", "path", "needed"), ROUTES + USER_ROUTES)
+@pytest.mark.parametrize(("method", "path", "needed"), ROUTES)
 def test_cookie_writes_need_the_csrf_header(
     app: FastAPI, client: TestClient, method: str, path: str, needed: Role
 ) -> None:

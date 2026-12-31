@@ -22,7 +22,8 @@ the job count; otherwise it stays Printing while another of its jobs runs, or go
 Queued, still marked, so the retry links on its own. A failed job never fails the request.
 
 Every mark, count change and automatic move writes request history; automatic ones name the
-printer, unless they follow a person's fix (`fixing`, #355), whose own entry names them.
+printer, unless they follow a person's fix (#355, the Rust front door's
+`server-rs/src/print_requests/fixing.rs`), whose own entry names them.
 
 **Holds** (#354): marking and setting the job count set each hold's share over the jobs
 still to print (`shares`). Each finished job takes its share off each hold, and a request

@@ -5,7 +5,8 @@
 //! `tests/module_boundary.rs` checks that.
 //!
 //! - What the stock and its pages need: `for_inventory.rs`, `needs.rs` (what requests are short of,
-//!   for the shopping list) and `reaction.rs` (what they do when the stock changes).
+//!   for the shopping list) and `reaction.rs` (what they do when the stock changes). What the print
+//!   jobs' own routes need: `for_print_jobs.rs`.
 //! - Who may do what: `gates.rs` for each route, and `access.rs` for each request.
 //! - Reading: `list.rs`, and `detail.rs` for one request, with its filaments (`shown_choices.rs`),
 //!   print jobs (`print_jobs.rs`), model file (`model_details.rs`), photos and history.
@@ -15,12 +16,14 @@
 //!   it back, and `reread.rs` reads those that are stored once more. `files.rs` has their folder.
 //! - Moving one along: `pipeline.rs` says who makes which move, and `moves.rs` does what goes with
 //!   it. `holds_by_hand.rs` changes what a request holds, and `printing.rs` where it is printed.
+//! - Print jobs: `fixing.rs` links, unlinks and corrects them. `estimate.rs` works out what a job
+//!   used, `shares.rs` what it takes of the holds, and `settle.rs` where the request goes then.
 //! - Photos of the print: `photo_routes.rs`, and `photos.rs` for what is stored.
+//! - `collections/`: groups of requests and print jobs (ADR-0031).
 //! - `notices.rs`: what people are told.
 //!
-//! Collections, and what is done with print jobs, are still routes of the Python server
-//! (`print_requests/`). It also has what is here, for its MCP tools and for what the printers do. A
-//! change to one is made in both.
+//! The Python server (`print_requests/`) still has what the printers' print jobs do to requests,
+//! and what is here for its MCP tools. A change to one is made in both.
 
 mod access;
 mod active;

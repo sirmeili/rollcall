@@ -1,5 +1,6 @@
-"""The Printer page's data (#352): each printer's current job, live from its link, and the
-recent print jobs, for Editors and Admins only."""
+"""The Printer page's data (#352): each printer's current job, live from its link, for Editors
+and Admins only. The recent print jobs are the Rust front door's
+(`server-rs/tests/print_job_list.rs`)."""
 
 from datetime import timedelta
 
@@ -142,70 +143,12 @@ def test_printers_are_listed_by_name(app: FastAPI, editor: TestClient, db: Sessi
     assert names == ["A1 mini", "X1C"]
 
 
-def test_recent_jobs_are_newest_first_with_their_slots_spools(
-    editor: TestClient, db: Session
-) -> None:
-    printer = add_printer(db, "P1S", "01P00A1")
-    add_job(db, printer, "Older", 60, PrintJobResult.FINISHED)
-    add_job(db, printer, "Running", 5, None)
-    add_job(db, printer, "Stopped", 30, PrintJobResult.FAILED)
-
-    jobs = editor.get("/api/v1/print-jobs").json()
-
-    assert [(j["name"], j["result"]) for j in jobs] == [
-        ("Running", None),
-        ("Stopped", "failed"),
-        ("Older", "finished"),
-    ]
-    running = jobs[0]
-    assert (running["printer_id"], running["printer_name"]) == (printer.id, "P1S")
-    assert running["ended_at"] is None and running["started_at"] is not None
-    [slot] = running["slots"]
-    assert (slot["ams_index"], slot["tray_index"]) == (0, 0)
-    assert slot["spool_id"] == printer.slots[0].spool_id
-    assert (slot["product_name"], slot["color_rgba"]) == ("PLA Basic #8E9089", "8E9089FF")
-
-
-def test_recent_jobs_can_be_filtered_by_printer(editor: TestClient, db: Session) -> None:
-    p1s = add_printer(db, "P1S", "01P00A1")
-    x1c = add_printer(db, "X1C", "01P00A2")
-    add_job(db, p1s, "On the P1S", 10, PrintJobResult.FINISHED)
-    add_job(db, x1c, "On the X1C", 5, PrintJobResult.END_NOT_SEEN)
-
-    jobs = editor.get("/api/v1/print-jobs", params={"printer_id": x1c.id}).json()
-
-    assert [(j["name"], j["result"]) for j in jobs] == [("On the X1C", "end_not_seen")]
-
-
-def test_a_removed_printers_jobs_keep_its_name(
-    app: FastAPI, editor: TestClient, db: Session
-) -> None:
-    admin = signed_in(app, Role.ADMIN, username="admin")
-    printer = add_printer(db, "Old Ender", "01P00A1")
-    add_job(db, printer, "Test tower", 10, PrintJobResult.FINISHED)
-
-    assert (
-        admin.delete(
-            f"/api/v1/printers/{printer.id}", headers={"X-Requested-With": "rollcall"}
-        ).status_code
-        == 204
-    )
-
-    [job] = editor.get("/api/v1/print-jobs").json()
-    assert (job["printer_id"], job["printer_name"], job["name"]) == (
-        None,
-        "Old Ender",
-        "Test tower",
-    )
-
-
-@pytest.mark.parametrize("path", ["/api/v1/printers/current-jobs", "/api/v1/print-jobs"])
-def test_viewers_cannot_read_the_printer_page(app: FastAPI, db: Session, path: str) -> None:
+def test_viewers_cannot_read_the_printer_page(app: FastAPI, db: Session) -> None:
     printer = add_printer(db, "P1S", "01P00A1")
     add_job(db, printer, "Secret", 10, PrintJobResult.FINISHED)
     viewer = signed_in(app, Role.VIEWER)
 
-    assert viewer.get(path).status_code == 403
+    assert viewer.get("/api/v1/printers/current-jobs").status_code == 403
 
 
 def test_admins_can_read_the_printer_page(app: FastAPI, db: Session) -> None:
@@ -214,4 +157,3 @@ def test_admins_can_read_the_printer_page(app: FastAPI, db: Session) -> None:
     admin = signed_in(app, Role.ADMIN)
 
     assert admin.get("/api/v1/printers/current-jobs").status_code == 200
-    assert [j["name"] for j in admin.get("/api/v1/print-jobs").json()] == ["Clip"]

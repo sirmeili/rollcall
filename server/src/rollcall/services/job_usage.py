@@ -9,7 +9,8 @@ Each slot a job used keeps, for the spool loaded there, every figure there is:
 - **Estimate**: for a job linked to a request, its share of the request's holds on the
   spool's product. Print Requests works it out and sets it (`set_estimates`), since
   Inventory never reads requests (ADR-0014).
-- **Admin**: a figure an Editor or Admin set by hand, kept with who and when.
+- **Admin**: a figure an Editor or Admin set by hand, kept with who and when. The Rust front
+  door sets it (`server-rs/src/print_jobs/used.rs`).
 
 `used` picks the figure that counts. Grams left still come from the AMS for a spool it
 measures; a job lowers grams left only on a spool the AMS doesn't measure, by the figure
@@ -20,11 +21,10 @@ Callers own the transaction: this flushes but does not commit.
 """
 
 from dataclasses import dataclass
-from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from rollcall.db.models import Printer, User
+from rollcall.db.models import Printer
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.domain.enums import UsageSource
 from rollcall.services import stock_changes
@@ -97,14 +97,6 @@ def set_estimates(session: Session, job: PrintJob, estimates: dict[int, int]) ->
     for slot in job.slots:
         slot.estimate_g = estimates.get(slot.id)
     apply(session, job)
-
-
-def correct(session: Session, slot: PrintJobSlot, grams: int, user: User, now: datetime) -> None:
-    """An Editor's or Admin's figure for the slot's spool, replacing the others."""
-    slot.admin_g = grams
-    slot.admin_by = user
-    slot.admin_at = now
-    apply(session, slot.job)
 
 
 def apply(session: Session, job: PrintJob) -> None:

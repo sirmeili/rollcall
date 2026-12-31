@@ -718,7 +718,11 @@ async fn the_requester_is_told_when_it_starts_and_when_it_is_done() {
     print_job(&desk, 3, FAILED, &[]).await;
     let mut said = String::new();
     // The email of the approval may still be on its way.
-    let approved = || mail.emails().iter().any(|it| it.subject().contains("approved"));
+    let approved = || {
+        mail.emails()
+            .iter()
+            .any(|it| it.subject().contains("approved"))
+    };
     wait_until("the email of the approval", approved).await;
     let mut count = mail.emails().len();
     let mut tell = async |what: &str| {
