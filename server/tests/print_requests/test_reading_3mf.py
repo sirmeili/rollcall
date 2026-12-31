@@ -8,7 +8,8 @@ from typing import Any
 
 import pytest
 
-from rollcall.print_requests.model_details import read_model_details
+from rollcall.print_requests.files import ModelFiles
+from rollcall.print_requests.model_details import ModelDetails, read_model_details
 
 FIXTURES = Path(__file__).parent / "fixtures" / "3mf"
 NOT_SLICED = "Not sliced: no grams or time in this file."
@@ -566,3 +567,12 @@ def test_a_file_read_within_the_deadline_is_read(tmp_path: Path) -> None:
     found = read_model_details(path, clock=Clock(step=0.001)).as_json()
 
     assert found["slicer"] == {"name": "PrusaSlicer", "version": "2.8.1"}
+
+
+def test_a_reader_that_fails_reads_as_a_model_that_cant_be_read(tmp_path: Path) -> None:
+    def failing(path: Path) -> ModelDetails:
+        raise RuntimeError("a bug in the parser")
+
+    files = ModelFiles(tmp_path, read_details=failing)
+
+    assert files.read_details("stored").as_json() == UNREADABLE

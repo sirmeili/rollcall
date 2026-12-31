@@ -76,7 +76,7 @@ fn largest(request: &Request) -> usize {
 }
 
 /// Going by the length the request declares. A body without one is counted as it is read
-/// (sent.rs, print_requests/upload.rs).
+/// (sent.rs, print_requests/uploading.rs).
 fn is_too_large(request: &Request) -> bool {
     let Some(length) = request.headers().get(CONTENT_LENGTH) else {
         return false;
