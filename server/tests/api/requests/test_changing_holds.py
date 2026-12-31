@@ -1,7 +1,7 @@
 """An Admin changes a request's holds by hand while it is Approved, Waiting on Filament or
-Queued, and an Editor while it is Waiting on Filament or Queued: a hold's spool or grams, a hold on another product, or no hold. Each change releases what it replaces
-as `changed`, writes a `holds_changed` entry, sends no email, and checks the request
-again."""
+Queued, and an Editor while it is Waiting on Filament or Queued: a hold's spool or grams, a hold
+on another product, or no hold. Each change releases what it replaces as `changed`, writes a
+`holds_changed` entry, sends no email, and checks the request again."""
 
 from typing import Any
 

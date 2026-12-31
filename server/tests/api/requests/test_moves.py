@@ -3,10 +3,9 @@
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin
+from api_helpers import admin
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from httpx import Response
 from request_helpers import REQUESTS, move, person, submitted
 from sqlalchemy.orm import Session
 
@@ -227,10 +226,3 @@ def test_an_admin_machine_token_moves_a_request_as_no_one(
         None,
         False,
     )
-
-
-# --- Editing and priority once it moves ----------------------------------------------------
-
-
-def _priority(user: TestClient, request_id: int, priority: str) -> Response:
-    return user.post(f"{REQUESTS}/{request_id}/priority", json={"priority": priority}, headers=CSRF)

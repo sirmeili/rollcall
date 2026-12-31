@@ -18,7 +18,6 @@ UPLOADS = f"{REQUESTS}/uploads"
 # Catalog colors in the faked OFDB export.
 BLACK = "var-black"
 JADE_WHITE = "var-jade"
-GRADIENT = "var-gradient"
 # The owner's real 3MF files.
 FIXTURES = Path(__file__).parents[2] / "print_requests" / "fixtures" / "3mf"
 

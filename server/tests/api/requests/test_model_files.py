@@ -1,5 +1,4 @@
-"""Model files: uploading a 3MF or STL, saving it with a request, replacing, removing and
-downloading it."""
+"""Model files: uploading a 3MF or STL, saving it with a request, and downloading it."""
 
 import io
 import struct
@@ -119,24 +118,6 @@ def test_only_requesters_upload(app: FastAPI, client: TestClient) -> None:
     assert upload(viewer, three_mf()).status_code == 403
     assert upload(editor, three_mf()).status_code == 403
     assert client.post(UPLOADS, content=three_mf(), headers=admin()).status_code == 403
-
-
-def _body_of(read: dict[str, Any]) -> dict[str, Any]:
-    """An edit body that sends a request's fields back unchanged."""
-    return {
-        "title": read["title"],
-        "notes": read["notes"],
-        "quantity": read["quantity"],
-        "needed_by": read["needed_by"],
-        "priority": read["priority"],
-        "link": read["link"],
-        "choices": [
-            {"catalog_color": c["catalog_color"], "note": c["note"]}
-            if c["kind"] == "catalog_color"
-            else {"product_id": c["product_id"], "note": c["note"]}
-            for c in read["choices"]
-        ],
-    }
 
 
 # --- Downloads -----------------------------------------------------------------------------

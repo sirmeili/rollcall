@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from api_helpers import CSRF, bearer, make_token, signed_in
-from collection_helpers import COLLECTIONS, created, names
+from collection_helpers import COLLECTIONS, created, names, problems
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
@@ -74,9 +74,6 @@ def test_a_request_submitted_with_no_collection_is_in_none(
     assert _history(sam, made["id"]) == []
 
 
-# --- Request edit -----------------------------------------------------------------------
-
-
 # --- Its own route: putting any request in, moving it, taking it out --------------------
 
 
@@ -122,6 +119,20 @@ def test_a_requester_may_not_place_someone_elses_request(app: FastAPI, client: T
     mine = created(sam, "Mine")
 
     assert place(sam, theirs["id"], mine["id"]).status_code == 404
+
+
+def test_a_requester_may_not_put_a_request_in_someone_elses_collection(
+    app: FastAPI, client: TestClient
+) -> None:
+    theirs = created(person(app, "maya"), "Maya's")
+    sam = person(app, "sam")
+    made = submitted(sam)
+
+    for collection_id in (theirs["id"], 999):
+        refused = place(sam, made["id"], collection_id)
+
+        assert problems(refused) == {"collection_id": "Choose one of your collections."}
+    assert _history(sam, made["id"]) == []
 
 
 def test_a_requester_without_requester_may_not_place_their_request(

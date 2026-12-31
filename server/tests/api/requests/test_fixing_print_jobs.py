@@ -462,9 +462,6 @@ def test_the_same_result_again_changes_nothing(
     assert print_jobs(frank)[0]["result_corrected"] is False
 
 
-# Lowering the job count
-
-
 # Notifications
 
 

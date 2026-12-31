@@ -1,9 +1,6 @@
-"""Assigning filament choices to the model file's model filaments, on submit and on every
-edit: each model filament has exactly one choice assigned to it, and a choice is assigned to
-at most one."""
+"""The in-stock products suggested for each of the model file's model filaments. Assigning filament
+choices to them is tested in `server-rs/tests/request_submitting.rs`."""
 
-import io
-import zipfile
 from typing import Any
 
 import pytest
@@ -20,23 +17,6 @@ from request_helpers import (
 
 # project.3mf and sliced-all-plates.gcode.3mf both have model filaments 1, 2 and 3.
 PROJECT = "project.3mf"
-ASCII_STL = b"solid cube\n  facet normal 0 0 1\n  endfacet\nendsolid cube\n"
-
-
-def _plain_3mf() -> bytes:
-    """A 3MF from software other than Bambu Studio: objects, and no model filaments."""
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr(
-            "3D/3dmodel.model",
-            '<model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
-            '<resources><object id="1" name="cube"/></resources>'
-            '<build><item objectid="1"/></build></model>',
-        )
-    return buffer.getvalue()
-
-
-PLAIN_3MF = _plain_3mf()
 
 
 def choice(model_filament: int | None, color: str = JADE_WHITE) -> dict[str, Any]:
@@ -80,25 +60,3 @@ def test_a_request_suggests_products_for_its_model_filaments_too(
 
     by_number = {f["number"]: f["similar"] for f in read["model_details"]["model_filaments"]}
     assert [s["product_id"] for s in by_number[2]] == [black]
-
-
-UNASSIGNED = "Choose a filament for each of the model's filaments."
-
-
-def problems(response: Any) -> dict[str, str]:
-    assert response.status_code == 422, response.text
-    return response.json()["detail"]["problems"]
-
-
-NOT_IN_FILE = "A choice is for a filament the model file doesn't have."
-
-
-# --- Editing -----------------------------------------------------------------------------
-
-
-ASSIGNED = [choice(1), choice(2), choice(3)]
-
-
-def with_project(sam: TestClient) -> dict[str, Any]:
-    file = uploaded(sam, fixture(PROJECT))
-    return submitted(sam, upload_id=file["id"], choices=ASSIGNED)
