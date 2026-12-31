@@ -46,7 +46,7 @@ That builds the front door and starts it with the Python server behind it, as in
 
 ### The command-line tools
 
-`rc-sim`, `rc-fakeprinter` and `rc-printer` are the same program under other names: in the image each is a link to `rollcall`. To build it and run one, from any folder:
+`rc-sim`, `rc-fakeprinter`, `rc-printer` and `rc-ha` are the same program under other names: in the image each is a link to `rollcall`. To build it and run one, from any folder:
 
 ```sh
 sh ../server-rs/dev/run-tool.sh rc-sim generate black.bin
@@ -97,7 +97,7 @@ To run one of the command-line tools, mount what it reads, and give it the varia
 docker run --rm -it -v "${PWD}:/repo" -v rollcall-rust-cargo:/usr/local/cargo/registry -v rollcall-rust-target:/target -v C:\tag-dumps:/tag-dumps:ro -e RC_SERVER=http://host.docker.internal:8000 -e RC_TOKEN -e RC_DEVICE_ID -w /repo/server rollcall-rust-dev sh ../server-rs/dev/run-tool.sh rc-sim scan /tag-dumps/roll1.zip
 ```
 
-`rc-printer` and `rc-sim check-salt` read the settings saved in the app when they can see the server's database: add `-v rollcall-rust-data:/data -e DATABASE_URL=sqlite:////data/rollcall.db` for the one above. `rc-fakeprinter` finds the broker with `--host host.docker.internal`.
+`rc-printer`, `rc-ha` and `rc-sim check-salt` read the settings saved in the app when they can see the server's database: add `-v rollcall-rust-data:/data -e DATABASE_URL=sqlite:////data/rollcall.db` for the one above. `rc-fakeprinter` finds the broker with `--host host.docker.internal`.
 
 ## Tests
 
@@ -179,7 +179,9 @@ broker.hang_up();                                     // the printer is turned o
 | `src/review/` | Review, and dealing with what it shows |
 | `src/catalog/` | The catalog: downloading its two files, checking and storing them, its schedule and status, and reading it with what the household owns (ADR-0016) |
 | `src/shopping_list/` | The shopping list: what to buy and why, changing it by hand, suggestions, spools on order that arrive, and possible duplicates (ADR-0021) |
-| `src/notifications/` | Telling users that something happened: who is told, by email and on their phones. A suggestion, a new request, and a request's moves and new photos are here so far; the others are in Python |
+| `src/notifications/` | Telling users that something happened: who is told, by email and on their phones. A suggestion, a new request, a request's moves and new photos, and Low stock, Nearly out and Almost gone are here so far; the others are in Python |
+| `src/poll.rs` | The database poll (ADR-0009): every 5 seconds, what changed in the stock, told to people and to Home Assistant |
+| `src/home_assistant/` | Home Assistant: the entities over MQTT, the events through its REST API, their settings and the Settings page's Test |
 | `src/stats/` | Stats: grams used (ADR-0029), their cost, whose use it is, and how long spools stay open |
 | `src/print_requests/` | Print requests: who may do what (ADR-0017), submitting, editing, moving and reading them, their model files, their holds, the photos of their prints, fixing their print jobs, collections (ADR-0031), and what they do when the stock changes. The rest of the server uses only what the module offers (ADR-0014, ADR-0020, ADR-0023). What the printers' print jobs do to them is still in Python |
 | `src/print_jobs/` | The print jobs that the printers recorded: what each used of each spool, set by hand or estimated, the Printer page's list of them, and whose use each is |
@@ -193,17 +195,17 @@ broker.hang_up();                                     // the printer is turned o
 | `src/around.rs`, `src/answers.rs` | What every Rust route's answers share: headers, limits and refusals |
 | `src/query.rs`, `src/numbers.rs`, `src/spaces.rs`, `src/times.rs`, `src/dates.rs`, `src/values.rs`, `src/hash.rs` | Reading and writing values as Python does |
 | `src/clock.rs`, `src/random.rs`, `src/passwords.rs` | The clock, random bytes and tokens, and password hashes |
-| `src/tools/` | The command-line tools: `rc_sim/`, `rc_printer/` and `rc_fakeprinter.rs`, and what they share, such as reading their options as Python's argparse did |
+| `src/tools/` | The command-line tools: `rc_sim/`, `rc_printer/`, `rc_ha.rs` and `rc_fakeprinter.rs`, and what they share, such as reading their options as Python's argparse did |
 | `src/decoder/` | Reading Bambu tags, and making synthetic ones |
 | `src/colors.rs` | How different two colors look |
-| `src/printer/`, `src/mqtt.rs` | Connecting to a printer with a pinned certificate, and reading its reports |
+| `src/printer/`, `src/mqtt.rs` | Connecting to a printer with a pinned certificate, and reading its reports; the MQTT client, which Home Assistant's link uses too |
 | `src/sealed.rs` | Sealing and opening the secrets saved in the app |
-| `src/python.rs` | Writing values and errors as Python does, for the tools' output |
+| `src/python.rs` | Writing values and errors as Python does, for the tools' output and Home Assistant |
 | `src/database.rs` | Opening the database, and writing to it |
 | `src/schema.rs`, `migrations/`, `build.rs` | The database's tables: making them, taking over 1.4.0's, refusing any other |
 | `src/old_name.rs` | The move from the database's old name, `filament.db` |
 | `src/settings.rs`, `src/variables.rs` | The settings, from the environment and `.env` |
-| `src/app_settings/` | The Settings page: what each setting takes, reading and saving them. Home Assistant's are still in Python |
+| `src/app_settings/` | The Settings page: what each setting takes, reading and saving them |
 | `src/saved.rs` | A single saved setting, for the code that needs one |
 | `src/devices/` | Scanners and phones: adding and revoking them, a user's own phone, and what each does with its token |
 | `src/push/` | Phone notifications: the VAPID keys, registering a phone, Web Push and FCM, what one says, sending it, and dropping the phones that stopped working |
@@ -217,7 +219,9 @@ broker.hang_up();                                     // the printer is turned o
 | `tests/catalog.rs`, `tests/catalog_links.rs`, `tests/catalog_sync.rs` | The catalog, the links a sync makes, and Refresh now |
 | `tests/catalog_schedule.rs` | When the catalog syncs by itself, with a clock the test moves |
 | `tests/shopping_list.rs`, `tests/suggestions.rs` | The shopping list, and suggestions with who is told of one |
-| `tests/reaction.rs`, `tests/stock_news.rs` | What follows from a change to the stock: the print requests that wait for filament, and the Python server's news of it |
+| `tests/reaction.rs`, `tests/stock_news.rs` | What follows from a change to the stock: the print requests that wait for filament, and who is told of it |
+| `tests/stock_notifications.rs`, `tests/stock_watch.rs` | Low stock, Nearly out and Almost gone: what they say, and who is told when, with a clock the test moves |
+| `tests/home_assistant.rs`, `tests/home_assistant_settings.rs`, `tests/home_assistant_timing.rs` | Home Assistant's entities and events, its settings and their Test, and the links' retries with a clock the test moves |
 | `tests/request_access.rs`, `tests/request_submitting.rs`, `tests/request_list.rs`, `tests/request_detail.rs`, `tests/request_moves.rs`, `tests/request_holds.rs`, `tests/next_to_print.rs`, `tests/request_notifications.rs`, `tests/request_photos.rs` | Print requests |
 | `tests/print_job_fixes.rs`, `tests/print_job_list.rs`, `tests/collections.rs` | Print jobs, what they used and whose use they are, and collections |
 | `tests/request_pictures.rs`, `tests/pictures/` | What is kept of an uploaded photo, and unusual pictures to upload |
@@ -231,7 +235,7 @@ broker.hang_up();                                     // the printer is turned o
 | `tests/writing.rs` | Who may use a route that changes something, and what it says about a body it refuses |
 | `tests/time_passing.rs` | Sessions, last uses and throttles, with a clock the test moves |
 | `tests/both_servers.rs` | The two servers agreeing on sessions, tokens, saved settings, the email status and the key for phone notifications |
-| `tests/rc_sim.rs`, `tests/rc_fakeprinter.rs`, `tests/rc_printer.rs` | The command-line tools, run as processes |
+| `tests/rc_sim.rs`, `tests/rc_fakeprinter.rs`, `tests/rc_printer.rs`, `tests/rc_ha.rs` | The command-line tools, run as processes |
 | `tests/printer_link.rs`, `tests/printer_connection.rs` | The server's connection to a printer, and the tools' |
 | `tests/web_app.rs`, `tests/api_docs.rs`, `tests/unknown_paths.rs` | The web app's files, the API docs, and paths and methods that no route has |
 | `tests/reading.rs` | Who may read a route that Viewers can, and what surrounds its answer |

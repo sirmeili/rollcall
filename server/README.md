@@ -25,13 +25,13 @@ Run the Python server alone, with live reload: `uv run uvicorn rollcall.main:cre
 
 **Audit dependencies.** `uv export --quiet --no-hashes --no-emit-project -o requirements-audit.txt`, then `uv run pip-audit --disable-pip --no-deps --ignore-vuln CVE-2026-137940 -r requirements-audit.txt`, which skips only the advisory approved in [CODING_STANDARDS.md](../CODING_STANDARDS.md#approved-exceptions). The exported file is ignored by git.
 
-**Tools.** Each has its own section below. `rc-sim`, `rc-printer` and `rc-fakeprinter` are in the front door's program: [server-rs/README.md](../server-rs/README.md#the-command-line-tools) shows how to run them, and the image has them too (`docker compose exec rollcall rc-sim …`).
+**Tools.** Each has its own section below. `rc-sim`, `rc-printer`, `rc-ha` and `rc-fakeprinter` are in the front door's program: [server-rs/README.md](../server-rs/README.md#the-command-line-tools) shows how to run them, and the image has them too (`docker compose exec rollcall rc-sim …`).
 
 - Accounts: `uv run rc-admin create-user <username> --role viewer|editor|admin [--requester]` (the password is prompted). Reset one with `uv run rc-admin reset-password <username>`. On a new database, first-start setup also creates the first Admin from the web app, with the setup code the server logs at start. See [Accounts](#accounts).
 - Scan simulator: `rc-sim scan <dump.bin|export.zip> --action lookup|received|opened|empty` and `rc-sim generate <out.bin>`. `rc-sim check-salt <dumps>` checks the key-derivation constant in use (saved on the Settings page, else `BAMBU_KDF_SALT`) against saved dumps without printing keys. It needs `RC_TOKEN` (a registered device token); see [Register a scanner](#register-a-scanner). Tag dumps never go in the repo.
 - Real printer check: `rc-printer check [--dump <dump.zip>] [--save captures/<name>.jsonl]`, using the printers saved in the app (or `PRINTERS` from `server/.env`); see [Check a real printer](#check-a-real-printer). Captures stay out of the repo.
-- Home Assistant check: `uv run rc-ha check [--event]`, using the Home Assistant settings the server uses; see [Check against Home Assistant](#check-against-home-assistant). It prints counts and states only.
-- Fake printer: `./fakeprinter/make-cert.sh`, then `docker compose -f fakeprinter/compose.yaml up -d --wait`, then `rc-fakeprinter --serial FAKE01 --report tests/printer/reports/pushall.json` with `RC_ACCESS_CODE=fake-access-code`. Set `RC_HA_BROKER=127.0.0.1:11883` to include the Home Assistant broker tests in `uv run pytest`; see [Fake printer](#fake-printer).
+- Home Assistant check: `rc-ha check [--event]`, using the Home Assistant settings the server uses; see [Check against Home Assistant](#check-against-home-assistant). It prints counts and states only.
+- Fake printer: `./fakeprinter/make-cert.sh`, then `docker compose -f fakeprinter/compose.yaml up -d --wait`, then `rc-fakeprinter --serial FAKE01 --report tests/printer/reports/pushall.json` with `RC_ACCESS_CODE=fake-access-code`; see [Fake printer](#fake-printer).
 
 ## Docker
 
@@ -321,9 +321,11 @@ Secrets are encrypted with a key from `SETTINGS_KEY`, or else from `data/setting
 
 `rc-ha check` compares what the server published with what Home Assistant shows. It uses the settings the server uses (a value saved on the Settings page wins over `server/.env`), reading them from the server's database and key without changing either, so the server can keep running.
 
-```powershell
-uv run rc-ha check            # add --event to fire one rollcall_check event
+```sh
+rc-ha check            # add --event to fire one rollcall_check event
 ```
+
+It is in the front door's program: [server-rs/README.md](../server-rs/README.md#the-command-line-tools) shows how to run it, and the image has it (`docker compose exec rollcall rc-ha check`).
 
 - **Broker**: connects with the MQTT user, then lists the five discovery messages, how many printer request sensors there are, any old ones still retained, availability, and the published totals and low filament.
 - **Home Assistant**: checks the token, then shows each of the five entities and whether it matches what the broker holds. A value changed in the last few seconds may still be on its way; run it again.
@@ -390,7 +392,7 @@ $env:PRINTERS = '[{"name": "Fake", "host": "127.0.0.1", "serial": "FAKE01", "acc
 rc-fakeprinter --serial FAKE01 --report tests/printer/reports/pushall.json --then tests/printer/reports/p1s-print-paused.jsonl --interval 1
 ```
 
-The broker also listens for plain MQTT on `127.0.0.1:11883` (change it with `FAKE_HA_BROKER_PORT`), standing in for Home Assistant's broker: set `RC_HA_BROKER=127.0.0.1:11883` before `uv run pytest` to include the Home Assistant broker tests (CI does). Stop it with `docker compose -f fakeprinter/compose.yaml down`.
+Stop it with `docker compose -f fakeprinter/compose.yaml down`.
 
 ## Check a real printer
 
