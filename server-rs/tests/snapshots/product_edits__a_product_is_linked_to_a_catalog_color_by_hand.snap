@@ -1,0 +1,58 @@
+---
+source: tests/product_edits.rs
+expression: said
+---
+/api/v1/products/1 {"catalog_color":"red","display_name":"Red"}
+200 {"id":1,"display_name":"Red","filament_type":"PLA","color_rgba":"000000FF","material_id":"GFA00","variant_id":"A00-K0","low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":false,"from_ams":false,"from_catalog":false,"catalog_link":{"uuid":"red","name":"Red","line":"PLA Basic","hexes":["C12E1F"],"bambu_code":null,"how":"hand","in_catalog":true,"linked_by":"editor","linked_at":"<now>","was_line":null,"was_name":null,"tag_link_exists":true}}
+
+1: black red PLA Basic Red 1 1, 2: - - - - - 0
+
+/api/v1/products/1 {"catalog_color":"red"}
+200 {"id":1,"display_name":"Red","filament_type":"PLA","color_rgba":"000000FF","material_id":"GFA00","variant_id":"A00-K0","low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":false,"from_ams":false,"from_catalog":false,"catalog_link":{"uuid":"red","name":"Red","line":"PLA Basic","hexes":["C12E1F"],"bambu_code":null,"how":"hand","in_catalog":true,"linked_by":"editor","linked_at":"<now>","was_line":null,"was_name":null,"tag_link_exists":true}}
+
+1: black red PLA Basic Red 1 1, 2: - - - - - 0
+
+/api/v1/products/2 {"catalog_color":"black"}
+200 {"id":2,"display_name":"White","filament_type":"PLA","color_rgba":"FFFFFFFF","material_id":null,"variant_id":null,"low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":{"uuid":"black","name":"Black","line":"PLA Basic","hexes":["000000"],"bambu_code":"10101","how":"hand","in_catalog":true,"linked_by":"editor","linked_at":"<now>","was_line":null,"was_name":null,"tag_link_exists":false}}
+
+1: black red PLA Basic Red 1 1, 2: - black PLA Basic Black 1 1
+
+/api/v1/products/1 {"catalog_color":null}
+200 {"id":1,"display_name":"Red","filament_type":"PLA","color_rgba":"000000FF","material_id":"GFA00","variant_id":"A00-K0","low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":false,"from_ams":false,"from_catalog":false,"catalog_link":{"uuid":"black","name":"Black","line":"PLA Basic","hexes":["000000"],"bambu_code":"10101","how":"tag","in_catalog":true,"linked_by":null,"linked_at":null,"was_line":null,"was_name":null,"tag_link_exists":true}}
+
+1: black - - - - 0, 2: - black PLA Basic Black 1 1
+
+/api/v1/products/1 {"catalog_color":"black"}
+422 {"detail":"White is already linked to that color."}
+
+1: black - - - - 0, 2: - black PLA Basic Black 1 1
+
+/api/v1/products/2 {"catalog_color":"jade"}
+200 {"id":2,"display_name":"White","filament_type":"PLA","color_rgba":"FFFFFFFF","material_id":null,"variant_id":null,"low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":{"uuid":"jade","name":"Jade White","line":"PLA Basic","hexes":["FFFFFF"],"bambu_code":"10100","how":"hand","in_catalog":true,"linked_by":"editor","linked_at":"<now>","was_line":null,"was_name":null,"tag_link_exists":false}}
+
+1: black - - - - 0, 2: - jade PLA Basic Jade White 1 1
+
+/api/v1/products/1 {"catalog_color":"jade","display_name":"Other"}
+422 {"detail":"White is already linked to that color."}
+
+1: black - - - - 0, 2: - jade PLA Basic Jade White 1 1
+
+/api/v1/products/1 {"catalog_color":"nothing"}
+422 {"detail":"no such catalog color"}
+
+1: black - - - - 0, 2: - jade PLA Basic Jade White 1 1
+
+/api/v1/products/1 {"catalog_color":"old-black"}
+422 {"detail":"no such catalog color"}
+
+1: black - - - - 0, 2: - jade PLA Basic Jade White 1 1
+
+/api/v1/products/2 {"catalog_color":null}
+200 {"id":2,"display_name":"White","filament_type":"PLA","color_rgba":"FFFFFFFF","material_id":null,"variant_id":null,"low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null}
+
+1: black - - - - 0, 2: - - - - - 0
+
+/api/v1/products/2 {"catalog_color":null}
+200 {"id":2,"display_name":"White","filament_type":"PLA","color_rgba":"FFFFFFFF","material_id":null,"variant_id":null,"low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null}
+
+1: black - - - - 0, 2: - - - - - 0

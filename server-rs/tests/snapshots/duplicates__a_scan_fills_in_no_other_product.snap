@@ -1,0 +1,7 @@
+---
+source: tests/duplicates.rs
+expression: products(&shelf).await
+---
+1: Jade White PLA Basic, - FFFFFFFF, auto -, hand jade, provisional, from the catalog
+2: By hand, - 050505FF, auto -, hand black, provisional
+3: Black PLA Basic, GFA00/A00-K0 000000FF, auto black, hand -

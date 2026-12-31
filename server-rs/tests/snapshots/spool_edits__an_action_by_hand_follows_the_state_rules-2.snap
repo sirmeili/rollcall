@@ -1,0 +1,16 @@
+---
+source: tests/spool_edits.rs
+expression: "shelf.stored(&[\"spool\", \"event\"]).await"
+---
+spool
+1, '01010101010101010101010101010101', 1, 'empty', '2026-10-01 09:00:00.000000', '2026-10-01 09:00:00.000000', '<now>', NULL, NULL, NULL, '<now>', NULL, 1000, 1000, 1, NULL, NULL, NULL, NULL
+event
+'<id 0>', 1, 'received', 'scanner', 'scanner-1', '2026-11-01 09:00:00.000000', '<now>', 0, '{"tag_uid": "A0B1C201", "linked_placeholder": false}', NULL, '{"feedback": "ok", "event_id": "<id- 0>", "state": "sealed", "product": {"id": 1, "display_name": "PLA Basic #000000", "filament_type": "PLA", "color_rgba": "000000FF", "material_id": "GFA00", "variant_id": "A00-K00", "default_price_minor": null}, "spool": {"id": 1, "state": "sealed", "received_at": "2026-11-01T09:00:00Z", "opened_at": null, "emptied_at": null, "remaining_pct": null}, "actions": ["opened", "empty", "cancel"], "suggested": "opened", "placeholder": false, "on_order": null}', NULL, NULL, NULL, NULL, NULL
+'<id 1>', 1, 'opened', 'ui', NULL, '2026-11-02 08:00:00.000000', '<now>', 0, 'null', NULL, NULL, 1, NULL, NULL, NULL, NULL
+'<id 2>', 1, 'opened', 'ui', NULL, '2026-11-03 09:00:00.000000', '<now>', 0, 'null', NULL, NULL, 1, NULL, NULL, NULL, NULL
+'<id 3>', 1, 'received', 'ui', NULL, '2026-11-04 09:00:00.000000', '<now>', 1, 'null', NULL, NULL, 1, NULL, NULL, NULL, NULL
+'<id 4>', 1, 'empty', 'ui', NULL, '2026-11-05 09:00:00.000000', '<now>', 0, 'null', NULL, NULL, 1, NULL, NULL, NULL, NULL
+'<id 5>', 1, 'empty', 'ui', NULL, '2026-11-06 09:00:00.000000', '<now>', 0, 'null', NULL, NULL, 1, NULL, NULL, NULL, NULL
+'<id 6>', 1, 'opened', 'ui', NULL, '2026-11-07 09:00:00.000000', '<now>', 0, 'null', NULL, NULL, 1, NULL, NULL, NULL, NULL
+'<id 7>', 1, 'empty', 'ui', NULL, '2026-10-01 09:00:00.000000', '<now>', 1, 'null', NULL, NULL, 1, NULL, NULL, NULL, NULL
+'<id 8>', 1, 'empty', 'ui', NULL, '<now>', '<now>', 0, 'null', NULL, NULL, 1, NULL, NULL, NULL, NULL

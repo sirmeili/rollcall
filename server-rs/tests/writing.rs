@@ -32,6 +32,27 @@ const FOR_ADMINS: [(Method, &str); 6] = [
     (Method::DELETE, "/api/v1/tokens/99"),
 ];
 
+/// Every route that is for Editors and up. Undoing an event is too, but scanners may do it.
+const FOR_EDITORS: [(Method, &str); 17] = [
+    (Method::POST, "/api/v1/products"),
+    (Method::PATCH, "/api/v1/products/99"),
+    (Method::POST, "/api/v1/spools"),
+    (Method::PATCH, "/api/v1/spools"),
+    (Method::PATCH, "/api/v1/spools/99"),
+    (Method::POST, "/api/v1/spools/99/events"),
+    (Method::POST, "/api/v1/review/events/x/accept"),
+    (Method::POST, "/api/v1/review/events/x/accept-as-new"),
+    (Method::POST, "/api/v1/review/events/x/unaccept"),
+    (Method::POST, "/api/v1/review/tags/x/dismiss"),
+    (Method::POST, "/api/v1/review/tags/x/restore"),
+    (Method::POST, "/api/v1/review/spools/99/dismiss"),
+    (Method::POST, "/api/v1/review/spools/99/restore"),
+    (Method::POST, "/api/v1/review/duplicates/99/same-product"),
+    (Method::POST, "/api/v1/review/duplicates/99/keep-separate"),
+    (Method::POST, "/api/v1/review/duplicates/99/restore"),
+    (Method::POST, "/api/v1/review/duplicates/x/restore"),
+];
+
 fn with_admin_token() -> Server {
     Server::start_with(&[("ADMIN_TOKEN", ADMIN_TOKEN)])
 }
@@ -62,7 +83,7 @@ fn problems(answer: &Answer) -> String {
 // --- Who may write -----------------------------------------------------------------------------
 
 #[tokio::test]
-async fn an_admin_s_route_refuses_everyone_else() {
+async fn a_route_refuses_everyone_whose_role_is_too_low() {
     let server = with_admin_token();
     server.store_device_token("rcd_phone").await;
     let mut callers = Vec::new();
@@ -78,7 +99,9 @@ async fn an_admin_s_route_refuses_everyone_else() {
         .sql("UPDATE user SET requester = 1 WHERE username = 'viewer'")
         .await;
 
-    for (method, path) in FOR_ADMINS {
+    let for_admins = FOR_ADMINS.map(|route| (route, "admin", vec!["admin"]));
+    let for_editors = FOR_EDITORS.map(|route| (route, "editor", vec!["editor", "admin"]));
+    for ((method, path), needed, enough) in for_admins.into_iter().chain(for_editors) {
         let request = || server.request(method.clone(), path).json(&json!({}));
         let what = format!("{method} {path}");
         for (role, session, token) in &callers {
@@ -86,12 +109,12 @@ async fn an_admin_s_route_refuses_everyone_else() {
             let session = send(session.header("X-Requested-With", "rollcall")).await;
             let token = send(request().bearer_auth(token)).await;
             assert_eq!(session.status, token.status, "{what} {role}");
-            if *role == "admin" {
+            if enough.contains(role) {
                 assert!(![401, 403].contains(&token.status), "{what}");
             } else {
                 assert_eq!(token.status, 403, "{what} {role}");
-                let detail = r#"{"detail":"requires the admin role"}"#;
-                assert_eq!((&*session.text, &*token.text), (detail, detail));
+                let detail = format!(r#"{{"detail":"requires the {needed} role"}}"#);
+                assert_eq!((&session.text, &token.text), (&detail, &detail));
             }
         }
         let scanner = send(request().bearer_auth("rcd_phone")).await;
@@ -583,6 +606,23 @@ async fn another_method_is_refused() {
         ("/api/v1/users/1", "PATCH"),
         (TOKENS, "GET POST"),
         ("/api/v1/tokens/1", "DELETE"),
+        ("/api/v1/scans", "POST"),
+        ("/api/v1/events/x/revert", "POST"),
+        ("/api/v1/products", "GET POST"),
+        ("/api/v1/products/1", "GET PATCH"),
+        ("/api/v1/spools", "GET POST PATCH"),
+        ("/api/v1/spools/1", "GET PATCH"),
+        ("/api/v1/spools/1/events", "POST"),
+        ("/api/v1/review/events/x/accept", "POST"),
+        ("/api/v1/review/events/x/accept-as-new", "POST"),
+        ("/api/v1/review/events/x/unaccept", "POST"),
+        ("/api/v1/review/tags/x/dismiss", "POST"),
+        ("/api/v1/review/tags/x/restore", "POST"),
+        ("/api/v1/review/spools/1/dismiss", "POST"),
+        ("/api/v1/review/spools/1/restore", "POST"),
+        ("/api/v1/review/duplicates/1/same-product", "POST"),
+        ("/api/v1/review/duplicates/1/keep-separate", "POST"),
+        ("/api/v1/review/duplicates/1/restore", "POST"),
     ] {
         for method in &methods {
             if taken.split(' ').any(|taken| taken == method.as_str()) {

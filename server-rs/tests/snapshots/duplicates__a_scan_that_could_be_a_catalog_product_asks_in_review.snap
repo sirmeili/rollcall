@@ -1,0 +1,8 @@
+---
+source: tests/duplicates.rs
+expression: shelf.stored(&tables).await
+---
+possible_duplicate
+1, 2, 'open', '<now>', NULL, NULL, NULL
+possible_duplicate_candidate
+1, 1, 1

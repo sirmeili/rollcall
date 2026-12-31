@@ -1,0 +1,15 @@
+---
+source: tests/review_writes.rs
+expression: said
+---
+{}
+200 {"id":"<id- 0>","spool_id":1,"product_name":"Roll 1","color_rgba":"010000FF","type":"received","source":"ui","occurred_at":"2026-11-01T07:59:59Z","recorded_at":"<now>","flagged":false,"device_id":null,"device_name":null,"username":"editor","token_name":null,"reverts":null,"reverted_by":null,"can_undo":true,"can_accept_as_new":false,"reviewed_at":null,"reviewed_by":null}
+
+{"spool_price_minor":1999}
+200 {"id":"<id- 0>","spool_id":2,"product_name":"Roll 2","color_rgba":"020000FF","type":"received","source":"ui","occurred_at":"2026-11-01T07:59:59Z","recorded_at":"<now>","flagged":false,"device_id":null,"device_name":null,"username":"editor","token_name":null,"reverts":null,"reverted_by":null,"can_undo":true,"can_accept_as_new":false,"reviewed_at":null,"reviewed_by":null}
+
+{"spool_price_minor":null}
+200 {"id":"<id- 0>","spool_id":3,"product_name":"Roll 3","color_rgba":"030000FF","type":"received","source":"ui","occurred_at":"2026-11-01T07:59:59Z","recorded_at":"<now>","flagged":false,"device_id":null,"device_name":null,"username":"editor","token_name":null,"reverts":null,"reverted_by":null,"can_undo":true,"can_accept_as_new":false,"reviewed_at":null,"reviewed_by":null}
+
+{"spool_price_minor":0}
+200 {"id":"<id- 0>","spool_id":4,"product_name":"Roll 4","color_rgba":"040000FF","type":"received","source":"ui","occurred_at":"2026-11-01T07:59:59Z","recorded_at":"<now>","flagged":false,"device_id":null,"device_name":null,"username":"editor","token_name":null,"reverts":null,"reverted_by":null,"can_undo":true,"can_accept_as_new":false,"reviewed_at":null,"reviewed_by":null}

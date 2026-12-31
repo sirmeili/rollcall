@@ -1,0 +1,11 @@
+---
+source: tests/reaction.rs
+expression: said
+---
+opened scan -> 1 queued; 10: 2 1000 g, 10: 1 500 g
+spool by hand -> 1 queued; 10: 1 1000 g, 10: 2 500 g
+grams -> 1 queued; 10: 1 1500 g
+  empty -> 1 waiting_on_filament; no holds
+undo -> 1 queued; 10: 1 1500 g
+reopened -> 1 queued; 10: 1 1500 g
+link -> 1 queued; 10: 1 1500 g

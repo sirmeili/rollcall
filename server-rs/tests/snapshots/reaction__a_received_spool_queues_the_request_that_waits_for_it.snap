@@ -1,0 +1,11 @@
+---
+source: tests/reaction.rs
+expression: shelf.stored(&tables).await
+---
+print_request
+1, 1, 'Lamp', '', 1, NULL, 'normal', NULL, 'queued', NULL, NULL, NULL, NULL, NULL, '2026-11-01 08:00:00.000000', '<now>', NULL, 1, NULL, NULL
+request_history
+1, 1, 'status_changed', NULL, '<now>', NULL, 'waiting_on_filament', 'queued', NULL, 1, NULL, NULL, NULL, NULL
+spool_hold
+1, 1, 1000, 'filament_choice', 10, '2026-11-01 08:00:00.000000', NULL, NULL
+2, 2, 500, 'filament_choice', 10, '<now>', NULL, NULL

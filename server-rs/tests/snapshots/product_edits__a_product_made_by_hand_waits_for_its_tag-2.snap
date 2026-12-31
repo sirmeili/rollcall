@@ -1,0 +1,10 @@
+---
+source: tests/product_edits.rs
+expression: "shelf.stored(&[\"product\"]).await"
+---
+product
+1, NULL, NULL, 'TPU', '0A0B0CFF', 'Black TPU', 0, 1, '<now>', 15, 0, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 5, NULL
+2, NULL, NULL, 'PLA', '0A0B0CFF', 'Trimmed', 0, 1, '<now>', 15, 0, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 5, NULL
+3, NULL, NULL, 'TPU', '0A0B0CFF', 'Black TPU', 1000, 1, '<now>', 100, 0, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 99, NULL
+4, NULL, NULL, 'TPU', '0A0B0CFF', 'Black TPU', 2, 1, '<now>', 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 0, NULL
+5, NULL, NULL, 'TPU', '0A0B0CFF', 'Black TPU', 0, 1, '<now>', 6, 0, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 5, NULL

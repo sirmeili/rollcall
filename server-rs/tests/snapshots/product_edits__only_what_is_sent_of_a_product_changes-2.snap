@@ -1,0 +1,6 @@
+---
+source: tests/product_edits.rs
+expression: "shelf.stored(&[\"product\"]).await"
+---
+product
+1, NULL, NULL, 'TPU', '0A0B0CFF', 'Matte Black', 3, 1, '<now>', 10, 0, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 9, NULL

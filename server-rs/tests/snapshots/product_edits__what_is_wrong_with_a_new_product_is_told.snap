@@ -1,0 +1,51 @@
+---
+source: tests/product_edits.rs
+expression: said
+---
+{"display_name":"  "}
+422 {"detail":[{"type":"string_too_short","loc":["body","display_name"],"msg":"String should have at least 1 character"}]}
+
+{"display_name":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","filament_type":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+422 {"detail":[{"type":"string_too_long","loc":["body","display_name"],"msg":"String should have at most 100 characters"},{"type":"string_too_long","loc":["body","filament_type"],"msg":"String should have at most 32 characters"}]}
+
+{"display_name":null,"filament_type":"","color_rgba":null}
+422 {"detail":[{"type":"string_type","loc":["body","display_name"],"msg":"Input should be a valid string"},{"type":"string_too_short","loc":["body","filament_type"],"msg":"String should have at least 1 character"},{"type":"string_type","loc":["body","color_rgba"],"msg":"Input should be a valid string"}]}
+
+{"color_rgba":"000000"}
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","color_rgba"],"msg":"String should match pattern '^[0-9A-Fa-f]{8}$'"}]}
+
+{"color_rgba":"GG0000FF"}
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","color_rgba"],"msg":"String should match pattern '^[0-9A-Fa-f]{8}$'"}]}
+
+{"color_rgba":" 000000FF"}
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","color_rgba"],"msg":"String should match pattern '^[0-9A-Fa-f]{8}$'"}]}
+
+{"low_stock_threshold":-1,"nearly_out_pct":101,"almost_gone_pct":-1}
+422 {"detail":[{"type":"greater_than_equal","loc":["body","low_stock_threshold"],"msg":"Input should be greater than or equal to 0"},{"type":"less_than_equal","loc":["body","nearly_out_pct"],"msg":"Input should be less than or equal to 100"},{"type":"greater_than_equal","loc":["body","almost_gone_pct"],"msg":"Input should be greater than or equal to 0"}]}
+
+{"low_stock_threshold":1001,"nearly_out_pct":5.5,"almost_gone_pct":"x"}
+422 {"detail":[{"type":"less_than_equal","loc":["body","low_stock_threshold"],"msg":"Input should be less than or equal to 1000"},{"type":"int_from_float","loc":["body","nearly_out_pct"],"msg":"Input should be a valid integer, got a number with a fractional part"},{"type":"int_parsing","loc":["body","almost_gone_pct"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+{"low_stock_threshold":null,"nearly_out_pct":true}
+422 {"detail":[{"type":"int_type","loc":["body","low_stock_threshold"],"msg":"Input should be a valid integer"}]}
+
+{"provisional":false}
+422 {"detail":[{"type":"extra_forbidden","loc":["body","provisional"],"msg":"Extra inputs are not permitted"}]}
+
+{"default_price_minor":5}
+422 {"detail":[{"type":"extra_forbidden","loc":["body","default_price_minor"],"msg":"Extra inputs are not permitted"}]}
+
+{"nearly_out_pct":5}
+422 {"detail":"The almost-gone % must be lower than the nearly-out %, or 0 for off."}
+
+{"nearly_out_pct":0}
+422 {"detail":"The almost-gone % must be lower than the nearly-out %, or 0 for off."}
+
+{"nearly_out_pct":20,"almost_gone_pct":21}
+422 {"detail":"The almost-gone % must be lower than the nearly-out %, or 0 for off."}
+
+{"nearly_out_pct":20,"almost_gone_pct":20}
+422 {"detail":"The almost-gone % must be lower than the nearly-out %, or 0 for off."}
+
+nothing
+422 {"detail":[{"type":"missing","loc":["body","display_name"],"msg":"Field required"},{"type":"missing","loc":["body","filament_type"],"msg":"Field required"},{"type":"missing","loc":["body","color_rgba"],"msg":"Field required"}]}

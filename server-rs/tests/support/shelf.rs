@@ -293,3 +293,25 @@ fn without_what_differs(text: &str) -> String {
     }
     text
 }
+
+/// What was asked and what the answer was, for a snapshot. A time after November 2026 is
+/// replaced, as in [`Shelf::stored`].
+pub fn told(asked: impl std::fmt::Display, answer: &Answer) -> String {
+    let asked = asked.to_string();
+    let asked = if asked.len() > 300 { "(long)" } else { &asked };
+    let body = without_what_differs_in_json(&answer.text);
+    format!("{asked}\n{} {body}\n\n", answer.status)
+}
+
+fn without_what_differs_in_json(text: &str) -> String {
+    let parts = text.split('"').map(|part| {
+        let is_time = part.len() >= 20 && part.as_bytes()[10] == b'T' && part.ends_with('Z');
+        if is_time && part > "2026-12-01" {
+            "<now>"
+        } else {
+            part
+        }
+    });
+    let text: Vec<&str> = parts.collect();
+    without_what_differs(&text.join("\""))
+}

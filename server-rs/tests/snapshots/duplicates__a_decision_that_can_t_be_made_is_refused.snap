@@ -1,0 +1,42 @@
+---
+source: tests/duplicates.rs
+expression: said
+---
+itself
+409 {"detail":"that product is not one of its candidates"}
+
+{}
+422 {"detail":[{"type":"missing","loc":["body","candidate_id"],"msg":"Field required"}]}
+
+{"candidate_id":"x","why":1}
+422 {"detail":[{"type":"int_parsing","loc":["body","candidate_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"extra_forbidden","loc":["body","why"],"msg":"Extra inputs are not permitted"}]}
+
+[]
+422 {"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from"}]}
+
+with spools
+409 {"detail":"that product has spools, so it cannot be merged"}
+
+again
+409 {"detail":"the possible duplicate was already decided"}
+
+/api/v1/review/duplicates/1/keep-separate
+409 {"detail":"the possible duplicate was already decided"}
+
+/api/v1/review/duplicates/99/keep-separate
+404 {"detail":"no such possible duplicate"}
+
+/api/v1/review/duplicates/x/keep-separate
+422 {"detail":[{"type":"int_parsing","loc":["path","duplicate_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+/api/v1/review/duplicates/1/restore
+409 {"detail":"the possible duplicate was already decided"}
+
+/api/v1/review/duplicates/99/restore
+404 {"detail":"no such possible duplicate"}
+
+/api/v1/review/duplicates/x/restore
+422 {"detail":[{"type":"int_parsing","loc":["path","duplicate_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+unknown
+404 {"detail":"no such possible duplicate"}
