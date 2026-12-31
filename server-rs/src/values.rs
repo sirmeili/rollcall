@@ -211,3 +211,83 @@ fn read_time(text: &str) -> Result<DateTime, ParseError> {
     let config = DateTimeConfig::builder().time_config(times).build();
     DateTime::parse_str_with_config(text, &config)
 }
+
+#[cfg(test)]
+mod tests {
+    use rstest::rstest;
+
+    use super::*;
+
+    fn number_as(written: &str) -> Json {
+        Json::Number(written.to_owned())
+    }
+
+    // What Pydantic answers to the same values.
+    const NOT_FINITE: &str = "Input should be a finite number";
+    const TOO_LARGE: &str = "Unable to parse input string as an integer, exceeded maximum size";
+
+    #[rstest]
+    #[case(Json::Flag(true), Ok(1))]
+    #[case(number_as("3.0"), Ok(3))]
+    #[case(number_as("1e3"), Ok(1000))]
+    #[case(Json::Text(" 7 ".to_owned()), Ok(7))]
+    #[case(Json::Text("7.0".to_owned()), Ok(7))]
+    #[case(
+        number_as("3.5"),
+        Err("Input should be a valid integer, got a number with a fractional part")
+    )]
+    #[case(number_as("1e30"), Err(TOO_LARGE))]
+    #[case(number_as("-1e30"), Err(TOO_LARGE))]
+    #[case(number_as("NaN"), Err(NOT_FINITE))]
+    #[case(number_as("Infinity"), Err(NOT_FINITE))]
+    #[case(
+        Json::Text("x".to_owned()),
+        Err("Input should be a valid integer, unable to parse string as an integer")
+    )]
+    #[case(Json::Null, Err("Input should be a valid integer"))]
+    fn a_number_is_read_as_pydantic_does(#[case] value: Json, #[case] expected: Result<i64, &str>) {
+        let read = number(value).map_err(|(_, message)| message);
+        assert_eq!(read, expected.map_err(str::to_owned));
+    }
+
+    #[rstest]
+    #[case(number_as("1793523600"), "2026-11-01T09:00:00Z")]
+    #[case(number_as("1793523600000"), "2026-11-01T09:00:00Z")]
+    #[case(number_as("-62167219200"), "1968-01-12T11:19:40.800000Z")]
+    fn a_time_can_be_a_number(#[case] value: Json, #[case] expected: &str) {
+        assert_eq!(time(value).unwrap().time.shown(), expected);
+    }
+
+    #[rstest]
+    #[case(number_as("NaN"), "NaN values not permitted")]
+    #[case(
+        number_as("1e300"),
+        "dates after 9999 are not supported as unix timestamps"
+    )]
+    #[case(
+        number_as("Infinity"),
+        "dates after 9999 are not supported as unix timestamps"
+    )]
+    #[case(
+        number_as("-1e300"),
+        "dates before 0000 are not supported as unix timestamps"
+    )]
+    #[case(
+        number_as("-Infinity"),
+        "dates before 0000 are not supported as unix timestamps"
+    )]
+    #[case(Json::Text("0000-01-01T00:00:00Z".to_owned()), "year 0 is out of range")]
+    fn a_time_that_can_t_be_is_refused_as_pydantic_does(#[case] value: Json, #[case] why: &str) {
+        let (kind, message) = time(value).unwrap_err();
+        assert_eq!(kind, "datetime_parsing");
+        assert_eq!(message, format!("Input should be a valid datetime, {why}"));
+    }
+
+    #[test]
+    fn half_a_character_is_no_value() {
+        let mistake = any_text(Json::BrokenText).unwrap_err();
+        assert_eq!(number(Json::BrokenText).unwrap_err(), mistake);
+        assert_eq!(uuid(Json::BrokenText).unwrap_err(), mistake);
+        assert_eq!(time(Json::BrokenText).unwrap_err(), mistake);
+    }
+}
