@@ -1,0 +1,42 @@
+The tests of #455 (model_uploads, model_downloads, model_reading), run on the code of 1bafaccf, where the front door forwards these routes to Python.
+The one that fails is the race that #455 corrects: Python deletes the files of old uploads before their rows.
+
+        PASS [   4.330s] ( 1/38) rollcall::model_downloads several_parts_come_together
+        PASS [   5.150s] ( 2/38) rollcall::model_downloads whoever_sees_the_request_downloads_its_file
+        PASS [   5.312s] ( 3/38) rollcall::model_downloads a_download_is_saved_under_its_own_name
+        PASS [   5.383s] ( 4/38) rollcall::model_downloads there_may_be_nothing_to_download
+        PASS [   6.388s] ( 5/38) rollcall::model_downloads parts_of_a_file_can_be_asked_for
+        PASS [   9.330s] ( 6/38) rollcall::model_downloads a_large_file_arrives_whole
+        PASS [   5.455s] ( 7/38) rollcall::model_reading a_plain_3mf_gives_the_objects_on_its_build
+        PASS [   6.728s] ( 8/38) rollcall::model_reading a_config_that_cant_be_read_is_left_out
+        PASS [   5.747s] ( 9/38) rollcall::model_reading a_real_file_is_read::case_1
+        PASS [   6.338s] (10/38) rollcall::model_reading a_model_that_cant_be_read_is_kept_without_details
+        PASS [   5.750s] (11/38) rollcall::model_reading a_real_file_is_read::case_2
+        PASS [   5.103s] (12/38) rollcall::model_reading a_real_file_is_read::case_3
+        PASS [   5.073s] (13/38) rollcall::model_reading a_real_file_is_read::case_4
+        PASS [   4.731s] (14/38) rollcall::model_reading a_zip_has_at_most_2000_entries
+        PASS [   5.295s] (15/38) rollcall::model_reading a_zip_can_lie
+        PASS [   4.909s] (16/38) rollcall::model_reading an_entry_can_be_there_twice
+        PASS [   4.754s] (17/38) rollcall::model_reading an_stl_has_no_details
+        PASS [   4.773s] (18/38) rollcall::model_reading an_unreadable_file_can_be_asked_for
+        PASS [   5.138s] (19/38) rollcall::model_reading the_file_suggests_grams_to_whoever_approves
+        PASS [   5.495s] (20/38) rollcall::model_reading estimates_and_the_project_make_the_details
+        PASS [   5.245s] (21/38) rollcall::model_reading the_slicer_is_whatever_the_file_says
+        PASS [   5.171s] (22/38) rollcall::model_uploads a_3mf_and_both_kinds_of_stl_are_kept
+        PASS [   4.805s] (23/38) rollcall::model_uploads a_name_has_at_most_255_characters
+        PASS [   4.134s] (24/38) rollcall::model_uploads a_slow_upload_holds_nothing_up
+        PASS [  14.968s] (25/38) rollcall::model_reading a_zip_bomb_isnt_unpacked
+        PASS [   4.840s] (26/38) rollcall::model_uploads a_name_has_no_folders_and_nothing_strange
+        PASS [   4.329s] (27/38) rollcall::model_uploads an_upload_becomes_the_file_of_a_request
+        FAIL [   5.438s] (28/38) rollcall::model_uploads an_upload_is_claimed_or_deleted_but_never_both
+        PASS [   4.173s] (29/38) rollcall::model_uploads an_upload_that_is_cut_off_leaves_nothing::case_1_with_a_length
+        PASS [   4.417s] (30/38) rollcall::model_uploads an_upload_that_is_cut_off_leaves_nothing::case_2_in_pieces
+        PASS [   5.151s] (31/38) rollcall::model_uploads an_upload_is_counted_as_it_arrives
+        PASS [   4.609s] (32/38) rollcall::model_uploads an_upload_that_nobody_claims_is_deleted_after_a_day
+        PASS [   5.030s] (33/38) rollcall::model_uploads anything_else_is_refused_and_not_kept
+        PASS [   4.313s] (34/38) rollcall::model_uploads more_than_95_mb_is_refused_before_it_is_sent
+        PASS [   4.648s] (35/38) rollcall::model_uploads no_request_is_saved_without_its_file
+        PASS [   4.299s] (36/38) rollcall::model_uploads other_methods_have_the_small_limit
+        PASS [   4.437s] (37/38) rollcall::model_uploads only_a_requester_uploads
+        PASS [   4.274s] (38/38) rollcall::model_uploads the_name_is_optional
+     Summary [  42.538s] 38 tests run: 37 passed, 1 failed, 0 skipped
