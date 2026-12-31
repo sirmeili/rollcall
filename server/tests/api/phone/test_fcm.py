@@ -6,7 +6,14 @@ import json
 import time
 
 import pytest
-from api_helpers import save_settings, set_up_phone, signed_in
+from api_helpers import (
+    ADMIN_TOKEN,
+    BASE_URL,
+    LAN_CLIENT,
+    save_settings,
+    set_up_phone,
+    signed_in,
+)
 from fake_push_outbox import (
     FCM,
     FIREBASE,
@@ -19,10 +26,13 @@ from fake_push_outbox import (
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from phone_helpers import pushed, register_phone, send_now
+from pydantic import SecretStr
 from request_helpers import person, submitted
 from test_photos import jpeg, move, printing, uploaded_photo
 
+from rollcall.config import Settings
 from rollcall.domain.enums import Role
+from rollcall.main import create_app
 from rollcall.push.messages import Outcome, Result
 
 TITLE = "Lithophane lamp shade"
@@ -150,6 +160,33 @@ def test_an_unregistered_token_is_dropped_at_once(
     pushed(app, pushes)
 
     assert pushes.attempts == attempts
+
+
+def test_without_firebase_an_fcm_phone_gets_nothing(
+    app: FastAPI, client: TestClient, pushes: FakePushOutbox
+) -> None:
+    phone = fcm_phone(signed_in(app, Role.VIEWER))
+
+    result = send_now(app, phone.device_id)
+
+    assert result == Result(Outcome.NOWHERE, "Firebase isn't set up on this server.")
+    assert pushes.attempts == 0
+
+
+def test_a_bad_key_from_env_leaves_firebase_off(db_url: str, pushes: FakePushOutbox) -> None:
+    settings = Settings(
+        database_url=db_url,
+        admin_token=ADMIN_TOKEN,
+        **FIREBASE,
+        firebase_service_account=SecretStr('{"type": "service_account"}'),
+        _env_file=None,
+    )
+    app = create_app(settings, push_transport=pushes)
+    with TestClient(app, base_url=BASE_URL, client=LAN_CLIENT):
+        phone = fcm_phone(signed_in(app, Role.VIEWER))
+
+        assert send_now(app, phone.device_id).outcome == Outcome.NOWHERE
+    assert pushes.attempts == 0
 
 
 def test_a_refused_key_is_a_failure_that_never_repeats_google(
