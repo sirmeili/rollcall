@@ -1,0 +1,16 @@
+---
+source: tests/catalog_links.rs
+expression: links(&shelf).await
+---
+1: Black PLA Basic, auto var-black, hand -
+2: Black PLA Basic, auto var-black, hand -
+3: Black PLA Basic, auto var-black, hand -
+4: Black PLA Basic, auto var-black, hand -
+5: Black PLA Basic, auto var-black, hand -
+6: Hot Pink PLA Basic, auto var-black, hand -
+7: PLA Basic #FF5C8E, auto var-black, hand -
+8: PLA Basic #FF5C8, auto var-black, hand -
+9: PLA Basic#FF5C8D, auto var-black, hand -
+10: PLA Basic #FF5C8DFF, auto var-black, hand -
+11: PLA Basic #FF5C8D (spare), auto var-black, hand -
+12: #FF5C8D, auto var-black, hand -

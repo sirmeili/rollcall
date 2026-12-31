@@ -61,6 +61,7 @@ from rollcall.push.keys import vapid_keys
 from rollcall.push.sender import PushSender
 from rollcall.push.transport import TOKEN_URL, HttpPushTransport, PushTransport
 from rollcall.services.backup import BackupScheduler
+from rollcall.db.catalog_models import CatalogSource
 from rollcall.services.catalog_schedule import CatalogScheduler
 from rollcall.services.catalog_sync import CatalogSyncer
 from rollcall.services.printers import seed_printers
@@ -173,7 +174,14 @@ def create_app(
             app.state.poll = poll
             poll.start()
             stack.callback(poll.stop)
-            catalog = CatalogSyncer(app.state.session_factory, transport=catalog_transport)
+            catalog = CatalogSyncer(
+                app.state.session_factory,
+                transport=catalog_transport,
+                urls={
+                    CatalogSource.OFDB: settings.test_ofdb_url,
+                    CatalogSource.BAMBUSTUDIO: settings.test_bambustudio_url,
+                },
+            )
             app.state.catalog = catalog
             catalog_scheduler = CatalogScheduler(
                 catalog, schedule=store.catalog_sync, time_zone=store.time_zone

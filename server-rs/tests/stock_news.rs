@@ -130,8 +130,8 @@ async fn a_change_is_saved_while_the_python_server_is_down() {
     let left = json!({"grams_left_g": 900});
     let path = format!("{SPOOLS}/1");
     done(shelf.by(&shelf.admin, Method::PATCH, &path, left).await);
-    let list = "/api/v1/shopping-list";
-    let without = support::answer::send(shelf.server.get(list)).await;
+    let printers = shelf.server.get("/api/v1/printers");
+    let without = support::answer::send(printers).await;
     assert_eq!(without.status, 502);
 
     let status = "SELECT status FROM print_request";

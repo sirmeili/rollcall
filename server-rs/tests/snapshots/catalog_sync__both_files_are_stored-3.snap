@@ -1,0 +1,7 @@
+---
+source: tests/catalog_sync.rs
+expression: "shelf.stored(&[\"catalog_sync\"]).await"
+---
+catalog_sync
+1, '<now>', '<now>', 'updated', NULL, '2026.11.14', '"v1-etag"', 'Sat, 14 Nov 2026 02:23:50 GMT', 'ofdb'
+2, '<now>', '<now>', 'updated', NULL, NULL, '"bs-v1"', 'Sat, 14 Nov 2026 02:23:50 GMT', 'bambustudio'

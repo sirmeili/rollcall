@@ -1,0 +1,25 @@
+---
+source: tests/suggestions.rs
+expression: said
+---
+GET /api/v1/catalog by a viewer: 200 
+GET /api/v1/catalog by a page on another site: 200 
+GET /api/v1/catalog by a token: 200 
+GET /api/v1/catalog by a token from outside: 403 {"detail":"tokens are accepted only from the local network"}
+GET /api/v1/catalog by a scanner: 403 {"detail":"scanners cannot use this endpoint"}
+GET /api/v1/catalog by an unknown token: 401 {"detail":"Not signed in or invalid token"}
+GET /api/v1/catalog by nobody: 401 {"detail":"Not signed in or invalid token"}
+GET /api/v1/shopping-list by a viewer: 200 
+GET /api/v1/shopping-list by a page on another site: 200 
+GET /api/v1/shopping-list by a token: 200 
+GET /api/v1/shopping-list by a token from outside: 403 {"detail":"tokens are accepted only from the local network"}
+GET /api/v1/shopping-list by a scanner: 403 {"detail":"scanners cannot use this endpoint"}
+GET /api/v1/shopping-list by an unknown token: 401 {"detail":"Not signed in or invalid token"}
+GET /api/v1/shopping-list by nobody: 401 {"detail":"Not signed in or invalid token"}
+POST /api/v1/shopping-list/suggestions by a viewer: 200 
+POST /api/v1/shopping-list/suggestions by a page on another site: 403 {"detail":"missing x-requested-with header"}
+POST /api/v1/shopping-list/suggestions by a token: 200 
+POST /api/v1/shopping-list/suggestions by a token from outside: 403 {"detail":"tokens are accepted only from the local network"}
+POST /api/v1/shopping-list/suggestions by a scanner: 403 {"detail":"scanners cannot use this endpoint"}
+POST /api/v1/shopping-list/suggestions by an unknown token: 401 {"detail":"Not signed in or invalid token"}
+POST /api/v1/shopping-list/suggestions by nobody: 401 {"detail":"Not signed in or invalid token"}

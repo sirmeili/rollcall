@@ -1,0 +1,9 @@
+---
+source: tests/catalog.rs
+expression: "counts.join(\"\\n\")"
+---
+1.5: 0
+1.55: 0
+1.6: 1
+1.65: 1
+2: 1

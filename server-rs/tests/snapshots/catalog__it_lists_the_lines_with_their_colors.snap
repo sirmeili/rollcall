@@ -1,0 +1,115 @@
+---
+source: tests/catalog.rs
+expression: shelf.read(CATALOG).await
+---
+{
+  "lines": [
+    {
+      "uuid": "none",
+      "name": "New line",
+      "material": "PA",
+      "colors": []
+    },
+    {
+      "uuid": "pla-basic",
+      "name": "PLA Basic",
+      "material": "PLA",
+      "colors": [
+        {
+          "uuid": "jade",
+          "name": "Jade White",
+          "hexes": [
+            "FFFFFF"
+          ],
+          "discontinued": false,
+          "multi_color": false,
+          "gradient": false,
+          "bambu_code": "10100",
+          "similar": [],
+          "owned": false,
+          "owned_products": [],
+          "linked_none_in_stock": [],
+          "on_order": 0
+        },
+        {
+          "uuid": "whisper",
+          "name": "Arctic Whisper",
+          "hexes": [
+            "9CDBD9",
+            "FFFFFF"
+          ],
+          "discontinued": false,
+          "multi_color": true,
+          "gradient": true,
+          "bambu_code": null,
+          "similar": [],
+          "owned": false,
+          "owned_products": [],
+          "linked_none_in_stock": [],
+          "on_order": 0
+        },
+        {
+          "uuid": "red",
+          "name": "Red",
+          "hexes": [
+            "C12E1F"
+          ],
+          "discontinued": false,
+          "multi_color": false,
+          "gradient": false,
+          "bambu_code": null,
+          "similar": [],
+          "owned": false,
+          "owned_products": [],
+          "linked_none_in_stock": [],
+          "on_order": 0
+        },
+        {
+          "uuid": "black",
+          "name": "Black",
+          "hexes": [
+            "000000"
+          ],
+          "discontinued": false,
+          "multi_color": false,
+          "gradient": false,
+          "bambu_code": "10101",
+          "similar": [],
+          "owned": false,
+          "owned_products": [],
+          "linked_none_in_stock": [],
+          "on_order": 0
+        }
+      ]
+    },
+    {
+      "uuid": "petg-hf",
+      "name": "PETG HF",
+      "material": "PETG",
+      "colors": [
+        {
+          "uuid": "cream",
+          "name": "Cream",
+          "hexes": [
+            "F3E0B8"
+          ],
+          "discontinued": true,
+          "multi_color": false,
+          "gradient": false,
+          "bambu_code": "33401",
+          "similar": [],
+          "owned": false,
+          "owned_products": [],
+          "linked_none_in_stock": [],
+          "on_order": 0
+        }
+      ]
+    }
+  ],
+  "synced": true,
+  "dataset_version": "2026.10.31",
+  "last_success_at": "2026-11-02T03:00:01Z",
+  "cutoff": 10.0,
+  "out_of_date": true,
+  "store_address": "https://us.store.bambulab.com"
+}

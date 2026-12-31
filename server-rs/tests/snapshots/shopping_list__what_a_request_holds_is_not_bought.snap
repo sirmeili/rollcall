@@ -1,0 +1,8 @@
+---
+source: tests/shopping_list.rs
+expression: brief(&shelf.read(LIST).await)
+---
+Not in the catalog
+  Black: buy 2 of 2, 0 on order, 1000 g last_spool
+    {"kind":"request","request_id":2,"title":"Lamp 2","short_g":800}
+    {"kind":"request","request_id":1,"title":"Lamp 1","short_g":1200}

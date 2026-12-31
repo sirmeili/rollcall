@@ -1,0 +1,17 @@
+---
+source: tests/suggestions.rs
+expression: shelf.stored(&TABLES).await
+---
+shopping_suggestion
+1, 1, NULL, 9, NULL, '2026-11-01 08:00:00.000000', 'open', NULL, NULL, NULL, NULL
+2, 1, NULL, 2, NULL, '<now>', 'added', NULL, '<now>', 1, 2
+3, 1, NULL, 2, NULL, '<now>', 'dismissed', NULL, '<now>', NULL, 2
+shopping_hand_reason
+1, 1, 2, NULL, '<now>', 2
+shopping_history
+1, 1, 'suggested', 2, NULL, 0, NULL, '<now>', 1
+2, 1, 'suggested', 2, NULL, 0, NULL, '<now>', NULL
+3, 1, 'suggestion_added', 2, NULL, 0, NULL, '<now>', 2
+4, 1, 'suggestion_dismissed', 2, NULL, 0, NULL, '<now>', 2
+product
+1, NULL, NULL, 'PLA', '000000FF', 'Black', 0, 1, '<now>', 15, 0, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 5, NULL

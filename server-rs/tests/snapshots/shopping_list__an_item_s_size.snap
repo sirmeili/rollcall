@@ -1,0 +1,18 @@
+---
+source: tests/shopping_list.rs
+expression: said
+---
+sizes of 250, 1000, 3000: 1000 g, "catalog"
+sizes of 3000: 3000 g, "catalog"
+sizes of 3000, 750, 500: 500 g, "catalog"
+sizes of 500.5: 500 g, "catalog"
+sizes of 501.5: 502 g, "catalog"
+sizes of 750.6: 751 g, "catalog"
+sizes of : 1000 g, "default"
+received: 750 g, "last_spool"
+earlier: 750 g, "last_spool"
+without a weight: 750 g, "last_spool"
+never received: 750 g, "last_spool"
+at the same time: 800 g, "last_spool"
+chosen: 10000 g, "chosen"
+chosen again: 1 g, "chosen"

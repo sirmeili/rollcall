@@ -1,0 +1,35 @@
+---
+source: tests/catalog_sync.rs
+expression: said
+---
+empty: "failed" "download incomplete", 0 colors
+not gzip: "failed" "download is not a valid gzip file", 0 colors
+cut short: "failed" "download incomplete", 0 colors
+without its checksum: "failed" "download incomplete", 0 colors
+a wrong checksum: "failed" "download is not a valid gzip file", 0 colors
+with more after it: "updated" null, 4 colors
+two in one: "updated" null, 4 colors
+not JSON: "failed" "export is not valid JSON", 4 colors
+no text: "failed" "export is not valid JSON", 4 colors
+not UTF-8: "failed" "export is not valid JSON", 4 colors
+a list: "failed" "export is not a JSON object", 4 colors
+null: "failed" "export is not a JSON object", 4 colors
+no version: "failed" "export has no version", 4 colors
+a number as version: "failed" "export has no version", 4 colors
+an empty version: "failed" "export has no version", 4 colors
+a long version: "failed" "export has no version", 4 colors
+a version that fits: "updated" null, 4 colors
+no brands: "failed" "export has no Bambu Lab brand", 4 colors
+brands as an object: "failed" "export has no brands list", 4 colors
+a brand as a text: "failed" "export has no brands list", 4 colors
+two Bambu Labs: "failed" "export has no Bambu Lab brand", 4 colors
+filaments as null: "failed" "export has no filaments list", 4 colors
+no lines: "failed" "export has no Bambu Lab filament lines", 4 colors
+variants as an object: "failed" "export has no variants list", 4 colors
+sizes as null: "failed" "export has no sizes list", 4 colors
+stores as a list of lists: "failed" "export has no stores list", 4 colors
+purchase links as a number: "failed" "export has no purchase_links list", 4 colors
+no colors: "updated" null, 0 colors
+NaN and more: "updated" null, 4 colors
+a field twice: "updated" null, 4 colors
+half a character: "failed" "export has a not valid field: filaments.name", 4 colors

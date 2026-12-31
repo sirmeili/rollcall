@@ -1,0 +1,103 @@
+---
+source: tests/catalog.rs
+expression: said
+---
+{
+  "uuid": "black",
+  "name": "Black",
+  "hexes": [
+    "000000"
+  ],
+  "discontinued": false,
+  "multi_color": false,
+  "gradient": false,
+  "bambu_code": "10101",
+  "similar": [],
+  "owned": true,
+  "owned_products": [
+    {
+      "product_id": 2,
+      "name": "Black PLA Basic",
+      "hex": "000000",
+      "material": "PLA",
+      "how": "tag",
+      "sealed": 1,
+      "open": 0
+    },
+    {
+      "product_id": 1,
+      "name": "my Black",
+      "hex": "050505",
+      "material": "PLA",
+      "how": "hand",
+      "sealed": 1,
+      "open": 1
+    }
+  ],
+  "linked_none_in_stock": [],
+  "on_order": 3
+}
+{
+  "uuid": "jade",
+  "name": "Jade White",
+  "hexes": [
+    "FFFFFF"
+  ],
+  "discontinued": false,
+  "multi_color": false,
+  "gradient": false,
+  "bambu_code": "10100",
+  "similar": [],
+  "owned": false,
+  "owned_products": [],
+  "linked_none_in_stock": [
+    {
+      "product_id": 3,
+      "name": "Jade"
+    }
+  ],
+  "on_order": 4
+}
+{
+  "uuid": "whisper",
+  "name": "Arctic Whisper",
+  "hexes": [
+    "9CDBD9",
+    "FFFFFF"
+  ],
+  "discontinued": false,
+  "multi_color": true,
+  "gradient": true,
+  "bambu_code": null,
+  "similar": [],
+  "owned": true,
+  "owned_products": [
+    {
+      "product_id": 4,
+      "name": "Whisper",
+      "hex": "9CDBD9",
+      "material": "PLA",
+      "how": "hand",
+      "sealed": 1,
+      "open": 0
+    }
+  ],
+  "linked_none_in_stock": [],
+  "on_order": 0
+}
+{
+  "uuid": "red",
+  "name": "Red",
+  "hexes": [
+    "C12E1F"
+  ],
+  "discontinued": false,
+  "multi_color": false,
+  "gradient": false,
+  "bambu_code": null,
+  "similar": [],
+  "owned": false,
+  "owned_products": [],
+  "linked_none_in_stock": [],
+  "on_order": 0
+}

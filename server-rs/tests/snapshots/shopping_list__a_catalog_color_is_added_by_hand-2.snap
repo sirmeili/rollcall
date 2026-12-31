@@ -1,0 +1,9 @@
+---
+source: tests/shopping_list.rs
+expression: "shelf.stored(&[\"product\"]).await"
+---
+product
+1, NULL, NULL, 'PLA', 'FFFFFFFF', 'Mine', 0, 1, '<now>', 15, 0, NULL, 'jade', 1, '<now>', 'PLA Basic', 'Jade White', 0, NULL, 5, NULL
+2, NULL, NULL, 'PETG', 'F3E0B8FF', 'Cream PETG HF', 0, 1, '<now>', 15, 0, NULL, 'cream', 1, '<now>', 'PETG HF', 'Cream', 1, NULL, 5, NULL
+3, NULL, NULL, 'PLA', 'C12E1FFF', 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx P', 0, 1, '<now>', 15, 0, NULL, 'red', 1, '<now>', 'PLA Basic', 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 1, NULL, 5, NULL
+4, NULL, NULL, 'PLA', '9CDBD9FF', 'Arctic Whisper PLA Basic', 0, 1, '<now>', 15, 0, NULL, 'whisper', 1, '<now>', 'PLA Basic', 'Arctic Whisper', 1, NULL, 5, NULL

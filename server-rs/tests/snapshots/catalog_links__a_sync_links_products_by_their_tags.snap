@@ -1,0 +1,27 @@
+---
+source: tests/catalog_links.rs
+expression: "format!(\"{}\\n{shown}\", links(&shelf).await)"
+---
+1: Black PLA Basic, auto var-black, hand -
+2: PLA Basic #000000, auto -, hand -
+3: PLA Basic #000000, auto -, hand -
+4: By hand, auto -, hand -
+5: From the AMS, auto -, hand -
+6: Provisional, auto -, hand -
+7: No material, auto -, hand -
+{
+  "uuid": "var-black",
+  "name": "Black",
+  "line": "PLA Basic",
+  "hexes": [
+    "000000"
+  ],
+  "bambu_code": "10101",
+  "how": "tag",
+  "in_catalog": true,
+  "linked_by": null,
+  "linked_at": null,
+  "was_line": null,
+  "was_name": null,
+  "tag_link_exists": true
+}

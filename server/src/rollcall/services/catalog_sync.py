@@ -152,8 +152,11 @@ class CatalogSyncer:
         *,
         transport: httpx.BaseTransport | None = None,
         clock: Callable[[], datetime] = utcnow,
+        urls: dict[CatalogSource, str | None] | None = None,
     ) -> None:
         self._sessions = sessions
+        # Where a test's fake serves a source instead.
+        self._urls = urls or {}
         self._transport = transport
         self._clock = clock
         self._running = threading.Lock()
@@ -205,7 +208,7 @@ class CatalogSyncer:
         copy = Copy(previous.etag, previous.last_modified) if previous else None
         try:
             got = download(
-                source.url,
+                self._urls.get(source.source) or source.url,
                 server=source.server,
                 copy=copy,
                 max_bytes=source.max_bytes(),

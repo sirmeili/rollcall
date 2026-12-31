@@ -119,6 +119,9 @@ class Settings(BaseSettings):
     # whole URL). Unset: Google's own.
     test_fcm_url: str | None = None
     test_oauth_url: str | None = None
+    # The same for the catalog's two files, as whole URLs.
+    test_ofdb_url: str | None = None
+    test_bambustudio_url: str | None = None
 
     @field_validator("ha_url")
     @classmethod
