@@ -17,6 +17,7 @@ use support::requests::{
 };
 use support::server::Server;
 use support::shelf::{done, refused, told};
+use support::waiting::wait_until;
 
 const FINISHED: &str = "finished";
 const END_NOT_SEEN: &str = "end_not_seen";
@@ -716,6 +717,9 @@ async fn the_requester_is_told_when_it_starts_and_when_it_is_done() {
     print_job(&desk, 2, FINISHED, &[]).await;
     print_job(&desk, 3, FAILED, &[]).await;
     let mut said = String::new();
+    // The email of the approval may still be on its way.
+    let approved = || mail.emails().iter().any(|it| it.subject().contains("approved"));
+    wait_until("the email of the approval", approved).await;
     let mut count = mail.emails().len();
     let mut tell = async |what: &str| {
         tokio::time::sleep(std::time::Duration::from_millis(400)).await;
