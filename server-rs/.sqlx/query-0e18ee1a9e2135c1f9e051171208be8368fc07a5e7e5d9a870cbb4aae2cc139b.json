@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO vapid_key (id, private_key, public_key, created_at) VALUES (1, ?, ?, ?)\n             ON CONFLICT (id) DO UPDATE\n             SET private_key = excluded.private_key, public_key = excluded.public_key",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "0e18ee1a9e2135c1f9e051171208be8368fc07a5e7e5d9a870cbb4aae2cc139b"
+}

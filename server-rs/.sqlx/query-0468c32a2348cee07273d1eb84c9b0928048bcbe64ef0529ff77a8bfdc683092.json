@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT private_key, public_key FROM vapid_key WHERE id = 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "private_key",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "vapid_key",
+            "name": "private_key"
+          }
+        }
+      },
+      {
+        "name": "public_key",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "vapid_key",
+            "name": "public_key"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "0468c32a2348cee07273d1eb84c9b0928048bcbe64ef0529ff77a8bfdc683092"
+}

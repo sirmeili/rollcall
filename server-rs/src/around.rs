@@ -5,7 +5,7 @@ use axum::http::header::{
     CONTENT_LENGTH, CONTENT_SECURITY_POLICY, REFERRER_POLICY, SET_COOKIE, X_CONTENT_TYPE_OPTIONS,
     X_FRAME_OPTIONS,
 };
-use axum::http::{HeaderMap, HeaderName, HeaderValue};
+use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 
@@ -39,8 +39,9 @@ pub async fn around(mut request: Request, next: Next) -> Response {
         next.run(request).await
     };
 
-    // The server isn't working as it should, so it doesn't say that it answered.
-    if answer.status().is_server_error() {
+    // The server isn't working as it should, so it doesn't say that it answered. A 503 is a
+    // route's own refusal.
+    if [StatusCode::INTERNAL_SERVER_ERROR, StatusCode::BAD_GATEWAY].contains(&answer.status()) {
         return answer;
     }
     if let Some(cookie) = renewed.0.get() {

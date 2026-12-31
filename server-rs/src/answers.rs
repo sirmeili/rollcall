@@ -25,6 +25,10 @@ pub enum Failure {
     RoleNeeded(Role),
     /// The caller is a token, which acts for no user.
     OnlySignedIn,
+    /// The caller isn't a scanner.
+    OnlyScanners,
+    /// A phone is set up only on the LAN.
+    SetUpFromOutside,
     /// Without the header that the web app sends with every write.
     NoWriteHeader,
     WrongPassword,
@@ -72,14 +76,9 @@ impl IntoResponse for Failure {
             Self::NotSignedIn => unauthorized("Not signed in or invalid token"),
             Self::WrongPassword => unauthorized("invalid username or password"),
             Self::TokenFromOutside => {
-                let mut answer = detail(
-                    StatusCode::FORBIDDEN,
-                    "tokens are accepted only from the local network",
-                );
-                let reason = HeaderValue::from_static("local-network-only");
-                answer.headers_mut().insert(REFUSED, reason);
-                answer
+                only_on_lan("tokens are accepted only from the local network")
             }
+            Self::SetUpFromOutside => only_on_lan("phones can be set up only on the home network"),
             Self::ScannerMayNot => {
                 detail(StatusCode::FORBIDDEN, "scanners cannot use this endpoint")
             }
@@ -91,6 +90,9 @@ impl IntoResponse for Failure {
                 StatusCode::FORBIDDEN,
                 "only signed-in users can use this endpoint",
             ),
+            Self::OnlyScanners => {
+                detail(StatusCode::FORBIDDEN, "only scanners can use this endpoint")
+            }
             Self::NoWriteHeader => detail(StatusCode::FORBIDDEN, "missing x-requested-with header"),
             Self::TooLarge => detail(StatusCode::PAYLOAD_TOO_LARGE, "Request body too large"),
             Self::NotJson(character) => {
@@ -137,6 +139,13 @@ fn unauthorized(why: &str) -> Response {
     let mut answer = detail(StatusCode::UNAUTHORIZED, why);
     let bearer = HeaderValue::from_static("Bearer");
     answer.headers_mut().insert(WWW_AUTHENTICATE, bearer);
+    answer
+}
+
+fn only_on_lan(why: &str) -> Response {
+    let mut answer = detail(StatusCode::FORBIDDEN, why);
+    let reason = HeaderValue::from_static("local-network-only");
+    answer.headers_mut().insert(REFUSED, reason);
     answer
 }
 

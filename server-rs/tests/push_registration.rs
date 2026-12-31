@@ -151,7 +151,8 @@ async fn firebase_needs_all_five_settings_and_a_real_key() {
         if missing < all.len() {
             settings.remove(missing);
         } else {
-            settings[4].1 = r#"{"type": "service_account", "client_email": "a", "private_key": "b"}"#;
+            settings[4].1 =
+                r#"{"type": "service_account", "client_email": "a", "private_key": "b"}"#;
         }
         let server = Server::start_with(&settings);
         let session = server.session("viewer").await;
@@ -282,7 +283,10 @@ async fn the_same_endpoint_again_keeps_its_history() {
         server.sql(history).await;
         body[name] = json!(value);
         let changed = register(&server, &session, "pixel", &body).await;
-        assert!(changed.json()["registered_at"].as_str() > Some("2026-12"), "{name}");
+        assert!(
+            changed.json()["registered_at"].as_str() > Some("2026-12"),
+            "{name}"
+        );
         let after = server.value(about).await.unwrap();
         assert!(after.ends_with(" - 0 -"), "{name}: {after}");
     }
@@ -332,10 +336,7 @@ async fn what_is_wrong_with_a_registration_is_told() {
     let nothing = server.write(Method::PUT, &path("pixel"), &session);
     said += &told("nothing", &send(nothing).await);
     assert_snapshot!(said);
-    assert_eq!(
-        server.count("SELECT count(*) FROM push_endpoint").await,
-        0
-    );
+    assert_eq!(server.count("SELECT count(*) FROM push_endpoint").await, 0);
 }
 
 /// Every way in which base64 can be written that the server has always taken.
@@ -363,7 +364,11 @@ async fn keys_and_endpoints_that_are_unusual_are_taken() {
         } else {
             answer.text
         };
-        let name = if changes.to_string().len() > 200 { "(long)".to_owned() } else { changes.to_string() };
+        let name = if changes.to_string().len() > 200 {
+            "(long)".to_owned()
+        } else {
+            changes.to_string()
+        };
         said += &format!("{name}: {answer}\n");
     }
     let longest = json!({"route": "fcm", "endpoint": "a".repeat(4096)});
@@ -390,7 +395,11 @@ async fn only_the_user_s_own_phone_is_registered() {
             send_test(&server, &mallory, id).await,
         ] {
             let refused = r#"{"detail":"no such phone of yours"}"#;
-            assert_eq!((answer.status, answer.text.as_str()), (404, refused), "{id}");
+            assert_eq!(
+                (answer.status, answer.text.as_str()),
+                (404, refused),
+                "{id}"
+            );
         }
     }
     let left = "SELECT count(*) FROM push_endpoint";
@@ -405,7 +414,9 @@ async fn each_phone_gets_a_test_every_30_seconds() {
     let server = Server::start();
     let session = server.session("viewer").await;
     for id in ["pixel", "tablet"] {
-        WebPushPhone::new(id, &push).register(&server, "viewer").await;
+        WebPushPhone::new(id, &push)
+            .register(&server, "viewer")
+            .await;
     }
 
     assert_eq!(send_test(&server, &session, "pixel").await.status, 200);
@@ -425,9 +436,7 @@ async fn a_refused_test_does_not_count() {
     add_phone(&server, "pixel", "viewer").await;
     assert_eq!(send_test(&server, &session, "pixel").await.status, 409);
 
-    server
-        .sql("DELETE FROM device WHERE id = 'pixel'")
-        .await;
+    server.sql("DELETE FROM device WHERE id = 'pixel'").await;
     WebPushPhone::new("pixel", &push)
         .register(&server, "viewer")
         .await;

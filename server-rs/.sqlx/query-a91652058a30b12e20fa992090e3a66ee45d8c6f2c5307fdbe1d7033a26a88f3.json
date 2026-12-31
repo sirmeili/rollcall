@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT registered_at AS \"at: Time\" FROM push_endpoint WHERE device_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "at: Time",
+        "ordinal": 0,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "push_endpoint",
+            "name": "registered_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a91652058a30b12e20fa992090e3a66ee45d8c6f2c5307fdbe1d7033a26a88f3"
+}

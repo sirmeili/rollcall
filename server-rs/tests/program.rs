@@ -161,16 +161,28 @@ fn a_server_that_will_not_stop_is_killed_before_docker_would() {
 
 #[test]
 fn a_setting_the_python_server_refuses_ends_the_program() {
-    let mut program = Program::start_with(&ANY_PORT, &[("SETTINGS_KEY", "not a key")]);
+    let mut program = Program::start_with(&ANY_PORT, &[("HA_DISCOVERY_PREFIX", "a b")]);
 
-    // uvicorn's code for an app that fails to start.
-    assert_eq!(program.wait_for_exit().code(), Some(3));
+    // Python's code for an error that nothing caught.
+    assert_eq!(program.wait_for_exit().code(), Some(1));
     let log = program.log();
-    assert!(log.contains("Application startup failed"), "{log}");
+    assert!(log.contains("ha_discovery_prefix"), "{log}");
     assert!(
-        log.contains("can't start: it exited with code 3 before it was ready"),
+        log.contains("can't start: it exited with code 1 before it was ready"),
         "{log}"
     );
+}
+
+/// The keys for phone notifications are sealed with it, so it is needed from the start.
+#[test]
+fn a_settings_key_that_is_none_ends_the_program() {
+    let mut program = Program::start_with(&ANY_PORT, &[("SETTINGS_KEY", "not a key")]);
+
+    assert_eq!(program.wait_for_exit().code(), Some(1));
+    let log = program.log();
+    let message = "SETTINGS_KEY must be 32 random bytes in base64";
+    assert!(log.contains(message), "{log}");
+    assert!(!log.contains("not a key"), "{log}");
 }
 
 #[test]

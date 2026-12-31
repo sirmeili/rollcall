@@ -4,8 +4,8 @@
 //! cookie, which is accepted from anywhere. A session's request that changes something must also
 //! have the `X-Requested-With` header, which a page on another site can't send.
 //!
-//! A handler says who may call it by taking one of `Viewer`, `Admin` or `SignedIn`. It is run
-//! only for such a caller; anyone else is refused before it starts.
+//! A handler says who may call it by taking one of `Viewer`, `Admin`, `SignedIn` or `Scanner`.
+//! It is run only for such a caller; anyone else is refused before it starts.
 
 mod role;
 mod sessions;
@@ -24,7 +24,7 @@ use crate::headers::latin1;
 
 pub use role::Role;
 pub use sessions::{RenewedCookie, User, end_session, start_session};
-pub use tokens::new_machine_token;
+pub use tokens::{Device, new_device_token, new_machine_token};
 
 /// Every kind of caller.
 pub enum Caller {
@@ -34,8 +34,8 @@ pub enum Caller {
     Machine { id: i64, role: Role },
     /// ADMIN_TOKEN, which acts as an Admin.
     AdminToken,
-    /// A phone.
-    Scanner,
+    /// A phone, or a handheld scanner.
+    Scanner(Device),
 }
 
 impl Caller {
@@ -61,7 +61,7 @@ impl Caller {
             Self::User(user) => Ok(user.role),
             Self::Machine { role, .. } => Ok(*role),
             Self::AdminToken => Ok(Role::Admin),
-            Self::Scanner => Err(Failure::ScannerMayNot),
+            Self::Scanner(_) => Err(Failure::ScannerMayNot),
         }
     }
 
@@ -129,6 +129,23 @@ impl FromRequestParts<App> for SignedIn {
         match Caller::from_request_parts(request, app).await? {
             Caller::User(user) => Ok(Self(user)),
             _ => Err(Failure::OnlySignedIn),
+        }
+    }
+}
+
+/// A scanner. A session isn't looked at: to this route, a caller without a token is nobody.
+pub struct Scanner(pub Device);
+
+impl FromRequestParts<App> for Scanner {
+    type Rejection = Failure;
+
+    async fn from_request_parts(request: &mut Parts, app: &App) -> Result<Self, Failure> {
+        if bearer_token(&request.headers).is_none() {
+            return Err(Failure::NotSignedIn);
+        }
+        match Caller::from_request_parts(request, app).await? {
+            Caller::Scanner(device) => Ok(Self(device)),
+            _ => Err(Failure::OnlyScanners),
         }
     }
 }

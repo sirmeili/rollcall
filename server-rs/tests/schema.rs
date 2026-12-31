@@ -298,6 +298,22 @@ async fn the_database_is_ready_before_the_python_server_starts() {
     );
 }
 
+/// Both servers sign with the one stored key, so there is one before the Python server, which
+/// would make its own, starts.
+#[tokio::test]
+async fn the_push_key_is_made_before_the_python_server_starts() {
+    let folder = tempfile::tempdir().unwrap();
+    let copy = "mkdir copy; cp rollcall.db* copy/; exit 7";
+
+    let arguments = ["--listen", "127.0.0.1:0", "--", "sh", "-c", copy];
+    let output = rollcall(folder.path(), &arguments).output().unwrap();
+
+    assert_eq!(output.status.code(), Some(7), "{}", log(&output));
+    let mut copy = open(&folder.path().join("copy").join(DATABASE)).await;
+    let keys = "SELECT CAST(id AS TEXT) FROM vapid_key".to_owned();
+    assert_eq!(texts(&mut copy, keys).await, ["1"]);
+}
+
 #[rstest]
 #[case::an_earlier_release("earlier.db", "", "revision is 3e7a1c5d9b20, not 3a7e1c5d9b42")]
 #[case::an_unknown_revision(

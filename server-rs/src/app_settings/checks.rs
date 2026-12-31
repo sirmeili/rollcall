@@ -3,7 +3,8 @@
 
 use std::net::Ipv6Addr;
 
-use openssl::pkey::PKey;
+use openssl::pkey::{PKey, Private};
+use openssl::rsa::Rsa;
 
 use crate::dates::is_time_zone;
 use crate::decoder::read_salt;
@@ -222,10 +223,11 @@ pub fn firebase_sender(value: &str) -> Checked {
 /// The JSON file with a service account's key, which Firebase's console downloads.
 pub fn firebase_key_file(value: &str) -> Checked {
     let rule = "use the service-account key file from Firebase, as JSON";
-    taken_if(is_key_file(value).unwrap_or(false), value, rule)
+    taken_if(service_account(value).is_some(), value, rule)
 }
 
-fn is_key_file(text: &str) -> Option<bool> {
+/// The email address and the key in a service account's key file. None if it isn't one.
+pub fn service_account(text: &str) -> Option<(String, Rsa<Private>)> {
     let Json::Object(fields) = json::parse(text.as_bytes()).ok()? else {
         return None;
     };
@@ -237,6 +239,6 @@ fn is_key_file(text: &str) -> Option<bool> {
     // Without a password: OpenSSL would ask for one at the terminal.
     let no_password = |_: &mut [u8]| Ok(0);
     let key = PKey::private_key_from_pem_callback(text("private_key")?.as_bytes(), no_password);
-    let is_rsa = key.is_ok_and(|key| key.rsa().is_ok());
-    Some(kind == "service_account" && !email.is_empty() && is_rsa)
+    let key = key.ok()?.rsa().ok()?;
+    (kind == "service_account" && !email.is_empty()).then(|| (email.to_owned(), key))
 }

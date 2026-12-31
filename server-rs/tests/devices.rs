@@ -275,11 +275,23 @@ async fn a_scanner_that_is_not_there_can_t_be_changed() {
     let server = Server::start();
 
     let mut said = String::new();
-    for path in ["nobody/revoke", "nobody/rotate", "mine/revoke", "%FF/rotate"] {
+    for path in [
+        "nobody/revoke",
+        "nobody/rotate",
+        "mine/revoke",
+        "%FF/rotate",
+    ] {
         let path = format!("{DEVICES}/{path}");
         said += &told(&path, &as_admin(&server, Method::POST, &path).await);
     }
-    for id in ["nobody", "a%2520b", "mine", "heartbeat", "unlink", "provisioning"] {
+    for id in [
+        "nobody",
+        "a%2520b",
+        "mine",
+        "heartbeat",
+        "unlink",
+        "provisioning",
+    ] {
         said += &told(id, &delete(&server, id).await);
     }
     assert_snapshot!(said);
@@ -309,7 +321,12 @@ async fn a_heartbeat_tells_the_firmware_the_queue_and_that_it_is_online() {
     assert_eq!(device["online"], false);
     assert_eq!(device["last_seen_at"], Value::Null);
 
-    let answer = beat(&server, &token, &json!({"fw_version": "0.3.1", "queue_length": 2})).await;
+    let answer = beat(
+        &server,
+        &token,
+        &json!({"fw_version": "0.3.1", "queue_length": 2}),
+    )
+    .await;
 
     assert_eq!((answer.status, answer.text.as_str()), (204, ""));
     assert_json_snapshot!(listed(&server).await.json_without(&DIFFERENT));
@@ -353,7 +370,12 @@ async fn what_is_wrong_with_a_heartbeat_is_told() {
         said += &told(&body, &beat(&server, &token, &body).await);
     }
     // Numbers that JSON has and serde_json hasn't.
-    for number in ["NaN", "Infinity", "99999999999999999999", "-99999999999999999999"] {
+    for number in [
+        "NaN",
+        "Infinity",
+        "99999999999999999999",
+        "-99999999999999999999",
+    ] {
         let body = format!(r#"{{"fw_version": "1", "queue_length": {number}}}"#);
         let request = server.request(Method::POST, HEARTBEAT).bearer_auth(&token);
         let request = request.header("Content-Type", "application/json");
@@ -693,7 +715,11 @@ async fn only_the_user_s_own_phone_tells_its_version() {
     for id in ["shared", &theirs, &revoked, "nobody"] {
         let answer = seen(id, json!({"app_version": "1.4.0"})).await;
         let refused = r#"{"detail":"no such phone of yours"}"#;
-        assert_eq!((answer.status, answer.text.as_str()), (404, refused), "{id}");
+        assert_eq!(
+            (answer.status, answer.text.as_str()),
+            (404, refused),
+            "{id}"
+        );
     }
     let changed = "SELECT count(*) FROM device WHERE fw_version IS NOT NULL";
     assert_eq!(server.count(changed).await, 0);

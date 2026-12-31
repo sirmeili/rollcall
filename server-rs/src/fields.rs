@@ -7,7 +7,7 @@
 //! let new = fields.finish(|| Some(New { name: name?, role, on: on? }))?;
 //! ```
 //!
-//! Like the query's values (query.rs), every field is checked before the request is refused, and
+//! Numbers and IDs are read by values.rs. Like the query's values (query.rs), every field is checked before the request is refused, and
 //! no value is repeated. Ask for the fields in the order in which the API's documentation has
 //! them: the answer names the mistakes in that order.
 
@@ -21,7 +21,7 @@ use crate::json::Json;
 use crate::query::{Place, Problem, number_in_path};
 
 /// What is wrong with a value: the type of mistake, and a sentence.
-type Mistake = (&'static str, String);
+pub type Mistake = (&'static str, String);
 
 pub struct Fields {
     /// Those not yet asked for. None: the body isn't an object, which `problems` says.
@@ -206,6 +206,45 @@ impl Fields {
         fields.any(|(known, _)| known == name)
     }
 
+    /// Which of several forms the body has, as the field `name` says. The other fields are then
+    /// asked for as usual, and a mistake in one says in which form it is. `expected` is how a
+    /// mistake lists the forms.
+    pub fn form(
+        &mut self,
+        name: &'static str,
+        forms: &[&'static str],
+        expected: &str,
+    ) -> Option<&'static str> {
+        self.left.as_ref()?;
+        let sent = match self.take(name) {
+            Some(Json::Text(sent) | Json::Number(sent)) => Some(sent),
+            Some(Json::Null) => Some("None".to_owned()),
+            _ => None,
+        };
+        let known = |sent: &String| forms.iter().copied().find(|form| form == sent);
+        if let Some(form) = sent.as_ref().and_then(known) {
+            self.place.push(Place::Name(form));
+            return Some(form);
+        }
+        let (kind, message) = match sent {
+            Some(sent) => {
+                let message = format!(
+                    "Input tag '{sent}' found using '{name}' does not match any of the expected \
+                     tags: {expected}"
+                );
+                ("union_tag_invalid", message)
+            }
+            None => {
+                let message = format!("Unable to extract tag using discriminator '{name}'");
+                ("union_tag_not_found", message)
+            }
+        };
+        // Without the form, nothing can be said about the other fields.
+        self.left = None;
+        self.not_an_object = Some(Problem::new(kind, self.place.clone(), message));
+        None
+    }
+
     /// The number at the end of the path, such as 7 in `/api/v1/users/7`. Ask for it before the
     /// fields.
     pub fn number_in_path(&mut self, name: &'static str, uri: &Uri) -> Option<i64> {
@@ -275,7 +314,7 @@ pub fn trimmed_text(least: usize, most: usize) -> impl FnOnce(Json) -> Result<St
     move |value| sized(any_text(value)?.trim().to_owned(), least, most)
 }
 
-fn any_text(value: Json) -> Result<String, Mistake> {
+pub fn any_text(value: Json) -> Result<String, Mistake> {
     let valid = "Input should be a valid string";
     match value {
         Json::Text(text) => Ok(text),

@@ -25,6 +25,7 @@ use rollcall::app::{App, routes};
 use rollcall::clock::Clock;
 use rollcall::database::Database;
 use rollcall::mail::MailSender;
+use rollcall::push::PushSender;
 use rollcall::schema::migrate;
 use rollcall::settings::Settings;
 use rollcall::variables::Variables;
@@ -97,6 +98,8 @@ pub struct InProcess {
     pub clock: Arc<TestClock>,
     /// What sends the server's emails.
     pub mail: Arc<MailSender>,
+    /// What sends its phone notifications.
+    pub push: Arc<PushSender>,
     routes: Router,
     database: Database,
     _folder: TempDir,
@@ -130,6 +133,7 @@ impl InProcess {
         Self {
             clock,
             mail: app.mail.clone(),
+            push: app.push.clone(),
             routes: routes(app),
             database,
             _folder: folder,
