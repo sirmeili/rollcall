@@ -321,10 +321,18 @@ fn registered(id: &str, at: &str, success: Option<&str>, fails: bool) -> String 
     )
 }
 
+/// The server has looked this often for registrations to drop: after each time it waits for the
+/// next. The first is when it starts.
+async fn looked(app: &InProcess, times: usize) {
+    wait_until("a look", || app.clock.waits() >= times).await;
+    assert_eq!(app.clock.waits(), times);
+}
+
 /// The test's clock starts at 09:00 on November 1st, and the server looks every hour.
 #[tokio::test]
 async fn a_phone_that_fails_for_30_days_is_forgotten() {
     let app = InProcess::start().await;
+    looked(&app, 1).await;
     app.sql(&new_user("alice", "viewer")).await;
     let long_ago = "2026-01-01";
     for phone in [
@@ -338,21 +346,23 @@ async fn a_phone_that_fails_for_30_days_is_forgotten() {
         app.sql(&phone).await;
     }
     let left = async || {
-        tokio::time::sleep(A_MOMENT).await;
         app.value("SELECT group_concat(device_id, ' ' ORDER BY device_id) FROM push_endpoint")
             .await
             .unwrap()
     };
     let all = "29-days-old 30-days-old quiet quiet-since worked-29-days-ago worked-30-days-ago";
     app.clock.pass(MINUTE * 59);
+    tokio::time::sleep(A_MOMENT).await;
     assert_eq!(left().await, all);
 
     app.clock.pass(MINUTE);
+    looked(&app, 2).await;
     assert_eq!(
         left().await,
         "29-days-old quiet quiet-since worked-29-days-ago"
     );
     app.clock.pass(Duration::days(1));
+    looked(&app, 3).await;
     assert_eq!(left().await, "quiet quiet-since");
 }
 
@@ -360,20 +370,21 @@ async fn a_phone_that_fails_for_30_days_is_forgotten() {
 #[tokio::test]
 async fn it_looks_again_after_a_failure() {
     let app = InProcess::start().await;
+    looked(&app, 1).await;
     app.sql(&new_user("alice", "viewer")).await;
     app.sql(&registered("pixel", "2026-01-01", None, true))
         .await;
     app.sql("ALTER TABLE push_endpoint RENAME TO elsewhere")
         .await;
     app.clock.pass(MINUTE * 60);
-    tokio::time::sleep(A_MOMENT).await;
+    looked(&app, 2).await;
     app.sql("ALTER TABLE elsewhere RENAME TO push_endpoint")
         .await;
     let left = "SELECT group_concat(device_id) FROM push_endpoint";
     assert_eq!(app.value(left).await.as_deref(), Some("pixel"));
 
     app.clock.pass(MINUTE * 60);
-    tokio::time::sleep(A_MOMENT).await;
+    looked(&app, 3).await;
 
     assert_eq!(app.value(left).await, None);
 }
