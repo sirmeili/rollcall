@@ -322,7 +322,7 @@ def test_the_job_count_is_lowered_to_above_the_jobs_finished(
     marked(frank, request_id, _printer(p1s), job_count=3)
     p1s.play([*sum(finished_print("2000000001"), [])])
 
-    # To or below the jobs finished moves it to Done (#355, test_fixing_print_jobs).
+    # To or below the jobs finished moves it to Done (#355, server-rs/tests/next_to_print.rs).
     above = set_job_count(frank, request_id, 2)
 
     assert above.status_code == 200, above.text
