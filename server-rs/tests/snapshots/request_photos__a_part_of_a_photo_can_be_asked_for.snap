@@ -1,0 +1,59 @@
+---
+source: tests/request_photos.rs
+expression: said
+---
+bytes=0-9: (a part)
+206
+accept-ranges: bytes
+content-disposition: inline; filename="a.jpg"; filename*=UTF-8''a.jpg
+content-length: 10
+content-range: bytes 0-9
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: image/jpeg
+etag: <tag>
+last-modified: <time>
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+bytes=99999999-: 
+416
+content-length: 0
+content-range: bytes *
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+bytes=9-3: Range header: start must be less than end
+400
+content-length: 41
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+lines=1-2: Only support bytes range
+400
+content-length: 24
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+x: Malformed range header.
+400
+content-length: 23
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1

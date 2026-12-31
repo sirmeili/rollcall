@@ -1,0 +1,16 @@
+---
+source: tests/request_notifications.rs
+expression: said
+---
+to rita@example.com
+New photo of your print: Tom & Jerry's lamp
+---
+A new photo of your print "Tom & Jerry's
+	lamp" was added.
+
+Open the request: https://rollcall.example.com/requests/1
+
+You can change these on your Account page.
+---
+<!doctype html><html><body><p>A new photo of your print &quot;Tom &amp; Jerry&#x27;s
+	lamp&quot; was added.</p><p><img src="cid:<id 0>" alt="Photo 1 of your print" style="max-width: 100%; height: auto;"></p><p><img src="cid:<id 1>" alt="Photo 2 of your print" style="max-width: 100%; height: auto;"></p><p><a href="https://rollcall.example.com/requests/1">Open the request</a></p><p>You can change these on your Account page.</p></body></html>

@@ -14,6 +14,7 @@ pub mod fake_python;
 pub mod in_process;
 pub mod jwt;
 pub mod phones;
+pub mod pictures;
 pub mod program;
 pub mod requests;
 pub mod saved;

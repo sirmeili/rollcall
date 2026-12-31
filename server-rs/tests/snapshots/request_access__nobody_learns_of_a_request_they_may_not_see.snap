@@ -11,6 +11,9 @@ sam-session 1
   PUT /1/job-count: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
   PUT /1/choices/1/grams: 403 Only an Editor or Admin changes holds.
   DELETE /1/holds/1?from_status=submitted: 403 Only an Editor or Admin changes holds.
+  POST /1/photos: 403 Only Editors and Admins add or remove photos.
+  GET /1/photos/00000000-0000-4000-8000-000000000001: 404 no such request
+  DELETE /1/photos/00000000-0000-4000-8000-000000000001: 403 Only Editors and Admins add or remove photos.
 sam-session 99
   GET /99: 404 no such request
   PATCH /99: 404 no such request
@@ -20,6 +23,9 @@ sam-session 99
   PUT /99/job-count: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
   PUT /99/choices/1/grams: 403 Only an Editor or Admin changes holds.
   DELETE /99/holds/1?from_status=submitted: 403 Only an Editor or Admin changes holds.
+  POST /99/photos: 403 Only Editors and Admins add or remove photos.
+  GET /99/photos/00000000-0000-4000-8000-000000000001: 404 no such request
+  DELETE /99/photos/00000000-0000-4000-8000-000000000001: 403 Only Editors and Admins add or remove photos.
 rita-session 99
   GET /99: 404 no such request
   PATCH /99: 404 no such request
@@ -29,6 +35,9 @@ rita-session 99
   PUT /99/job-count: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
   PUT /99/choices/1/grams: 403 Only an Editor or Admin changes holds.
   DELETE /99/holds/1?from_status=submitted: 403 Only an Editor or Admin changes holds.
+  POST /99/photos: 403 Only Editors and Admins add or remove photos.
+  GET /99/photos/00000000-0000-4000-8000-000000000001: 404 no such request
+  DELETE /99/photos/00000000-0000-4000-8000-000000000001: 403 Only Editors and Admins add or remove photos.
 admin-session 99
   GET /99: 404 no such request
   PATCH /99: 404 no such request
@@ -38,3 +47,6 @@ admin-session 99
   PUT /99/job-count: 404 no such request
   PUT /99/choices/1/grams: 404 no such request
   DELETE /99/holds/1?from_status=submitted: 404 no such request
+  POST /99/photos: 404 no such request
+  GET /99/photos/00000000-0000-4000-8000-000000000001: 404 no such request
+  DELETE /99/photos/00000000-0000-4000-8000-000000000001: 404 no such request

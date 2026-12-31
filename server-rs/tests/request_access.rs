@@ -13,7 +13,7 @@ use support::server::Server;
 const ADMIN_TOKEN: &str = "an-admin-token";
 
 /// Every route, about rita's request.
-const ROUTES: [(Method, &str); 13] = [
+const ROUTES: [(Method, &str); 17] = [
     (Method::GET, ""),
     (Method::GET, "/count"),
     (Method::POST, ""),
@@ -27,7 +27,13 @@ const ROUTES: [(Method, &str); 13] = [
     (Method::POST, "/1/choices/1/holds"),
     (Method::PUT, "/1/holds/1"),
     (Method::DELETE, "/1/holds/1"),
+    (Method::POST, "/photo-uploads"),
+    (Method::POST, "/1/photos"),
+    (Method::GET, A_PHOTO),
+    (Method::DELETE, A_PHOTO),
 ];
+
+const A_PHOTO: &str = "/1/photos/00000000-0000-4000-8000-000000000001";
 
 enum Who {
     Session(String),
@@ -139,6 +145,13 @@ async fn nobody_learns_of_a_request_they_may_not_see() {
                 json!({"from_status": "submitted", "grams": 5}),
             ),
             (Method::DELETE, "/holds/1?from_status=submitted", seen),
+            (
+                Method::POST,
+                "/photos",
+                json!({"photo_ids": ["00000000-0000-4000-8000-000000000001"]}),
+            ),
+            (Method::GET, &A_PHOTO[2..], json!({})),
+            (Method::DELETE, &A_PHOTO[2..], json!({})),
         ];
         said += &format!("{session} {id}\n");
         for (method, path, body) in all {
