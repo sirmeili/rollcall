@@ -65,7 +65,7 @@ pub async fn run(arguments: &[String]) -> ExitCode {
         Err(stop) => return stop.tell(),
     };
     let seconds = given.one("--seconds").map_or(Ok(3.0), arguments::seconds);
-    let seconds = Duration::try_from_secs_f64(seconds.unwrap_or(0.0)).unwrap_or_default();
+    let seconds = how_long(seconds.unwrap_or(0.0));
     let read = async {
         let saved = Saved::read()?;
         saved.group(HOME_ASSISTANT).await
@@ -85,6 +85,16 @@ pub async fn run(arguments: &[String]) -> ExitCode {
         println!("Result: problems found (marked above)");
         ExitCode::FAILURE
     }
+}
+
+/// How long to wait for the retained messages, as Python's `asyncio.timeout` took it: none for
+/// nothing at all, or a wait too long to count, such as `inf` or `nan`. One past the clock's
+/// end is none too (`read_retained`).
+fn how_long(seconds: f64) -> Option<Duration> {
+    if seconds.is_nan() {
+        return None;
+    }
+    Duration::try_from_secs_f64(seconds.max(0.0)).ok()
 }
 
 /// Lines to print, and whether every check passed.
@@ -116,7 +126,7 @@ async fn check(
     settings: Vec<Current>,
     found_database: bool,
     fire_event: bool,
-    seconds: Duration,
+    seconds: Option<Duration>,
 ) -> Report {
     let mut report = Report {
         lines: Vec::new(),
@@ -221,7 +231,7 @@ fn entities(prefix: &str) -> Vec<(String, String, &'static str, Option<&'static 
 async fn read_retained(
     broker: &Broker,
     prefix: &str,
-    seconds: Duration,
+    seconds: Option<Duration>,
 ) -> Result<BTreeMap<String, String>, MqttError> {
     let id = broker::client_id("rollcall-check")?;
     let mut session = broker::open(broker, id, false).await?;
@@ -235,9 +245,16 @@ async fn read_retained(
         session.subscribe_and_wait(topic).await?;
     }
     // Retained messages come straight after subscribing.
-    let end = Instant::now() + seconds;
+    let end = seconds.and_then(|seconds| Instant::now().checked_add(seconds));
     let mut seen = BTreeMap::new();
-    while let Ok(message) = timeout_at(end, session.next()).await {
+    loop {
+        let message = match end {
+            Some(end) => match timeout_at(end, session.next()).await {
+                Ok(message) => message,
+                Err(_) => break,
+            },
+            None => session.next().await,
+        };
         let message = message?;
         if message.retain {
             let payload = String::from_utf8_lossy(&message.payload).into_owned();

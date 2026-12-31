@@ -98,6 +98,12 @@ impl Running {
         }
     }
 
+    /// Whether it has not ended yet.
+    pub fn is_running(&mut self) -> bool {
+        let process = self.process.as_mut().unwrap();
+        process.try_wait().unwrap().is_none()
+    }
+
     /// Press Ctrl+C, and wait until it has ended.
     pub fn interrupt(mut self) -> Ran {
         let process = self.process.take().unwrap();

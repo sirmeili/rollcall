@@ -117,6 +117,24 @@ fn help_and_mistakes_in_the_options_are_shown_as_before() {
     assert_eq!(shortened.code, 1, "{shortened:?}");
 }
 
+/// As before, a wait too long to count is no limit at all.
+#[rstest]
+#[case::infinite("inf")]
+#[case::not_a_number("nan")]
+#[case::past_the_clock("1e19")]
+#[case::far_past_the_clock("1e20")]
+#[tokio::test]
+async fn a_wait_too_long_to_count_has_no_end(#[case] seconds: &str) {
+    let home = FakeHomeAssistant::start();
+    let folder = tempfile::tempdir().unwrap();
+
+    let mut running = rc_ha(&folder, &home.settings(), &["check", "--seconds", seconds]).start();
+
+    home.broker.wait_for_subscriptions(0, 4).await;
+    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    assert!(running.is_running());
+}
+
 #[test]
 fn a_link_that_works_passes_every_check() {
     let home = FakeHomeAssistant::start();
