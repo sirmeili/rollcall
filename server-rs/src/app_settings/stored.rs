@@ -48,12 +48,21 @@ pub async fn read_group(
         .into_iter()
         .map(|row| (row.key, (row.value, row.secret)))
         .collect();
-    let key = SettingsKey::of(settings)?;
+    // The key is needed only to open a sealed secret.
+    let is_sealed = |definition: &Definition| {
+        let stored = saved.get(definition.key);
+        stored.is_some_and(|(value, is_secret)| *is_secret && !value.is_empty())
+    };
+    let key = if group(name).any(is_sealed) {
+        Some(SettingsKey::of(settings)?)
+    } else {
+        None
+    };
     Ok(current_settings(
         name,
         saved,
         &settings.starting,
-        |name, sealed| key.open(name, sealed),
+        |name, sealed| key.as_ref()?.open(name, sealed),
     ))
 }
 

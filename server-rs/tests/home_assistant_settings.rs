@@ -105,6 +105,18 @@ async fn an_empty_value_in_the_environment_is_none() {
     assert_snapshot!(shown(&read(&server).await));
 }
 
+/// The settings key is needed only to open a saved secret.
+#[tokio::test]
+async fn the_settings_are_shown_without_the_settings_key() {
+    let server = Server::start_with(&[("MQTT_URL", "mqtt://ha.local"), ("HA_TOKEN", "hunter2")]);
+    let saved = put(&server, &json!({"values": {"mqtt_user": "rollcall"}})).await;
+    assert_eq!(saved.status, 200, "{}", saved.text);
+
+    std::fs::remove_file(server.program.folder.path().join("settings.key")).unwrap();
+
+    assert_snapshot!(shown(&read(&server).await));
+}
+
 #[tokio::test]
 async fn a_saved_value_wins_and_a_secret_is_never_shown() {
     let server = Server::start_with(&[("HA_URL", "http://env.local:8123")]);

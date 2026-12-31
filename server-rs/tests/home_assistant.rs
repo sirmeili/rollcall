@@ -126,6 +126,27 @@ async fn every_entity_is_published_retained_for_home_assistant() {
     }
 }
 
+/// The settings key is needed only to open a saved secret, so the entities are still published
+/// when someone has taken its file away.
+#[tokio::test]
+async fn the_entities_are_published_without_the_settings_key() {
+    let broker = FakeHaBroker::start();
+    let server = start(&broker, &[]);
+    server.sql(include_str!("seeds/stock.sql")).await;
+    broker
+        .wait_for_retained(TOTALS, |it| it.contains(r#""spools":5"#))
+        .await;
+
+    std::fs::remove_file(server.program.folder.path().join("settings.key")).unwrap();
+    let sealed = "INSERT INTO spool (product_id, state, created_at)
+                  VALUES (2, 'sealed', '2026-11-07 09:00:00.000000')";
+    server.sql(sealed).await;
+
+    broker
+        .wait_for_retained(TOTALS, |it| it.contains(r#""spools":6"#))
+        .await;
+}
+
 #[tokio::test]
 async fn a_change_publishes_only_what_it_changed() {
     let broker = FakeHaBroker::start();
