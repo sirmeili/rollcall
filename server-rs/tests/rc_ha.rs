@@ -158,7 +158,8 @@ async fn a_wait_too_long_to_count_has_no_end(#[case] seconds: &str) {
     let home = FakeHomeAssistant::start();
     let folder = tempfile::tempdir().unwrap();
 
-    let mut running = rc_ha(&folder, &home.settings(), &["check", "--seconds", seconds]).start();
+    let tool = rc_ha(&folder, &home.settings(), &["check", "--seconds", seconds]);
+    let mut running = tool.killed_on_purpose().start();
 
     home.broker.wait_for_subscriptions(0, 4).await;
     tokio::time::sleep(std::time::Duration::from_secs(1)).await;

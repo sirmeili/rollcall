@@ -37,6 +37,8 @@ async fn a_new_printer_is_pinned_and_its_ams_is_read() {
     let _printer = Tool::new("rc-fakeprinter", folder.path())
         .arguments(&["--port", &port, "--serial", "FAKE01", "--report", full])
         .set("RC_ACCESS_CODE", ACCESS_CODE)
+        // It runs until the test ends.
+        .killed_on_purpose()
         .start();
     broker.wait_for_subscriber("device/FAKE01/request").await;
 
