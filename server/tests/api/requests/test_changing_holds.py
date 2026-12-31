@@ -1,6 +1,5 @@
 """An Admin changes a request's holds by hand while it is Approved, Waiting on Filament or
-Queued, and an Editor while it is Waiting on Filament or Queued: a choice's grams, a hold's
-spool or grams, a hold on another product, or no hold. Each change releases what it replaces
+Queued, and an Editor while it is Waiting on Filament or Queued: a hold's spool or grams, a hold on another product, or no hold. Each change releases what it replaces
 as `changed`, writes a `holds_changed` entry, sends no email, and checks the request
 again."""
 
@@ -63,43 +62,8 @@ def _choice(read: dict[str, Any]) -> dict[str, Any]:
     return choice
 
 
-def set_grams(user: TestClient, read: dict[str, Any], grams: int) -> Response:
-    return user.put(
-        f"{REQUESTS}/{read['id']}/choices/{_choice(read)['id']}/grams",
-        json={"from_status": read["status"], "grams": grams},
-        headers=CSRF,
-    )
-
-
 def _holds(read: dict[str, Any]) -> list[tuple[int, int]]:
     return [(hold["spool_id"], hold["grams"]) for hold in _choice(read)["holds"]]
-
-
-# --- A choice's grams -------------------------------------------------------------------------
-
-
-def test_new_grams_hold_again_and_queue_a_waiting_request_they_cover(
-    client: TestClient, token: str, sam: TestClient, frank: TestClient
-) -> None:
-    pla = stock(client, token, BLACK_PLA, "PLA", "received")
-    waiting = _approved(sam, frank, pla, 1500)
-    assert waiting["status"] == "waiting_on_filament"
-    [(spool_id, _)] = _holds(waiting)
-
-    response = set_grams(frank, waiting, 800)
-
-    assert response.status_code == 200, response.text
-    read = response.json()
-    assert read["status"] == "queued"
-    assert (_choice(read)["grams"], _choice(read)["short_g"]) == (800, 0)
-    assert _holds(read) == [(spool_id, 800)]
-    assert [
-        (entry["kind"], entry["username"], entry["to_value"], entry["automatic"])
-        for entry in read["history"][:2]
-    ] == [
-        ("status_changed", None, "queued", True),
-        ("holds_changed", "frank", None, False),
-    ]
 
 
 def _spool(client: TestClient, product_id: int) -> int:
@@ -245,7 +209,6 @@ def test_holds_change_only_while_approved_waiting_or_queued(
     read = _read(frank, queued["id"])
 
     for response in (
-        set_grams(frank, read, 200),
         add_hold(frank, read, spool_id, 10),
         change_hold(frank, read, hold_id, spool_id, 10),
         remove_hold(frank, read, hold_id),
@@ -263,7 +226,6 @@ def test_a_change_to_a_request_that_has_moved_on_answers_409_and_saves_nothing(
     stale = {**queued, "status": "waiting_on_filament"}
 
     for response in (
-        set_grams(frank, stale, 200),
         add_hold(frank, stale, spool_id, 10),
         change_hold(frank, stale, hold_id, spool_id, 10),
         remove_hold(frank, stale, hold_id),
@@ -282,7 +244,6 @@ def test_another_requests_choice_or_hold_is_not_found(
     mine, theirs = _approved(sam, frank, pla, 100), _approved(sam, frank, pla, 100)
     elsewhere = {**mine, "choices": theirs["choices"]}
 
-    assert set_grams(frank, elsewhere, 50).status_code == 404
     assert add_hold(frank, elsewhere, _spool(client, pla), 50).status_code == 404
     assert change_hold(frank, mine, _hold_id(theirs), _spool(client, pla), 50).status_code == 404
     assert remove_hold(frank, mine, 9999).status_code == 404
@@ -297,7 +258,6 @@ def test_a_stale_status_answers_409_before_an_unknown_choice_or_hold_answers_404
     spool_id = _spool(client, pla)
 
     for response in (
-        set_grams(frank, stale, 50),
         add_hold(frank, stale, spool_id, 50),
         change_hold(frank, stale, 9999, spool_id, 50),
         remove_hold(frank, stale, 9999),
@@ -318,8 +278,7 @@ def test_hold_changes_send_no_email(
     waiting = _approved(sam, frank, pla, 1500)
     sent(app, outbox)
 
-    read = set_grams(frank, waiting, 800).json()
-    read = change_hold(frank, read, _hold_id(read), _spool(client, pla), 900).json()
+    read = change_hold(frank, waiting, _hold_id(waiting), _spool(client, pla), 900).json()
     remove_hold(frank, read, _hold_id(read))
 
     assert sent(app, outbox) == []
@@ -337,7 +296,6 @@ def test_an_editor_changes_the_holds_of_a_queued_or_waiting_request(
     eddie = person(app, "eddie", Role.EDITOR)
     assert _read(eddie, read["id"])["can_change_holds"] is True
 
-    read = set_grams(eddie, read, 200).json()
     read = change_hold(eddie, read, _hold_id(read), _spool(client, pla), 150).json()
     read = add_hold(eddie, read, _spool(client, pla), 10).json()
     response = remove_hold(eddie, read, _choice(read)["holds"][0]["id"])
@@ -345,7 +303,7 @@ def test_an_editor_changes_the_holds_of_a_queued_or_waiting_request(
     assert response.status_code == 200, response.text
     history = _read(sam, read["id"])["history"]
     changes = [e["username"] for e in history if e["kind"] == "holds_changed"]
-    assert changes == ["eddie"] * 4
+    assert changes == ["eddie"] * 3
 
 
 def test_an_editor_does_not_change_an_approved_requests_holds(
@@ -359,7 +317,6 @@ def test_an_editor_does_not_change_an_approved_requests_holds(
     read = _read(eddie, queued["id"])
 
     for response in (
-        set_grams(eddie, read, 200),
         add_hold(eddie, read, spool_id, 10),
         change_hold(eddie, read, hold_id, spool_id, 10),
         remove_hold(eddie, read, hold_id),
@@ -376,19 +333,21 @@ def test_requesters_viewers_and_viewer_tokens_are_refused_and_requesters_see_the
     pla = stock(client, token, BLACK_PLA, "PLA", "received")
     queued = _approved(sam, frank, pla, 300)
     vic = person(app, "vic", requester=False)
+    hold_id, spool_id = _hold_id(queued), _spool(client, pla)
+    changed = {"from_status": "queued", "spool_id": spool_id, "grams": 200}
     made = make_token(client, Role.VIEWER)
     by_token = client.put(
-        f"{REQUESTS}/{queued['id']}/choices/{_choice(queued)['id']}/grams",
-        json={"from_status": "queued", "grams": 200},
+        f"{REQUESTS}/{queued['id']}/holds/{_hold_id(queued)}",
+        json=changed,
         headers=bearer(made["token"]),
     )
 
     assert by_token.status_code == 403
     assert _read(sam, queued["id"])["can_change_holds"] is False
     for user in (sam, vic):
-        assert set_grams(user, queued, 200).status_code == 403
+        assert change_hold(user, queued, hold_id, spool_id, 200).status_code == 403
         assert remove_hold(user, queued, _hold_id(queued)).status_code == 403
-    assert set_grams(frank, queued, 200).status_code == 200
+    assert change_hold(frank, queued, hold_id, spool_id, 200).status_code == 200
 
     entry = _read(sam, queued["id"])["history"][0]
     assert (entry["kind"], entry["username"]) == ("holds_changed", "frank")

@@ -1,5 +1,4 @@
-"""Changing a request's holds by hand: a choice's grams, and adding, changing and removing
-holds.
+"""Changing a request's holds by hand: adding, changing and removing holds.
 
 For Editors and Admins, signed in or by machine token; each change records which
 (ADR-0028). Each change names the status the caller saw the request in, and is refused STALE when it
@@ -28,31 +27,6 @@ from rollcall.services.made_by import MadeBy
 
 
 class ChangingHolds(Core):
-    def set_grams(
-        self,
-        caller: Principal,
-        request_id: int,
-        choice_id: int,
-        *,
-        seen: RequestStatus,
-        grams: int,
-    ) -> RequestDetail:
-        """Give a filament choice new grams, releasing its holds and holding them again."""
-        return self._change_holds(
-            caller,
-            request_id,
-            seen,
-            lambda session, found, by, now: holds_by_hand.set_grams(
-                session,
-                found,
-                choice_id,
-                expected=seen,
-                grams=grams,
-                by=by,
-                now=now,
-            ),
-        )
-
     def add_hold(
         self,
         caller: Principal,

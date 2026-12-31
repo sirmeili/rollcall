@@ -7,7 +7,7 @@ from api_helpers import CSRF, admin
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
-from request_helpers import REQUESTS, edit, move, person, submitted
+from request_helpers import REQUESTS, move, person, submitted
 from sqlalchemy.orm import Session
 
 from rollcall.db.request_models import PrintRequest
@@ -232,43 +232,5 @@ def test_an_admin_machine_token_moves_a_request_as_no_one(
 # --- Editing and priority once it moves ----------------------------------------------------
 
 
-def test_an_approved_request_can_no_longer_be_edited(sam: TestClient, frank: TestClient) -> None:
-    created = submitted(sam)
-    move(frank, created["id"], "submitted", "approved")
-
-    response = edit(sam, created["id"], title="Changed")
-
-    assert response.status_code == 403
-    assert _read(sam, created["id"])["can_edit"] is False
-
-
 def _priority(user: TestClient, request_id: int, priority: str) -> Response:
     return user.post(f"{REQUESTS}/{request_id}/priority", json={"priority": priority}, headers=CSRF)
-
-
-def test_priority_changes_while_the_request_is_open(
-    app: FastAPI, sam: TestClient, frank: TestClient
-) -> None:
-    created = submitted(sam)
-    move(frank, created["id"], "submitted", "approved")
-    dana = person(app, "dana", Role.EDITOR)
-
-    response = _priority(dana, created["id"], "urgent")
-
-    assert response.status_code == 200
-    assert response.json()["priority"] == "urgent"
-    assert response.json()["can_change_priority"] is True
-
-
-def test_a_closed_requests_priority_stays_as_it_was(
-    app: FastAPI, sam: TestClient, frank: TestClient
-) -> None:
-    created = submitted(sam)
-    move(frank, created["id"], "submitted", "rejected", "No.")
-    dana = person(app, "dana", Role.EDITOR)
-
-    response = _priority(dana, created["id"], "urgent")
-
-    assert response.status_code == 403
-    read = _read(dana, created["id"])
-    assert (read["priority"], read["can_change_priority"]) == ("normal", False)

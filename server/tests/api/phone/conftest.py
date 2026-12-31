@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).parent.parent / "requests"))
 
 from api_helpers import ADMIN_TOKEN, BASE_URL, LAN_CLIENT  # noqa: E402
+from front_door import serve_requests  # noqa: E402
 from stock_helpers import saved  # noqa: E402
 
 from rollcall.config import Settings  # noqa: E402
@@ -36,11 +37,12 @@ def pushes() -> FakePushOutbox:
 @pytest.fixture
 def app(db_url: str, outbox: FakeOutbox, pushes: FakePushOutbox) -> FastAPI:
     settings = Settings(database_url=db_url, admin_token=ADMIN_TOKEN, _env_file=None)
-    return create_app(
+    app = create_app(
         settings,
         mail_transport=outbox,
         push_transport=pushes,
     )
+    return serve_requests(app)
 
 
 @pytest.fixture

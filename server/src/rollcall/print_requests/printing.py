@@ -1,5 +1,8 @@
 """Next to print, job counts, and the moves a printer's print jobs make (#353).
 
+Marking a request and setting its job count are the Rust front door's
+(`server-rs/src/print_requests/printing.rs`). What the printers do with them is here.
+
 **Next to print**: an Editor or Admin marks a request on a printer, while it is Queued, or
 Waiting on Filament with a print job in its current attempt. A printer has at most one mark,
 and a new one replaces it (the old request's history says so); a request may be marked on
@@ -37,32 +40,16 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from rollcall.db.models import Printer, User
 from rollcall.db.print_job_models import PrintJob
 from rollcall.db.request_models import (
     NextToPrint,
     PrintRequest,
-    RequestHistory,
     RequestPrintJob,
 )
 from rollcall.domain.enums import HistoryKind, PrintJobResult, RequestStatus
 from rollcall.print_requests import filament, filament_retry, pipeline, shares, usage
 from rollcall.print_requests.pipeline import Moved, Mover
-from rollcall.print_requests.refused import Refused
 from rollcall.services.made_by import MadeBy
-
-JOB_COUNT_MIN = 1
-JOB_COUNT_MAX = 1000
-JOB_COUNT = "job_count"
-PRINTER = "printer_id"
-
-NOT_MARKABLE = (
-    "Only a Queued request, or one waiting on filament after a print job, can be marked "
-    "next to print."
-)
-NOT_COUNTABLE = "The job count can be changed only while a request is being printed."
-NO_SUCH_PRINTER = "Choose a printer."
-COUNT_RANGE = f"The job count must be {JOB_COUNT_MIN} to {JOB_COUNT_MAX:,}."
 
 S = RequestStatus
 # Where the job count can be changed.
@@ -111,108 +98,6 @@ def markable(request: PrintRequest) -> bool:
 
 def countable(request: PrintRequest) -> bool:
     return request.status in COUNTABLE
-
-
-def _in_range(job_count: int) -> None:
-    if not JOB_COUNT_MIN <= job_count <= JOB_COUNT_MAX:
-        raise Refused.invalid({JOB_COUNT: COUNT_RANGE})
-
-
-def _checked_count(request: PrintRequest, job_count: int) -> int:
-    """The jobs still to print at this job count; refused when out of range or not above
-    the jobs already finished."""
-    _in_range(job_count)
-    finished = _finished(current_jobs(request))
-    if job_count <= finished:
-        raise Refused.invalid({JOB_COUNT: f"Give more than the {finished} already printed."})
-    return job_count - finished
-
-
-def _history(
-    request: PrintRequest, kind: HistoryKind, user: User | None, now: datetime, **values: str
-) -> None:
-    request.history.append(RequestHistory(kind=kind, user=user, at=now, **values))
-    request.updated_at = now
-
-
-def _count(request: PrintRequest, job_count: int, user: User, now: datetime) -> None:
-    if job_count == request.job_count:
-        return
-    _history(
-        request,
-        HistoryKind.JOB_COUNT_CHANGED,
-        user,
-        now,
-        from_value=str(request.job_count),
-        to_value=str(job_count),
-    )
-    request.job_count = job_count
-
-
-def _stale(request: PrintRequest, expected: RequestStatus) -> None:
-    if request.status != expected:
-        raise Refused.stale(pipeline.STALE)
-
-
-def mark(
-    session: Session,
-    request: PrintRequest,
-    printer_id: int,
-    *,
-    expected: RequestStatus,
-    job_count: int | None,
-    user: User,
-    now: datetime,
-) -> None:
-    """Mark the request Next to print on the printer, replacing that printer's mark, and
-    set its job count (1 unless given)."""
-    _stale(request, expected)
-    if not markable(request):
-        raise Refused.forbidden(NOT_MARKABLE)
-    printer = session.get(Printer, printer_id)
-    if printer is None:
-        raise Refused.invalid({PRINTER: NO_SUCH_PRINTER})
-    count = 1 if job_count is None else job_count
-    jobs_left = _checked_count(request, count)
-    existing = session.scalar(select(NextToPrint).where(NextToPrint.printer_id == printer_id))
-    if existing is None or existing.request_id != request.id:
-        if existing is not None:
-            replaced = existing.request
-            replaced.marks.remove(existing)
-            _history(replaced, HistoryKind.UNMARKED, user, now, to_value=printer.name)
-            # Free the printer's one mark before the new one is written.
-            session.flush()
-        request.marks.append(NextToPrint(printer=printer, printer_name=printer.name, marked_at=now))
-        _history(request, HistoryKind.NEXT_TO_PRINT, user, now, to_value=printer.name)
-    _count(request, count, user, now)
-    shares.set_shares(session, request, jobs_left)
-
-
-def set_job_count(
-    session: Session,
-    request: PrintRequest,
-    *,
-    expected: RequestStatus,
-    job_count: int,
-    user: User,
-    now: datetime,
-) -> Moved | None:
-    """Change the current attempt's job count, and set the holds' shares again over the
-    jobs still to print. At or below the jobs already finished (the web app asks first),
-    the count becomes the jobs finished and the request moves to Done, releasing what's
-    left of its holds (#355); that move, which notifies."""
-    _stale(request, expected)
-    if not countable(request):
-        raise Refused.forbidden(NOT_COUNTABLE)
-    _in_range(job_count)
-    finished = _finished(current_jobs(request))
-    if finished and job_count <= finished:
-        _count(request, finished, user, now)
-        return _move(session, request, S.DONE, now, None)
-    jobs_left = _checked_count(request, job_count)
-    _count(request, job_count, user, now)
-    shares.set_shares(session, request, jobs_left)
-    return None
 
 
 # The printer's moves

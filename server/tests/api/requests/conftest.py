@@ -10,6 +10,7 @@ from api_helpers import ADMIN_TOKEN, BASE_URL, LAN_CLIENT, register
 from fake_outbox import FakeOutbox
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from front_door import serve_requests
 from sqlalchemy.orm import Session
 from stock_helpers import saved
 
@@ -26,7 +27,7 @@ def outbox() -> FakeOutbox:
 @pytest.fixture
 def app(db_url: str, outbox: FakeOutbox) -> FastAPI:
     settings = Settings(database_url=db_url, admin_token=ADMIN_TOKEN, _env_file=None)
-    return create_app(settings, mail_transport=outbox)
+    return serve_requests(create_app(settings, mail_transport=outbox))
 
 
 @pytest.fixture

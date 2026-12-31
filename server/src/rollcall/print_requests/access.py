@@ -154,3 +154,16 @@ def may_put_in(principal: Principal, request: PrintRequest, collection: Collecti
     return may_put_requests_in(principal, request) and (
         manages_collections(principal) or owns(principal, collection)
     )
+
+
+NOT_A_REQUESTER = "You can no longer submit or edit print requests."
+
+
+def may_edit(request: PrintRequest, user: User | None) -> bool:
+    """Only its requester edits a request, while they are still a Requester and it is Submitted."""
+    return (
+        user is not None
+        and request.requester_id == user.id
+        and user.requester
+        and request.status is RequestStatus.SUBMITTED
+    )

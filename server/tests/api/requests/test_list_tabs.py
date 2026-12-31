@@ -149,14 +149,3 @@ def test_a_requester_sees_only_their_own_on_both_tabs_whatever_they_ask(
     assert _ids(sam, "?status=queued") == [mine]
     assert _ids(sam, "?mine=false") == [mine]
     assert _ids(sam, "?tab=closed&mine=false") == [mine_closed]
-
-
-def test_the_requests_link_still_counts_only_submitted_requests(
-    app: FastAPI, client: TestClient, db: Session
-) -> None:
-    sam = person(app, "sam")
-    submitted(sam)
-    _moved(db, submitted(sam)["id"], "queued")
-    _moved(db, submitted(sam)["id"], "rejected")
-
-    assert signed_in(app, Role.EDITOR).get(f"{REQUESTS}/count").json() == {"submitted": 1}

@@ -5,7 +5,7 @@ a signed-in person's."""
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, bearer, make_token
+from api_helpers import CSRF, admin, bearer, listed_spools, make_token
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import REQUESTS, person, put_in, stock, submitted
@@ -145,18 +145,16 @@ def test_an_editor_token_changes_no_holds_while_a_request_is_approved_and_an_adm
     put_in(frank, created["id"], "approved")
     editor = make_token(client, Role.EDITOR, name="Kitchen HA")
     agent = make_token(client, Role.ADMIN, name="Agent")
-    path = f"{REQUESTS}/{created['id']}/choices/{choice['id']}/grams"
-    body = {"from_status": "approved", "grams": 50}
+    path = f"{REQUESTS}/{created['id']}/choices/{choice['id']}/holds"
+    [spool] = listed_spools(client, pla)
+    body = {"from_status": "approved", "spool_id": spool["id"], "grams": 50}
 
-    by_editor = client.put(path, json=body, headers=bearer(editor["token"]))
-    by_admin = client.put(path, json=body, headers=bearer(agent["token"]))
+    by_editor = client.post(path, json=body, headers=bearer(editor["token"]))
+    by_admin = client.post(path, json=body, headers=bearer(agent["token"]))
 
     assert (by_editor.status_code, by_editor.json()["detail"]) == (403, EDITORS_NOT_NOW)
     assert by_admin.status_code == 200, by_admin.text
-    # Covered now, so it moved on to Queued by itself after the change.
-    automatic, changed = by_admin.json()["history"][:2]
-    assert (automatic["to_value"], automatic["automatic"]) == ("queued", True)
-    assert _by(changed) == ("holds_changed", None, "Agent")
+    assert _by(by_admin.json()["history"][0]) == ("holds_changed", None, "Agent")
 
 
 def test_a_viewer_token_and_the_admin_token_change_no_holds(

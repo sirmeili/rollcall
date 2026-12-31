@@ -2,7 +2,7 @@
 
 The FastAPI server for RollCall, and the Docker image it ships in. See the [repository README](../README.md) for the project overview.
 
-The server is moving to Rust, one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)). In the image, a Rust front door runs it as its child process, brings the database up to date before that, and answers health, scans, changes to spools and products, the stock, Activity, Review and Stats pages, sign-in, users, machine tokens, scanners, phones, settings and the test email itself: see [server-rs/README.md](../server-rs/README.md).
+The server is moving to Rust, one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)). In the image, a Rust front door runs it as its child process, brings the database up to date before that, and answers health, scans, changes to spools and products, the stock, Activity, Review and Stats pages, print requests, sign-in, users, machine tokens, scanners, phones, settings and the test email itself: see [server-rs/README.md](../server-rs/README.md).
 
 ## Development
 
@@ -125,7 +125,7 @@ On the server, run `docker compose exec rollcall rc-admin reparse-model-files`. 
 
 ## Catalog
 
-The [front door](../server-rs/README.md) downloads the catalog, links products to it and answers its routes. This server only reads it, from the database, for print requests and the MCP tools.
+The [front door](../server-rs/README.md) downloads the catalog, links products to it and answers its routes. This server only reads it, from the database, for uploaded model files and the MCP tools.
 
 The server keeps a local **catalog** of Bambu Lab's colors, copied from the Open Filament Database (OFDB, MIT license), and a copy of BambuStudio's color code list (AGPL-3.0, downloaded, never stored in this repo), for the Catalog page (`GET /api/v1/catalog`, any signed-in user). The Settings page's Catalog card (Admin) sets the schedule, the similarity cutoff and the Store address, shows each source's last successful sync, last attempt and its result, and OFDB's dataset version (`GET /api/v1/catalog/sync`), and has **Refresh now** (`POST /api/v1/catalog/sync`).
 

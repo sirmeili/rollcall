@@ -1,9 +1,5 @@
-"""Uploading a model file, submitting and editing a request, and changing its priority
-(ADR-0023).
-
-Each action checks its gate and the request's own rules, then saves its change in one
-transaction (`Core._saved`).
-"""
+"""Uploading a request's model file, and downloading it (ADR-0023). The Rust front door
+(`server-rs/src/print_requests/`) saves the request that an upload is for."""
 
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -11,16 +7,12 @@ from pathlib import Path
 from uuid import UUID
 
 from rollcall.auth import Principal
-from rollcall.domain.enums import ModelFileKind, Priority
-from rollcall.print_requests import notifications, request_collections, service
+from rollcall.domain.enums import ModelFileKind
 from rollcall.print_requests.core import Core
 from rollcall.print_requests.gates import Gate
 from rollcall.print_requests.model_details import ModelDetails
 from rollcall.print_requests.refused import Refused
-from rollcall.print_requests.rules import RequestFields
 from rollcall.print_requests.suggestions import SuggestedDetails, suggested_details
-from rollcall.print_requests.views import RequestDetail
-from rollcall.services.made_by import MadeBy
 
 NO_FILE = "this request has no file"
 
@@ -69,50 +61,6 @@ class Requesting(Core):
                 self._parts.settings.similarity_cutoff(),
             ),
         )
-
-    def submit(self, caller: Principal, fields: RequestFields) -> RequestDetail:
-        """A Requester's new request, Submitted, in the collection sent, if any. Editors and
-        Admins are told of it."""
-        user = self.check(caller, Gate.SUBMIT)
-        clock = self._parts.clock
-        created = service.submit(self._session, user, fields, today=clock.today(), now=clock.now())
-        self._session.flush()
-        request_collections.place(self._session, caller, created, fields.collection_id, clock.now())
-        return self._saved(
-            caller, created, self._notify(lambda: notifications.new_request(created))
-        )
-
-    def edit(self, caller: Principal, request_id: int, fields: RequestFields) -> RequestDetail:
-        """The requester sends every field again, while the request is Submitted; its
-        collection is left as it is when none is sent. A model file the edit replaced or
-        removed is deleted once the edit is saved."""
-        user = self.check(caller, Gate.EDIT)
-        found = self._find(caller, request_id)
-        files = self._parts.model_files
-        clock = self._parts.clock
-        saved = service.edit(
-            self._session,
-            found,
-            user,
-            fields,
-            today=clock.today(),
-            now=clock.now(),
-            file_on_disk=files.exists(found.file_stored_name),
-        )
-        if not fields.keeps_collection:
-            request_collections.place(
-                self._session, caller, found, fields.collection_id, clock.now()
-            )
-        return self._saved(caller, found, lambda: files.delete(saved.old_file))
-
-    def change_priority(
-        self, caller: Principal, request_id: int, priority: Priority
-    ) -> RequestDetail:
-        """An Editor's or Admin's triage of an open request."""
-        self.check(caller, Gate.PRIORITY)
-        found = self._find(caller, request_id)
-        service.change_priority(found, MadeBy.of(caller), priority, now=self._parts.clock.now())
-        return self._saved(caller, found)
 
     def model_file(self, caller: Principal, request_id: int) -> StoredModel:
         """The request's model file, to download; NOT_FOUND when it has none on disk."""

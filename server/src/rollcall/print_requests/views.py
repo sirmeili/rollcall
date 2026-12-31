@@ -28,6 +28,7 @@ from rollcall.print_requests.access import (
     is_admin,
     may_change_holds,
     may_change_photos,
+    may_edit,
     may_put_requests_in,
     may_see_collection,
     movers,
@@ -45,7 +46,6 @@ from rollcall.print_requests.parts import Parts
 from rollcall.print_requests.pipeline import allowed_moves, attempt
 from rollcall.print_requests.printing import Progress
 from rollcall.print_requests.read import model_source
-from rollcall.print_requests.service import why_not_editable
 from rollcall.print_requests.suggestions import SuggestedDetails, suggested_details
 from rollcall.print_requests.usage_views import SpoolUsage, usage_of
 from rollcall.services import holds, shopping_list
@@ -311,11 +311,6 @@ def _file(request: PrintRequest, parts: Parts) -> ModelFile | None:
     )
 
 
-def _may_edit(caller: Principal, request: PrintRequest) -> bool:
-    user = caller.user
-    return user is not None and why_not_editable(request, user) is None
-
-
 def _holds(session: Session, choice: FilamentChoice) -> list[Hold]:
     return [
         Hold(
@@ -488,7 +483,7 @@ def detail_of(
         history=_history(caller, request),
         created_at=request.created_at,
         updated_at=request.updated_at,
-        may_edit=_may_edit(caller, request),
+        may_edit=may_edit(request, caller.user),
         may_change_priority=sees_every_request(caller) and not request.status.closed,
         may_change_photos=may_change_photos(caller, request),
         may_change_holds=may_change_holds(caller, request),

@@ -17,7 +17,6 @@ from request_helpers import (
     BLACK,
     JADE_WHITE,
     REQUESTS,
-    edit,
     fixture,
     person,
     submitted,
@@ -111,23 +110,6 @@ def test_saving_the_request_keeps_the_uploads_details(sam: TestClient) -> None:
 
 def test_a_request_with_no_file_has_no_details(sam: TestClient) -> None:
     assert submitted(sam)["model_details"] is None
-
-
-def test_replacing_the_file_replaces_its_details(sam: TestClient) -> None:
-    created = with_file(sam, uploaded(sam, fixture("project.3mf")))
-
-    replaced = edit(sam, created["id"], upload_id=uploaded(sam, ASCII_STL, "cube.stl")["id"])
-
-    assert replaced.json()["model_details"] is None
-
-
-def test_removing_the_file_removes_its_details(sam: TestClient) -> None:
-    created = with_file(sam, uploaded(sam, fixture("project.3mf")))
-
-    response = edit(sam, created["id"], remove_file=True)
-
-    assert response.status_code == 200, response.text
-    assert response.json()["model_details"] is None
 
 
 def test_editors_and_admins_see_the_details(app: FastAPI, sam: TestClient) -> None:

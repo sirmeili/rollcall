@@ -20,6 +20,7 @@ from rollcall.services.shopping_list import add_by_hand
 # The print request tests' helpers: Requesters, stock on the shelf, and request bodies.
 sys.path.insert(0, str(Path(__file__).parent.parent / "requests"))
 
+from front_door import serve_requests  # noqa: E402
 from request_helpers import REQUESTS, person, stock, submitted  # noqa: E402
 
 
@@ -27,6 +28,7 @@ from request_helpers import REQUESTS, person, stock, submitted  # noqa: E402
 def shopping(app: FastAPI, client: TestClient, token: str) -> None:
     """One sealed 1 kg spool of Black PLA, which sam's approved request for 1500 g is short
     of; and 2 spools of White PLA added by hand by frank, 1 of them on order."""
+    serve_requests(app)
     black = stock(client, token, "000000FF", "PLA", "received")
     white = stock(client, token, "FFFFFFFF", "PLA", "received")
     sam = person(app, "sam")

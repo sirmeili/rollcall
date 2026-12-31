@@ -51,23 +51,6 @@ def test_a_move_with_a_token_is_by_the_token_and_the_automatic_move_after_it_is_
     assert _by(submitted_entry) == ("sam", None)
 
 
-def test_a_priority_change_with_a_token_is_by_the_token(
-    client: TestClient, sam: TestClient
-) -> None:
-    created = submitted(sam)
-    ha = make_token(client, Role.EDITOR, name="Kitchen HA")
-
-    response = client.post(
-        f"{REQUESTS}/{created['id']}/priority",
-        json={"priority": "urgent"},
-        headers=bearer(ha["token"]),
-    )
-
-    assert response.status_code == 200, response.text
-    [changed, _] = response.json()["history"]
-    assert (changed["kind"], *_by(changed)) == ("priority_changed", None, "Kitchen HA")
-
-
 def test_the_token_name_still_shows_once_the_token_is_revoked(
     client: TestClient, sam: TestClient, agent: dict
 ) -> None:

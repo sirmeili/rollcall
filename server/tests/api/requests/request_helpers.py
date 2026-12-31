@@ -95,10 +95,6 @@ def submitted(user: TestClient, **overrides: Any) -> dict[str, Any]:
     return response.json()
 
 
-def edit(user: TestClient, request_id: int, **overrides: Any) -> Response:
-    return user.patch(f"{REQUESTS}/{request_id}", json=request_body(**overrides), headers=CSRF)
-
-
 def approve_body(request: dict[str, Any], grams: int = 10, note: str = "") -> dict[str, Any]:
     """Approve, with the same grams for every filament choice."""
     return {
