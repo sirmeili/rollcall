@@ -1,0 +1,19 @@
+---
+source: tests/model_uploads.rs
+expression: said
+---
+"lamp.3mf" -> "lamp.3mf"
+"..\\..\\Desktop/évil<\"name\">.3mf" -> "évil__name__.3mf"
+"../../etc/passwd" -> "passwd"
+"folder/" -> "model.3mf"
+"" -> "model.3mf"
+" . .. " -> "model.3mf"
+"...hidden.3mf " -> "hidden.3mf"
+"tab\tnew\nline\0\u{7f}\u{200b}.3mf" -> "tabnewline.3mf"
+"a  b (1)+c,d=e@f-g_h.3mf" -> "a  b (1)+c,d=e@f-g_h.3mf"
+"plate; rm -rf $HOME & 'x' `y` #1 %41.3mf" -> "plate_ rm -rf _HOME _ _x_ _y_ _1 _41.3mf"
+"cafe\u{301}.3mf" -> "café.3mf"
+"灯具 ランプ лампа 등.3mf" -> "灯具 ランプ лампа 등.3mf"
+"हिन\u{94d}दी ²½Ⅳ٣①.3mf" -> "ह_न_द_ ²½Ⅳ٣①.3mf"
+"😀 lamp\u{a0}\u{2003}x\u{ad}\u{e000}.3mf" -> "_ lampx.3mf"
+an STL without a name -> "model.stl"

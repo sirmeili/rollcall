@@ -7,7 +7,7 @@ use std::io::{self, ErrorKind};
 
 use axum::Json;
 use axum::body::Body;
-use axum::extract::{RawQuery, State};
+use axum::extract::{FromRequestParts, Request, State};
 use axum::http::header::CONTENT_DISPOSITION;
 use axum::http::{HeaderMap, HeaderValue, StatusCode, Uri};
 use axum::response::Response;
@@ -16,15 +16,17 @@ use tokio::sync::Semaphore;
 use tokio::task::spawn_blocking;
 
 use super::detail::{Answer, answer};
-use super::file_names::{LONGEST_NAME, shown_as};
 use super::gates::{ChangesPhotos, Opens};
 use super::history::{self, Entry, Kind, Who};
+use super::names::{LONGEST_NAME, content_disposition};
 use super::photos::{self, MOST_PHOTOS, Photo, Upload};
 use super::request::{PrintRequest, touch};
 use super::status::Status;
 use super::{files, notices};
 use crate::answers::Failure;
 use crate::app::App;
+use crate::around::LARGEST_PHOTO;
+use crate::body::UploadBody;
 use crate::catalog::CatalogSettings;
 use crate::pictures::{self, Mistake};
 use crate::query::{Query, number_before_last, number_before_two, uuid_in_path};
@@ -32,9 +34,6 @@ use crate::sent::{Sent, read_body};
 use crate::stock::Change;
 use crate::values::uuid;
 use crate::web_app::File;
-
-/// The largest photo, in bytes.
-pub const LARGEST_PHOTO: usize = 20 * 1024 * 1024;
 
 /// One of 40 megapixels takes some 250 MB of memory while its copies are made.
 static BEING_READ: Semaphore = Semaphore::const_new(2);
@@ -48,12 +47,14 @@ pub struct Uploaded {
 
 /// `POST /api/v1/requests/photo-uploads`: the body is the photo itself.
 pub async fn upload_photo(
-    ChangesPhotos { user, .. }: ChangesPhotos,
     State(app): State<App>,
-    RawQuery(query): RawQuery,
-    body: Body,
+    request: Request,
 ) -> Result<(StatusCode, Json<Uploaded>), Failure> {
-    let mut query = Query::parse(&query.unwrap_or_default());
+    let (mut head, body) = request.into_parts();
+    // Also when it is refused before it was read: dropping this reads the rest.
+    let body = Body::new(UploadBody::new(body));
+    let ChangesPhotos { user, .. } = ChangesPhotos::from_request_parts(&mut head, &app).await?;
+    let mut query = Query::parse(head.uri.query().unwrap_or_default());
     let name = query.text("name", LONGEST_NAME).unwrap_or_default();
     query.check()?;
     let file = read_body(body, LARGEST_PHOTO).await?;
@@ -179,7 +180,7 @@ pub async fn get_photo(
     })?;
     let mut shown = file.answer(&headers);
     if shown.status().is_success() {
-        let name = HeaderValue::from_str(&shown_as(&photo.file_name));
+        let name = HeaderValue::from_str(&content_disposition(&photo.file_name, "inline"));
         let name = name.map_err(|error| Failure::broken("a photo's name", error))?;
         shown.headers_mut().insert(CONTENT_DISPOSITION, name);
     }

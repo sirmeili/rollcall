@@ -11,9 +11,9 @@ use time::Duration;
 use tokio::task::spawn_blocking;
 use uuid::{Builder, Uuid};
 
-use super::file_names::clean;
 use super::files;
 use super::history::{self, Entry, Kind, Who};
+use super::names::clean_name;
 use super::request::touch;
 use crate::answers::Failure;
 use crate::app::App;
@@ -85,7 +85,7 @@ pub struct Upload {
 pub async fn store(app: &App, user: i64, name: &str, copies: Copies) -> Result<Upload, Failure> {
     let upload = Upload {
         id: Builder::from_random_bytes(random::bytes()?).into_uuid(),
-        name: clean(name, &format!("photo{}", copies.ending)),
+        name: clean_name(name, &format!("photo{}", copies.ending)),
     };
     let random_name = |ending| random::bytes::<16>().map(|it| to_hex(&it).to_lowercase() + ending);
     let names = [random_name(copies.ending)?, random_name(".jpg")?];

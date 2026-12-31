@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE filament_choice SET model_filament = NULL\n                 WHERE request_id = ? AND model_filament NOT IN\n                       (SELECT value ->> 'number' FROM json_each(?, '$.model_filaments'))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "710a94aeae3ad41a1326740cd885681c6dadfae2217d11abe78eda637c6a9947"
+}

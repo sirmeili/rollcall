@@ -1,0 +1,6 @@
+---
+source: tests/model_reading.rs
+expression: "desk.shelf.stored(&[\"request_upload\"]).await"
+---
+request_upload
+'<id 0>', 3, 'file', 'model.3mf', 41466, '7db1221ff3c2423137ddc494ef4f4f6951d0ad3de94e76ef831eae5bc3d1dbfe', '3mf', '<now>', '{"slicer": {"name": "BambuStudio", "version": "02.09.01.70"}, "sliced": false, "plates": [{"number": 1, "seconds": null, "grams": null, "objects": ["tile.stl"]}, {"number": 2, "seconds": null, "grams": null, "objects": ["peg.stl"]}], "model_filaments": [{"number": 1, "type": "PLA", "color": "8E9089", "grams": null}, {"number": 2, "type": "PLA", "color": "000000", "grams": null}, {"number": 3, "type": "PLA", "color": "C12E1F", "grams": null}], "parts": [{"name": "tile.stl", "plate": 1, "model_filament": 1}, {"name": "badge.stl", "plate": 1, "model_filament": 2}, {"name": "peg.stl", "plate": 2, "model_filament": 3}], "warnings": ["Not sliced: no grams or time in this file."], "parser_version": 1}'

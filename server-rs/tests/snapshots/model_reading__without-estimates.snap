@@ -1,0 +1,41 @@
+---
+source: tests/model_reading.rs
+expression: slice_info
+---
+{
+  "parser_version": 1,
+  "slicer": {
+    "name": "BambuStudio",
+    "version": "02.09.01.70"
+  },
+  "sliced": false,
+  "plates": [
+    {
+      "number": 1,
+      "seconds": null,
+      "grams": null,
+      "objects": [
+        "box"
+      ]
+    }
+  ],
+  "model_filaments": [
+    {
+      "number": 2,
+      "type": "PLA",
+      "color": null,
+      "grams": null,
+      "similar": []
+    }
+  ],
+  "parts": [
+    {
+      "name": "box.stl",
+      "plate": 1,
+      "model_filament": 2
+    }
+  ],
+  "warnings": [
+    "Couldn't read the slicer's estimates: grams and time will be entered by hand."
+  ]
+}

@@ -18,7 +18,7 @@ use crate::accounts::users::{add_user, list_users, update_user};
 use crate::accounts::{Setup, Throttle};
 use crate::api_docs;
 use crate::app_settings::{get_group, reset_setting, save_group};
-use crate::around::{around, around_upload};
+use crate::around::around;
 use crate::callers::Admin;
 use crate::catalog::{CatalogSync, get_catalog, get_sync_status, refresh_now};
 use crate::clock::Clock;
@@ -34,9 +34,9 @@ use crate::health::get_health;
 use crate::inventory::{get_inventory, get_product};
 use crate::mail::{MailSender, get_status, send_test_email};
 use crate::print_requests::{
-    LARGEST_PHOTO, add_hold, add_photos, change_hold, change_priority, count_requests, edit,
-    get_photo, get_request, list_requests, mark_next_to_print, move_request, remove_hold,
-    remove_photo, set_grams, set_job_count, submit, upload_photo,
+    add_hold, add_photos, change_hold, change_priority, count_requests, download, edit, get_photo,
+    get_request, list_requests, mark_next_to_print, move_request, remove_hold, remove_photo,
+    set_grams, set_job_count, submit, upload, upload_photo,
 };
 use crate::products::{add_product, list_products, update_product};
 use crate::push::{PushSender, VapidKeys, get_config, register, remove, send_test};
@@ -117,6 +117,10 @@ impl App {
         })
     }
 
+    pub(crate) fn clock(&self) -> Arc<dyn Clock> {
+        self.clock.clone()
+    }
+
     pub(crate) fn now(&self) -> Time {
         Time::of(self.clock.now())
     }
@@ -167,12 +171,6 @@ pub fn routes(app: App) -> Router {
         )
         .merge(shopping_list_routes())
         .merge(request_routes())
-        // Uploading a model file is still the Python server's. For other methods, this has the form
-        // of a request's path.
-        .route(
-            "/api/v1/requests/uploads",
-            route(get(get_request).patch(edit)).post(unrouted.clone()),
-        )
         .route("/api/v1/auth/login", route_without_get(post(login)))
         .route("/api/v1/auth/logout", route_without_get(post(logout)))
         .route("/api/v1/auth/me", route(get(get_me).patch(update_me)))
@@ -368,6 +366,15 @@ fn request_routes() -> Router<App> {
             "/api/v1/requests/{request_id}",
             route(get(get_request).patch(edit)),
         )
+        // For other methods, this has the form of a request's path.
+        .route(
+            "/api/v1/requests/uploads",
+            route(get(get_request).patch(edit).post(upload)),
+        )
+        .route(
+            "/api/v1/requests/{request_id}/file",
+            read_only(get(download)),
+        )
         .route(
             "/api/v1/requests/{request_id}/priority",
             route_without_get(post(change_priority)),
@@ -399,8 +406,7 @@ fn request_routes() -> Router<App> {
         // For other methods, this has the form of a request's path.
         .route(
             "/api/v1/requests/photo-uploads",
-            route(get(get_request).patch(edit))
-                .post(upload_photo.layer(from_fn_with_state(LARGEST_PHOTO, around_upload))),
+            route(get(get_request).patch(edit).post(upload_photo)),
         )
         .route(
             "/api/v1/requests/{request_id}/photos",

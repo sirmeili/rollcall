@@ -110,7 +110,7 @@ Backups hold the database only. The model files and photos uploaded with print r
 
 ## Model file details
 
-A 3MF's details (its slicer, plates, model filaments and parts) are read once, when it is uploaded, and stored with the request; nothing is read when a page is viewed. To read every 3MF saved on a request again with the current parser, for requests saved before 3MFs were read or files read by an older version, run:
+A 3MF's details (its slicer, plates, model filaments and parts) are read once, when it is uploaded, and stored with the request; nothing is read when a page is viewed. To read every 3MF saved on a request again with the current parser, for requests saved before 3MFs were read or files read by an older version, run the command below. It reads them with this server's own reader; the [front door](../server-rs/README.md) reads a file as it is uploaded, and both find the same in a slicer's file.
 
 ```powershell
 uv run rc-admin reparse-model-files
@@ -125,7 +125,7 @@ On the server, run `docker compose exec rollcall rc-admin reparse-model-files`. 
 
 ## Catalog
 
-The [front door](../server-rs/README.md) downloads the catalog, links products to it and answers its routes. This server only reads it, from the database, for uploaded model files and the MCP tools.
+The [front door](../server-rs/README.md) downloads the catalog, links products to it and answers its routes. This server only reads it, from the database, for print requests and the MCP tools.
 
 The server keeps a local **catalog** of Bambu Lab's colors, copied from the Open Filament Database (OFDB, MIT license), and a copy of BambuStudio's color code list (AGPL-3.0, downloaded, never stored in this repo), for the Catalog page (`GET /api/v1/catalog`, any signed-in user). The Settings page's Catalog card (Admin) sets the schedule, the similarity cutoff and the Store address, shows each source's last successful sync, last attempt and its result, and OFDB's dataset version (`GET /api/v1/catalog/sync`), and has **Refresh now** (`POST /api/v1/catalog/sync`).
 

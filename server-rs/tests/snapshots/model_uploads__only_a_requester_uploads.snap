@@ -1,0 +1,36 @@
+---
+source: tests/model_uploads.rs
+expression: said
+---
+vic-session
+403 {"detail":"You can no longer submit or edit print requests."}
+
+editor-session
+403 {"detail":"You can no longer submit or edit print requests."}
+
+admin-session
+403 {"detail":"You can no longer submit or edit print requests."}
+
+viewer
+403 {"detail":"You can no longer submit or edit print requests."}
+
+editor
+403 {"detail":"You can no longer submit or edit print requests."}
+
+admin
+403 {"detail":"You can no longer submit or edit print requests."}
+
+a scanner
+403 {"detail":"You can no longer submit or edit print requests."}
+
+ADMIN_TOKEN
+403 {"detail":"You can no longer submit or edit print requests."}
+
+nobody
+401 {"detail":"Not signed in or invalid token"}
+
+another site
+403 {"detail":"missing x-requested-with header"}
+
+a long name
+403 {"detail":"You can no longer submit or edit print requests."}

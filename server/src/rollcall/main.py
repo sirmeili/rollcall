@@ -11,7 +11,6 @@ from rollcall.api import (
     print_jobs,
     printers,
     request_collections,
-    request_files,
     request_job_usage,
     request_print_jobs,
     requests,
@@ -43,7 +42,7 @@ from rollcall.notifications.nearly_out import (
 from rollcall.notifications.notifier import Notifier
 from rollcall.poll import Poll
 from rollcall.print_requests import filament_retry, needs, printer_moves
-from rollcall.print_requests.files import MAX_MODEL_BYTES, ModelFiles, files_dir
+from rollcall.print_requests.files import ModelFiles, files_dir
 from rollcall.print_requests.interface import Clock, Parts
 from rollcall.print_requests.job_requests import JOB_REQUESTS
 from rollcall.print_requests.refused import Refused
@@ -179,12 +178,7 @@ def create_app(
     app.state.request_needs_reader = needs.request_needs
     app.add_exception_handler(RequestValidationError, validation_error)
     app.add_exception_handler(Refused, requests.refused)
-    app.add_middleware(
-        BodySizeLimitMiddleware,
-        larger={
-            ("POST", API_PREFIX + request_files.UPLOAD_PATH): MAX_MODEL_BYTES,
-        },
-    )
+    app.add_middleware(BodySizeLimitMiddleware)
     app.add_middleware(SessionRenewalMiddleware)
     # Added last, so it runs first: headers go on every response, including a 413.
     app.add_middleware(SecurityHeadersMiddleware)
@@ -192,7 +186,6 @@ def create_app(
         print_jobs,
         printers,
         app_settings,
-        request_files,
         request_job_usage,
         request_print_jobs,
         collections,
