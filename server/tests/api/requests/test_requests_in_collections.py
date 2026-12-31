@@ -5,7 +5,7 @@ the Collection page's requests, request detail's collection, and last activity."
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from api_helpers import CSRF, admin, bearer, signed_in
+from api_helpers import CSRF, bearer, make_token, signed_in
 from collection_helpers import COLLECTIONS, created, names, problems
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -209,9 +209,7 @@ def test_who_may_change_a_requests_collection_is_on_the_request(
 def test_a_machine_token_may_not_place_a_request(app: FastAPI, client: TestClient) -> None:
     sam = person(app, "sam")
     made = submitted(sam)
-    token = client.post(
-        "/api/v1/tokens", json={"name": "Script", "role": "admin"}, headers=admin()
-    ).json()["token"]
+    token = make_token(client, Role.ADMIN)["token"]
 
     refused = client.put(
         f"{REQUESTS}/{made['id']}/collection", json={"collection_id": None}, headers=bearer(token)

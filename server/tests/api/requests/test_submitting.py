@@ -66,17 +66,6 @@ def test_submitting_writes_the_first_history_entry(app: FastAPI, client: TestCli
     assert history[0]["at"] is not None
 
 
-def test_me_says_a_requester_has_requests_once_they_submit(
-    app: FastAPI, client: TestClient
-) -> None:
-    sam = person(app, "sam")
-    assert sam.get("/api/v1/auth/me").json()["has_requests"] is False
-
-    submitted(sam)
-
-    assert sam.get("/api/v1/auth/me").json()["has_requests"] is True
-
-
 def test_an_editor_or_admin_who_is_a_requester_submits_too(
     app: FastAPI, client: TestClient
 ) -> None:

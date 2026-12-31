@@ -3,7 +3,7 @@
 from typing import Any
 
 import pytest
-from api_helpers import admin
+from api_helpers import change_user
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import REQUESTS, edit, move, person, submitted
@@ -68,7 +68,7 @@ def test_a_former_requester_still_cancels_but_cannot_edit(
     client: TestClient, sam: TestClient
 ) -> None:
     created = submitted(sam)
-    client.patch("/api/v1/users/1", json={"requester": False}, headers=admin())
+    change_user(sam, requester=False)
 
     assert edit(sam, created["id"], title="Changed").status_code == 403
     assert move(sam, created["id"], "submitted", "cancelled").status_code == 200

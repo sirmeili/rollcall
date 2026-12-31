@@ -8,7 +8,16 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from api_helpers import ADMIN_TOKEN, BASE_URL, CSRF, LAN_CLIENT, admin, signed_in
+from api_helpers import (
+    ADMIN_TOKEN,
+    BASE_URL,
+    CSRF,
+    LAN_CLIENT,
+    admin,
+    change_user,
+    choose,
+    signed_in,
+)
 from email_helpers import email_on
 from fake_push_outbox import FakePushOutbox, vapid_claims
 from fastapi import FastAPI
@@ -20,6 +29,7 @@ from test_photos import add_photos, jpeg, move, printing, uploaded_photo
 
 from rollcall.config import Settings
 from rollcall.db.models import Printer, Spool
+from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
 from rollcall.main import create_app
 from rollcall.notifications.notification import Notification
@@ -27,17 +37,7 @@ from rollcall.printer.report import TrayReport
 from rollcall.services.ams import ingest
 
 API = "/api/v1"
-ACCOUNT = f"{API}/auth/me"
 TITLE = "Lithophane lamp shade"
-
-
-def _phone_off(user: TestClient, kind: str) -> None:
-    response = user.patch(
-        ACCOUNT,
-        json={"notifications": [{"kind": kind, "channel": "phone", "on": False}]},
-        headers=CSRF,
-    )
-    assert response.status_code == 200, response.text
 
 
 def test_an_admin_hears_of_a_new_request_on_their_phone(
@@ -101,7 +101,7 @@ def test_a_kind_turned_off_for_phone_isnt_sent_to_the_phone(
 ) -> None:
     frank = person(app, "frank", Role.ADMIN, requester=False)
     users_phone(frank)
-    _phone_off(frank, "new_request")
+    choose(frank, "new_request", "phone", False)
 
     submitted(person(app, "sam"), title=TITLE)
 
@@ -114,9 +114,7 @@ def test_a_disabled_user_gets_none(
     frank = person(app, "frank", Role.ADMIN, requester=False)
     users_phone(frank)
     person(app, "boss", Role.ADMIN, requester=False)
-    frank_id = frank.get(ACCOUNT).json()["id"]
-    disabled = client.patch(f"{API}/users/{frank_id}", json={"disabled": True}, headers=admin())
-    assert disabled.status_code == 200, disabled.text
+    change_user(frank, disabled_at=utcnow())
 
     submitted(person(app, "sam"), title=TITLE)
 

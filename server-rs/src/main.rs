@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use rollcall::app::{App, routes};
+use rollcall::clock::SystemClock;
 use rollcall::connections::{Connections, IDLE};
 use rollcall::database::Database;
 use rollcall::options::Options;
@@ -81,12 +82,8 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
     eprintln!("rollcall: listening on http://{}", listener.local_addr()?);
 
     let connections = Connections::new(IDLE);
-    let app = App {
-        python: Arc::from(socket),
-        settings: Arc::new(settings),
-        database: database.clone(),
-        web: Arc::new(web),
-    };
+    let clock = Arc::new(SystemClock::start());
+    let app = App::new(Arc::from(socket), settings, database.clone(), web, clock).await?;
     tokio::select! {
         why = python.keep_running() => {
             eprintln!("rollcall: the Python server can't start: {why}");

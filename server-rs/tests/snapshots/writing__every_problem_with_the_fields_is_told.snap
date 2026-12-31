@@ -1,0 +1,83 @@
+---
+source: tests/writing.rs
+expression: said
+---
+POST /api/v1/tokens {}
+["body","name"] "missing" "Field required"
+["body","role"] "missing" "Field required"
+
+POST /api/v1/tokens {"z":1,"role":"VIEWER","a":{"b":[]}}
+["body","name"] "missing" "Field required"
+["body","role"] "enum" "Input should be 'viewer', 'editor' or 'admin'"
+["body","z"] "extra_forbidden" "Extra inputs are not permitted"
+["body","a"] "extra_forbidden" "Extra inputs are not permitted"
+
+POST /api/v1/tokens {"name":null,"role":null}
+["body","name"] "string_type" "Input should be a valid string"
+["body","role"] "enum" "Input should be 'viewer', 'editor' or 'admin'"
+
+POST /api/v1/tokens {"name":1,"role":2}
+["body","name"] "string_type" "Input should be a valid string"
+["body","role"] "enum" "Input should be 'viewer', 'editor' or 'admin'"
+
+POST /api/v1/tokens {"name":["a"],"role":["viewer"]}
+["body","name"] "string_type" "Input should be a valid string"
+["body","role"] "enum" "Input should be 'viewer', 'editor' or 'admin'"
+
+POST /api/v1/tokens {"name":"","role":""}
+["body","name"] "string_too_short" "String should have at least 1 character"
+["body","role"] "enum" "Input should be 'viewer', 'editor' or 'admin'"
+
+POST /api/v1/tokens {"name":" \t ","role":"viewer"}
+["body","name"] "string_too_short" "String should have at least 1 character"
+
+POST /api/v1/tokens {"name":" xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ","role":"viewer"}
+["body","name"] "string_too_long" "String should have at most 100 characters"
+
+POST /api/v1/users {"username":"","password":"","role":"owner","requester":"maybe"}
+["body","username"] "string_too_short" "String should have at least 1 character"
+["body","password"] "string_too_short" "String should have at least 1 character"
+["body","role"] "enum" "Input should be 'viewer', 'editor' or 'admin'"
+["body","requester"] "bool_parsing" "Input should be a valid boolean, unable to interpret input"
+
+POST /api/v1/users (long)
+["body","username"] "string_too_long" "String should have at most 64 characters"
+["body","password"] "string_too_long" "String should have at most 256 characters"
+
+POST /api/v1/users {"requester":null}
+["body","username"] "missing" "Field required"
+["body","password"] "missing" "Field required"
+["body","role"] "missing" "Field required"
+["body","requester"] "bool_type" "Input should be a valid boolean"
+
+PATCH /api/v1/users/one {"nobody":1}
+["path","user_id"] "int_parsing" "Input should be a valid integer, unable to parse string as an integer"
+["body","nobody"] "extra_forbidden" "Extra inputs are not permitted"
+
+PATCH /api/v1/users/one {"role":1,"requester":2,"disabled":[],"password":"","email":3}
+["path","user_id"] "int_parsing" "Input should be a valid integer, unable to parse string as an integer"
+["body","role"] "enum" "Input should be 'viewer', 'editor' or 'admin'"
+["body","requester"] "bool_parsing" "Input should be a valid boolean, unable to interpret input"
+["body","disabled"] "bool_type" "Input should be a valid boolean"
+["body","password"] "string_too_short" "String should have at least 1 character"
+["body","email"] "string_type" "Input should be a valid string"
+
+PATCH /api/v1/users/one (long)
+["path","user_id"] "int_parsing" "Input should be a valid integer, unable to parse string as an integer"
+["body","email"] "string_too_long" "String should have at most 1024 characters"
+
+POST /api/v1/auth/login {"username":{},"pass":"word"}
+["body","username"] "string_type" "Input should be a valid string"
+["body","password"] "missing" "Field required"
+["body","pass"] "extra_forbidden" "Extra inputs are not permitted"
+
+POST /api/v1/setup (long)
+["body","code"] "string_too_short" "String should have at least 1 character"
+["body","username"] "missing" "Field required"
+["body","password"] "missing" "Field required"
+["body","time_zone"] "string_too_long" "String should have at most 512 characters"
+["body","kdf_salt"] "string_type" "Input should be a valid string"
+["body","role"] "extra_forbidden" "Extra inputs are not permitted"
+
+POST /api/v1/setup {"code":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","username":"a","password":"b","kdf_salt":null}
+["body","code"] "string_too_long" "String should have at most 64 characters"

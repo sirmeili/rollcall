@@ -11,7 +11,7 @@ from starlette.requests import HTTPConnection
 from rollcall import front_door, main
 from rollcall.config import Settings
 from rollcall.front_door import HOME_ASSISTANT_PATH, PEER_HEADER, behind_front_door
-from rollcall.net import client_ip, is_trusted, keeps_secure_cookies
+from rollcall.net import client_ip, is_trusted
 
 PROXY = "192.168.1.5"
 LAN = "192.168.1.20"
@@ -107,7 +107,6 @@ async def test_a_client_gets_the_same_treatment_as_without_the_front_door(
     before, after = HTTPConnection(direct), HTTPConnection(forwarded)
     assert client_ip(after, settings) == client_ip(before, settings)
     assert is_trusted(after, settings) == is_trusted(before, settings)
-    assert keeps_secure_cookies(after, settings) == keeps_secure_cookies(before, settings)
 
 
 @pytest.mark.anyio
@@ -143,28 +142,31 @@ async def test_the_socket_path_is_not_taken_for_the_servers_address() -> None:
     assert scope["server"] is None
 
 
-@pytest.mark.parametrize(("peer", "status"), [(LAN, 200), (OUTSIDE, 404)])
+def _with_a_token(client: TestClient, peer: str) -> int:
+    """A token is accepted only on the LAN (ADR-0006)."""
+    headers = {PEER_HEADER.decode(): f"{peer} 1234", "Authorization": "Bearer test-admin-token"}
+    return client.get("/api/v1/devices", headers=headers).status_code
+
+
+@pytest.mark.parametrize(("peer", "status"), [(LAN, 200), (OUTSIDE, 403)])
 def test_the_real_app_starts_behind_the_front_door(
     peer: str, status: int, db_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", db_url)
+    monkeypatch.setenv("ADMIN_TOKEN", "test-admin-token")
 
     with TestClient(front_door.create_app()) as client:
-        # First-start setup is answered only on the LAN (ADR-0006).
-        setup = client.get("/api/v1/setup", headers={PEER_HEADER.decode(): f"{peer} 1234"})
-
-    assert setup.status_code == status
+        assert _with_a_token(client, peer) == status
 
 
 def test_the_header_is_ignored_when_the_server_listens_itself(
     db_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", db_url)
+    monkeypatch.setenv("ADMIN_TOKEN", "test-admin-token")
 
     with TestClient(main.create_app(), client=(OUTSIDE, 1234)) as client:
-        setup = client.get("/api/v1/setup", headers={PEER_HEADER.decode(): f"{LAN} 1234"})
-
-    assert setup.status_code == 404
+        assert _with_a_token(client, LAN) == 403
 
 
 def _home_assistant(client: TestClient, headers: dict[str, str]) -> tuple[int, object]:

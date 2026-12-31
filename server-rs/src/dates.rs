@@ -1,7 +1,7 @@
 //! Calendar days, which depend on the time zone.
 
 use jiff::civil::Date;
-use jiff::tz::TimeZone;
+use jiff::tz::{TimeZone, TimeZoneDatabase};
 use speedate::{
     Date as GivenDate, DateTime, DateTimeConfig, MicrosecondsPrecisionOverflowBehavior, Time,
     TimeConfig,
@@ -10,26 +10,25 @@ use sqlx::SqliteConnection;
 use strum::EnumMessage;
 
 use crate::answers::Failure;
+use crate::saved;
 use crate::settings::Settings;
 use crate::times::Time as Moment;
 
-/// When the time zone has been cleared in the app.
-const DEFAULT_TIME_ZONE: &str = "UTC";
+/// Whether there is a time zone with exactly this name, such as `America/New_York`, in the same
+/// case.
+pub fn is_time_zone(name: &str) -> bool {
+    TimeZoneDatabase::bundled()
+        .available()
+        .any(|known| known.as_str() == name)
+}
 
-/// The time zone whose days count: the one saved in the app, or else the setting.
+/// The time zone whose days count.
 pub async fn time_zone(
     database: &mut SqliteConnection,
     settings: &Settings,
 ) -> Result<TimeZone, Failure> {
-    let saved = sqlx::query_scalar!("SELECT value FROM setting WHERE key = 'tz'")
-        .fetch_optional(database)
-        .await?;
-    let name = match saved.as_deref() {
-        None => &settings.time_zone,
-        Some("") => DEFAULT_TIME_ZONE,
-        Some(name) => name,
-    };
-    TimeZone::get(name).map_err(|error| Failure::broken("the time zone", error))
+    let name = saved::time_zone(database, settings).await?;
+    TimeZone::get(&name).map_err(|error| Failure::broken("the time zone", error))
 }
 
 /// The day it is there at that moment.

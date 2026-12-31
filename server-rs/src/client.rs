@@ -11,19 +11,67 @@
 use std::net::{IpAddr, Ipv6Addr};
 
 use axum::http::HeaderMap;
+use axum::http::header::HOST;
 
 use crate::headers::latin1;
 use crate::networks::{Network, any_contains};
 use crate::settings::Settings;
 
 const FORWARDED_FOR: &str = "x-forwarded-for";
+const FORWARDED_PROTO: &str = "x-forwarded-proto";
 
 /// Whether the client is on the LAN, where bearer tokens are accepted. `peer` is the address the
 /// connection came from.
 pub fn is_on_lan(peer: IpAddr, headers: &HeaderMap, settings: &Settings) -> bool {
-    let client = uvicorns_client(peer, headers, &settings.proxies.uvicorn)
-        .and_then(|address| rollcalls_client(address, headers, &settings.proxies.rollcall));
-    client.is_some_and(|address| any_contains(&settings.trusted_networks, address))
+    address(peer, headers, settings)
+        .is_some_and(|address| any_contains(&settings.trusted_networks, address))
+}
+
+/// The client's address. None: a proxy said something that isn't an address.
+pub fn address(peer: IpAddr, headers: &HeaderMap, settings: &Settings) -> Option<IpAddr> {
+    uvicorns_client(peer, headers, &settings.proxies.uvicorn)
+        .and_then(|address| rollcalls_client(address, headers, &settings.proxies.rollcall))
+}
+
+/// Whether the client's browser keeps a Secure cookie: it came over HTTPS, or is on this
+/// computer. A proxy says which in `X-Forwarded-Proto`, and is believed as for the address.
+pub fn keeps_secure_cookies(peer: IpAddr, headers: &HeaderMap, settings: &Settings) -> bool {
+    if headers
+        .get(HOST)
+        .is_some_and(|host| is_this_computer(&latin1(host)))
+    {
+        return true;
+    }
+    let sent: Vec<String> = headers
+        .get_all(FORWARDED_PROTO)
+        .iter()
+        .map(latin1)
+        .collect();
+    let proxies = &settings.proxies;
+    let mut is_https = false;
+    // uvicorn reads the last of several headers, and only one word.
+    if any_contains(&proxies.uvicorn, peer) {
+        is_https = sent.last().is_some_and(|scheme| scheme.trim() == "https");
+    }
+    // RollCall reads the first header, and in it the last word: the one its own proxy added.
+    let client = uvicorns_client(peer, headers, &proxies.uvicorn);
+    if client.is_some_and(|client| any_contains(&proxies.rollcall, client))
+        && let Some(schemes) = sent.first().filter(|schemes| !schemes.is_empty())
+    {
+        let last = schemes.rsplit(',').next().unwrap_or_default();
+        is_https = last.trim().eq_ignore_ascii_case("https");
+    }
+    is_https
+}
+
+/// Whether a Host header, which may have a port, names the computer the browser is on.
+fn is_this_computer(host: &str) -> bool {
+    let (name, port) = match host.strip_prefix('[').and_then(|rest| rest.split_once(']')) {
+        Some((name, port)) => (name, port.strip_prefix(':').unwrap_or(port)),
+        None => host.split_once(':').unwrap_or((host, "")),
+    };
+    port.bytes().all(|digit| digit.is_ascii_digit())
+        && (name.eq_ignore_ascii_case("localhost") || name == "127.0.0.1" || name == "::1")
 }
 
 /// The client by uvicorn's rule. An address may have a port. None: what the proxy said isn't an

@@ -98,6 +98,7 @@ async fn a_route_in_rust_is_found_however_its_path_is_coded() {
 #[case::an_unknown_path("/api/v1/nothing", 404)]
 #[case::the_docs("/docs", 200)]
 #[case::a_route("/api/v1/setup", 200)]
+#[case::a_route_in_python("/api/v1/devices", 401)]
 #[case::mcp("/mcp", 401)]
 #[tokio::test]
 async fn a_body_may_have_16_kib(#[case] path: &str, #[case] status: u16) {

@@ -5,7 +5,7 @@ catalog" product, reasons go by themselves, and choosing an item's size."""
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin
+from api_helpers import CSRF, make_token
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import FakeSource, changed_export, gz, ok, refresh
@@ -241,8 +241,8 @@ def test_a_machine_token_sees_requests_named_by_its_role(
     named: bool,
     two_requests: tuple[dict[str, Any], dict[str, Any]],
 ) -> None:
-    made = client.post("/api/v1/tokens", json={"name": "Script", "role": role}, headers=admin())
-    bearer = {"Authorization": f"Bearer {made.json()['token']}"}
+    made = make_token(client, role)
+    bearer = {"Authorization": f"Bearer {made['token']}"}
 
     body = client.get(LIST, headers=bearer).json()
 

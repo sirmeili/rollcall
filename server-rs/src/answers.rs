@@ -7,9 +7,10 @@ use axum::body::Body;
 use axum::http::header::{ALLOW, CACHE_CONTROL, CONTENT_TYPE, WWW_AUTHENTICATE};
 use axum::http::{HeaderName, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
-use serde::Serialize;
+use serde::{Serialize, Serializer};
 
-use crate::query::Problem;
+use crate::callers::Role;
+use crate::query::{Place, Problem};
 
 /// Tells the phone app that it is away from home, so it keeps its scans for later.
 const REFUSED: HeaderName = HeaderName::from_static("x-rollcall-refused");
@@ -20,11 +21,25 @@ pub enum Failure {
     NotSignedIn,
     TokenFromOutside,
     ScannerMayNot,
+    /// The caller's role doesn't allow what this one does.
+    RoleNeeded(Role),
+    /// The caller is a token, which acts for no user.
+    OnlySignedIn,
+    /// Without the header that the web app sends with every write.
+    NoWriteHeader,
+    WrongPassword,
     TooLarge,
     /// There is no such thing, or nothing at this path. The text says what.
     NotFound(&'static str),
-    /// What is wrong with the values in the URL.
+    /// The body isn't JSON from this character on.
+    NotJson(usize),
+    /// What is wrong with the values in the URL or the body's fields.
     Invalid(Vec<Problem>),
+    /// What is wrong with fields of a form that shows a text beside each: their names, and a
+    /// sentence.
+    InForm(Vec<(&'static str, &'static str)>),
+    /// Anything that only one route says.
+    Refused(StatusCode, &'static str),
     /// The Python server hasn't started yet, or is down.
     Starting,
     /// Something went wrong here. The reason is logged, and not shown to the client.
@@ -37,6 +52,12 @@ impl From<sqlx::Error> for Failure {
     }
 }
 
+impl From<getrandom::Error> for Failure {
+    fn from(error: getrandom::Error) -> Self {
+        Self::broken("random bytes", error)
+    }
+}
+
 impl Failure {
     pub fn broken(what: &str, error: impl Display) -> Self {
         Self::Broken(format!("{what}: {error}"))
@@ -46,12 +67,8 @@ impl Failure {
 impl IntoResponse for Failure {
     fn into_response(self) -> Response {
         match self {
-            Self::NotSignedIn => {
-                let mut answer = detail(StatusCode::UNAUTHORIZED, "Not signed in or invalid token");
-                let bearer = HeaderValue::from_static("Bearer");
-                answer.headers_mut().insert(WWW_AUTHENTICATE, bearer);
-                answer
-            }
+            Self::NotSignedIn => unauthorized("Not signed in or invalid token"),
+            Self::WrongPassword => unauthorized("invalid username or password"),
             Self::TokenFromOutside => {
                 let mut answer = detail(
                     StatusCode::FORBIDDEN,
@@ -64,7 +81,23 @@ impl IntoResponse for Failure {
             Self::ScannerMayNot => {
                 detail(StatusCode::FORBIDDEN, "scanners cannot use this endpoint")
             }
+            Self::RoleNeeded(role) => {
+                let needed = format!("requires the {} role", role.name());
+                detail(StatusCode::FORBIDDEN, needed)
+            }
+            Self::OnlySignedIn => detail(
+                StatusCode::FORBIDDEN,
+                "only signed-in users can use this endpoint",
+            ),
+            Self::NoWriteHeader => detail(StatusCode::FORBIDDEN, "missing x-requested-with header"),
             Self::TooLarge => detail(StatusCode::PAYLOAD_TOO_LARGE, "Request body too large"),
+            Self::NotJson(character) => {
+                let place = vec![Place::Name("body"), Place::Number(character)];
+                let problem = Problem::new("json_invalid", place, "JSON decode error".to_owned());
+                detail(StatusCode::UNPROCESSABLE_ENTITY, [problem])
+            }
+            Self::InForm(problems) => detail(StatusCode::UNPROCESSABLE_ENTITY, Form { problems }),
+            Self::Refused(status, why) => detail(status, why),
             Self::NotFound(what) => detail(StatusCode::NOT_FOUND, what),
             Self::Invalid(problems) => detail(StatusCode::UNPROCESSABLE_ENTITY, problems),
             Self::Starting => starting(),
@@ -82,13 +115,28 @@ struct Refusal<T> {
     detail: T,
 }
 
-fn detail(status: StatusCode, detail: impl Serialize) -> Response {
-    (status, Json(Refusal { detail })).into_response()
+#[derive(Serialize)]
+struct Form {
+    #[serde(serialize_with = "as_object")]
+    problems: Vec<(&'static str, &'static str)>,
 }
 
-/// The answer to any other method on a route that can only be read.
-pub async fn only_get() -> Response {
-    wrong_method("GET")
+fn as_object<S: Serializer>(
+    problems: &[(&'static str, &'static str)],
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    serializer.collect_map(problems.iter().copied())
+}
+
+fn unauthorized(why: &str) -> Response {
+    let mut answer = detail(StatusCode::UNAUTHORIZED, why);
+    let bearer = HeaderValue::from_static("Bearer");
+    answer.headers_mut().insert(WWW_AUTHENTICATE, bearer);
+    answer
+}
+
+fn detail(status: StatusCode, detail: impl Serialize) -> Response {
+    (status, Json(Refusal { detail })).into_response()
 }
 
 /// The answer to a method that a path doesn't have. `allowed` names those it has.

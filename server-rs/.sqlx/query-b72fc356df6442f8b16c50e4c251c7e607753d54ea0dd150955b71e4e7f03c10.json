@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO notification_choice (user_id, kind, channel, \"on\")\n               VALUES (?1, ?2, ?3, ?4) ON CONFLICT DO UPDATE SET \"on\" = ?4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "b72fc356df6442f8b16c50e4c251c7e607753d54ea0dd150955b71e4e7f03c10"
+}

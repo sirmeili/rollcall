@@ -1,0 +1,54 @@
+---
+source: tests/writing.rs
+expression: said
+---
+GET /api/v1/auth/login: 404 - {"detail":"Not Found"}
+HEAD /api/v1/auth/login: 405 POST 
+PUT /api/v1/auth/login: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/auth/login: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/auth/login: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/auth/login: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/auth/logout: 404 - {"detail":"Not Found"}
+HEAD /api/v1/auth/logout: 405 POST 
+PUT /api/v1/auth/logout: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/auth/logout: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/auth/logout: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/auth/logout: 405 POST {"detail":"Method Not Allowed"}
+HEAD /api/v1/auth/me: 405 GET 
+POST /api/v1/auth/me: 405 GET {"detail":"Method Not Allowed"}
+PUT /api/v1/auth/me: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/auth/me: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/auth/me: 405 GET {"detail":"Method Not Allowed"}
+GET /api/v1/auth/password: 404 - {"detail":"Not Found"}
+HEAD /api/v1/auth/password: 405 POST 
+PUT /api/v1/auth/password: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/auth/password: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/auth/password: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/auth/password: 405 POST {"detail":"Method Not Allowed"}
+HEAD /api/v1/setup: 405 GET 
+PUT /api/v1/setup: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/setup: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/setup: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/setup: 405 GET {"detail":"Method Not Allowed"}
+HEAD /api/v1/users: 405 GET 
+PUT /api/v1/users: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/users: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/users: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/users: 405 GET {"detail":"Method Not Allowed"}
+GET /api/v1/users/1: 404 - {"detail":"Not Found"}
+HEAD /api/v1/users/1: 405 PATCH 
+POST /api/v1/users/1: 405 PATCH {"detail":"Method Not Allowed"}
+PUT /api/v1/users/1: 405 PATCH {"detail":"Method Not Allowed"}
+DELETE /api/v1/users/1: 405 PATCH {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/users/1: 405 PATCH {"detail":"Method Not Allowed"}
+HEAD /api/v1/tokens: 405 GET 
+PUT /api/v1/tokens: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/tokens: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/tokens: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/tokens: 405 GET {"detail":"Method Not Allowed"}
+GET /api/v1/tokens/1: 404 - {"detail":"Not Found"}
+HEAD /api/v1/tokens/1: 405 DELETE 
+POST /api/v1/tokens/1: 405 DELETE {"detail":"Method Not Allowed"}
+PUT /api/v1/tokens/1: 405 DELETE {"detail":"Method Not Allowed"}
+PATCH /api/v1/tokens/1: 405 DELETE {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/tokens/1: 405 DELETE {"detail":"Method Not Allowed"}

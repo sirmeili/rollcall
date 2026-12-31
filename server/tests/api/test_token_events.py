@@ -2,11 +2,19 @@
 and show the token's name, even once it is revoked (#340)."""
 
 import pytest
-from api_helpers import CSRF, admin, bearer, scan, shown_events, shown_spool, signed_in
+from api_helpers import (
+    CSRF,
+    bearer,
+    make_token,
+    revoke_token,
+    scan,
+    shown_events,
+    shown_spool,
+    signed_in,
+)
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
-from test_machine_tokens import make_token
 
 from rollcall.db.models import Event
 from rollcall.db.types import utcnow
@@ -80,7 +88,7 @@ def test_the_token_name_still_shows_once_the_token_is_revoked(
         f"/api/v1/spools/{spool_id}/events", json={"action": "opened"}, headers=bearer(ha["token"])
     )
 
-    assert client.delete(f"/api/v1/tokens/{ha['id']}", headers=admin()).status_code == 204
+    revoke_token(client, ha["id"])
 
     assert _newest_event(client)["token_name"] == ha["name"]
     [opened, _] = shown_spool(client, spool_id)["events"]

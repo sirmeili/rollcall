@@ -1,12 +1,11 @@
 """Other records a machine token's write leaves with no user record the token, and name it
 where a person would be named, even once it is revoked (#341): a flagged event's review and
-a machine token made with a token."""
+a setting."""
 
 import pytest
-from api_helpers import admin, bearer, scan, shown_events
+from api_helpers import bearer, make_token, revoke_token, scan, shown_events
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
-from test_machine_tokens import make_token
 
 from rollcall.db.models import Event, Setting
 from rollcall.db.types import utcnow
@@ -32,7 +31,7 @@ def test_a_flagged_event_a_token_accepts_is_reviewed_by_the_token(
 
     assert response.status_code == 200, response.text
     assert response.json()["reviewed_by"] == "Kitchen HA"
-    assert client.delete(f"/api/v1/tokens/{ha['id']}", headers=admin()).status_code == 204
+    revoke_token(client, ha["id"])
     [event] = shown_events(client)
     assert event["reviewed_by"] == "Kitchen HA"
 
@@ -57,21 +56,6 @@ def test_an_event_not_reviewed_is_reviewed_by_no_one(client: TestClient, token: 
     [read] = shown_events(client)
 
     assert read["reviewed_by"] is None
-
-
-def test_a_token_made_with_an_admin_token_is_made_by_that_token(client: TestClient) -> None:
-    agent = make_token(client, Role.ADMIN, name="Agent")
-
-    response = client.post(
-        "/api/v1/tokens",
-        json={"name": "Garage HA", "role": "viewer"},
-        headers=bearer(agent["token"]),
-    )
-
-    assert response.status_code == 201, response.text
-    assert client.delete(f"/api/v1/tokens/{agent['id']}", headers=admin()).status_code == 204
-    made = {t["name"]: t for t in client.get("/api/v1/tokens", headers=admin()).json()}
-    assert made["Garage HA"]["created_by"] == "Agent"
 
 
 def test_a_setting_an_admin_token_saves_records_the_token(client: TestClient, db: Session) -> None:

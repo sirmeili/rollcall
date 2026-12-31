@@ -4,7 +4,7 @@ the automatic move on to Queued or Waiting on Filament, with one email to the re
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, scan
+from api_helpers import CSRF, admin, change_user, scan
 from email_helpers import email_on, sent
 from fake_outbox import FakeOutbox, text_of
 from fastapi import FastAPI
@@ -23,7 +23,7 @@ TITLE = "Lithophane lamp shade"
 def sam(app: FastAPI, client: TestClient) -> TestClient:
     """A Requester with an email address."""
     user = person(app, "sam")
-    user.patch("/api/v1/auth/me", json={"email": "sam@example.com"}, headers=CSRF)
+    change_user(user, email="sam@example.com")
     return user
 
 

@@ -4,11 +4,17 @@ once it is revoked (#341)."""
 from typing import Any
 
 import pytest
-from api_helpers import admin, bearer, scan, shown_product, shown_products
+from api_helpers import (
+    bearer,
+    make_token,
+    revoke_token,
+    scan,
+    shown_product,
+    shown_products,
+)
 from fastapi.testclient import TestClient
 from ofdb_fake import refresh
 from sqlalchemy.orm import Session
-from test_machine_tokens import make_token
 
 from rollcall.db.models import Product
 from rollcall.db.types import utcnow
@@ -39,7 +45,7 @@ def test_a_link_a_token_sets_is_linked_by_the_token(client: TestClient, product_
 
     assert response.status_code == 200, response.text
     assert response.json()["catalog_link"]["linked_by"] == "Kitchen HA"
-    assert client.delete(f"/api/v1/tokens/{ha['id']}", headers=admin()).status_code == 204
+    revoke_token(client, ha["id"])
     assert _read(client, product_id)["linked_by"] == "Kitchen HA"
 
 

@@ -10,7 +10,7 @@ use serde_json::from_str;
 use sqlx::{Connection, FromRow, SqliteConnection};
 
 use crate::database::options;
-use crate::decoder::from_hex;
+use crate::decoder::read_salt;
 use crate::printer::connection::Printer;
 use crate::sealed::SettingsKey;
 use crate::settings::{DATABASE_URL, database_file};
@@ -158,10 +158,7 @@ fn salt(hex: &str) -> Result<Salt, String> {
     if hex.is_empty() {
         return Ok(Salt::NotSet);
     }
-    let bytes = from_hex(hex).ok();
-    let is_plain = hex.len() <= 128 && hex.bytes().all(|byte| byte.is_ascii_hexdigit());
-    bytes
-        .filter(|_| is_plain)
+    read_salt(hex)
         .map(Salt::Set)
         .ok_or("BAMBU_KDF_SALT must be hex (an even number of digits, at most 128)".to_owned())
 }

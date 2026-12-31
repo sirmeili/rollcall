@@ -52,7 +52,7 @@ def person(
     """A browser signed in as a new user."""
     make_user(app, username, role, requester=requester)
     user = browser(app)
-    assert login(user, username).status_code == 200
+    login(user, username)
     return user
 
 

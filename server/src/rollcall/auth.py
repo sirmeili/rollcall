@@ -1,5 +1,8 @@
 """Who is calling, and what they may do. Machine access stays on the LAN (see ADR-0006).
 
+The Rust front door has the same rules for the routes it serves (`server-rs/src/callers/`), and
+signing in, users' accounts and machine tokens are its own. A change here is made there too.
+
 Three kinds of caller:
 
 - A web app user, signed in with the `rc_session` cookie. Their role decides what they
@@ -93,17 +96,15 @@ def new_device_token() -> str:
     return DEVICE_TOKEN_PREFIX + secrets.token_urlsafe(32)
 
 
-def new_machine_token() -> str:
-    return MACHINE_TOKEN_PREFIX + secrets.token_urlsafe(32)
-
-
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def unauthorized(detail: str = "Not signed in or invalid token") -> HTTPException:
+def unauthorized() -> HTTPException:
     return HTTPException(
-        status.HTTP_401_UNAUTHORIZED, detail=detail, headers={"WWW-Authenticate": "Bearer"}
+        status.HTTP_401_UNAUTHORIZED,
+        detail="Not signed in or invalid token",
+        headers={"WWW-Authenticate": "Bearer"},
     )
 
 

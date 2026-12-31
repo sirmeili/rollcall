@@ -101,7 +101,7 @@ pub async fn get_stats(
     // One transaction, so every query sees the same spools and jobs.
     let mut database = app.database.connections().begin().await?;
     let zone = time_zone(&mut database, &app.settings).await?;
-    let today = day_at(Time::now(), &zone);
+    let today = day_at(app.now(), &zone);
     let last = to.unwrap_or(today);
     // Without a first day, the range is 12 months, of which the last is not over.
     let first = match from {

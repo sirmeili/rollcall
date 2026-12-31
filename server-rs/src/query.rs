@@ -25,11 +25,23 @@ pub struct Problem {
     message: String,
 }
 
+impl Problem {
+    pub fn new(kind: &'static str, place: Vec<Place>, message: String) -> Self {
+        Self {
+            kind,
+            place,
+            message,
+        }
+    }
+}
+
 /// Where it is: a name, or a number for one of several values with that name.
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 #[serde(untagged)]
-enum Place {
+pub enum Place {
     Name(&'static str),
+    /// A name that only the client uses.
+    Sent(String),
     Number(usize),
 }
 
@@ -172,14 +184,16 @@ impl Query {
 
 /// The number that a path such as `/api/v1/spools/7` ends with. `name` is what the route calls it.
 pub fn id_in_path(name: &'static str, uri: &Uri) -> Result<i64, Failure> {
+    number_in_path(name, uri).map_err(|problem| Failure::Invalid(vec![problem]))
+}
+
+/// The same, for a route that names every mistake at once.
+pub fn number_in_path(name: &'static str, uri: &Uri) -> Result<i64, Problem> {
     let last = uri.path().rsplit('/').next().unwrap_or_default();
     let last = percent_decode_str(last).decode_utf8_lossy();
     whole_number(&last).ok_or_else(|| {
-        Failure::Invalid(vec![Problem {
-            kind: "int_parsing",
-            place: vec![Place::Name("path"), Place::Name(name)],
-            message: NOT_A_NUMBER.to_owned(),
-        }])
+        let place = vec![Place::Name("path"), Place::Name(name)];
+        Problem::new("int_parsing", place, NOT_A_NUMBER.to_owned())
     })
 }
 

@@ -1,8 +1,10 @@
-//! Opening the secrets that are saved in the app (ADR-0007).
+//! Sealing and opening the secrets that are saved in the app (ADR-0007), as the Python server
+//! does (`app_settings/crypto.py`).
 //!
 //! Each is sealed with AES-256-GCM, with what it is for as the associated data, so that a sealed
 //! value copied to another place can't be opened there. Nothing here logs a secret or the key.
 
+use std::fmt;
 use std::fs;
 use std::path::Path;
 
@@ -11,11 +13,27 @@ use aes_gcm::{Aes256Gcm, Nonce};
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 
+use crate::answers::Failure;
+use crate::random;
+use crate::settings::Settings;
+
 const KEY_SIZE: usize = 32;
 const NONCE_SIZE: usize = 12;
 const VERSION: &str = "v1:";
 /// Where the key is, beside the database, when SETTINGS_KEY doesn't hold it.
 const KEY_FILE: &str = "settings.key";
+
+/// What SETTINGS_KEY holds. The server checks it only when it needs it: the Python server does
+/// that when it starts, and ends if it is no key.
+#[derive(Clone)]
+pub struct KeySetting(pub String);
+
+/// Never the key itself, so it can't end up in a log.
+impl fmt::Debug for KeySetting {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("KeySetting")
+    }
+}
 
 /// The settings key. It has no `Debug`, so it can't be logged by mistake.
 pub struct SettingsKey([u8; KEY_SIZE]);
@@ -36,12 +54,36 @@ impl SettingsKey {
         Self::parse(&text).map(Some)
     }
 
+    /// The key for a request that needs it. The Python server makes the file when it starts, so
+    /// without one it hasn't yet.
+    pub fn of(settings: &Settings) -> Result<Self, Failure> {
+        let setting = settings.settings_key.as_ref();
+        let setting = setting.map(|KeySetting(text)| text.as_str());
+        Self::read(setting, &settings.database)
+            .map_err(|mistake| Failure::broken("the settings key", mistake))?
+            .ok_or(Failure::Starting)
+    }
+
     fn parse(text: &str) -> Result<Self, String> {
         let bytes = BASE64_STANDARD.decode(text.trim()).ok();
         bytes
             .and_then(|bytes| bytes.try_into().ok())
             .map(Self)
             .ok_or("SETTINGS_KEY must be 32 random bytes in base64".to_owned())
+    }
+
+    /// The text to store for `secret`, which only opens as `purpose`.
+    pub fn seal(&self, purpose: &str, secret: &str) -> Result<String, Failure> {
+        let nonce: [u8; NONCE_SIZE] = random::bytes()?;
+        let payload = Payload {
+            msg: secret.as_bytes(),
+            aad: purpose.as_bytes(),
+        };
+        let sealed = Aes256Gcm::new(&self.0.into())
+            .encrypt(&Nonce::from(nonce), payload)
+            .map_err(|error| Failure::broken("sealing a secret", error))?;
+        let sealed = [nonce.as_slice(), &sealed].concat();
+        Ok(format!("{VERSION}{}", BASE64_STANDARD.encode(sealed)))
     }
 
     /// The secret in `sealed`, or None if this key doesn't open it as `purpose`.
@@ -62,6 +104,7 @@ impl SettingsKey {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::variables::Variables;
 
     /// The bytes 0 to 31.
     const KEY: &str = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
@@ -80,6 +123,18 @@ mod tests {
         for broken in ["", "00ff", "v1:", "v1:AAAA", "v1:not base64", &SEALED[3..]] {
             assert_eq!(key.open(salt, broken), None, "{broken}");
         }
+    }
+
+    #[test]
+    fn a_sealed_secret_opens_only_as_what_it_is() {
+        let key = SettingsKey::parse(KEY).unwrap();
+        let sealed = key.seal("smtp_password", "påsswörd").unwrap();
+
+        let opened = key.open("smtp_password", &sealed);
+        assert_eq!(opened.as_deref(), Some("påsswörd"));
+        assert_eq!(key.open("bambu_kdf_salt", &sealed), None);
+        // Another nonce each time.
+        assert_ne!(key.seal("smtp_password", "påsswörd").unwrap(), sealed);
     }
 
     #[test]
@@ -102,5 +157,19 @@ mod tests {
             mistake.as_deref(),
             Some("SETTINGS_KEY must be 32 random bytes in base64")
         );
+    }
+    #[test]
+    fn a_request_waits_for_the_key_that_python_makes_and_refuses_a_broken_one() {
+        let folder = tempfile::tempdir().unwrap();
+        let url = format!("sqlite:///{}", folder.path().join("rollcall.db").display());
+        let key = |setting: &str| {
+            let given = [("DATABASE_URL", url.as_str()), ("SETTINGS_KEY", setting)];
+            SettingsKey::of(&Settings::read(&Variables::new(&given, "")).unwrap()).map(|_| ())
+        };
+        assert!(matches!(key(""), Err(Failure::Starting)));
+        assert!(matches!(key("c2hvcnQ="), Err(Failure::Broken(_))));
+
+        fs::write(folder.path().join(KEY_FILE), KEY).unwrap();
+        assert!(key("").is_ok());
     }
 }

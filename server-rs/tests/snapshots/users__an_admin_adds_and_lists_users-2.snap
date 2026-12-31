@@ -1,0 +1,26 @@
+---
+source: tests/users.rs
+expression: listed.json_without(&TIMES)
+---
+[
+  {
+    "id": 2,
+    "username": "bob",
+    "role": "viewer",
+    "requester": false,
+    "email": null,
+    "disabled": false,
+    "created_at": "<created_at>",
+    "last_login_at": null
+  },
+  {
+    "id": 1,
+    "username": "boss",
+    "role": "admin",
+    "requester": false,
+    "email": null,
+    "disabled": false,
+    "created_at": "<created_at>",
+    "last_login_at": "<last_login_at>"
+  }
+]

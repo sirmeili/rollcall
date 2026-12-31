@@ -5,7 +5,7 @@ app's sessions as at start (ADR-0020)."""
 from typing import Any
 
 import pytest
-from api_helpers import CSRF
+from api_helpers import CSRF, change_user
 from email_helpers import email_on, sent
 from fake_outbox import FakeOutbox
 from fastapi import FastAPI
@@ -34,7 +34,7 @@ TITLE = "Lithophane lamp shade"
 @pytest.fixture
 def sam(app: FastAPI, client: TestClient) -> TestClient:
     user = person(app, "sam")
-    user.patch("/api/v1/auth/me", json={"email": "sam@example.com"}, headers=CSRF)
+    change_user(user, email="sam@example.com")
     return user
 
 

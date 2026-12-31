@@ -1,0 +1,128 @@
+//! The routes called in the test's own process, with a clock that the test moves. For what
+//! depends on time passing; everything else is tested from outside (server.rs).
+//!
+//! ```ignore
+//! let app = InProcess::start().await;
+//! app.sql(&new_user("alice", "viewer")).await;
+//!
+//! app.clock.pass(Duration::days(30));
+//! let answer = app.send(request).await;
+//! ```
+//!
+//! There is no Python server, so only the routes that have moved to Rust answer.
+
+use std::net::SocketAddr;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+
+use axum::Router;
+use axum::body::Body;
+use axum::http::Request;
+use http_body_util::BodyExt;
+use rollcall::Peer;
+use rollcall::app::{App, routes};
+use rollcall::clock::Clock;
+use rollcall::database::Database;
+use rollcall::schema::migrate;
+use rollcall::settings::Settings;
+use rollcall::variables::Variables;
+use rollcall::web_app::WebApp;
+use sqlx::AssertSqlSafe;
+use tempfile::TempDir;
+use time::{Duration, OffsetDateTime};
+use tower::ServiceExt;
+
+use super::answer::Answer;
+use super::program::DATABASE;
+
+/// Starts at 2026-11-01 09:00, and moves only when the test says so.
+pub struct TestClock(Mutex<(OffsetDateTime, std::time::Duration)>);
+
+impl TestClock {
+    fn start() -> Self {
+        let start = OffsetDateTime::from_unix_timestamp(1_793_523_600).unwrap();
+        Self(Mutex::new((start, std::time::Duration::ZERO)))
+    }
+
+    pub fn pass(&self, time: Duration) {
+        let mut clock = self.0.lock().unwrap();
+        clock.0 += time;
+        clock.1 += time.unsigned_abs();
+    }
+
+    /// Someone sets the system's clock.
+    pub fn set_ahead(&self, time: Duration) {
+        self.0.lock().unwrap().0 += time;
+    }
+}
+
+impl Clock for TestClock {
+    fn now(&self) -> OffsetDateTime {
+        self.0.lock().unwrap().0
+    }
+
+    fn running(&self) -> std::time::Duration {
+        self.0.lock().unwrap().1
+    }
+}
+
+pub struct InProcess {
+    pub clock: Arc<TestClock>,
+    routes: Router,
+    database: Database,
+    _folder: TempDir,
+}
+
+impl InProcess {
+    pub async fn start() -> Self {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join(DATABASE);
+        migrate(&file).await.unwrap();
+        let database = Database::new(&file);
+        let url = format!("sqlite:///{}", file.display());
+        let settings = Settings::read(&Variables::new(&[("DATABASE_URL", &url)], "")).unwrap();
+        let clock = Arc::new(TestClock::start());
+        let no_python = Arc::from(Path::new("no-python.sock"));
+        let app = App::new(
+            no_python,
+            settings,
+            database.clone(),
+            WebApp::default(),
+            clock.clone(),
+        );
+        Self {
+            clock,
+            routes: routes(app.await.unwrap()),
+            database,
+            _folder: folder,
+        }
+    }
+
+    pub async fn send(&self, mut request: Request<Body>) -> Answer {
+        let peer = SocketAddr::from(([127, 0, 0, 1], 4711));
+        request.extensions_mut().insert(Peer(peer));
+        let answer = self.routes.clone().oneshot(request).await.unwrap();
+        let (head, body) = answer.into_parts();
+        let body = body.collect().await.unwrap().to_bytes();
+        Answer {
+            status: head.status.as_u16(),
+            headers: head.headers,
+            text: String::from_utf8(body.to_vec()).unwrap(),
+        }
+    }
+
+    pub async fn sql(&self, statements: &str) {
+        sqlx::raw_sql(AssertSqlSafe(statements))
+            .execute(self.database.connections())
+            .await
+            .unwrap();
+    }
+
+    /// The first column of the one row that `query` gives.
+    pub async fn value(&self, query: &str) -> Option<String> {
+        sqlx::query_scalar(AssertSqlSafe(query))
+            .fetch_one(self.database.connections())
+            .await
+            .unwrap()
+    }
+}

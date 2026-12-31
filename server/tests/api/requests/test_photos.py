@@ -10,7 +10,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
-from api_helpers import CSRF, admin, bearer
+from api_helpers import CSRF, bearer, make_token
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
@@ -396,8 +396,8 @@ def test_tokens_do_not_upload_add_or_remove_photos(
     client: TestClient, sam: TestClient, frank: TestClient, role: str
 ) -> None:
     moved = done(sam, frank, jpeg())
-    made = client.post("/api/v1/tokens", json={"name": "Script", "role": role}, headers=admin())
-    headers = bearer(made.json()["token"])
+    made = make_token(client, Role(role))
+    headers = bearer(made["token"])
     photo_id = moved["photos"][0]["id"]
 
     uploading = client.post(

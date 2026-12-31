@@ -1,6 +1,6 @@
 """A cooldown: one attempt per gap, for the whole server or for each of several things.
 
-Kept in memory, like the sign-in throttle (services/throttle.py); a restart clears it.
+Kept in memory, like the front door's sign-in throttle; a restart clears it.
 """
 
 import time

@@ -55,7 +55,6 @@ def fast_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
     """Cheap Argon2 parameters in tests; production keeps the library's defaults."""
     fast = PasswordHasher(time_cost=1, memory_cost=1024, parallelism=1)
     monkeypatch.setattr(accounts, "_hasher", fast)
-    monkeypatch.setattr(accounts, "_DUMMY_HASH", fast.hash("dummy"))
 
 
 @pytest.fixture(autouse=True)

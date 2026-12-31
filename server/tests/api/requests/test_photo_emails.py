@@ -6,7 +6,7 @@ import io
 from email.message import EmailMessage
 
 import pytest
-from api_helpers import CSRF, admin
+from api_helpers import change_user
 from email_helpers import email_on, notify, sent
 from fake_outbox import FakeOutbox, html_of, text_of
 from fastapi import FastAPI
@@ -15,6 +15,7 @@ from PIL import Image
 from request_helpers import person
 from test_photos import add_photos, jpeg, move, png, printing, remove_photo, uploaded_photo
 
+from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
 
 TITLE = "Lithophane lamp shade"
@@ -25,7 +26,7 @@ FOOTER = "You can change these on your Account page."
 def sam(app: FastAPI, client: TestClient) -> TestClient:
     """A Requester with an email address."""
     user = person(app, "sam")
-    user.patch("/api/v1/auth/me", json={"email": "sam@example.com"}, headers=CSRF)
+    change_user(user, email="sam@example.com")
     return user
 
 
@@ -33,7 +34,7 @@ def sam(app: FastAPI, client: TestClient) -> TestClient:
 def frank(app: FastAPI, client: TestClient) -> TestClient:
     """An Admin, not a Requester, with an email address."""
     user = person(app, "frank", Role.ADMIN, requester=False)
-    user.patch("/api/v1/auth/me", json={"email": "frank@example.com"}, headers=CSRF)
+    change_user(user, email="frank@example.com")
     return user
 
 
@@ -137,8 +138,7 @@ def test_a_photo_added_later_emails_a_former_requester(
     outbox: FakeOutbox,
     done_id: int,
 ) -> None:
-    sam_id = sam.get("/api/v1/auth/me").json()["id"]
-    client.patch(f"/api/v1/users/{sam_id}", json={"requester": False}, headers=admin())
+    change_user(sam, requester=False)
 
     assert add_photos(frank, done_id, uploaded_photo(frank, jpeg((800, 600)))).status_code == 200
 
@@ -183,7 +183,7 @@ def test_removing_a_photo_sends_no_email(
 def test_no_new_photo_email_to_a_requester_with_no_address(
     app: FastAPI, sam: TestClient, frank: TestClient, outbox: FakeOutbox, done_id: int
 ) -> None:
-    sam.patch("/api/v1/auth/me", json={"email": ""}, headers=CSRF)
+    change_user(sam, email=None)
 
     assert add_photos(frank, done_id, uploaded_photo(frank, jpeg())).status_code == 200
 
@@ -218,8 +218,7 @@ def test_no_new_photo_email_to_a_disabled_requester(
     outbox: FakeOutbox,
     done_id: int,
 ) -> None:
-    sam_id = sam.get("/api/v1/auth/me").json()["id"]
-    client.patch(f"/api/v1/users/{sam_id}", json={"disabled": True}, headers=admin())
+    change_user(sam, disabled_at=utcnow())
 
     assert add_photos(frank, done_id, uploaded_photo(frank, jpeg())).status_code == 200
 
@@ -242,7 +241,7 @@ def test_no_new_photo_email_when_an_admin_adds_a_photo_to_their_own_request(
 ) -> None:
     email_on(client)
     boss = person(app, "boss", Role.ADMIN)
-    boss.patch("/api/v1/auth/me", json={"email": "boss@example.com"}, headers=CSRF)
+    change_user(boss, email="boss@example.com")
     request_id = printing(boss, boss)
     assert move(boss, request_id, "printing", "done").status_code == 200
     sent(app, outbox)

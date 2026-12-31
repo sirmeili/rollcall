@@ -6,13 +6,14 @@ with Print Requests wired into the app's sessions as at start (ADR-0020)."""
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin
+from api_helpers import CSRF, admin, change_user
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
 from printing_helpers import Feed, add_printer, finished_print, latest_job, link, print_jobs, queued
 from request_helpers import person, stock
 
+from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
 
 BLACK_PLA = "000000FF"
@@ -143,8 +144,7 @@ def test_an_unknown_or_disabled_user_is_refused(
     app: FastAPI, sam: TestClient, frank: TestClient, job_id: int
 ) -> None:
     sam_id = _people(frank)["sam"]
-    disabled = frank.patch(f"/api/v1/users/{sam_id}", json={"disabled": True}, headers=CSRF)
-    assert disabled.status_code == 200, disabled.text
+    change_user(sam, disabled_at=utcnow())
 
     gone = _set(frank, job_id, 999)
     off = _set(frank, job_id, sam_id)

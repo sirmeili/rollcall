@@ -1,7 +1,7 @@
 """Editing a request while it is Submitted, and changing its priority."""
 
 import pytest
-from api_helpers import CSRF, admin, signed_in
+from api_helpers import CSRF, change_user, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import FakeSource, changed_export, gz, ok, refresh
@@ -112,7 +112,7 @@ def test_only_the_requester_edits(app: FastAPI, sam: TestClient) -> None:
 
 def test_a_former_requester_cannot_edit(client: TestClient, sam: TestClient) -> None:
     created = submitted(sam)
-    client.patch("/api/v1/users/1", json={"requester": False}, headers=admin())
+    change_user(sam, requester=False)
 
     response = edit(sam, created["id"], title="Changed")
 

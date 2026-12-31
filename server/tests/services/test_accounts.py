@@ -1,4 +1,5 @@
-from datetime import timedelta
+import secrets
+from datetime import datetime, timedelta
 
 import pytest
 from argon2 import PasswordHasher
@@ -12,18 +13,28 @@ from rollcall.services.accounts import (
     SESSION_TOUCH_INTERVAL,
     AccountError,
     UsernameTaken,
-    authenticate,
-    count_active_admins,
     create_user,
     end_sessions,
     find_session,
     hash_session_token,
     normalize_username,
     set_password,
-    start_session,
 )
 
 PASSWORD = "correct horse battery"  # noqa: S105 - test value
+
+
+def start_session(session: Session, user: User, days: int, now: datetime) -> str:
+    """A session as the front door starts one; returns the cookie's value."""
+    token = secrets.token_urlsafe(8)
+    hashed = hash_session_token(token)
+    expires_at = now + timedelta(days=days)
+    session.add(
+        UserSession(
+            token_hash=hashed, user=user, created_at=now, last_seen_at=now, expires_at=expires_at
+        )
+    )
+    return token
 
 
 @pytest.mark.parametrize(
@@ -59,55 +70,22 @@ def test_usernames_are_unique_regardless_of_case(session: Session) -> None:
         create_user(session, "ALICE", PASSWORD, Role.VIEWER)
 
 
-def test_authenticate(session: Session) -> None:
-    create_user(session, "alice", PASSWORD, Role.VIEWER)
-
-    assert authenticate(session, " Alice", PASSWORD) is not None
-    assert authenticate(session, "alice", "wrong password") is None
-    assert authenticate(session, "nobody", PASSWORD) is None
-
-
-def test_disabled_users_do_not_authenticate(session: Session) -> None:
-    user = create_user(session, "alice", PASSWORD, Role.VIEWER)
-    user.disabled_at = utcnow()
-
-    assert authenticate(session, "alice", PASSWORD) is None
-
-
-def test_a_corrupt_hash_does_not_authenticate(session: Session) -> None:
-    user = create_user(session, "alice", PASSWORD, Role.VIEWER)
-    user.password_hash = "not a hash"  # noqa: S105 - deliberately corrupt
-
-    assert authenticate(session, "alice", PASSWORD) is None
-
-
-def test_old_hash_parameters_are_upgraded_on_sign_in(session: Session) -> None:
-    user = create_user(session, "alice", PASSWORD, Role.VIEWER)
-    user.password_hash = PasswordHasher(time_cost=1, memory_cost=8192).hash(PASSWORD)
-    old = user.password_hash
-
-    assert authenticate(session, "alice", PASSWORD) is user
-    assert user.password_hash != old
-    assert authenticate(session, "alice", PASSWORD) is user
-
-
-def test_set_password_ends_other_sessions(session: Session) -> None:
+def test_set_password_ends_the_users_sessions(session: Session) -> None:
     user = create_user(session, "alice", PASSWORD, Role.VIEWER)
     now = utcnow()
     start_session(session, user, 30, now)
     start_session(session, user, 30, now)
     session.flush()
-    keep = session.scalars(select(UserSession)).first()
     before = user.password_changed_at
 
-    set_password(session, user, "another long password", keep=keep)
+    set_password(session, user, "another long password")
 
-    assert session.scalars(select(UserSession)).all() == [keep]
+    assert session.scalars(select(UserSession)).all() == []
     assert user.password_changed_at >= before
-    assert authenticate(session, "alice", "another long password") is user
+    assert PasswordHasher().verify(user.password_hash, "another long password")
 
 
-def test_end_sessions_without_keep_ends_all(session: Session) -> None:
+def test_end_sessions_ends_all(session: Session) -> None:
     user = create_user(session, "alice", PASSWORD, Role.VIEWER)
     start_session(session, user, 30, utcnow())
     session.flush()
@@ -117,28 +95,15 @@ def test_end_sessions_without_keep_ends_all(session: Session) -> None:
     assert user.sessions == []
 
 
-def test_count_active_admins(session: Session) -> None:
-    assert count_active_admins(session) == 0
-    create_user(session, "boss", PASSWORD, Role.ADMIN)
-    create_user(session, "eddie", PASSWORD, Role.EDITOR)
-    create_user(session, "old", PASSWORD, Role.ADMIN).disabled_at = utcnow()
-    session.flush()
-
-    assert count_active_admins(session) == 1
-
-
-def test_sessions_store_only_a_hash(session: Session) -> None:
+def test_a_session_is_found_by_its_token(session: Session) -> None:
     user = create_user(session, "alice", PASSWORD, Role.VIEWER)
     now = utcnow()
 
     token = start_session(session, user, 30, now)
     session.flush()
 
-    stored = session.scalars(select(UserSession)).one()
-    assert stored.token_hash == hash_session_token(token)
-    assert stored.expires_at == now + timedelta(days=30)
-    assert user.last_login_at == now
-    assert find_session(session, token, now) is stored
+    found = find_session(session, token, now)
+    assert found is not None and found.user is user
     assert find_session(session, "unknown", now) is None
 
 

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, signed_in
+from api_helpers import CSRF, admin, change_user, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import REQUESTS, edit, person, submit, submitted
@@ -247,7 +247,7 @@ def test_other_requesters_and_viewers_cannot_download(app: FastAPI, sam: TestCli
 
 def test_a_former_requester_still_downloads_their_file(client: TestClient, sam: TestClient) -> None:
     created = submitted(sam, upload_id=uploaded(sam, three_mf())["id"])
-    client.patch("/api/v1/users/1", json={"requester": False}, headers=admin())
+    change_user(sam, requester=False)
 
     assert sam.get(f"{REQUESTS}/{created['id']}/file").status_code == 200
 

@@ -1,19 +1,20 @@
-//! Who is calling, and whether they may read (ADR-0006, ADR-0026).
+//! Who is calling, and what they may do (ADR-0006, ADR-0017, ADR-0026).
 //!
 //! A caller sends a bearer token, which is accepted only from the LAN, or the web app's session
-//! cookie, which is accepted from anywhere.
+//! cookie, which is accepted from anywhere. A session's request that changes something must also
+//! have the `X-Requested-With` header, which a page on another site can't send.
 //!
-//! A route that changes something needs more than this: a role that may, and for a session the
-//! `X-Requested-With` header, which a page on another site can't send. Add both here with the
-//! first such route.
+//! A handler says who may call it by taking one of `Viewer`, `Admin` or `SignedIn`. It is run
+//! only for such a caller; anyone else is refused before it starts.
 
+mod role;
 mod sessions;
 mod tokens;
 
 use axum::extract::FromRequestParts;
-use axum::http::HeaderMap;
 use axum::http::header::AUTHORIZATION;
 use axum::http::request::Parts;
+use axum::http::{HeaderMap, HeaderName, Method};
 
 use crate::answers::Failure;
 use crate::app::App;
@@ -21,41 +22,113 @@ use crate::client::is_on_lan;
 use crate::forward::Peer;
 use crate::headers::latin1;
 
-pub use sessions::RenewedCookie;
+pub use role::Role;
+pub use sessions::{RenewedCookie, User, end_session, start_session};
+pub use tokens::new_machine_token;
 
-/// Proof that the caller may read what a Viewer may, which is every role. A handler that takes
-/// one is run only for such a caller; anyone else is refused before it starts.
-pub struct Viewer {
-    /// For a route that shows some roles more than others.
-    pub role: Role,
+/// Every kind of caller.
+pub enum Caller {
+    /// Someone who signed in.
+    User(User),
+    /// Home Assistant or a script.
+    Machine { id: i64, role: Role },
+    /// ADMIN_TOKEN, which acts as an Admin.
+    AdminToken,
+    /// A phone.
+    Scanner,
 }
 
-/// What a user or a machine token may do. Each role may also do what those before it may.
-#[derive(Clone, Copy, Debug, PartialEq, PartialOrd, sqlx::Type)]
-#[sqlx(rename_all = "lowercase")]
-pub enum Role {
-    Viewer,
-    Editor,
-    Admin,
+impl Caller {
+    /// The signed-in user. A token acts for no user.
+    pub fn user_id(&self) -> Option<i64> {
+        match self {
+            Self::User(user) => Some(user.id),
+            _ => None,
+        }
+    }
+
+    /// The machine token. ADMIN_TOKEN isn't one.
+    pub fn token_id(&self) -> Option<i64> {
+        match self {
+            Self::Machine { id, .. } => Some(*id),
+            _ => None,
+        }
+    }
+
+    /// Being a Requester isn't looked at here: it is no role (ADR-0017).
+    fn role(&self) -> Result<Role, Failure> {
+        match self {
+            Self::User(user) => Ok(user.role),
+            Self::Machine { role, .. } => Ok(*role),
+            Self::AdminToken => Ok(Role::Admin),
+            Self::Scanner => Err(Failure::ScannerMayNot),
+        }
+    }
+
+    fn must_be(self, needed: Role) -> Result<Self, Failure> {
+        if self.role()? >= needed {
+            Ok(self)
+        } else {
+            Err(Failure::RoleNeeded(needed))
+        }
+    }
 }
 
-impl FromRequestParts<App> for Viewer {
+impl FromRequestParts<App> for Caller {
     type Rejection = Failure;
 
     async fn from_request_parts(request: &mut Parts, app: &App) -> Result<Self, Failure> {
         let Some(token) = bearer_token(&request.headers) else {
-            let role = sessions::check(&request.headers, &request.extensions, app).await?;
-            return Ok(Self { role });
+            return Ok(Self::User(sessions::check(request, app).await?));
         };
         // Without the client's address, the caller isn't on the LAN.
         let peer = request.extensions.get::<Peer>();
         if !peer.is_some_and(|Peer(peer)| is_on_lan(peer.ip(), &request.headers, &app.settings)) {
             return Err(Failure::TokenFromOutside);
         }
-        match tokens::find(&token, app).await? {
-            tokens::Kind::Admin => Ok(Self { role: Role::Admin }),
-            tokens::Kind::Machine(role) => Ok(Self { role }),
-            tokens::Kind::Scanner => Err(Failure::ScannerMayNot),
+        tokens::find(&token, app).await
+    }
+}
+
+/// A caller who may read what a Viewer may, which is every role.
+pub struct Viewer {
+    /// For a route that shows some roles more than others.
+    pub role: Role,
+}
+
+impl FromRequestParts<App> for Viewer {
+    type Rejection = Failure;
+
+    async fn from_request_parts(request: &mut Parts, app: &App) -> Result<Self, Failure> {
+        let caller = Caller::from_request_parts(request, app).await?;
+        Ok(Self {
+            role: caller.role()?,
+        })
+    }
+}
+
+/// A caller who may do what an Admin may.
+pub struct Admin(pub Caller);
+
+impl FromRequestParts<App> for Admin {
+    type Rejection = Failure;
+
+    async fn from_request_parts(request: &mut Parts, app: &App) -> Result<Self, Failure> {
+        let caller = Caller::from_request_parts(request, app).await?;
+        Ok(Self(caller.must_be(Role::Admin)?))
+    }
+}
+
+/// A user of any role, and not a token.
+pub struct SignedIn(pub User);
+
+impl FromRequestParts<App> for SignedIn {
+    type Rejection = Failure;
+
+    async fn from_request_parts(request: &mut Parts, app: &App) -> Result<Self, Failure> {
+        match Caller::from_request_parts(request, app).await? {
+            Caller::User(user) => Ok(Self(user)),
+            _ => Err(Failure::OnlySignedIn),
         }
     }
 }
@@ -67,4 +140,18 @@ fn bearer_token(headers: &HeaderMap) -> Option<String> {
     let (scheme, token) = value.split_once(' ')?;
     let token = token.trim();
     (scheme.eq_ignore_ascii_case("bearer") && !token.is_empty()).then(|| token.to_owned())
+}
+
+/// Refuse a request to change something that doesn't say it comes from the web app. Every
+/// session is checked; a handler that takes no session, such as signing in, calls this itself.
+pub fn check_write_header(method: &Method, headers: &HeaderMap) -> Result<(), Failure> {
+    const HEADER: HeaderName = HeaderName::from_static("x-requested-with");
+    // The second is what the web app sent before the rename to RollCall (ADR-0026).
+    const VALUES: [&str; 2] = ["rollcall", "filament-tracker"];
+    let sent = headers.get(HEADER);
+    if method.is_safe() || sent.is_some_and(|sent| VALUES.iter().any(|value| sent == value)) {
+        Ok(())
+    } else {
+        Err(Failure::NoWriteHeader)
+    }
 }

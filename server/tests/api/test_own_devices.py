@@ -35,6 +35,7 @@ from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 
 MINE = "/api/v1/devices/mine"
+SIGNED_IN = "/api/v1/push/config"  # any route for signed-in users
 
 
 def set_up(phone: TestClient, name: str = "Pixel 9") -> dict[str, Any]:
@@ -253,15 +254,15 @@ def test_a_session_in_use_is_renewed_when_half_its_time_is_gone(
 ) -> None:
     make_user(app, "eve", Role.VIEWER)
     web = browser(app)
-    assert login(web, "eve").status_code == 200
+    login(web, "eve")
     days = app.state.settings_store.session_days()
 
-    fresh = web.get("/api/v1/auth/me")
+    fresh = web.get(SIGNED_IN)
     assert fresh.status_code == 200
     assert "set-cookie" not in fresh.headers  # plenty of time left: nothing changes
 
     _expire_in(app, days / 2 - 1)
-    renewed = web.get("/api/v1/auth/me")
+    renewed = web.get(SIGNED_IN)
 
     assert renewed.status_code == 200
     cookie = renewed.headers["set-cookie"]
@@ -270,7 +271,7 @@ def test_a_session_in_use_is_renewed_when_half_its_time_is_gone(
     assert "HttpOnly" in cookie and "SameSite=strict" in cookie and "Secure" in cookie
     assert _expiry(app) > timedelta(days=days - 1)
     # The renewed cookie keeps working, and the next request has nothing to renew.
-    again = web.get("/api/v1/auth/me")
+    again = web.get(SIGNED_IN)
     assert again.status_code == 200 and "set-cookie" not in again.headers
 
 
@@ -279,9 +280,9 @@ def test_a_renewed_cookie_drops_the_secure_flag_when_cookie_secure_is_false(
 ) -> None:
     with over_plain_http(db_url) as (app, web):
         make_user(app, "eve", Role.VIEWER)
-        assert login(web, "eve").status_code == 200
+        login(web, "eve")
         _expire_in(app, app.state.settings_store.session_days() / 2 - 1)
-        renewed = web.get("/api/v1/auth/me")
+        renewed = web.get(SIGNED_IN)
 
     assert renewed.status_code == 200
     cookie = renewed.headers["set-cookie"]
@@ -290,26 +291,13 @@ def test_a_renewed_cookie_drops_the_secure_flag_when_cookie_secure_is_false(
     assert "secure" not in cookie.lower()
 
 
-def test_signing_out_is_not_undone_by_a_renewal(app: FastAPI, client: TestClient) -> None:
-    make_user(app, "fay", Role.VIEWER)
-    web = browser(app)
-    assert login(web, "fay").status_code == 200
-    _expire_in(app, 1)
-
-    out = web.post("/api/v1/auth/logout", headers=CSRF)
-
-    assert out.status_code == 204
-    assert 'rc_session=""' in out.headers["set-cookie"] or "Max-Age=0" in out.headers["set-cookie"]
-    assert web.get("/api/v1/auth/me").status_code == 401
-
-
 def test_an_expired_session_is_not_renewed(app: FastAPI, client: TestClient) -> None:
     make_user(app, "gus", Role.VIEWER)
     web = browser(app)
-    assert login(web, "gus").status_code == 200
+    login(web, "gus")
     _expire_in(app, -1)
 
-    response = web.get("/api/v1/auth/me")
+    response = web.get(SIGNED_IN)
 
     assert response.status_code == 401
     assert "set-cookie" not in response.headers
@@ -325,7 +313,7 @@ def seen(phone_id: str) -> str:
 def away_as(app: FastAPI, username: str) -> TestClient:
     """The same user, signed in from outside the home network."""
     away = browser(app, INTERNET_CLIENT)
-    assert login(away, username).status_code == 200
+    login(away, username)
     return away
 
 

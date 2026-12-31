@@ -5,7 +5,7 @@ import time
 from email.message import EmailMessage
 
 import pytest
-from api_helpers import CSRF, admin
+from api_helpers import CSRF, change_user
 from email_helpers import email_on, notify, sent
 from fake_outbox import FakeOutbox, html_of, text_of
 from fastapi import FastAPI
@@ -14,6 +14,7 @@ from request_helpers import REQUESTS, approve_body, edit, move, person, submitte
 from sqlalchemy.orm import Session
 
 from rollcall.db.request_models import PrintRequest
+from rollcall.db.types import utcnow
 from rollcall.domain.enums import RequestStatus, Role
 
 TITLE = "Lithophane lamp shade"
@@ -24,7 +25,7 @@ FOOTER = "You can change these on your Account page."
 def sam(app: FastAPI, client: TestClient) -> TestClient:
     """A Requester with an email address."""
     user = person(app, "sam")
-    user.patch("/api/v1/auth/me", json={"email": "sam@example.com"}, headers=CSRF)
+    change_user(user, email="sam@example.com")
     return user
 
 
@@ -32,7 +33,7 @@ def sam(app: FastAPI, client: TestClient) -> TestClient:
 def frank(app: FastAPI, client: TestClient) -> TestClient:
     """An Admin, not a Requester, with an email address."""
     user = person(app, "frank", Role.ADMIN, requester=False)
-    user.patch("/api/v1/auth/me", json={"email": "frank@example.com"}, headers=CSRF)
+    change_user(user, email="frank@example.com")
     return user
 
 
@@ -183,7 +184,7 @@ def test_no_email_when_an_admin_cancels_their_own_request(
 ) -> None:
     email_on(client)
     boss = person(app, "boss", Role.ADMIN)
-    boss.patch("/api/v1/auth/me", json={"email": "boss@example.com"}, headers=CSRF)
+    change_user(boss, email="boss@example.com")
     request_id = submitted(boss)["id"]
     sent(app, outbox)
 
@@ -214,7 +215,7 @@ def test_no_email_for_an_admins_moves_on_their_own_request(
 ) -> None:
     email_on(client)
     boss = person(app, "boss", Role.ADMIN)
-    boss.patch("/api/v1/auth/me", json={"email": "boss@example.com"}, headers=CSRF)
+    change_user(boss, email="boss@example.com")
     request_id = submitted(boss)["id"]
     sent(app, outbox)
     _in(db, request_id, from_status)
@@ -239,7 +240,7 @@ def test_no_email_for_edits_or_priority_changes(
 def test_no_email_to_a_requester_with_no_address(
     app: FastAPI, sam: TestClient, frank: TestClient, outbox: FakeOutbox, request_id: int
 ) -> None:
-    sam.patch("/api/v1/auth/me", json={"email": ""}, headers=CSRF)
+    change_user(sam, email=None)
 
     assert move(frank, request_id, "submitted", "approved").status_code == 200
 
@@ -274,8 +275,7 @@ def test_no_email_to_a_disabled_requester(
     outbox: FakeOutbox,
     request_id: int,
 ) -> None:
-    sam_id = sam.get("/api/v1/auth/me").json()["id"]
-    client.patch(f"/api/v1/users/{sam_id}", json={"disabled": True}, headers=admin())
+    change_user(sam, disabled_at=utcnow())
 
     assert move(frank, request_id, "submitted", "rejected", "Not now.").status_code == 200
 
@@ -346,9 +346,7 @@ def test_a_failing_transport_never_fails_a_move(
 
 
 def _no_longer_a_requester(client: TestClient, user: TestClient) -> None:
-    user_id = user.get("/api/v1/auth/me").json()["id"]
-    response = client.patch(f"/api/v1/users/{user_id}", json={"requester": False}, headers=admin())
-    assert response.status_code == 200, response.text
+    change_user(user, requester=False)
 
 
 def test_a_former_requester_is_still_emailed_about_their_request(
@@ -366,7 +364,7 @@ def test_a_former_requester_is_still_emailed_about_their_request(
     assert [m["To"] for m in sent(app, outbox)] == ["sam@example.com"]
 
 
-def test_a_former_requester_still_chooses_emails_about_their_requests(
+def test_a_former_requester_who_turned_emails_off_isnt_emailed(
     app: FastAPI,
     client: TestClient,
     sam: TestClient,
@@ -376,9 +374,6 @@ def test_a_former_requester_still_chooses_emails_about_their_requests(
 ) -> None:
     _no_longer_a_requester(client, sam)
 
-    settings = sam.get("/api/v1/auth/me").json()["notifications"]
-    kinds = [s["kind"] for s in settings if s["channel"] == "email"]
-    assert kinds[:2] == ["request_update", "new_photo"]
     notify(sam, "request_update", False)
     assert move(frank, request_id, "submitted", "approved").status_code == 200
 

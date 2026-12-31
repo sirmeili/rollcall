@@ -10,6 +10,7 @@ use super::blocks::{BLOCK_SIZE, BLOCKS, BLOCKS_PER_SECTOR, is_trailer, strip_tra
 use super::hex::{from_hex, to_hex};
 use super::keys::{Key, SECTORS, sector_keys};
 use crate::python::{escaped, repr_text};
+use crate::random;
 
 const ACCESS_BITS: [u8; 4] = [0x87, 0x87, 0x87, 0x69];
 /// The blocks from here on hold the signature.
@@ -160,9 +161,7 @@ impl SyntheticTag {
 }
 
 fn random<const SIZE: usize>() -> [u8; SIZE] {
-    let mut bytes = [0; SIZE];
-    getrandom::fill(&mut bytes).expect("the system gives random bytes");
-    bytes
+    random::bytes().expect("the system gives random bytes")
 }
 
 fn number_at_4(number: u16) -> Vec<u8> {

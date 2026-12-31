@@ -113,6 +113,17 @@ assert_json_snapshot!(answer.json());                 // compare with tests/snap
 
 Both processes are stopped, and the database deleted, when `server` goes out of scope, also when the test fails. Tests run at the same time, each with its own port. One takes about 2 seconds, nearly all of it Python starting. Before the first, `tests/prepare-python-server.sh` spends some seconds on making that start faster, and on making the 1.4.0 databases that `tests/schema.rs` needs.
 
+**A route that changes something.** `server.write(method, path, &session)` is a request from the web app, with the session's cookie and the header every write needs. What all such routes share, from the roles to the text about a refused field, is tested once, in `tests/writing.rs`; a route's own file tests only what is its own.
+
+**Time passing.** Tests of what happens after minutes or days don't start the program. `InProcess::start()` calls the routes in the test's own process, with no Python server, and with a clock that moves only when the test says so:
+
+```rust
+let app = InProcess::start().await;
+app.clock.pass(Duration::minutes(15));
+```
+
+`src/main.rs` always uses the machine's clock; nothing in the environment or a request changes it.
+
 **Mail and push.** The server sends its email and phone notifications to fakes that run in the test:
 
 ```rust
@@ -163,23 +174,31 @@ broker.hang_up();                                     // the printer is turned o
 | `src/stats/` | Stats: grams used (ADR-0029), their cost, whose use it is, and how long spools stay open |
 | `src/print_requests.rs` | All that the stock and the stats read of print requests (ADR-0014, ADR-0020) |
 | `src/holds.rs`, `src/tags.rs`, `src/made_by.rs`, `src/pages.rs` | What several of those reads share: grams held, tags, who did something, a page of a list |
-| `src/callers/` | Who is asking, and what they may do: sessions and tokens |
+| `src/accounts/` | Signing in, a user's own account, the Users page, machine tokens and first-start setup |
+| `src/callers/` | Who is asking, and what they may do: sessions, tokens and roles |
+| `src/sent.rs`, `src/fields.rs`, `src/json.rs` | What a write is sent: its body, and its fields, checked as FastAPI does |
 | `src/networks.rs` | The client's address, and whether it is on the LAN |
 | `src/around.rs`, `src/answers.rs` | What every Rust route's answers share: headers, limits and refusals |
-| `src/query.rs`, `src/numbers.rs`, `src/times.rs`, `src/dates.rs`, `src/hash.rs` | Reading and writing values as Python does |
+| `src/query.rs`, `src/numbers.rs`, `src/spaces.rs`, `src/times.rs`, `src/dates.rs`, `src/hash.rs` | Reading and writing values as Python does |
+| `src/clock.rs`, `src/random.rs`, `src/passwords.rs` | The clock, random bytes and tokens, and password hashes |
 | `src/tools/` | The command-line tools: `rc_sim/`, `rc_printer/` and `rc_fakeprinter.rs`, and what they share, such as reading their options as Python's argparse did |
 | `src/decoder/` | Reading Bambu tags, and making synthetic ones |
 | `src/printer/`, `src/mqtt.rs` | Connecting to a printer with a pinned certificate, and reading its reports |
-| `src/sealed.rs` | Opening the secrets saved in the app |
+| `src/sealed.rs` | Sealing and opening the secrets saved in the app |
 | `src/python.rs` | Writing values and errors as Python does, for the tools' output |
-| `src/database.rs` | Opening the database |
+| `src/database.rs` | Opening the database, and writing to it |
 | `src/schema.rs`, `migrations/`, `build.rs` | The database's tables: making them, taking over 1.4.0's, refusing any other |
 | `src/old_name.rs` | The move from the database's old name, `filament.db` |
 | `src/settings.rs`, `src/variables.rs` | The settings, from the environment and `.env` |
+| `src/saved.rs` | The settings saved in the app |
 | `.sqlx/`, `dev/refresh-queries.sh` | What the compiler knows about the queries |
 | `tests/support/`, `tests/seeds/` | Starting the server for a test, the callers, the data, and the fakes for mail, push and printers |
 | `tests/health.rs`, `tests/spool_list.rs`, `tests/stock.rs`, `tests/activity.rs`, `tests/stats.rs` | Those routes |
 | `tests/email.rs`, `tests/phone_notifications.rs` | The test email and the test notification, as the mail server and the push services receive them |
+| `tests/sign_in.rs`, `tests/account.rs`, `tests/users.rs`, `tests/machine_tokens.rs`, `tests/first_start.rs` | `src/accounts/` |
+| `tests/writing.rs` | Who may use a route that changes something, and what it says about a body it refuses |
+| `tests/time_passing.rs` | Sessions, last uses and throttles, with a clock the test moves |
+| `tests/both_servers.rs` | The two servers agreeing on sessions and tokens |
 | `tests/rc_sim.rs`, `tests/rc_fakeprinter.rs`, `tests/rc_printer.rs` | The command-line tools, run as processes |
 | `tests/printer_link.rs`, `tests/printer_connection.rs` | The server's connection to a printer, and the tools' |
 | `tests/web_app.rs`, `tests/api_docs.rs`, `tests/unknown_paths.rs` | The web app's files, the API docs, and paths and methods that no route has |

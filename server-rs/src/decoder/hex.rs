@@ -17,6 +17,12 @@ pub fn from_hex(text: &str) -> Result<Vec<u8>, usize> {
     Ok(bytes)
 }
 
+/// The tag key constant, as it is set: at most 64 bytes, and nothing between them.
+pub fn read_salt(text: &str) -> Option<Vec<u8>> {
+    let is_plain = text.len() <= 128 && text.bytes().all(|byte| byte.is_ascii_hexdigit());
+    from_hex(text).ok().filter(|_| is_plain)
+}
+
 pub fn to_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02X}")).collect()
 }

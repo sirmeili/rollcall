@@ -2,11 +2,10 @@
 the token's name, even once it is revoked (#341)."""
 
 import pytest
-from api_helpers import CSRF, admin, bearer, signed_in
+from api_helpers import CSRF, admin, bearer, make_token, revoke_token, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
-from test_machine_tokens import make_token
 from test_shopping_list import LIST
 
 from rollcall.db.models import Product
@@ -92,7 +91,7 @@ def test_the_token_name_still_shows_once_the_token_is_revoked(
 ) -> None:
     client.post(HAND, json={"product_id": black.id, "spools": 2}, headers=bearer(ha["token"]))
 
-    assert client.delete(f"/api/v1/tokens/{ha['id']}", headers=admin()).status_code == 204
+    revoke_token(client, ha["id"])
 
     item = _item(client.get(LIST, headers=admin()).json())
     assert item["reasons"][0]["by"] == "Kitchen HA"

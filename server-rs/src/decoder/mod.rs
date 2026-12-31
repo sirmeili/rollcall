@@ -23,7 +23,7 @@ use time::{Date, Month, PrimitiveDateTime, Time};
 
 use blocks::{BLOCK_SIZE, Block, DATA_BLOCKS, data_index};
 pub use blocks::{IMAGE_SIZE, strip_trailers};
-pub use hex::{from_hex, to_hex};
+pub use hex::{from_hex, read_salt, to_hex};
 pub use keys::{SECTORS, matching_keys};
 pub use record::TagRecord;
 pub use synthetic::SyntheticTag;

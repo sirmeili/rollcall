@@ -7,7 +7,7 @@ again."""
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, bearer, listed_spools
+from api_helpers import CSRF, bearer, listed_spools, make_token
 from email_helpers import email_on, sent
 from fake_outbox import FakeOutbox
 from fastapi import FastAPI
@@ -376,11 +376,11 @@ def test_requesters_viewers_and_viewer_tokens_are_refused_and_requesters_see_the
     pla = stock(client, token, BLACK_PLA, "PLA", "received")
     queued = _approved(sam, frank, pla, 300)
     vic = person(app, "vic", requester=False)
-    made = client.post("/api/v1/tokens", json={"name": "Script", "role": "viewer"}, headers=admin())
+    made = make_token(client, Role.VIEWER)
     by_token = client.put(
         f"{REQUESTS}/{queued['id']}/choices/{_choice(queued)['id']}/grams",
         json={"from_status": "queued", "grams": 200},
-        headers=bearer(made.json()["token"]),
+        headers=bearer(made["token"]),
     )
 
     assert by_token.status_code == 403

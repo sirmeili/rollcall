@@ -53,11 +53,10 @@ NOT_INVENTORY = (
     "main.py",
 )
 
-# Imports that were there before this test. models.py puts every table on Base, and auth
-# answers /auth/me's has_requests. Each is allowed in that file only.
+# Imports that were there before this test. models.py puts every table on Base, which
+# is allowed in that file only.
 KNOWN = {
     "db/models.py": {"rollcall.db.request_models"},
-    "api/auth.py": {"rollcall.print_requests.access"},
 }
 
 

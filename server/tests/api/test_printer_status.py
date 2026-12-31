@@ -2,7 +2,7 @@
 spool loaded in each, for scripts and for MCP's printer_status."""
 
 import pytest
-from api_helpers import INTERNET_CLIENT, admin, bearer, browser, signed_in
+from api_helpers import INTERNET_CLIENT, bearer, browser, make_token, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from printer_status_helpers import add_printers
@@ -72,8 +72,8 @@ def test_printer_status_gives_no_printer_settings(
 def test_a_machine_token_reads_printer_status_on_the_lan_only(
     app: FastAPI, client: TestClient
 ) -> None:
-    made = client.post("/api/v1/tokens", json={"name": "Script", "role": "editor"}, headers=admin())
-    token = made.json()["token"]
+    made = make_token(client, Role.EDITOR)
+    token = made["token"]
     outside = browser(app, INTERNET_CLIENT)
 
     assert client.get(STATUS, headers=bearer(token)).status_code == 200

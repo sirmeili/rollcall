@@ -16,6 +16,7 @@ from api_helpers import (
     admin,
     bearer,
     browser,
+    make_token,
     scan,
     scan_body,
     signed_in,
@@ -81,12 +82,6 @@ ROUTES = [
     ("post", "/api/v1/devices", Role.ADMIN),
     ("post", "/api/v1/devices/scanner-9/revoke", Role.ADMIN),
     ("delete", "/api/v1/devices/scanner-9", Role.ADMIN),
-    ("get", "/api/v1/tokens", Role.ADMIN),
-    ("post", "/api/v1/tokens", Role.ADMIN),
-    ("delete", "/api/v1/tokens/99", Role.ADMIN),
-    ("get", "/api/v1/users", Role.ADMIN),
-    ("post", "/api/v1/users", Role.ADMIN),
-    ("patch", "/api/v1/users/99", Role.ADMIN),
     ("get", "/api/v1/settings/home-assistant", Role.ADMIN),
     ("put", "/api/v1/settings/home-assistant", Role.ADMIN),
     ("delete", "/api/v1/settings/home-assistant/ha_url", Role.ADMIN),
@@ -101,7 +96,6 @@ ROUTES = [
 
 # Routes only a signed-in user can use, never a token, and the lowest role allowed.
 USER_ROUTES = [
-    ("patch", "/api/v1/auth/me", Role.VIEWER),
     ("post", "/api/v1/settings/email/test", Role.ADMIN),
     ("get", "/api/v1/push/config", Role.VIEWER),
     ("put", "/api/v1/push/devices/phone-9", Role.VIEWER),
@@ -118,14 +112,6 @@ NOT_SCANNER_ROUTES = [(m, path) for m, path, _ in ROUTES if not path.endswith("/
 # Every other route the app serves, as the app names it, and why it is not in the lists above
 # or REQUEST_ROUTES and COLLECTION_ROUTES.
 EXEMPT = [
-    # Open to anyone.
-    ("get", "/api/v1/setup"),
-    ("post", "/api/v1/setup"),
-    # Signing in and out, and the signed-in user's own account.
-    ("post", "/api/v1/auth/login"),
-    ("post", "/api/v1/auth/logout"),
-    ("get", "/api/v1/auth/me"),
-    ("post", "/api/v1/auth/password"),
     # For scanners only (test_security.py, test_devices.py).
     ("post", "/api/v1/scans"),
     ("post", "/api/v1/devices/heartbeat"),
@@ -212,9 +198,7 @@ def test_each_signed_in_route_needs_its_role(
 def test_signed_in_routes_refuse_every_token(
     client: TestClient, method: str, path: str, needed: Role
 ) -> None:
-    made = client.post(
-        "/api/v1/tokens", json={"name": "Script", "role": "admin"}, headers=admin()
-    ).json()
+    made = make_token(client, Role.ADMIN)
 
     assert _call(client, method, path, admin()).status_code == 403
     assert _call(client, method, path, bearer(made["token"])).status_code == 403
@@ -250,7 +234,7 @@ def test_cookie_writes_need_the_csrf_header(
 def test_the_csrf_header_must_have_the_right_value(app: FastAPI, client: TestClient) -> None:
     user = signed_in(app, Role.ADMIN)
 
-    response = user.post("/api/v1/users", json={}, headers={"X-Requested-With": "XMLHttpRequest"})
+    response = user.post("/api/v1/devices", json={}, headers={"X-Requested-With": "XMLHttpRequest"})
 
     assert response.status_code == 403
 
@@ -262,8 +246,8 @@ def test_cookie_writes_succeed_with_the_new_or_the_old_header_value(
     user = signed_in(app, Role.ADMIN)
 
     response = user.post(
-        "/api/v1/users",
-        json={"username": f"user-{value}", "password": "correct horse battery", "role": "viewer"},
+        "/api/v1/devices",
+        json={"id": "scanner-1", "name": "Shelf"},
         headers={"X-Requested-With": value},
     )
 
@@ -271,8 +255,8 @@ def test_cookie_writes_succeed_with_the_new_or_the_old_header_value(
 
 
 def test_bearer_requests_do_not_need_the_csrf_header(client: TestClient) -> None:
-    assert client.get("/api/v1/users", headers=admin()).status_code == 200
-    assert client.post("/api/v1/users", json={}, headers=admin()).status_code == 422
+    assert client.get("/api/v1/devices", headers=admin()).status_code == 200
+    assert client.post("/api/v1/devices", json={}, headers=admin()).status_code == 422
 
 
 def test_an_editor_undo_records_who_did_it(
@@ -312,7 +296,7 @@ def test_tokens_are_refused_from_the_internet(app: FastAPI, client: TestClient, 
 def test_sessions_work_from_the_internet(app: FastAPI, client: TestClient) -> None:
     outside = signed_in(app, Role.ADMIN, client=INTERNET_CLIENT)
 
-    assert outside.get("/api/v1/users").status_code == 200
+    assert outside.get("/api/v1/devices").status_code == 200
 
 
 def test_a_client_cannot_claim_a_lan_address(app: FastAPI, client: TestClient) -> None:
@@ -360,29 +344,12 @@ def test_behind_the_proxy_the_forwarded_address_counts(
     assert response.status_code == expected
 
 
-def test_throttling_uses_the_forwarded_address(proxied_app: FastAPI) -> None:
-    via_proxy = TestClient(proxied_app, base_url=BASE_URL, client=PROXY)
-
-    def attempt(address: str, username: str) -> int:
-        return via_proxy.post(
-            "/api/v1/auth/login",
-            json={"username": username, "password": "wrong password!"},
-            headers={**CSRF, "X-Forwarded-For": address},
-        ).status_code
-
-    for n in range(20):
-        attempt("203.0.113.7", f"user{n}")
-
-    assert attempt("203.0.113.7", "fresh") == 429
-    assert attempt("203.0.113.8", "fresh") == 401
-
-
 # --- Headers -------------------------------------------------------------------------------
 
 
 def test_security_headers_are_on_every_response(client: TestClient) -> None:
     for response in (
-        client.get("/api/v1/setup"),
+        client.get("/api/v1/devices", headers=admin()),
         client.get("/api/v1/devices"),
         client.post("/api/v1/scans", content=b"x" * 20_000),
     ):
@@ -396,7 +363,6 @@ def test_security_headers_are_on_every_response(client: TestClient) -> None:
 
 def test_every_response_says_it_is_rollcall(app: FastAPI, client: TestClient) -> None:
     for response in (
-        client.get("/api/v1/setup"),
         client.get("/api/v1/devices"),
         client.post("/api/v1/scans", content=b"x" * 20_000),
         client.get("/api/v1/no-such-route"),

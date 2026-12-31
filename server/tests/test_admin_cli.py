@@ -1,6 +1,8 @@
 from collections.abc import Callable, Iterator
 
 import pytest
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
 from sqlalchemy import select
 
 from rollcall.admin_cli import main
@@ -8,7 +10,6 @@ from rollcall.config import Settings
 from rollcall.db.engine import create_db_engine, create_session_factory
 from rollcall.db.models import User
 from rollcall.domain.enums import Role
-from rollcall.services.accounts import authenticate
 
 PASSWORD = "correct horse battery"  # noqa: S105 - test value
 
@@ -32,11 +33,12 @@ def _users(settings: Settings) -> list[User]:
 
 
 def _signs_in(settings: Settings, username: str, password: str) -> bool:
-    engine = create_db_engine(settings.database_url)
-    with create_session_factory(engine)() as session:
-        ok = authenticate(session, username, password) is not None
-    engine.dispose()
-    return ok
+    """Whether the front door, which checks passwords, would accept this one."""
+    [user] = [user for user in _users(settings) if user.username == username]
+    try:
+        return PasswordHasher().verify(user.password_hash, password)
+    except VerifyMismatchError:
+        return False
 
 
 def test_create_user_defaults_to_admin(settings: Settings, capsys) -> None:

@@ -4,7 +4,7 @@ which holds again with grams per choice and lands on Queued or Waiting on Filame
 from typing import Any
 
 import pytest
-from api_helpers import CSRF
+from api_helpers import CSRF, change_user
 from email_helpers import email_on, sent
 from fake_outbox import FakeOutbox
 from fastapi import FastAPI
@@ -201,7 +201,7 @@ def test_neither_reprint_landing_sends_an_email(
     grams: int,
 ) -> None:
     email_on(client)
-    sam.patch("/api/v1/auth/me", json={"email": "sam@example.com"}, headers=CSRF)
+    change_user(sam, email="sam@example.com")
     pla = stock(client, token, BLACK_PLA, "PLA", "received")
     failed = _failed(sam, frank, pla, 300)
     sent(app, outbox)

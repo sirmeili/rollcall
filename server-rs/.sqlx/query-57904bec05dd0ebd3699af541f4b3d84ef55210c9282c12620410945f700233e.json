@@ -1,0 +1,88 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT token.id, token.name, token.role AS \"role: Role\",\n                  token.created_at AS \"created_at: Time\",\n                  coalesce(user.username, maker.name, 'a token') AS \"created_by!: String\",\n                  token.last_used_at AS \"last_used_at: Time\",\n                  token.revoked_at IS NOT NULL AS \"revoked!: bool\"\n           FROM machine_token AS token\n           LEFT JOIN user ON user.id = token.created_by\n           LEFT JOIN machine_token AS maker ON maker.id = token.created_by_token_id\n           WHERE ?1 IS NULL OR token.id = ?1\n           ORDER BY token.revoked_at IS NOT NULL, token.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "machine_token",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "machine_token",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "role: Role",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "machine_token",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "name": "created_at: Time",
+        "ordinal": 3,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "machine_token",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "created_by!: String",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "name": "last_used_at: Time",
+        "ordinal": 5,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "machine_token",
+            "name": "last_used_at"
+          }
+        }
+      },
+      {
+        "name": "revoked!: bool",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "57904bec05dd0ebd3699af541f4b3d84ef55210c9282c12620410945f700233e"
+}

@@ -5,24 +5,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from rollcall.api.account_schemas import MAX_PASSWORD
 from rollcall.config import PrinterConfig, Settings
 from rollcall.domain.enums import Role
 from rollcall.main import create_app
 
 SECRET = "s3cret-value-"  # noqa: S105 - test value
-
-
-def test_a_too_long_password_is_not_repeated(client: TestClient) -> None:
-    password = SECRET * (MAX_PASSWORD // len(SECRET) + 1)
-    response = client.post(
-        "/api/v1/auth/login", json={"username": "a", "password": password}, headers=CSRF
-    )
-    assert response.status_code == 422
-    assert SECRET not in response.text
-    [error] = response.json()["detail"]
-    assert error["loc"] == ["body", "password"]
-    assert set(error) == {"type", "loc", "msg"}
 
 
 def test_a_wrongly_typed_secret_is_not_repeated(app: FastAPI, client: TestClient) -> None:

@@ -2,17 +2,24 @@
 from TRUSTED_NETWORKS (ADR-0006, ADR-0027)."""
 
 import pytest
-from api_helpers import CSRF, INTERNET_CLIENT, admin, bearer, browser, signed_in
+from api_helpers import (
+    CSRF,
+    INTERNET_CLIENT,
+    admin,
+    bearer,
+    browser,
+    make_token,
+    revoke_token,
+    signed_in,
+)
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from mcp_helpers import machine_token, post_rpc, tool_names
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from rollcall.db.models import MachineToken
 from rollcall.domain.enums import Role
-
-
-def _token_id(client: TestClient, name: str) -> int:
-    listed = client.get("/api/v1/tokens", headers=admin()).json()
-    return next(t["id"] for t in listed if t["name"] == name)
 
 
 @pytest.mark.parametrize(
@@ -32,12 +39,12 @@ def test_no_token_or_an_unknown_one_is_401(client: TestClient, headers: dict) ->
 
 
 def test_a_revoked_token_is_401_at_once(client: TestClient) -> None:
-    token = machine_token(client, name="Agent")
-    assert "stock_lookup" in tool_names(client, token)
+    agent = make_token(client, name="Agent")
+    assert "stock_lookup" in tool_names(client, agent["token"])
 
-    client.delete(f"/api/v1/tokens/{_token_id(client, 'Agent')}", headers=admin())
+    revoke_token(client, agent["id"])
 
-    assert post_rpc(client, "tools/list", headers=bearer(token)).status_code == 401
+    assert post_rpc(client, "tools/list", headers=bearer(agent["token"])).status_code == 401
 
 
 def test_a_signed_in_session_is_not_accepted(app: FastAPI, client: TestClient) -> None:
@@ -69,10 +76,9 @@ def test_a_machine_token_from_outside_trusted_networks_is_403(
     assert response.headers["X-Rollcall-Refused"] == "local-network-only"
 
 
-def test_a_call_updates_the_tokens_last_used(client: TestClient) -> None:
+def test_a_call_updates_the_tokens_last_used(client: TestClient, db: Session) -> None:
     token = machine_token(client, name="Agent")
 
     tool_names(client, token)
 
-    listed = client.get("/api/v1/tokens", headers=admin()).json()
-    assert listed[0]["last_used_at"] is not None
+    assert db.scalars(select(MachineToken)).one().last_used_at is not None

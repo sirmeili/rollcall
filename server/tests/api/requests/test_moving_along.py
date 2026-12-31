@@ -4,7 +4,7 @@ Done or Failed, Reprint, and Picked Up."""
 from typing import Any
 
 import pytest
-from api_helpers import admin, bearer
+from api_helpers import bearer, change_user, make_token
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import REQUESTS, move, person, put_in, submitted
@@ -132,7 +132,7 @@ def test_a_former_requester_still_marks_their_request_picked_up(
     client: TestClient, sam: TestClient, frank: TestClient
 ) -> None:
     request_id = _in(sam, frank, "done")
-    client.patch("/api/v1/users/1", json={"requester": False}, headers=admin())
+    change_user(sam, requester=False)
 
     assert _read(sam, request_id)["moves"] == [
         {"to_status": "picked_up", "reason_required": False, "photos": False}
@@ -244,11 +244,11 @@ def test_viewers_requesters_and_viewer_tokens_do_not_run_printing(
     request_id = _in(sam, frank, from_status)
     maya = person(app, "maya")
     viewer = person(app, "vic", requester=False)
-    made = client.post("/api/v1/tokens", json={"name": "Script", "role": "viewer"}, headers=admin())
+    made = make_token(client, Role.VIEWER)
     body = {"from_status": from_status, "to_status": to_status, "grams": {}}
 
     by_token = client.post(
-        f"{REQUESTS}/{request_id}/moves", json=body, headers=bearer(made.json()["token"])
+        f"{REQUESTS}/{request_id}/moves", json=body, headers=bearer(made["token"])
     )
 
     assert by_token.status_code == 403

@@ -13,7 +13,7 @@ use crate::answers::Failure;
 use crate::callers::RenewedCookie;
 
 /// The largest body a request may have, in bytes. The routes that take a file aren't here yet.
-const LARGEST_BODY: u64 = 16 * 1024;
+pub const LARGEST_BODY: usize = 16 * 1024;
 
 pub const POLICY: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; \
      img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; \
@@ -59,12 +59,12 @@ pub fn add_headers(headers: &mut HeaderMap) {
     }
 }
 
-/// Going by the length the request declares. None of these routes reads a body, so one that
-/// declares no length does no harm.
+/// Going by the length the request declares. A body without one is counted as it is read
+/// (sent.rs).
 fn is_too_large(request: &Request) -> bool {
     let Some(length) = request.headers().get(CONTENT_LENGTH) else {
         return false;
     };
-    let length: Option<u64> = length.to_str().ok().and_then(|text| text.parse().ok());
+    let length: Option<usize> = length.to_str().ok().and_then(|text| text.parse().ok());
     length.is_none_or(|length| length > LARGEST_BODY)
 }
