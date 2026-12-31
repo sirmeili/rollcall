@@ -7,10 +7,13 @@ mod support;
 use std::time::Duration;
 
 use reqwest::Method;
-use serde_json::json;
-use support::answer::send;
+use serde_json::{Value, json};
+use support::answer::{Answer, send};
 use support::callers::{PASSWORD, WRITES, cookie, session_in, time_from_now};
+use support::fake_mail::{FakeMail, PASSWORD as MAIL_PASSWORD, REFUSAL, Refuse, USER};
+use support::program;
 use support::server::Server;
+use support::service_account::{PROJECT, ServiceAccount};
 
 /// A route of each server that a Viewer may read.
 const IN_RUST: &str = "/api/v1/spools";
@@ -211,4 +214,152 @@ async fn sign_ins_wait_for_their_turn_to_write() {
     for answer in [a, b, c, d, e, f] {
         assert_eq!(answer.status, 200, "{}", answer.text);
     }
+}
+
+// --- Settings ----------------------------------------------------------------------------------
+
+/// Save settings in the app.
+async fn save(server: &Server, group: &str, values: Value) -> Answer {
+    let request = server.request(Method::PUT, &format!("/api/v1/settings/{group}"));
+    let request = request.bearer_auth(program::ADMIN_TOKEN);
+    let saved = send(request.json(&json!({"values": values}))).await;
+    assert_eq!(saved.status, 200, "{}", saved.text);
+    saved
+}
+
+/// The Python server reads a setting each time it needs it, so none has to be told to it.
+#[tokio::test]
+async fn python_uses_the_settings_that_are_saved() {
+    let server = Server::start();
+    server.store_device_token("rcd_phone").await;
+    let session = cookie(&server.session("admin").await);
+    let read = async |path: &str| {
+        let request = server.get(path).header("Cookie", &session);
+        send(request).await.json()
+    };
+    let provisioning = async || {
+        let request = server.get("/api/v1/devices/provisioning");
+        send(request.bearer_auth("rcd_phone")).await
+    };
+    let id = "0123456789abcdef.access";
+    let secret = "a1".repeat(16);
+    let firebase = ServiceAccount::new();
+    let firebase: Value = (firebase.settings().into_iter())
+        .map(|(name, value)| (name.to_lowercase(), json!(value)))
+        .collect();
+    assert_eq!(provisioning().await.status, 503);
+
+    save(&server, "general", json!({"currency": "eur"})).await;
+    let access = json!({"cf_access_client_id": id, "cf_access_client_secret": secret});
+    save(&server, "scanners", access).await;
+    save(&server, "scanners", json!({"bambu_kdf_salt": "00ff"})).await;
+    let store = json!({"store_address": "https://eu.store.bambulab.com/"});
+    save(&server, "catalog", store).await;
+    save(&server, "phone-notifications", firebase).await;
+
+    let provisioning = provisioning().await.json();
+    assert_eq!(provisioning["currency"], "EUR");
+    assert_eq!(provisioning["kdf_salt"], "00FF");
+    let access = json!({"client_id": id, "client_secret": secret});
+    assert_eq!(provisioning["access"], access);
+    let catalog = read("/api/v1/catalog").await;
+    assert_eq!(catalog["store_address"], "https://eu.store.bambulab.com");
+    let push = read("/api/v1/push/config").await;
+    assert_eq!(push["firebase"]["project_id"], PROJECT);
+}
+
+/// The Home Assistant settings are still the Python server's, which starts its links again when
+/// one changes.
+#[tokio::test]
+async fn saving_home_assistant_s_settings_starts_its_links_again() {
+    let server = Server::start();
+    let session = server.session("admin").await;
+    let events =
+        async || send(server.get("/api/v1/health")).await.json()["home_assistant"]["events"].take();
+    assert_eq!(events().await, "off");
+
+    let token = "a-home-assistant-token";
+    let values = json!({"ha_url": "http://127.0.0.1:9", "ha_token": token});
+    let saved = save(&server, "home-assistant", values).await;
+    assert!(!saved.text.contains(token), "{}", saved.text);
+    assert_eq!(events().await, "ready");
+    let group = server.get("/api/v1/settings/home-assistant");
+    let group = send(group.header("Cookie", cookie(&session))).await;
+    assert_eq!(group.text, saved.text);
+
+    let test = server.write(
+        Method::POST,
+        "/api/v1/settings/home-assistant/test",
+        &session,
+    );
+    let test = send(test.json(&json!({}))).await.json();
+    assert_eq!(test, json!({"mqtt": "off", "events": "unreachable"}));
+
+    let reset = "/api/v1/settings/home-assistant/ha_url";
+    let reset = send(server.write(Method::DELETE, reset, &session)).await;
+    assert_eq!(reset.status, 204);
+    assert_eq!(events().await, "off");
+}
+
+/// Both send email while the notifications are the Python server's, and Settings shows the last
+/// one of either.
+#[tokio::test]
+async fn both_send_email_with_the_saved_settings() {
+    let mail = FakeMail::start();
+    let server = Server::start();
+    server.sql(include_str!("seeds/stock.sql")).await;
+    server.sql("DELETE FROM user WHERE id = 90").await;
+    let boss = server.session("admin").await;
+    let requester = server.session("viewer").await;
+    server
+        .sql("UPDATE user SET email = 'boss@example.com', requester = 1")
+        .await;
+    let status = async || {
+        let request = server.get("/api/v1/settings/email/status");
+        send(request.header("Cookie", cookie(&boss))).await.json()
+    };
+    let mut settings = json!({});
+    for (name, value) in mail.settings() {
+        settings[name.to_lowercase()] = json!(value);
+    }
+    settings["public_url"] = json!("https://rollcall.example.com");
+    save(&server, "email", settings).await;
+    assert_eq!(status().await["on"], true);
+
+    // Python's: a new request is told to the Admins.
+    let request = server.write(Method::POST, "/api/v1/requests", &requester);
+    let body = json!({"title": "A lamp", "notes": "In the box.", "choices": [{"product_id": 1}]});
+    let request = send(request.json(&body)).await;
+    assert_eq!(request.status, 201, "{}", request.text);
+    let [email] = mail.wait_for().await;
+    let login = Some((USER.to_owned(), MAIL_PASSWORD.to_owned()));
+    assert_eq!(email.login, login);
+    assert!(email.raw.contains("https://rollcall.example.com/"));
+    let mut sent = status().await;
+    while sent["last_success"].is_null() {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        sent = status().await;
+    }
+    assert_eq!(sent["last_failure"], Value::Null);
+
+    // The later one counts.
+    let test = async || {
+        let test = server.write(Method::POST, "/api/v1/settings/email/test", &boss);
+        send(test).await.json()
+    };
+    assert_eq!(test().await["ok"], true);
+    let later = status().await["last_success"].clone();
+    assert!(later.as_str() > sent["last_success"].as_str(), "{later}");
+    mail.refuse(Refuse::Login, 1);
+    let request = server.write(Method::POST, "/api/v1/requests", &requester);
+    assert_eq!(send(request.json(&body)).await.status, 201);
+    let mut failed = status().await;
+    while failed["last_failure"].is_null() {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        failed = status().await;
+    }
+    assert_eq!(failed["last_success"], later);
+    let refused = "The mail server refused the user name or password.";
+    assert_eq!(failed["last_failure"]["message"], refused);
+    assert!(!server.program.log().contains(REFUSAL));
 }

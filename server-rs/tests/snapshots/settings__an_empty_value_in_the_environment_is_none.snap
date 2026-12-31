@@ -1,0 +1,22 @@
+---
+source: tests/settings.rs
+expression: said
+---
+tz: "UTC" env true
+session_days: "30" default false
+currency: "USD" default false
+bambu_kdf_salt: - default false
+cf_access_client_id: - default false
+cf_access_client_secret: - default false
+smtp_host: - default false
+smtp_port: "587" default false
+smtp_security: "starttls" default false
+smtp_user: - default false
+smtp_password: - default false
+smtp_from: - default false
+public_url: - default false
+firebase_project_id: - default false
+firebase_app_id: - default false
+firebase_api_key: - default false
+firebase_sender_id: - default false
+firebase_service_account: - default false
