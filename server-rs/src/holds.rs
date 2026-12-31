@@ -159,6 +159,19 @@ pub async fn add(
     Ok(())
 }
 
+/// Add grams to a hold, or take off so many, which it has.
+pub async fn add_to(change: &mut Change, hold: i64, grams: i64) -> Result<(), Failure> {
+    sqlx::query!(
+        "UPDATE spool_hold SET grams = grams + ? WHERE id = ?",
+        grams,
+        hold
+    )
+    .execute(&mut **change)
+    .await?;
+    change.stock_changed();
+    Ok(())
+}
+
 /// What can still be held of one spool. The outer None: it isn't in stock. The inner one: nobody
 /// knows how much is left, and nothing is held.
 pub async fn available_on(

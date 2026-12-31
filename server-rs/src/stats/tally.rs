@@ -35,6 +35,16 @@ impl Tally {
         self.unpriced_grams += other.unpriced_grams;
     }
 
+    /// What the grams with a known price cost.
+    pub fn known_minor(&self) -> f64 {
+        self.known_minor
+    }
+
+    /// Whether some of the grams are on a spool whose price nobody knows.
+    pub fn has_unpriced_grams(&self) -> bool {
+        self.unpriced_grams > 0.0
+    }
+
     pub fn shown(&self) -> Use {
         Use {
             grams_used: Grams {
@@ -59,7 +69,7 @@ impl Tally {
     clippy::cast_possible_truncation,
     reason = "a number too large for the type becomes the largest there is"
 )]
-fn rounded(number: f64) -> i64 {
+pub fn rounded(number: f64) -> i64 {
     number.round_ties_even() as i64
 }
 

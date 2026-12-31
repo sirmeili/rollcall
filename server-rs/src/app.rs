@@ -34,9 +34,10 @@ use crate::health::get_health;
 use crate::inventory::{get_inventory, get_product};
 use crate::mail::{MailSender, get_status, send_test_email};
 use crate::print_requests::{
-    add_hold, add_photos, change_hold, change_priority, count_requests, download, edit, get_photo,
-    get_request, list_requests, mark_next_to_print, move_request, remove_hold, remove_photo,
-    set_grams, set_job_count, submit, upload, upload_photo,
+    add_hold, add_photos, change_hold, change_priority, correct_result, correct_usage,
+    count_requests, download, edit, get_photo, get_request, link_job, list_requests,
+    mark_next_to_print, move_request, remove_hold, remove_photo, set_grams, set_job_count, submit,
+    unlink_job, upload, upload_photo,
 };
 use crate::products::{add_product, list_products, update_product};
 use crate::push::{PushSender, VapidKeys, get_config, register, remove, send_test};
@@ -171,6 +172,7 @@ pub fn routes(app: App) -> Router {
         )
         .merge(shopping_list_routes())
         .merge(request_routes())
+        .merge(print_job_routes())
         .route("/api/v1/auth/login", route_without_get(post(login)))
         .route("/api/v1/auth/logout", route_without_get(post(logout)))
         .route("/api/v1/auth/me", route(get(get_me).patch(update_me)))
@@ -415,6 +417,26 @@ fn request_routes() -> Router<App> {
         .route(
             "/api/v1/requests/{request_id}/photos/{photo_id}",
             route(get(get_photo).delete(remove_photo)),
+        )
+        .route(
+            "/api/v1/requests/{request_id}/print-jobs",
+            route_without_get(post(link_job)),
+        )
+        .route(
+            "/api/v1/requests/{request_id}/print-jobs/{job_id}",
+            route_without_get(delete(unlink_job)),
+        )
+}
+
+fn print_job_routes() -> Router<App> {
+    Router::new()
+        .route(
+            "/api/v1/print-jobs/{job_id}/result",
+            route_without_get(put(correct_result)),
+        )
+        .route(
+            "/api/v1/print-jobs/{job_id}/usage/{spool_id}",
+            route_without_get(put(correct_usage)),
         )
 }
 

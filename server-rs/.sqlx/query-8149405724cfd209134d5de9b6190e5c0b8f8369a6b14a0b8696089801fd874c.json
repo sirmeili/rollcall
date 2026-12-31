@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT choice.id AS \"id!\", choice.request_id AS request, product_id AS product,\n                  catalog_uuid AS color, choice.grams, coalesce((\n                      SELECT sum(taken_share.grams)\n                      FROM taken_share\n                      JOIN spool_hold ON spool_hold.id = taken_share.hold_id\n                      JOIN request_print_job AS job ON job.id = taken_share.request_print_job_id\n                      WHERE spool_hold.holder_type = ? AND spool_hold.holder_id = choice.id\n                        AND job.attempt = 1 + (\n                            SELECT count(*) FROM request_history AS history\n                            WHERE history.request_id = job.request_id\n                              AND kind = 'status_changed' AND from_value = 'failed'\n                              AND to_value IN ('queued', 'waiting_on_filament')\n                        )\n                  ), 0) AS \"used!: i64\"\n           FROM filament_choice AS choice JOIN print_request ON print_request.id = request_id\n           WHERE status IN ('approved', 'waiting_on_filament', 'queued')\n           ORDER BY choice.request_id, choice.position, choice.id",
+  "query": "SELECT choice.id AS \"id!\", choice.request_id AS request, product_id AS product,\n                  catalog_uuid AS color, choice.grams, coalesce((\n                      SELECT sum(taken_share.grams)\n                      FROM taken_share\n                      JOIN spool_hold ON spool_hold.id = taken_share.hold_id\n                      JOIN request_print_job AS job ON job.id = taken_share.request_print_job_id\n                      WHERE spool_hold.holder_type = ? AND spool_hold.holder_id = choice.id\n                        AND job.attempt = 1 + (\n                            SELECT count(*) FROM request_history AS history\n                            WHERE history.request_id = job.request_id\n                              AND kind = 'status_changed' AND from_value = 'failed'\n                              AND to_value IN ('queued', 'waiting_on_filament')\n                        )\n                  ), 0) AS \"used!: i64\"\n           FROM filament_choice AS choice JOIN print_request ON print_request.id = request_id\n           WHERE status IN ('approved', 'waiting_on_filament', 'queued') OR request_id = ?\n           ORDER BY choice.request_id, choice.position, choice.id",
   "describe": {
     "columns": [
       {
@@ -66,7 +66,7 @@
       }
     ],
     "parameters": {
-      "Right": 1
+      "Right": 2
     },
     "nullable": [
       false,
@@ -77,5 +77,5 @@
       false
     ]
   },
-  "hash": "c3e5a694c045d38593d8c07c55e395ffcfa122932bbdcc006617eca0664ea8b9"
+  "hash": "8149405724cfd209134d5de9b6190e5c0b8f8369a6b14a0b8696089801fd874c"
 }

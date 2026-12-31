@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id AS \"id!\", title, requester_id AS requester,\n                  status AS \"status: Status\", EXISTS (\n               SELECT 1 FROM request_print_job AS job\n               WHERE job.request_id = print_request.id AND job.attempt = 1 + (\n                   SELECT count(*) FROM request_history AS history\n                   WHERE history.request_id = print_request.id\n                     AND kind = 'status_changed' AND from_value = 'failed'\n                     AND to_value IN ('queued', 'waiting_on_filament')\n               )\n           ) AS \"has_print_job!: bool\"\n           FROM print_request\n           WHERE status IN ('approved', 'waiting_on_filament', 'queued')\n           ORDER BY CASE priority WHEN 'urgent' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,\n                    needed_by IS NULL, needed_by, created_at, id",
+  "query": "SELECT id AS \"id!\", title, requester_id AS requester,\n                  status AS \"status: Status\", EXISTS (\n               SELECT 1 FROM request_print_job AS job\n               WHERE job.request_id = print_request.id AND job.attempt = 1 + (\n                   SELECT count(*) FROM request_history AS history\n                   WHERE history.request_id = print_request.id\n                     AND kind = 'status_changed' AND from_value = 'failed'\n                     AND to_value IN ('queued', 'waiting_on_filament')\n               )\n           ) AS \"has_print_job!: bool\"\n           FROM print_request\n           WHERE status IN ('approved', 'waiting_on_filament', 'queued') OR id = ?\n           ORDER BY CASE priority WHEN 'urgent' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,\n                    needed_by IS NULL, needed_by, created_at, id",
   "describe": {
     "columns": [
       {
@@ -55,7 +55,7 @@
       }
     ],
     "parameters": {
-      "Right": 0
+      "Right": 1
     },
     "nullable": [
       false,
@@ -65,5 +65,5 @@
       false
     ]
   },
-  "hash": "7a5ebe858ae58fb201a3164fde3ad438883e6d24bfc47b76fbb417bf442ed736"
+  "hash": "24ed0896c50ae8a3976e7922013e02b879e737c57f7e4b1b979012f287545baf"
 }

@@ -3,11 +3,11 @@
 use std::collections::HashMap;
 
 use serde::Serialize;
-use serde_json::json;
 use sqlx::SqliteConnection;
 
 use super::request::PrintRequest;
 use crate::answers::Failure;
+use crate::print_jobs::{SpoolUse, spools_used};
 use crate::stats::{Cost, Tally, job_costs};
 use crate::times::Time;
 
@@ -63,26 +63,9 @@ struct Job {
     /// Somebody corrected the result.
     result_corrected: bool,
     /// What it used of each spool. None for a caller who doesn't run the printing.
-    usage: Option<Vec<Usage>>,
+    usage: Option<Vec<SpoolUse>>,
     /// None: it is still running.
     filament_cost: Option<Cost>,
-}
-
-#[derive(Serialize)]
-struct Usage {
-    spool_id: i64,
-    product_name: String,
-    color_rgba: String,
-    /// The figure that counts. None: there is none.
-    used_g: Option<i64>,
-    /// Which one that is: admin, estimate, ams or unknown.
-    source: &'static str,
-    /// As it was measured, so it can be negative.
-    ams_g: Option<i64>,
-    estimate_g: Option<i64>,
-    /// Who set it by hand.
-    corrected_by: Option<String>,
-    corrected_at: Option<Time>,
 }
 
 /// The jobs of every attempt, the current one first, and what they cost together. That is None
@@ -105,7 +88,7 @@ pub async fn read(
     let ids: Vec<i64> = rows.iter().map(|row| row.id).collect();
     let costs = job_costs(database, &ids).await?;
     let mut usage = if sees_usage {
-        usage(database, &ids).await?
+        spools_used(database, &ids).await?
     } else {
         HashMap::new()
     };
@@ -138,48 +121,4 @@ pub async fn read(
         });
     }
     Ok((attempts, total.map(|total| total.cost())))
-}
-
-/// What each job used, slot by slot.
-async fn usage(
-    database: &mut SqliteConnection,
-    jobs: &[i64],
-) -> Result<HashMap<i64, Vec<Usage>>, Failure> {
-    let jobs = json!(jobs).to_string();
-    let rows = sqlx::query!(
-        r#"SELECT print_job_id, spool_id AS "spool_id!", display_name, color_rgba, ams_g,
-                  estimate_g, admin_g, username AS "corrected_by?",
-                  admin_at AS "corrected_at: Time"
-           FROM print_job_slot AS slot
-           JOIN spool ON spool.id = spool_id
-           JOIN product ON product.id = product_id
-           LEFT JOIN user ON user.id = admin_by_id
-           WHERE print_job_id IN (SELECT value FROM json_each(?))
-           ORDER BY slot.ams_index, slot.tray_index"#,
-        jobs
-    )
-    .fetch_all(database)
-    .await?;
-    let mut usage: HashMap<i64, Vec<Usage>> = HashMap::new();
-    for row in rows {
-        let (used_g, source) = match (row.admin_g, row.estimate_g, row.ams_g) {
-            (Some(grams), _, _) => (Some(grams), "admin"),
-            (_, Some(grams), _) => (Some(grams), "estimate"),
-            // The AMS only knows whole percents, so it can seem that less than nothing was used.
-            (_, _, Some(grams)) => (Some(grams.max(0)), "ams"),
-            _ => (None, "unknown"),
-        };
-        usage.entry(row.print_job_id).or_default().push(Usage {
-            spool_id: row.spool_id,
-            product_name: row.display_name,
-            color_rgba: row.color_rgba,
-            used_g,
-            source,
-            ams_g: row.ams_g,
-            estimate_g: row.estimate_g,
-            corrected_by: row.corrected_by,
-            corrected_at: row.corrected_at,
-        });
-    }
-    Ok(usage)
 }

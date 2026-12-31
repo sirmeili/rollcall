@@ -30,7 +30,7 @@ pub use job_costs::job_costs;
 use open_spools::{OpenDuration, OpenNow};
 use periods::{Grouping, Period};
 use tally::Use;
-pub use tally::{Cost, Tally};
+pub use tally::{Cost, Tally, rounded};
 
 /// Ten years, so that a period a day is a few thousand of them.
 const MOST_DAYS: i64 = 3660;

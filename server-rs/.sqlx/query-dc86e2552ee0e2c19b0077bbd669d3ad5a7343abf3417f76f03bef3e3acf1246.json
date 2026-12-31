@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT EXISTS (\n               SELECT * FROM request_history\n               WHERE request_id = ?1 AND kind = 'status_changed' AND to_value = 'printing'\n                 AND id > coalesce((\n                     SELECT max(id) FROM request_history\n                     WHERE request_id = ?1 AND kind = 'status_changed' AND from_value = 'failed'\n                       AND to_value IN ('queued', 'waiting_on_filament')), 0)\n           ) AS \"was!: bool\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "was!: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "dc86e2552ee0e2c19b0077bbd669d3ad5a7343abf3417f76f03bef3e3acf1246"
+}

@@ -64,8 +64,12 @@ pub fn wanted(requests: &[Request], choices: &[Choice]) -> Vec<(i64, i64)> {
     wanted
 }
 
-/// The requests that hold filament or wait for it, in the order in which they are listed.
-pub async fn active(database: &mut SqliteConnection) -> Result<Vec<Request>, Failure> {
+/// The requests that hold filament or wait for it, in the order in which they are listed. The
+/// request `also` is there in any status.
+pub async fn active(
+    database: &mut SqliteConnection,
+    also: Option<i64>,
+) -> Result<Vec<Request>, Failure> {
     let requests = sqlx::query_as!(
         Request,
         r#"SELECT id AS "id!", title, requester_id AS requester,
@@ -79,9 +83,10 @@ pub async fn active(database: &mut SqliteConnection) -> Result<Vec<Request>, Fai
                )
            ) AS "has_print_job!: bool"
            FROM print_request
-           WHERE status IN ('approved', 'waiting_on_filament', 'queued')
+           WHERE status IN ('approved', 'waiting_on_filament', 'queued') OR id = ?
            ORDER BY CASE priority WHEN 'urgent' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
-                    needed_by IS NULL, needed_by, created_at, id"#
+                    needed_by IS NULL, needed_by, created_at, id"#,
+        also
     )
     .fetch_all(database)
     .await?;
@@ -89,7 +94,10 @@ pub async fn active(database: &mut SqliteConnection) -> Result<Vec<Request>, Fai
 }
 
 /// All of these requests' filaments, in the order in which they were chosen.
-pub async fn choices(database: &mut SqliteConnection) -> Result<Vec<Choice>, Failure> {
+pub async fn choices(
+    database: &mut SqliteConnection,
+    also: Option<i64>,
+) -> Result<Vec<Choice>, Failure> {
     let choices = sqlx::query_as!(
         Choice,
         r#"SELECT choice.id AS "id!", choice.request_id AS request, product_id AS product,
@@ -107,9 +115,10 @@ pub async fn choices(database: &mut SqliteConnection) -> Result<Vec<Choice>, Fai
                         )
                   ), 0) AS "used!: i64"
            FROM filament_choice AS choice JOIN print_request ON print_request.id = request_id
-           WHERE status IN ('approved', 'waiting_on_filament', 'queued')
+           WHERE status IN ('approved', 'waiting_on_filament', 'queued') OR request_id = ?
            ORDER BY choice.request_id, choice.position, choice.id"#,
-        FILAMENT_CHOICE
+        FILAMENT_CHOICE,
+        also
     )
     .fetch_all(database)
     .await?;

@@ -9,7 +9,6 @@ use crate::callers::Caller;
 use crate::made_by::made_by;
 use crate::times::Time;
 
-/// The kinds that this server writes. The Python server's routes still write some more.
 #[derive(Clone, Copy, sqlx::Type)]
 #[sqlx(rename_all = "snake_case")]
 pub enum Kind {
@@ -25,6 +24,10 @@ pub enum Kind {
     /// Another request was marked on that printer instead.
     Unmarked,
     JobCountChanged,
+    /// `to` is the ID of the print job.
+    JobLinked,
+    JobUnlinked,
+    ResultCorrected,
     CollectionAdded,
     CollectionMoved,
     CollectionRemoved,
@@ -56,6 +59,8 @@ pub struct Entry {
     pub note: Option<String>,
     /// The server did it by itself.
     pub automatic: bool,
+    /// The printer whose print job it is about, or made the server do it.
+    pub printer: Option<String>,
     /// The names of collections as they were then.
     pub from_collection: Option<String>,
     pub to_collection: Option<String>,
@@ -73,8 +78,8 @@ pub async fn add(
     sqlx::query!(
         "INSERT INTO request_history (request_id, kind, user_id, machine_token_id, at, fields,
                                       from_value, to_value, note, from_collection, to_collection,
-                                      automatic)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                                      automatic, printer_name)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         request,
         kind,
         who.user,
@@ -86,7 +91,8 @@ pub async fn add(
         entry.note,
         entry.from_collection,
         entry.to_collection,
-        entry.automatic
+        entry.automatic,
+        entry.printer
     )
     .execute(database)
     .await?;

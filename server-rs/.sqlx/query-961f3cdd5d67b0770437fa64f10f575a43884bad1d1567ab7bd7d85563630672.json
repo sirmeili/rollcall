@@ -1,0 +1,57 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\", printer_name AS printer, result AS \"result: JobResult\",\n                      ended_at IS NOT NULL AS \"has_ended!: bool\"\n               FROM print_job WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "printer",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "printer_name"
+          }
+        }
+      },
+      {
+        "name": "result: JobResult",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "result"
+          }
+        }
+      },
+      {
+        "name": "has_ended!: bool",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "961f3cdd5d67b0770437fa64f10f575a43884bad1d1567ab7bd7d85563630672"
+}

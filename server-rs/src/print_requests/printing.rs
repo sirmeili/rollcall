@@ -2,23 +2,23 @@
 //! and how many print jobs it takes.
 //!
 //! The next print job that starts on a marked printer is the request's. When as many of its jobs
-//! have finished as the job count says, the request is Done. The Python server does that, when it
-//! hears from the printer (`print_requests/printing.py`).
+//! have finished as the job count says, the request is Done (`settle.rs`). The Python server does
+//! that when it hears from the printer (`print_requests/printing.py`).
 //!
-//! Each finished job uses up a share of what is held: the grams of each hold, over the jobs that
-//! are still to print. The shares are set again with the job count.
+//! Each finished job uses up a share of what is held (`shares.rs`). The shares are set again with
+//! the job count.
 
 use axum::extract::State;
 use axum::http::Uri;
 
-use super::FILAMENT_CHOICE;
 use super::detail::{Answer, answer, is_markable};
 use super::gates::{RunsPrinting, forbidden};
 use super::history::{self, Entry, Kind, Who};
 use super::notices::{self, Moved};
-use super::pipeline::{Move, check_seen, move_to_done};
+use super::pipeline::{check_seen, move_to_done};
 use super::print_jobs::progress;
 use super::request::{PrintRequest, touch};
+use super::shares;
 use super::status::Status;
 use crate::answers::Failure;
 use crate::app::App;
@@ -105,7 +105,7 @@ pub async fn mark_next_to_print(
         touch(&mut change, id, now).await?;
     }
     store_count(&mut change, &request, job_count, who).await?;
-    set_shares(&mut change, id, job_count - finished).await?;
+    shares::set(&mut change, id, job_count - finished).await?;
     answer(change.finish().await?, &app, settings, &caller, id).await
 }
 
@@ -141,26 +141,15 @@ pub async fn set_job_count(
     let is_done = count <= finished;
     store_count(&mut change, &request, count.max(finished), Who::of(&caller)).await?;
     if is_done {
-        move_to_done(&mut change, &request).await?;
+        move_to_done(&mut change, &request, None).await?;
     } else {
-        set_shares(&mut change, id, count - finished).await?;
+        shares::set(&mut change, id, count - finished).await?;
     }
 
     let shown = answer(change.finish().await?, &app, settings, &caller, id).await?;
     if is_done {
-        let moved = Moved {
-            the_move: Move {
-                to: Status::Done,
-                reason_required: false,
-                photos: false,
-                tells: true,
-            },
-            then: None,
-            note: String::new(),
-            // The server moved it, so also a requester who changed the count is told.
-            by: None,
-            photos: Vec::new(),
-        };
+        // Also a requester who changed the count is told.
+        let moved = Moved::by_itself(Status::Done);
         notices::moved(&app, &request, &moved).await;
     }
     Ok(shown)
@@ -204,21 +193,4 @@ async fn store_count(
     .execute(&mut **change)
     .await?;
     touch(change, request.id, now).await
-}
-
-/// Set what each job that is still to print will take of each hold, rounded up.
-async fn set_shares(change: &mut Change, request: i64, jobs_left: i64) -> Result<(), Failure> {
-    sqlx::query!(
-        "INSERT INTO hold_share (hold_id, grams)
-         SELECT spool_hold.id, (spool_hold.grams + ?1 - 1) / ?1
-         FROM spool_hold JOIN filament_choice AS choice ON choice.id = holder_id
-         WHERE holder_type = ?2 AND request_id = ?3 AND released_at IS NULL
-         ON CONFLICT (hold_id) DO UPDATE SET grams = excluded.grams",
-        jobs_left,
-        FILAMENT_CHOICE,
-        request
-    )
-    .execute(&mut **change)
-    .await?;
-    Ok(())
 }

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM taken_share WHERE request_print_job_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "a168a9e96ce1f7e343585ce60d1abe66fc97047d537da6904a9ef22487bf9b9c"
+}

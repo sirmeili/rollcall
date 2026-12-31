@@ -56,6 +56,24 @@ pub struct Moved {
     pub photos: Vec<Photo>,
 }
 
+impl Moved {
+    /// A move that the server made, and that the requester is told of.
+    pub fn by_itself(to: Status) -> Self {
+        Self {
+            the_move: Move {
+                to,
+                reason_required: false,
+                photos: false,
+                tells: true,
+            },
+            then: None,
+            note: String::new(),
+            by: None,
+            photos: Vec::new(),
+        }
+    }
+}
+
 /// Tell the requester, if this is a move that they are told of.
 pub async fn moved(app: &App, request: &PrintRequest, moved: &Moved) {
     let to = moved.the_move.to;

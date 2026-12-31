@@ -65,3 +65,14 @@ pub async fn place(
     .await?;
     Ok(())
 }
+
+/// Take a print job out of the collection that it was put in, if it is in one.
+pub async fn take_job_out_of_any(change: &mut Change, job: i64) -> Result<(), Failure> {
+    sqlx::query!(
+        "DELETE FROM collection_print_job WHERE print_job_id = ?",
+        job
+    )
+    .execute(&mut **change)
+    .await?;
+    Ok(())
+}

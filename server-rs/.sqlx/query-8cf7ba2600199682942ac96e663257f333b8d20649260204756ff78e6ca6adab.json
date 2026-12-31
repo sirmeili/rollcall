@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT print_job_id, spool_id AS \"spool_id!\", display_name, color_rgba, ams_g,\n                  estimate_g, admin_g, username AS \"corrected_by?\",\n                  admin_at AS \"corrected_at: Time\"\n           FROM print_job_slot AS slot\n           JOIN spool ON spool.id = spool_id\n           JOIN product ON product.id = product_id\n           LEFT JOIN user ON user.id = admin_by_id\n           WHERE print_job_id IN (SELECT value FROM json_each(?))\n           ORDER BY slot.ams_index, slot.tray_index",
+  "query": "SELECT print_job_id, slot.ams_index, slot.tray_index, spool_id,\n                  display_name AS \"product_name?\", color_rgba AS \"color_rgba?\", ams_g, estimate_g,\n                  admin_g, username AS \"corrected_by?\", admin_at AS \"corrected_at: Time\"\n           FROM print_job_slot AS slot\n           LEFT JOIN spool ON spool.id = spool_id\n           LEFT JOIN product ON product.id = product_id\n           LEFT JOIN user ON user.id = admin_by_id\n           WHERE print_job_id IN (SELECT value FROM json_each(?))\n           ORDER BY slot.ams_index, slot.tray_index",
   "describe": {
     "columns": [
       {
@@ -15,8 +15,30 @@
         }
       },
       {
-        "name": "spool_id!",
+        "name": "ams_index",
         "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "ams_index"
+          }
+        }
+      },
+      {
+        "name": "tray_index",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "tray_index"
+          }
+        }
+      },
+      {
+        "name": "spool_id",
+        "ordinal": 3,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -26,8 +48,8 @@
         }
       },
       {
-        "name": "display_name",
-        "ordinal": 2,
+        "name": "product_name?",
+        "ordinal": 4,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -37,8 +59,8 @@
         }
       },
       {
-        "name": "color_rgba",
-        "ordinal": 3,
+        "name": "color_rgba?",
+        "ordinal": 5,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -49,7 +71,7 @@
       },
       {
         "name": "ams_g",
-        "ordinal": 4,
+        "ordinal": 6,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -60,7 +82,7 @@
       },
       {
         "name": "estimate_g",
-        "ordinal": 5,
+        "ordinal": 7,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -71,7 +93,7 @@
       },
       {
         "name": "admin_g",
-        "ordinal": 6,
+        "ordinal": 8,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -82,7 +104,7 @@
       },
       {
         "name": "corrected_by?",
-        "ordinal": 7,
+        "ordinal": 9,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -93,7 +115,7 @@
       },
       {
         "name": "corrected_at: Time",
-        "ordinal": 8,
+        "ordinal": 10,
         "type_info": "Datetime",
         "origin": {
           "Table": {
@@ -108,9 +130,11 @@
     },
     "nullable": [
       false,
+      false,
+      false,
       true,
-      false,
-      false,
+      true,
+      true,
       true,
       true,
       true,
@@ -118,5 +142,5 @@
       true
     ]
   },
-  "hash": "f749cd0dd934e27eaba2bc742e5c0fd6dfdcdfca3733d23febdf751fc36ed419"
+  "hash": "8cf7ba2600199682942ac96e663257f333b8d20649260204756ff78e6ca6adab"
 }

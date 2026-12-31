@@ -46,18 +46,26 @@ pub async fn check(
     request: i64,
     now: Time,
 ) -> Result<(), Failure> {
-    let requests = active(database).await?;
+    let requests = active(database, None).await?;
     let Some(request) = requests.iter().find(|it| it.id == request) else {
         return Ok(());
     };
     if request.status == Status::Queued {
         return Ok(());
     }
-    let choices = choices(database).await?;
+    let choices = choices(database, None).await?;
     let short = short_by_choice(database).await?;
     let mut own = choices.iter().filter(|choice| choice.request == request.id);
     if own.all(|choice| choice.grams.is_some() && short.get(&choice.id) == Some(&0)) {
-        move_on(database, request.id, request.status, Status::Queued, now).await?;
+        move_on(
+            database,
+            request.id,
+            request.status,
+            Status::Queued,
+            now,
+            None,
+        )
+        .await?;
     }
     Ok(())
 }
@@ -67,11 +75,11 @@ async fn react(
     now: Time,
     only_checked: Option<i64>,
 ) -> Result<(), Failure> {
-    let requests = active(database).await?;
+    let requests = active(database, None).await?;
     if requests.is_empty() {
         return Ok(());
     }
-    let choices = choices(database).await?;
+    let choices = choices(database, None).await?;
     let wanted = wanted(&requests, &choices);
     for request in &requests {
         if only_checked == Some(request.id) {
@@ -86,19 +94,51 @@ async fn react(
         if !is_queued && own().any(|choice| choice.grams.is_none()) {
             continue;
         }
-        let short = holds::short(database, FILAMENT_CHOICE, &wanted).await?;
-        let mut covered = true;
-        for choice in own() {
-            covered &= hold_more(database, choice, &short, now).await?;
-        }
+        let own: Vec<&Choice> = own().collect();
+        let covered = hold_all(database, &own, &wanted, now).await?;
         let to = match (is_queued, covered) {
             (false, true) => Status::Queued,
             (true, false) => Status::WaitingOnFilament,
             _ => continue,
         };
-        move_on(database, request.id, request.status, to, now).await?;
+        move_on(database, request.id, request.status, to, now, None).await?;
     }
     Ok(())
+}
+
+/// Where a request goes that has no print job running: it is queued if it holds all it still needs,
+/// or can hold it now.
+pub async fn between_jobs(
+    database: &mut SqliteConnection,
+    request: i64,
+    now: Time,
+) -> Result<Status, Failure> {
+    let requests = active(database, Some(request)).await?;
+    let choices = choices(database, Some(request)).await?;
+    let own = choices.iter().filter(|choice| choice.request == request);
+    let own: Vec<&Choice> = own.collect();
+    let wanted = wanted(&requests, &choices);
+    let covered = hold_all(database, &own, &wanted, now).await?;
+    Ok(if covered {
+        Status::Queued
+    } else {
+        Status::WaitingOnFilament
+    })
+}
+
+/// Hold what these filaments of one request are short of. Whether they have all they need then.
+async fn hold_all(
+    database: &mut SqliteConnection,
+    own: &[&Choice],
+    wanted: &[(i64, i64)],
+    now: Time,
+) -> Result<bool, Failure> {
+    let short = holds::short(database, FILAMENT_CHOICE, wanted).await?;
+    let mut covered = true;
+    for choice in own {
+        covered &= hold_more(database, choice, &short, now).await?;
+    }
+    Ok(covered)
 }
 
 /// Hold what a filament is short of. Whether it has all it needs then.
