@@ -178,9 +178,10 @@ broker.hang_up();                                     // the printer is turned o
 | `src/review/` | Review, and dealing with what it shows |
 | `src/catalog/` | The catalog: downloading its two files, checking and storing them, its schedule and status, and reading it with what the household owns (ADR-0016) |
 | `src/shopping_list/` | The shopping list: what to buy and why, changing it by hand, suggestions, spools on order that arrive, and possible duplicates (ADR-0021) |
-| `src/notifications/` | Telling users that something happened: who is told, by email and on their phones. A suggestion, a new request and a request's moves are here so far; the others are in Python |
+| `src/notifications/` | Telling users that something happened: who is told, by email and on their phones. A suggestion, a new request, and a request's moves and new photos are here so far; the others are in Python |
 | `src/stats/` | Stats: grams used (ADR-0029), their cost, whose use it is, and how long spools stay open |
-| `src/print_requests/` | Print requests: who may do what (ADR-0017), submitting, editing, moving and reading them, their holds, and what they do when the stock changes. The rest of the server uses only what the module offers (ADR-0014, ADR-0020, ADR-0023). Uploads, photos on their own, print jobs and collections are still in Python |
+| `src/print_requests/` | Print requests: who may do what (ADR-0017), submitting, editing, moving and reading them, their holds, the photos of their prints, and what they do when the stock changes. The rest of the server uses only what the module offers (ADR-0014, ADR-0020, ADR-0023). Model files, print jobs and collections are still in Python |
+| `src/pictures/` | Checking a picture that someone uploads, and making the server's own copies of it, without its metadata |
 | `src/holds.rs`, `src/tags.rs`, `src/made_by.rs`, `src/pages.rs` | What several of those share: grams held, tags, who did something, a page of a list |
 | `src/accounts/` | Signing in, a user's own account, the Users page, machine tokens and first-start setup |
 | `src/callers/` | Who is asking, and what they may do: sessions, tokens and roles |
@@ -214,7 +215,8 @@ broker.hang_up();                                     // the printer is turned o
 | `tests/catalog_schedule.rs` | When the catalog syncs by itself, with a clock the test moves |
 | `tests/shopping_list.rs`, `tests/suggestions.rs` | The shopping list, and suggestions with who is told of one |
 | `tests/reaction.rs`, `tests/stock_news.rs` | What follows from a change to the stock: the print requests that wait for filament, and the Python server's news of it |
-| `tests/request_access.rs`, `tests/request_submitting.rs`, `tests/request_list.rs`, `tests/request_detail.rs`, `tests/request_moves.rs`, `tests/request_holds.rs`, `tests/next_to_print.rs`, `tests/request_notifications.rs` | Print requests |
+| `tests/request_access.rs`, `tests/request_submitting.rs`, `tests/request_list.rs`, `tests/request_detail.rs`, `tests/request_moves.rs`, `tests/request_holds.rs`, `tests/next_to_print.rs`, `tests/request_notifications.rs`, `tests/request_photos.rs` | Print requests |
+| `tests/request_pictures.rs`, `tests/pictures/` | What is kept of an uploaded photo, and unusual pictures to upload |
 | `tests/module_boundary.rs` | What the rest of the server uses of print requests |
 | `tests/settings.rs`, `tests/snapshots/` | The settings, and the answers they must keep giving |
 | `tests/mail_queue.rs` | Emails tried again, and a message with images, with a clock the test moves |
