@@ -1,0 +1,13 @@
+---
+source: tests/settings.rs
+expression: set(&sealed).await
+---
+{
+  "key": "smtp_password",
+  "value": null,
+  "secret": true,
+  "set": false,
+  "source": "app",
+  "has_env": false,
+  "unreadable": true
+}

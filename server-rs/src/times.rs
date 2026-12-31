@@ -1,7 +1,6 @@
 //! Times, as the database stores them and as the API writes them.
 
 use jiff::Timestamp;
-use serde::ser::Error;
 use serde::{Serialize, Serializer};
 use time::format_description::BorrowedFormatItem;
 use time::macros::format_description;
@@ -65,13 +64,16 @@ impl Time {
             .expect("a date with a time has every part of the format")
     }
 
-    fn shown(self) -> Result<String, time::error::Format> {
-        let whole_second = self.0.microsecond() == 0;
-        self.0.format(if whole_second {
+    /// `2026-11-01T09:00:00Z`, or with six decimals unless they are all zero.
+    pub fn shown(self) -> String {
+        let format = if self.0.microsecond() == 0 {
             SHOWN_WHOLE_SECOND
         } else {
             SHOWN
-        })
+        };
+        self.0
+            .format(format)
+            .expect("a date with a time has every part of the format")
     }
 
     /// The text for when a cookie ends, such as `Sun, 01 Nov 2026 09:00:00 GMT`.
@@ -82,11 +84,9 @@ impl Time {
     }
 }
 
-/// `2026-11-01T09:00:00Z`, or with six decimals unless they are all zero.
 impl Serialize for Time {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let text = self.shown().map_err(S::Error::custom)?;
-        serializer.serialize_str(&text)
+        serializer.serialize_str(&self.shown())
     }
 }
 
@@ -141,7 +141,7 @@ impl Serialize for Given {
         let local = self
             .time
             .plus(Duration::minutes(self.offset_minutes.into()));
-        let local = local.shown().map_err(S::Error::custom)?;
+        let local = local.shown();
         let minutes = self.offset_minutes.abs();
         let sign = if self.offset_minutes < 0 { '-' } else { '+' };
         let (hours, minutes) = (minutes / 60, minutes % 60);

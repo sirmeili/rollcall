@@ -1,0 +1,77 @@
+---
+source: tests/settings.rs
+expression: said
+---
+--- tz
+"Europe/Berlin"
+    "Europe/Berlin" app
+" UTC "
+    "UTC" app
+"Etc/GMT+5"
+    "Etc/GMT+5" app
+"EST5EDT"
+    "EST5EDT" app
+"US/Pacific"
+    "US/Pacific" app
+""
+    refused: needs a value
+"Mars/Olympus"
+    refused: use a time zone name such as America/New_York or UTC
+"europe/berlin"
+    refused: use a time zone name such as America/New_York or UTC
+"posixrules"
+    refused: use a time zone name such as America/New_York or UTC
+"Factory"
+    "Factory" app
+"Europe"
+    refused: use a time zone name such as America/New_York or UTC
+"UTC0"
+    refused: use a time zone name such as America/New_York or UTC
+--- session_days
+"1"
+    "1" app
+"365"
+    "365" app
+" 07 "
+    "7" app
+"+7"
+    "7" app
+"1_0"
+    "10" app
+"0"
+    refused: use 1 to 365 days
+"366"
+    refused: use 1 to 365 days
+"-7"
+    refused: use 1 to 365 days
+"7.0"
+    refused: use a whole number of days
+"7 0"
+    refused: use a whole number of days
+"1__0"
+    refused: use a whole number of days
+"x"
+    refused: use a whole number of days
+""
+    refused: needs a value
+"99999999999999999999999"
+    refused: use 1 to 365 days
+--- currency
+"eur"
+    "EUR" app
+" Usd "
+    "USD" app
+"XXX"
+    "XXX" app
+""
+    refused: needs a value
+"US"
+    refused: use a three-letter currency code such as USD or EUR
+"US$"
+    refused: use a three-letter currency code such as USD or EUR
+"DOLLARS"
+    refused: use a three-letter currency code such as USD or EUR
+"ÄÖÜ"
+    refused: use a three-letter currency code such as USD or EUR
+"ſſſ"
+    refused: use a three-letter currency code such as USD or EUR

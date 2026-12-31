@@ -1,0 +1,25 @@
+---
+source: tests/settings.rs
+expression: said
+---
+tz: "America/Chicago" env
+session_days: "7" env
+currency: "EUR" env
+bambu_kdf_salt: set env
+cf_access_client_id: "0123456789abcdef0123456789abcdef.access" env
+cf_access_client_secret: set env
+catalog_sync: "weekly" env
+similarity_cutoff: "2.5" env
+store_address: "https://eu.store.bambulab.com" env
+smtp_host: "smtp.example.com" env
+smtp_port: "465" env
+smtp_security: "tls" env
+smtp_user: "rollcall" env
+smtp_password: set env
+smtp_from: "RollCall <rollcall@example.com>" env
+public_url: "https://rollcall.example.com" env
+firebase_project_id: "rollcall-test" env
+firebase_app_id: "1:123456789012:android:0123456789abcdef" env
+firebase_api_key: "AIzaSy0123456789abcdefghijklmnopqrstu" env
+firebase_sender_id: "123456789012" env
+firebase_service_account: set env

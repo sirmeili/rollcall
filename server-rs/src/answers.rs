@@ -42,6 +42,8 @@ pub enum Failure {
     InForm(Vec<(&'static str, &'static str)>),
     /// The same for one field, with something in the text that isn't always the same.
     InField(&'static str, String),
+    /// The same for settings, with the names that the client sent.
+    InSettings(Vec<(String, String)>),
     /// Anything that only one route says.
     Refused(StatusCode, &'static str),
     /// The same, with something in the text that isn't always the same, such as a name.
@@ -107,7 +109,10 @@ impl IntoResponse for Failure {
             }
             Self::InForm(problems) => detail(StatusCode::UNPROCESSABLE_ENTITY, Form { problems }),
             Self::InField(field, problem) => {
-                let problems = vec![(field, problem.as_str())];
+                let problems = vec![(field.to_owned(), problem)];
+                detail(StatusCode::UNPROCESSABLE_ENTITY, Form { problems })
+            }
+            Self::InSettings(problems) => {
                 detail(StatusCode::UNPROCESSABLE_ENTITY, Form { problems })
             }
             Self::Refused(status, why) => detail(status, why),
@@ -130,16 +135,16 @@ struct Refusal<T> {
 }
 
 #[derive(Serialize)]
-struct Form<'a> {
+struct Form<T: Serialize> {
     #[serde(serialize_with = "as_object")]
-    problems: Vec<(&'static str, &'a str)>,
+    problems: Vec<(T, T)>,
 }
 
-fn as_object<S: Serializer>(
-    problems: &[(&'static str, &str)],
+fn as_object<T: Serialize, S: Serializer>(
+    problems: &[(T, T)],
     serializer: S,
 ) -> Result<S::Ok, S::Error> {
-    serializer.collect_map(problems.iter().copied())
+    serializer.collect_map(problems.iter().map(|(name, why)| (name, why)))
 }
 
 fn unauthorized(why: &str) -> Response {

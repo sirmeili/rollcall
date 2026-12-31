@@ -15,7 +15,8 @@ use serde_json::json;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteConnection};
 use sqlx::{AssertSqlSafe, Connection};
 use support::answer::send;
-use support::program::DATABASE;
+use support::fake_mail::{FakeMail, USER};
+use support::program::{ADMIN_TOKEN, DATABASE};
 use support::server::Server;
 use tempfile::TempDir;
 
@@ -226,7 +227,7 @@ async fn both_servers_read_a_1_4_0_database() {
     assert_eq!(spools[1]["state"], "open");
     assert_eq!(spools[1]["opened_at"], "2026-11-02T08:00:00Z");
     assert_eq!(spools[1]["product"]["display_name"], "Schwarz — PLA 黒");
-    // In Python, which still has the settings. A sealed one it can't open is unreadable.
+    // A sealed one that the settings key doesn't open is unreadable.
     let email = email.json();
     let password = email["settings"]
         .as_array()
@@ -243,6 +244,38 @@ async fn both_servers_read_a_1_4_0_database() {
             .remove("vapid_key"),
         push_key
     );
+}
+
+/// The password that 1.4.0 sealed is the one the mail server gets.
+#[tokio::test]
+async fn a_password_that_1_4_0_sealed_is_still_used() {
+    let mail = FakeMail::start();
+    let server = Server::start_in(
+        folder_with("filled.db", DATABASE),
+        &[("SETTINGS_KEY", SETTINGS_KEY)],
+    );
+    let mut values = json!({"smtp_host": "127.0.0.1"});
+    for (name, value) in mail.settings() {
+        if name != "SMTP_PASSWORD" {
+            values[name.to_lowercase()] = json!(value);
+        }
+    }
+    let save = server.request(reqwest::Method::PUT, "/api/v1/settings/email");
+    let save = save.json(&json!({"values": values}));
+    let saved = send(save.bearer_auth(ADMIN_TOKEN)).await;
+    assert_eq!(saved.status, 200, "{}", saved.text);
+    let boss = server.session("admin").await;
+    server
+        .sql("UPDATE user SET email = 'boss@example.com'")
+        .await;
+
+    let test = server.write(reqwest::Method::POST, "/api/v1/settings/email/test", &boss);
+    let answer = send(test).await;
+
+    assert_eq!(answer.json()["ok"], true, "{}", answer.text);
+    let [email] = mail.wait_for().await;
+    let password = "a sealed password".to_owned();
+    assert_eq!(email.login, Some((USER.to_owned(), password)));
 }
 
 #[tokio::test]

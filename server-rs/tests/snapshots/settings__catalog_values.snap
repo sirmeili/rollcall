@@ -1,0 +1,149 @@
+---
+source: tests/settings.rs
+expression: said
+---
+--- catalog_sync
+"off"
+    "off" app
+" daily "
+    "daily" app
+"weekly"
+    "weekly" app
+""
+    refused: needs a value
+"Daily"
+    refused: use off, daily or weekly
+"hourly"
+    refused: use off, daily or weekly
+--- similarity_cutoff
+"10"
+    "10" app
+"10.0"
+    "10" app
+"0.5"
+    "0.5" app
+"50"
+    "50" app
+" 2.50 "
+    "2.5" app
+"+3"
+    "3" app
+".75"
+    "0.75" app
+"7."
+    "7" app
+"1e1"
+    "10" app
+"5E-1"
+    "0.5" app
+"1_0.2_5"
+    "10.25" app
+"12.3456789"
+    "12.3457" app
+"9.9999999"
+    "10" app
+"0.50000049"
+    "0.5" app
+""
+    refused: needs a value
+"0.49"
+    refused: use a number from 0.5 to 50
+"50.01"
+    refused: use a number from 0.5 to 50
+"-1"
+    refused: use a number from 0.5 to 50
+"nan"
+    refused: use a number from 0.5 to 50
+"inf"
+    refused: use a number from 0.5 to 50
+"1_"
+    refused: use a number from 0.5 to 50
+"1e"
+    refused: use a number from 0.5 to 50
+"1__0"
+    refused: use a number from 0.5 to 50
+"0x7"
+    refused: use a number from 0.5 to 50
+"ten"
+    refused: use a number from 0.5 to 50
+"1,5"
+    refused: use a number from 0.5 to 50
+--- store_address
+"https://eu.example.com"
+    "https://eu.example.com" app
+"https://eu.example.com/"
+    "https://eu.example.com" app
+" https://eu.example.com "
+    "https://eu.example.com" app
+"HTTPS://EU.example.com"
+    "HTTPS://EU.example.com" app
+"https://eu.example.com:8443"
+    "https://eu.example.com:8443" app
+"https://eu.example.com:8443/"
+    "https://eu.example.com:8443" app
+"https://eu.example.com:"
+    "https://eu.example.com:" app
+"https://[::1]:8443"
+    "https://[::1]:8443" app
+"https://bücher.example"
+    "https://bücher.example" app
+"https://a b"
+    "https://a b" app
+"https://a\\b"
+    "https://a\\b" app
+"https://a%2Fb"
+    "https://a%2Fb" app
+"https://example.com:٨"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://a\tb"
+    "https://a\tb" app
+""
+    refused: needs a value
+"http://eu.example.com"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"eu.example.com"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https:eu.example.com"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https:/eu.example.com"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https:///"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://:443"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://eu.example.com//"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://eu.example.com/search"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://eu.example.com?"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://eu.example.com?q=1"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://eu.example.com#"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://eu.example.com#top"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://me@eu.example.com"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://me:pw@eu.example.com"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://eu.example.com:0"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://eu.example.com:65535"
+    "https://eu.example.com:65535" app
+"https://eu.example.com:65536"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://eu.example.com:x"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://eu.example.com:-1"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://eu.example.com:1:2"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://[::1"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://::1]"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com
+"https://[nope]"
+    refused: Enter an https address with no path, like https://us.store.bambulab.com

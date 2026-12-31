@@ -2,6 +2,7 @@
 
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::Router;
 use axum::handler::Handler;
@@ -15,13 +16,16 @@ use crate::accounts::sign_in::{login, logout};
 use crate::accounts::users::{add_user, list_users, update_user};
 use crate::accounts::{Setup, Throttle};
 use crate::api_docs;
+use crate::app_settings::{get_group, reset_setting, save_group};
 use crate::around::around;
 use crate::clock::Clock;
+use crate::cooldown::Cooldown;
 use crate::database::Database;
 use crate::events::{list_events, undo_event};
 use crate::forward::forward;
 use crate::health::get_health;
 use crate::inventory::{get_inventory, get_product};
+use crate::mail::{MailSender, get_status, send_test_email};
 use crate::products::{add_product, list_products, update_product};
 use crate::review::get_review;
 use crate::review::resolve::{
@@ -39,6 +43,8 @@ use crate::web_app::WebApp;
 /// The Unix socket the Python server listens on.
 pub type PythonSocket = Arc<Path>;
 
+const TEST_EMAIL_GAP: Duration = Duration::from_secs(30);
+
 /// What the routes use. Every request gets its own copy, which costs little: the parts are shared.
 #[derive(Clone)]
 pub struct App {
@@ -50,6 +56,8 @@ pub struct App {
     /// Wrong passwords.
     pub(crate) sign_ins: Arc<Throttle>,
     pub(crate) setup: Arc<Setup>,
+    pub mail: Arc<MailSender>,
+    pub(crate) test_emails: Arc<Cooldown>,
 }
 
 impl App {
@@ -64,9 +72,12 @@ impl App {
     ) -> Result<Self, String> {
         let setup = Setup::start(&database, clock.clone()).await;
         let setup = setup.map_err(|failure| format!("first-start setup: {failure:?}"))?;
+        let settings = Arc::new(settings);
         Ok(Self {
             python,
-            settings: Arc::new(settings),
+            mail: MailSender::start(database.clone(), settings.clone(), clock.clone()),
+            test_emails: Arc::new(Cooldown::new(TEST_EMAIL_GAP, clock.clone())),
+            settings,
             database,
             web: Arc::new(web),
             sign_ins: Arc::new(Throttle::new(clock.clone())),
@@ -135,6 +146,29 @@ pub fn routes(app: App) -> Router {
         .route(
             "/api/v1/tokens/{token_id}",
             route_without_get(delete(revoke_token)),
+        )
+        // The Home Assistant settings are still the Python server's.
+        .route("/api/v1/settings/home-assistant", any(unrouted.clone()))
+        .route(
+            "/api/v1/settings/home-assistant/{key}",
+            any(unrouted.clone()),
+        )
+        .route(
+            "/api/v1/settings/{group}",
+            route(get(get_group).put(save_group)),
+        )
+        .route(
+            "/api/v1/settings/{group}/{key}",
+            route_without_get(delete(reset_setting)),
+        )
+        // The next two paths also have the form of a setting's, which no setting has.
+        .route(
+            "/api/v1/settings/email/status",
+            route(get(get_status).delete(reset_setting)),
+        )
+        .route(
+            "/api/v1/settings/email/test",
+            route_without_get(post(send_test_email).delete(reset_setting)),
         )
         // Not in the API's document, so it is named here until it moves.
         .route("/mcp", any(forward))

@@ -7,7 +7,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
-from api_helpers import CSRF, admin, signed_in
+from api_helpers import CSRF, admin, save_settings
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import (
@@ -24,7 +24,6 @@ from request_helpers import (
 )
 from stock_helpers import Roll, scan
 
-from rollcall.domain.enums import Role
 from rollcall.print_requests.interface import Clock
 
 # 23:30 on 4 March in New York, which is already 5 March in UTC.
@@ -90,9 +89,7 @@ def test_today_is_a_valid_needed_by_date(app: FastAPI, sam: TestClient) -> None:
 def test_late_in_the_evening_today_is_the_date_in_the_apps_time_zone(
     app: FastAPI, sam: TestClient
 ) -> None:
-    boss = signed_in(app, Role.ADMIN)
-    new_york = {"values": {"tz": "America/New_York"}}
-    assert boss.put("/api/v1/settings/general", json=new_york, headers=CSRF).status_code == 200
+    save_settings(sam, {"tz": "America/New_York"})
     clock = _StoppedClock(LATE_EVENING, app.state.settings_store.time_zone)
     app.state.print_requests = replace(app.state.print_requests, clock=clock)
 

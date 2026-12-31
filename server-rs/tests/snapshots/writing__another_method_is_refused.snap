@@ -52,6 +52,27 @@ POST /api/v1/tokens/1: 405 DELETE {"detail":"Method Not Allowed"}
 PUT /api/v1/tokens/1: 405 DELETE {"detail":"Method Not Allowed"}
 PATCH /api/v1/tokens/1: 405 DELETE {"detail":"Method Not Allowed"}
 OPTIONS /api/v1/tokens/1: 405 DELETE {"detail":"Method Not Allowed"}
+HEAD /api/v1/settings/email: 405 GET 
+POST /api/v1/settings/email: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/settings/email: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/settings/email: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/settings/email: 405 GET {"detail":"Method Not Allowed"}
+GET /api/v1/settings/email/smtp_host: 404 - {"detail":"Not Found"}
+HEAD /api/v1/settings/email/smtp_host: 405 DELETE 
+POST /api/v1/settings/email/smtp_host: 405 DELETE {"detail":"Method Not Allowed"}
+PUT /api/v1/settings/email/smtp_host: 405 DELETE {"detail":"Method Not Allowed"}
+PATCH /api/v1/settings/email/smtp_host: 405 DELETE {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/settings/email/smtp_host: 405 DELETE {"detail":"Method Not Allowed"}
+HEAD /api/v1/settings/email/status: 405 DELETE 
+POST /api/v1/settings/email/status: 405 DELETE {"detail":"Method Not Allowed"}
+PUT /api/v1/settings/email/status: 405 DELETE {"detail":"Method Not Allowed"}
+PATCH /api/v1/settings/email/status: 405 DELETE {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/settings/email/status: 405 DELETE {"detail":"Method Not Allowed"}
+GET /api/v1/settings/email/test: 404 - {"detail":"Not Found"}
+HEAD /api/v1/settings/email/test: 405 DELETE 
+PUT /api/v1/settings/email/test: 405 DELETE {"detail":"Method Not Allowed"}
+PATCH /api/v1/settings/email/test: 405 DELETE {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/settings/email/test: 405 DELETE {"detail":"Method Not Allowed"}
 GET /api/v1/scans: 404 - {"detail":"Not Found"}
 HEAD /api/v1/scans: 405 POST 
 PUT /api/v1/scans: 405 POST {"detail":"Method Not Allowed"}

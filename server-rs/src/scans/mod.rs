@@ -38,6 +38,9 @@ use answer::{Answer, Feedback, OnOrder, ShownProduct};
 
 pub use answer::ShownSpool;
 
+/// Unless another is set, in the app or the environment.
+const SIMILARITY_CUTOFF: f64 = 10.0;
+
 /// Why a Viewer's phone may not record or undo anything.
 pub const VIEW_ONLY: &str = "this phone's account can look spools up but not record them";
 
@@ -162,10 +165,10 @@ pub async fn add_scan(
 
 /// Largest ΔE at which two colors may be the same (`colors.rs`), as set in the app.
 async fn similarity_cutoff(app: &App) -> Result<f64, Failure> {
-    let set = app.settings.similarity_cutoff.to_string();
-    let cutoff = saved::text(app.database.connections(), "similarity_cutoff", Some(&set)).await?;
+    let set = app.settings.starting.get("similarity_cutoff");
+    let cutoff = saved::text(app.database.connections(), "similarity_cutoff", set).await?;
     let cutoff = cutoff.and_then(|cutoff| cutoff.trim().parse().ok());
-    Ok(cutoff.unwrap_or(app.settings.similarity_cutoff))
+    Ok(cutoff.unwrap_or(SIMILARITY_CUTOFF))
 }
 
 /// The Devices page shows when each was last seen, and its version.

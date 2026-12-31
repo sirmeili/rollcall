@@ -1,4 +1,5 @@
-"""App settings, by group (Admin only). The settings are listed in docs/configuration.md.
+"""The Home Assistant settings (Admin only). The front door serves the other groups
+(`server-rs/src/app_settings/`). The settings are listed in docs/configuration.md.
 
 Secrets are write-only: they read back only as set or not set. Saving a group applies it
 at once (the Home Assistant links restart). Errors name the setting, never its value.
@@ -9,7 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Path, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from rollcall.app_settings.registry import GROUPS, HOME_ASSISTANT, LONGEST_VALUE, group
+from rollcall.app_settings.registry import HOME_ASSISTANT, LONGEST_VALUE, group
 from rollcall.app_settings.store import (
     Current,
     SettingsInvalid,
@@ -77,14 +78,13 @@ def _store(request: Request) -> SettingsStore:
     return request.app.state.settings_store
 
 
-def _apply(request: Request, name: str) -> None:
-    if name == HOME_ASSISTANT:
-        link: HomeAssistantLink = request.app.state.home_assistant
-        link.reload()
+def _apply(request: Request) -> None:
+    link: HomeAssistantLink = request.app.state.home_assistant
+    link.reload()
 
 
 def _group_name(name: str) -> str:
-    if name not in GROUPS:
+    if name != HOME_ASSISTANT:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such settings group")
     return name
 
@@ -119,7 +119,7 @@ def save_group(name: GroupName, body: GroupIn, principal: Admin, request: Reques
     except SettingsInvalid as error:
         raise _invalid(error) from None
     if written:
-        _apply(request, name)
+        _apply(request)
     return GroupOut(group=name, settings=[_out(c) for c in store.group(name)])
 
 
@@ -133,7 +133,7 @@ def use_env_value(
     user_id = principal.user_id
     try:
         if _store(request).reset(key, user_id=user_id):
-            _apply(request, name)
+            _apply(request)
     except UnknownSetting:  # pragma: no cover - checked above
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such setting") from None
     return Response(status_code=status.HTTP_204_NO_CONTENT)

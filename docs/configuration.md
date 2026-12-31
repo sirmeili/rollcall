@@ -8,7 +8,7 @@ Settings marked **Yes** under "In the app" can also be set in the app: on the Se
 
 The pull request that adds, removes or changes a setting in `server/src/rollcall/config.py` updates this table in the same branch. `server/tests/test_configuration_doc.py` fails when the table and the server's settings disagree, both on which settings exist and on which ones the app can set.
 
-The Rust front door reads `ADMIN_TOKEN`, `COOKIE_SECURE`, `DATABASE_URL`, `FORWARDED_ALLOW_IPS`, `SESSION_DAYS`, `SIMILARITY_CUTOFF` and `TRUSTED_NETWORKS` itself, from the same places and with the same defaults (`server-rs/src/settings.rs`). A change to one of these is made in both.
+The Rust front door reads `ADMIN_TOKEN`, `COOKIE_SECURE`, `DATABASE_URL`, `FORWARDED_ALLOW_IPS`, `SESSION_DAYS` and `TRUSTED_NETWORKS` itself, from the same places and with the same defaults (`server-rs/src/settings.rs`). A change to one of these is made in both.
 
 ## Settings
 

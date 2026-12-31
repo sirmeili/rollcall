@@ -5,7 +5,9 @@
 //! value copied to another place can't be opened there. Nothing here logs a secret or the key.
 
 use std::fmt;
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::{ErrorKind, Write};
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
 use aes_gcm::aead::{Aead, KeyInit, Payload};
@@ -40,7 +42,7 @@ pub struct SettingsKey([u8; KEY_SIZE]);
 
 impl SettingsKey {
     /// The key in SETTINGS_KEY, else the one beside the database. None if there is neither. It
-    /// is only read: the server makes it.
+    /// is only read here.
     pub fn read(setting: Option<&str>, database: &Path) -> Result<Option<Self>, String> {
         if let Some(text) = setting.filter(|text| !text.trim().is_empty()) {
             return Self::parse(text).map(Some);
@@ -54,8 +56,32 @@ impl SettingsKey {
         Self::parse(&text).map(Some)
     }
 
-    /// The key for a request that needs it. The Python server makes the file when it starts, so
-    /// without one it hasn't yet.
+    /// Make a key beside the database, unless there is one or SETTINGS_KEY holds it. Do it before
+    /// the Python server starts, which would make one too.
+    pub fn make_file(settings: &Settings) -> Result<(), String> {
+        let setting = settings.settings_key.as_ref();
+        if setting.is_some_and(|KeySetting(text)| !text.trim().is_empty()) {
+            return Ok(());
+        }
+        let file = settings.database.with_file_name(KEY_FILE);
+        let failed = |error: String| format!("could not make {}: {error}", file.display());
+        let key = random::bytes::<KEY_SIZE>().map_err(|error| failed(error.to_string()))?;
+        let mut options = OpenOptions::new();
+        // Only the server's user may read it.
+        options.write(true).create_new(true).mode(0o600);
+        let text = format!("{}\n", BASE64_STANDARD.encode(key));
+        match options.open(&file) {
+            Ok(mut made) => made
+                .write_all(text.as_bytes())
+                .and_then(|()| made.sync_all())
+                .map_err(|error| failed(error.to_string())),
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => Ok(()),
+            Err(error) => Err(failed(error.to_string())),
+        }
+    }
+
+    /// The key for a request that needs it. The program makes the file when it starts, so it is
+    /// only missing if someone took it away.
     pub fn of(settings: &Settings) -> Result<Self, Failure> {
         let setting = settings.settings_key.as_ref();
         let setting = setting.map(|KeySetting(text)| text.as_str());
@@ -159,7 +185,7 @@ mod tests {
         );
     }
     #[test]
-    fn a_request_waits_for_the_key_that_python_makes_and_refuses_a_broken_one() {
+    fn a_request_needs_the_key_file_and_refuses_a_broken_one() {
         let folder = tempfile::tempdir().unwrap();
         let url = format!("sqlite:///{}", folder.path().join("rollcall.db").display());
         let key = |setting: &str| {

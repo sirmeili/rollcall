@@ -12,11 +12,11 @@ def test_a_setting_an_admin_token_saves_records_the_token(client: TestClient, db
     agent = make_token(client, Role.ADMIN, name="Agent")
 
     response = client.put(
-        "/api/v1/settings/general",
-        json={"values": {"session_days": "7"}},
+        "/api/v1/settings/home-assistant",
+        json={"values": {"ha_url": "http://ha.local:8123"}},
         headers=bearer(agent["token"]),
     )
 
     assert response.status_code == 200, response.text
-    saved = db.get_one(Setting, "session_days")
+    saved = db.get_one(Setting, "ha_url")
     assert (saved.updated_by, saved.updated_by_token_id) == (None, agent["id"])

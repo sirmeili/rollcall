@@ -273,11 +273,12 @@ def _without_links(data: Any) -> Any:
 
 
 def _reads(client: TestClient) -> dict[str, Any]:
-    return {
+    reads = {
         "events": shown_events(client),
         "inventory": shown_inventory(client),
         "spools": listed_spools(client),
     }
+    return json.loads(json.dumps(reads, default=str))
 
 
 def test_a_sync_changes_only_catalog_links_and_names(

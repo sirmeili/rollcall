@@ -14,6 +14,7 @@ use rollcall::database::Database;
 use rollcall::options::Options;
 use rollcall::python_server::PythonServer;
 use rollcall::schema::migrate;
+use rollcall::sealed::SettingsKey;
 use rollcall::settings::Settings;
 use rollcall::tools;
 use rollcall::variables::Variables;
@@ -83,7 +84,10 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
 
     let connections = Connections::new(IDLE);
     let clock = Arc::new(SystemClock::start());
+    // The Python server would make one too, so this is before it starts.
+    SettingsKey::make_file(&settings)?;
     let app = App::new(Arc::from(socket), settings, database.clone(), web, clock).await?;
+    let mail = app.mail.clone();
     tokio::select! {
         why = python.keep_running() => {
             eprintln!("rollcall: the Python server can't start: {why}");
@@ -99,7 +103,8 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
     // Together: the Python server stops once it has answered the requests still open.
     tokio::join!(
         connections.finish(STOP_CONNECTIONS),
-        python.stop(STOP_PYTHON)
+        python.stop(STOP_PYTHON),
+        mail.stop()
     );
     // Last, once nothing else uses the database.
     database.close().await;

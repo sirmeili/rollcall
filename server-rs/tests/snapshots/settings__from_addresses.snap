@@ -1,0 +1,110 @@
+---
+source: tests/settings.rs
+expression: "taken(\"email\", \"smtp_from\", &values).await"
+---
+"rollcall@example.com"
+    "rollcall@example.com" app
+" RollCall <rollcall@example.com> "
+    "RollCall <rollcall@example.com>" app
+"<rollcall@example.com>"
+    "<rollcall@example.com>" app
+"RollCall<rollcall@example.com>"
+    "RollCall<rollcall@example.com>" app
+"Roll Call Server <rollcall@example.com>"
+    "Roll Call Server <rollcall@example.com>" app
+"\"Roll, Call\" <rollcall@example.com>"
+    "\"Roll, Call\" <rollcall@example.com>" app
+"\"Roll \\\"Call\\\"\" <rollcall@example.com>"
+    "\"Roll \\\"Call\\\"\" <rollcall@example.com>" app
+"Röll Cäll <rollcall@example.com>"
+    "Röll Cäll <rollcall@example.com>" app
+"Roll. Call <rollcall@example.com>"
+    "Roll. Call <rollcall@example.com>" app
+"Roll-Call's 3D <rollcall@example.com>"
+    "Roll-Call's 3D <rollcall@example.com>" app
+"rollcall@example.com (RollCall)"
+    "rollcall@example.com (RollCall)" app
+"(RollCall) rollcall@example.com"
+    "(RollCall) rollcall@example.com" app
+"Roll (the server) Call <rollcall@example.com>"
+    "Roll (the server) Call <rollcall@example.com>" app
+"roll.call+x@example.com"
+    "roll.call+x@example.com" app
+"röll@example.com"
+    "röll@example.com" app
+"rollcall@bücher.example"
+    "rollcall@bücher.example" app
+"a..b@example.com"
+    "a..b@example.com" app
+"\"a b\"@example.com"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"\"ab\"@example.com"
+    "\"ab\"@example.com" app
+"rollcall @ example.com"
+    "rollcall @ example.com" app
+"rollcall@example.com."
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"rollcall@example"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"rollcall@[127.0.0.1]"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"rollcall@example..com"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"rollcall@@example.com"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"a@b@example.com"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"rollcall"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"RollCall"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"RollCall rollcall@example.com"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"RollCall <rollcall@example.com"
+    "RollCall <rollcall@example.com" app
+"RollCall rollcall@example.com>"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"RollCall <rollcall@example.com> x"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"RollCall <<rollcall@example.com>>"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"RollCall <>"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"<>"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"a@example.com, b@example.com"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"a@example.com; b@example.com"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"Roll, Call <rollcall@example.com>"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"Group: a@example.com;"
+    "Group: a@example.com;" app
+"Roll: Call <rollcall@example.com>"
+    "Roll: Call <rollcall@example.com>" app
+"Roll [Call] <rollcall@example.com>"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"Roll @ Call <rollcall@example.com>"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"\"Roll Call <rollcall@example.com>"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"Roll\" Call <rollcall@example.com>"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"Roll (Call <rollcall@example.com>"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"Roll) Call <rollcall@example.com>"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"Roll\\ Call <rollcall@example.com>"
+    "Roll\\ Call <rollcall@example.com>" app
+"Roll\nCall <rollcall@example.com>"
+    "Roll\nCall <rollcall@example.com>" app
+"Roll\r\nBcc: x@example.com\r\n <rollcall@example.com>"
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+"<@relay.example.com:rollcall@example.com>"
+    "<@relay.example.com:rollcall@example.com>" app
+(254 characters)
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@example.co" app
+(255 characters)
+    refused: use an address like rollcall@example.com or RollCall <rollcall@example.com>
+""
+    - app

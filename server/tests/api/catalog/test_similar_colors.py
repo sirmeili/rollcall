@@ -1,18 +1,14 @@
-"""Similar in-stock colors in the catalog read, and the similarity cutoff setting."""
+"""Similar in-stock colors in the catalog read, within the similarity cutoff."""
 
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, shown_products, signed_in
-from fastapi import FastAPI
+from api_helpers import admin, save_settings, shown_products
 from fastapi.testclient import TestClient
 from ofdb_fake import refresh
 from stock_helpers import Roll, add_product, add_spool, scan
 
-from rollcall.domain.enums import Role
-
 CATALOG = "/api/v1/catalog"
-SETTINGS = "/api/v1/settings/catalog"
 
 
 def colors(client: TestClient) -> dict[str, dict[str, Any]]:
@@ -40,10 +36,6 @@ def stock(client: TestClient, token: str, rgba: str, material: str, *actions: st
     )
     for action in actions:
         scan(client, token, tag, action)
-
-
-def set_cutoff(client: TestClient, value: str) -> Any:
-    return client.put(SETTINGS, json={"values": {"similarity_cutoff": value}}, headers=admin())
 
 
 @pytest.fixture
@@ -118,42 +110,7 @@ def test_the_read_says_which_cutoff_it_used(client: TestClient, shelf: None) -> 
 
 
 def test_a_new_cutoff_applies_at_once(client: TestClient, shelf: None) -> None:
-    response = set_cutoff(client, "1.5")
+    save_settings(client, {"similarity_cutoff": "1.5"})
 
-    assert response.status_code == 200, response.text
     assert client.get(CATALOG, headers=admin()).json()["cutoff"] == 1.5
     assert [m[1] for m in matches(client, "Black")] == ["PLA", "PETG"]
-
-
-@pytest.mark.parametrize("value", ["0.4", "50.5", "-1", "ten", ""])
-def test_a_cutoff_outside_its_range_is_refused(client: TestClient, value: str) -> None:
-    response = set_cutoff(client, value)
-
-    assert response.status_code == 422
-    assert "similarity_cutoff" in response.json()["detail"]["problems"]
-    assert client.get(CATALOG, headers=admin()).json()["cutoff"] == 10
-
-
-@pytest.mark.parametrize("value", ["0.5", "50"])
-def test_the_cutoff_range_includes_its_ends(client: TestClient, value: str) -> None:
-    assert set_cutoff(client, value).status_code == 200
-
-
-def test_the_catalog_settings_default_to_daily_and_10(client: TestClient) -> None:
-    body = client.get(SETTINGS, headers=admin()).json()
-
-    settings = {s["key"]: s for s in body["settings"]}
-    assert settings["catalog_sync"]["value"] == "daily"
-    assert settings["similarity_cutoff"]["value"] == "10.0"
-    assert {s["source"] for s in settings.values()} == {"default"}
-
-
-@pytest.mark.parametrize("role", [Role.VIEWER, Role.EDITOR])
-def test_only_admins_see_or_change_the_catalog_settings(
-    app: FastAPI, client: TestClient, role: Role
-) -> None:
-    user = signed_in(app, role)
-
-    assert user.get(SETTINGS).status_code == 403
-    response = user.put(SETTINGS, json={"values": {"similarity_cutoff": "5"}}, headers=CSRF)
-    assert response.status_code == 403

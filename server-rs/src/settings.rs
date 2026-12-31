@@ -8,6 +8,7 @@ use std::path::PathBuf;
 
 use percent_encoding::percent_decode_str;
 
+use crate::app_settings::Starting;
 use crate::fields::yes_or_no;
 use crate::hash::{Hash, hash};
 use crate::networks::Network;
@@ -24,7 +25,6 @@ const TRUSTED_NETWORKS: &str =
 const SESSION_DAYS: &str = "30";
 const COOKIE_SECURE: &str = "true";
 const CURRENCY: &str = "USD";
-const SIMILARITY_CUTOFF: &str = "10";
 /// The proxies that are believed when FORWARDED_ALLOW_IPS isn't in the environment.
 const LOCAL_PROXIES: &str = "127.0.0.1,::1";
 /// `web/build` in the source checkout that the program was compiled in. The image sets its own.
@@ -51,8 +51,8 @@ pub struct Settings {
     pub time_zone: Option<String>,
     pub currency: String,
     pub smtp_host: Option<String>,
-    /// The largest ΔE at which two colors may be the same.
-    pub similarity_cutoff: f64,
+    /// Every setting that can be saved in the app, the four around this one included.
+    pub starting: Starting,
     /// Whether BAMBU_KDF_SALT is set.
     pub has_tag_key_constant: bool,
     /// The folder with the built web app.
@@ -100,9 +100,7 @@ impl Settings {
                 .map(|_| given(variables, "TZ").unwrap_or("UTC".to_owned())),
             currency: variables.get_or("CURRENCY", CURRENCY).trim().to_uppercase(),
             smtp_host: given(variables, "SMTP_HOST"),
-            similarity_cutoff: similarity_cutoff(
-                &variables.get_or("SIMILARITY_CUTOFF", SIMILARITY_CUTOFF),
-            )?,
+            starting: Starting::read(variables),
             has_tag_key_constant: given(variables, "BAMBU_KDF_SALT").is_some(),
             web_dir: PathBuf::from(variables.get_or("WEB_DIR", WEB_DIR)),
             fcm_url: unless_empty(variables, "TEST_FCM_URL", FCM_URL),
@@ -171,13 +169,6 @@ fn session_days(text: &str) -> Result<i64, String> {
         .ok_or("SESSION_DAYS must be a whole number from 1 to 365".to_owned())
 }
 
-fn similarity_cutoff(text: &str) -> Result<f64, String> {
-    let cutoff = text.trim().parse().ok();
-    cutoff
-        .filter(|cutoff| (0.5..=50.0).contains(cutoff))
-        .ok_or("SIMILARITY_CUTOFF must be a number from 0.5 to 50".to_owned())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -197,7 +188,6 @@ mod tests {
         assert!(settings.proxies.rollcall.is_empty());
         assert_eq!(settings.session_days, 30);
         assert!(settings.cookie_secure);
-        assert_eq!(settings.similarity_cutoff, 10.0);
         assert_eq!(settings.time_zone, None);
         assert_eq!(settings.fcm_url, "https://fcm.googleapis.com");
         assert_eq!(settings.oauth_url, "https://oauth2.googleapis.com/token");
@@ -255,10 +245,6 @@ mod tests {
             ("SESSION_DAYS", ""),
             ("COOKIE_SECURE", "maybe"),
             ("COOKIE_SECURE", ""),
-            ("SIMILARITY_CUTOFF", "0.4"),
-            ("SIMILARITY_CUTOFF", "51"),
-            ("SIMILARITY_CUTOFF", "NaN"),
-            ("SIMILARITY_CUTOFF", ""),
         ] {
             let mistake = read(&[(name, value)]).unwrap_err();
             assert!(mistake.contains(name), "{name}={value}: {mistake}");

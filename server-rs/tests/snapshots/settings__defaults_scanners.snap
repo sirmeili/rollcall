@@ -1,0 +1,36 @@
+---
+source: tests/settings.rs
+expression: answer.json()
+---
+{
+  "group": "scanners",
+  "settings": [
+    {
+      "key": "bambu_kdf_salt",
+      "value": null,
+      "secret": true,
+      "set": false,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    },
+    {
+      "key": "cf_access_client_id",
+      "value": null,
+      "secret": false,
+      "set": false,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    },
+    {
+      "key": "cf_access_client_secret",
+      "value": null,
+      "secret": true,
+      "set": false,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    }
+  ]
+}

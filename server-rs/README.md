@@ -195,17 +195,22 @@ broker.hang_up();                                     // the printer is turned o
 | `src/schema.rs`, `migrations/`, `build.rs` | The database's tables: making them, taking over 1.4.0's, refusing any other |
 | `src/old_name.rs` | The move from the database's old name, `filament.db` |
 | `src/settings.rs`, `src/variables.rs` | The settings, from the environment and `.env` |
-| `src/saved.rs` | The settings saved in the app |
+| `src/app_settings/` | The Settings page: what each setting takes, reading and saving them. Home Assistant's are still in Python |
+| `src/saved.rs` | A single saved setting, for the code that needs one |
+| `src/mail/` | Sending email: the message, the list of those to send with its retries, the mail server, and the test email |
+| `src/cooldown.rs` | One attempt per gap, for the test email |
 | `.sqlx/`, `dev/refresh-queries.sh` | What the compiler knows about the queries |
 | `tests/support/`, `tests/seeds/` | Starting the server for a test, the callers, the data, and the fakes for mail, push and printers |
 | `tests/health.rs`, `tests/spool_list.rs`, `tests/stock.rs`, `tests/activity.rs`, `tests/stats.rs` | Those routes |
 | `tests/scans.rs`, `tests/spool_edits.rs`, `tests/product_edits.rs`, `tests/undo.rs`, `tests/review_writes.rs`, `tests/duplicates.rs` | Changes to the stock |
 | `tests/reaction.rs`, `tests/stock_news.rs` | What follows from a change to the stock: the print requests that wait for filament, and the Python server's news of it |
+| `tests/settings.rs`, `tests/snapshots/` | The settings, and the answers they must keep giving |
+| `tests/mail_queue.rs` | Emails tried again, and a message with images, with a clock the test moves |
 | `tests/email.rs`, `tests/phone_notifications.rs` | The test email and the test notification, as the mail server and the push services receive them |
 | `tests/sign_in.rs`, `tests/account.rs`, `tests/users.rs`, `tests/machine_tokens.rs`, `tests/first_start.rs` | `src/accounts/` |
 | `tests/writing.rs` | Who may use a route that changes something, and what it says about a body it refuses |
 | `tests/time_passing.rs` | Sessions, last uses and throttles, with a clock the test moves |
-| `tests/both_servers.rs` | The two servers agreeing on sessions and tokens |
+| `tests/both_servers.rs` | The two servers agreeing on sessions, tokens, saved settings and the email status |
 | `tests/rc_sim.rs`, `tests/rc_fakeprinter.rs`, `tests/rc_printer.rs` | The command-line tools, run as processes |
 | `tests/printer_link.rs`, `tests/printer_connection.rs` | The server's connection to a printer, and the tools' |
 | `tests/web_app.rs`, `tests/api_docs.rs`, `tests/unknown_paths.rs` | The web app's files, the API docs, and paths and methods that no route has |
