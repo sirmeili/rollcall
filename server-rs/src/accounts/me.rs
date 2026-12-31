@@ -144,16 +144,15 @@ pub async fn change_password(
     let (current, new) = fields.finish(|| Some((current?, new?)))?;
 
     let address = client::address(peer.ip(), &headers, &app.settings);
-    if app.sign_ins.is_blocked(&user.username, address) {
-        return Err(too_many());
-    }
+    let attempt = app.sign_ins.begin(&user.username, address).await;
+    let attempt = attempt.ok_or_else(too_many)?;
     let stored = sqlx::query_scalar!("SELECT password_hash FROM user WHERE id = ?", user.id)
         .fetch_one(app.database.connections())
         .await?;
     if !is_password(&current, Some(&stored)).await? {
-        app.sign_ins.failed(&user.username, address);
         return Err(wrong_password());
     }
+    attempt.was_right();
     check_password(&new)?;
     let new = hash_password(&new).await?;
 

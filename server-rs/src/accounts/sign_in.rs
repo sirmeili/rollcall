@@ -44,9 +44,8 @@ pub async fn login(
 
     let username = stored_username(&username);
     let address = client::address(peer.ip(), &headers, settings);
-    if app.sign_ins.is_blocked(&username, address) {
-        return Err(too_many());
-    }
+    let attempt = app.sign_ins.begin(&username, address).await;
+    let attempt = attempt.ok_or_else(too_many)?;
     let user = sqlx::query!(
         r#"SELECT id, password_hash, disabled_at IS NOT NULL AS "disabled: bool"
            FROM user WHERE username = ?"#,
@@ -57,10 +56,9 @@ pub async fn login(
     let stored = user.as_ref().map(|user| user.password_hash.as_str());
     let is_right = is_password(&password, stored).await?;
     let Some(user) = user.filter(|user| is_right && !user.disabled) else {
-        app.sign_ins.failed(&username, address);
         return Err(Failure::WrongPassword);
     };
-    app.sign_ins.succeeded(&username);
+    attempt.signed_in();
     let hash = if is_outdated(&user.password_hash) {
         hash_password(&password).await?
     } else {

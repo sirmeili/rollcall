@@ -187,16 +187,16 @@ pub async fn finish_setup(
         return Err(closed());
     }
     let address = client::address(peer.ip(), &headers, &app.settings);
-    if setup.wrong_codes.is_blocked(EVERYONE, address) {
+    let Some(attempt) = setup.wrong_codes.begin(EVERYONE, address).await else {
         let why = "too many wrong setup codes; try again later";
         return Err(Failure::Refused(StatusCode::TOO_MANY_REQUESTS, why));
-    }
+    };
     if !setup.is_code(&code) {
-        setup.wrong_codes.failed(EVERYONE, address);
         eprintln!("first-start setup: a wrong setup code was entered");
         let why = "the setup code is wrong";
         return Err(Failure::Refused(StatusCode::FORBIDDEN, why));
     }
+    attempt.was_right();
 
     let needed = Needed::read(&app).await?;
     let new = NewAdmin::check(

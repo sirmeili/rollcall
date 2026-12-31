@@ -62,6 +62,11 @@ fn not_hashed(error: impl std::fmt::Display) -> Failure {
 async fn in_turn<T: Send + 'static>(
     work: impl FnOnce() -> T + Send + 'static,
 ) -> Result<T, Failure> {
-    let _turn = TURNS.acquire().await.map_err(not_hashed)?;
+    let turn = TURNS.acquire().await.map_err(not_hashed)?;
+    // The thread keeps the turn, because it goes on also when the client leaves.
+    let work = move || {
+        let _turn = turn;
+        work()
+    };
     spawn_blocking(work).await.map_err(not_hashed)
 }

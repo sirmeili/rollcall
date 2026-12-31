@@ -3,6 +3,7 @@
 use reqwest::RequestBuilder;
 use reqwest::header::HeaderMap;
 use serde_json::Value;
+use tokio::task::JoinSet;
 
 pub struct Answer {
     pub status: u16,
@@ -73,4 +74,12 @@ fn hide(value: &mut Value, fields: &[&str]) {
         }
         _ => {}
     }
+}
+
+/// Send all of them at the same moment. The answers' statuses, the lowest first.
+pub async fn send_together(requests: impl IntoIterator<Item = RequestBuilder>) -> Vec<u16> {
+    let sent: JoinSet<Answer> = requests.into_iter().map(send).collect();
+    let mut statuses: Vec<u16> = sent.join_all().await.iter().map(|it| it.status).collect();
+    statuses.sort_unstable();
+    statuses
 }

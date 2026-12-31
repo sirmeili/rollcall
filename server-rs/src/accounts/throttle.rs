@@ -8,6 +8,8 @@ use std::net::IpAddr;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use tokio::sync::Notify;
+
 use crate::clock::Clock;
 
 /// How long a failure counts.
@@ -31,56 +33,201 @@ impl Who {
     }
 }
 
+/// One attempt, as it is counted for a name or an address.
+struct Counted {
+    number: u64,
+    /// Whether it was wrong isn't known yet. Until then it counts as if it was.
+    in_progress: bool,
+    /// When it began, or turned out to be wrong.
+    time: Duration,
+}
+
+#[derive(Default)]
+struct Counts {
+    attempts: u64,
+    failures: HashMap<Who, Vec<Counted>>,
+}
+
 pub struct Throttle {
     clock: Arc<dyn Clock>,
-    /// When each failure was, the oldest first.
-    failures: Mutex<HashMap<Who, Vec<Duration>>>,
+    counts: Mutex<Counts>,
+    /// Told whenever an attempt has ended.
+    ended: Notify,
+}
+
+/// Why an attempt can't begin.
+#[derive(Debug, PartialEq)]
+enum Full {
+    TooManyFailures,
+    /// Some of those that count are still in progress, and may be right.
+    ForNow,
 }
 
 impl Throttle {
     pub fn new(clock: Arc<dyn Clock>) -> Self {
         Self {
             clock,
-            failures: Mutex::default(),
+            counts: Mutex::default(),
+            ended: Notify::new(),
         }
     }
 
-    pub fn is_blocked(&self, name: &str, address: Option<IpAddr>) -> bool {
-        self.with_recent(|failures| {
-            let count = |who: &Who| failures.get(who).map_or(0, Vec::len);
-            let [name, address] = both(name, address);
-            count(&name) >= name.most() || count(&address) >= address.most()
+    /// Begin an attempt, before looking whether it is right. None if there were too many, and
+    /// then this one doesn't count.
+    ///
+    /// It counts as a failure from now on. Counting it only once it turned out to be wrong would
+    /// let any number of guesses through that are made at the same moment. If others in progress
+    /// fill the limit, this one waits until it is known whether they were wrong.
+    pub async fn begin(&self, name: &str, address: Option<IpAddr>) -> Option<Attempt<'_>> {
+        loop {
+            // Made before looking, so an attempt that ends in between isn't missed.
+            let ended = self.ended.notified();
+            match self.try_begin(name, address) {
+                Ok(attempt) => return Some(attempt),
+                Err(Full::TooManyFailures) => return None,
+                Err(Full::ForNow) => ended.await,
+            }
+        }
+    }
+
+    fn try_begin(&self, name: &str, address: Option<IpAddr>) -> Result<Attempt<'_>, Full> {
+        let both = [Who::Name(name.to_owned()), Who::Address(address)];
+        let time = self.clock.running();
+        self.with_recent(|counts| {
+            for who in &both {
+                let counted = counts.failures.get(who).map_or(&[][..], Vec::as_slice);
+                if counted.iter().filter(|it| !it.in_progress).count() >= who.most() {
+                    return Err(Full::TooManyFailures);
+                }
+            }
+            let is_full = |who: &Who| counts.failures.get(who).map_or(0, Vec::len) >= who.most();
+            if both.iter().any(is_full) {
+                return Err(Full::ForNow);
+            }
+            counts.attempts += 1;
+            let number = counts.attempts;
+            for who in both.clone() {
+                counts.failures.entry(who).or_default().push(Counted {
+                    number,
+                    in_progress: true,
+                    time,
+                });
+            }
+            Ok(Attempt {
+                throttle: self,
+                both,
+                number,
+            })
         })
     }
 
-    pub fn failed(&self, name: &str, address: Option<IpAddr>) {
+    /// Do something with the attempts that still count.
+    fn with_recent<T>(&self, work: impl FnOnce(&mut Counts) -> T) -> T {
         let now = self.clock.running();
-        self.with_recent(|failures| {
-            for who in both(name, address) {
-                failures.entry(who).or_default().push(now);
+        // The counts are right also if a thread stopped while it had them.
+        let mut counts = self.counts.lock().unwrap_or_else(PoisonError::into_inner);
+        counts.failures.retain(|_, attempts| {
+            attempts.retain(|it| it.in_progress || now.saturating_sub(it.time) < WINDOW);
+            !attempts.is_empty()
+        });
+        work(&mut counts)
+    }
+}
+
+/// An attempt in progress. It stays counted as a failure when it is dropped, also because the
+/// client left before the answer.
+pub struct Attempt<'a> {
+    throttle: &'a Throttle,
+    both: [Who; 2],
+    number: u64,
+}
+
+impl Attempt<'_> {
+    /// It was right: don't count it.
+    pub fn was_right(self) {
+        self.throttle.with_recent(|counts| self.take_back(counts));
+    }
+
+    /// It was right: don't count it, and forget the failures for its name. Other attempts in
+    /// progress still count. So do failures from the address: whoever tries many usernames may
+    /// know the password of one.
+    pub fn signed_in(self) {
+        self.throttle.with_recent(|counts| {
+            self.take_back(counts);
+            if let Some(attempts) = counts.failures.get_mut(&self.both[0]) {
+                attempts.retain(|it| it.in_progress);
             }
         });
     }
 
-    /// Forget the failures for this name. Those from the address stay: whoever tries many
-    /// usernames may know the password of one.
-    pub fn succeeded(&self, name: &str) {
-        self.with_recent(|failures| failures.remove(&Who::Name(name.to_owned())));
-    }
-
-    /// Do something with the failures that still count.
-    fn with_recent<T>(&self, work: impl FnOnce(&mut HashMap<Who, Vec<Duration>>) -> T) -> T {
-        let now = self.clock.running();
-        // The counts are right also if a thread stopped while it had them.
-        let mut failures = self.failures.lock().unwrap_or_else(PoisonError::into_inner);
-        failures.retain(|_, times| {
-            times.retain(|time| now.saturating_sub(*time) < WINDOW);
-            !times.is_empty()
-        });
-        work(&mut failures)
+    fn take_back(&self, counts: &mut Counts) {
+        for who in &self.both {
+            if let Some(attempts) = counts.failures.get_mut(who) {
+                attempts.retain(|it| it.number != self.number);
+            }
+        }
     }
 }
 
-fn both(name: &str, address: Option<IpAddr>) -> [Who; 2] {
-    [Who::Name(name.to_owned()), Who::Address(address)]
+impl Drop for Attempt<'_> {
+    fn drop(&mut self) {
+        let now = self.throttle.clock.running();
+        self.throttle.with_recent(|counts| {
+            for who in &self.both {
+                let attempts = counts.failures.get_mut(who).into_iter().flatten();
+                for it in attempts.filter(|it| it.number == self.number) {
+                    it.in_progress = false;
+                    it.time = now;
+                }
+            }
+        });
+        self.throttle.ended.notify_waiters();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::clock::SystemClock;
+
+    fn throttle() -> Throttle {
+        Throttle::new(Arc::new(SystemClock::start()))
+    }
+
+    #[test]
+    fn signing_in_forgets_failures_but_not_other_attempts_in_progress() {
+        let throttle = throttle();
+        let begin = || throttle.try_begin("alice", None);
+        let full = || begin().err().unwrap();
+        drop(begin().ok().unwrap());
+        drop(begin().ok().unwrap());
+        let guesses = [begin().ok().unwrap(), begin().ok().unwrap()];
+        let right = begin().ok().unwrap();
+        assert_eq!(full(), Full::ForNow);
+
+        right.signed_in();
+
+        let more = [(); 3].map(|()| begin().ok().unwrap());
+        assert_eq!(full(), Full::ForNow);
+        drop(guesses);
+        drop(more);
+        assert_eq!(full(), Full::TooManyFailures);
+    }
+
+    #[test]
+    fn a_right_attempt_leaves_the_counts_as_they_were() {
+        let throttle = throttle();
+        let begin = |name| throttle.try_begin(name, None).ok();
+        for _ in 0..4 {
+            drop(begin("alice").unwrap());
+        }
+
+        for _ in 0..20 {
+            begin("alice").unwrap().was_right();
+        }
+
+        drop(begin("alice").unwrap());
+        assert!(begin("alice").is_none());
+        assert!(begin("bob").is_some());
+    }
 }

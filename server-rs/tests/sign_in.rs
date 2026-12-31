@@ -7,7 +7,7 @@ use insta::{assert_json_snapshot, assert_snapshot};
 use reqwest::{Method, RequestBuilder};
 use rstest::rstest;
 use serde_json::json;
-use support::answer::{Answer, send};
+use support::answer::{Answer, send, send_together};
 use support::callers::{PASSWORD, WRITES, cookie, hash, session_in, time_from_now};
 use support::server::Server;
 
@@ -18,7 +18,11 @@ const WRONG: &str = "wrong password!";
 
 /// A sign-in as `name` with the right password, to which a test adds headers.
 fn login(server: &Server, name: &str) -> RequestBuilder {
-    let body = json!({"username": name, "password": PASSWORD});
+    login_with(server, name, PASSWORD)
+}
+
+fn login_with(server: &Server, name: &str, password: &str) -> RequestBuilder {
+    let body = json!({"username": name, "password": password});
     let request = server.request(Method::POST, LOGIN).json(&body);
     request.header(WRITES.0, WRITES.1)
 }
@@ -276,10 +280,7 @@ async fn twenty_wrong_passwords_block_an_address() {
     let server = Server::start();
     server.user("alice", "viewer").await;
     let from = |name: &str, password: &str, address: &str| {
-        let body = json!({"username": name, "password": password});
-        let request = server.request(Method::POST, LOGIN).json(&body);
-        let request = request.header(WRITES.0, WRITES.1);
-        send(request.header(FORWARDED, address))
+        send(login_with(&server, name, password).header(FORWARDED, address))
     };
     for number in 0..20 {
         let answer = from(&format!("user{number}"), WRONG, "203.0.113.7").await;
@@ -301,6 +302,48 @@ async fn signing_in_clears_the_username_s_count() {
         }
         assert_eq!(server.sign_in("alice", PASSWORD).await.status, 200);
     }
+}
+
+/// Each guess counts from when it is made, not from when it turns out to be wrong. So guesses that
+/// wait for each other can't all be tried.
+#[tokio::test]
+async fn guesses_at_the_same_moment_are_limited_too() {
+    let server = Server::start();
+    server.user("alice", "viewer").await;
+
+    let for_a_name = (0..60).map(|_| login_with(&server, "alice", WRONG));
+    let for_a_name = send_together(for_a_name).await;
+
+    assert_eq!(for_a_name, [[401].repeat(5), [429].repeat(55)].concat());
+    // Those refused didn't count, so 15 more are tried from this address.
+    let from_an_address = (0..60).map(|n| login_with(&server, &format!("user{n}"), WRONG));
+    let from_an_address = send_together(from_an_address).await;
+    assert_eq!(
+        from_an_address,
+        [[401].repeat(15), [429].repeat(45)].concat()
+    );
+}
+
+#[tokio::test]
+async fn a_right_password_among_others_does_not_block_its_user() {
+    let server = Server::start();
+    server.user("alice", "viewer").await;
+
+    let wrong = (0..4).map(|_| login_with(&server, "alice", WRONG));
+    let together = send_together(wrong.chain([login(&server, "alice")])).await;
+
+    assert_eq!(together, [200, 401, 401, 401, 401]);
+    assert_eq!(server.sign_in("alice", PASSWORD).await.status, 200);
+
+    // More right ones than may be wrong.
+    let right = send_together((0..12).map(|_| login(&server, "alice"))).await;
+    assert_eq!(right, [200; 12]);
+    // Only the four wrong ones count for the address.
+    for number in 0..16 {
+        let answer = server.sign_in(&format!("user{number}"), WRONG).await;
+        assert_eq!(answer.status, 401, "{number}");
+    }
+    assert_eq!(server.sign_in("alice", PASSWORD).await.status, 429);
 }
 
 // --- Signing out -------------------------------------------------------------------------------

@@ -7,7 +7,7 @@ use insta::{assert_json_snapshot, assert_snapshot};
 use reqwest::Method;
 use rstest::rstest;
 use serde_json::{Value, json};
-use support::answer::{Answer, send};
+use support::answer::{Answer, send, send_together};
 use support::callers::{PASSWORD, cookie, hash, session_in};
 use support::server::Server;
 
@@ -401,6 +401,36 @@ async fn wrong_current_passwords_are_throttled() {
     let detail = r#"{"detail":"too many failed attempts; try again later"}"#;
     assert_eq!(blocked.text, detail);
     assert_eq!(server.sign_in("alice", PASSWORD).await.status, 429);
+}
+
+#[tokio::test]
+async fn wrong_current_passwords_at_the_same_moment_are_limited_too() {
+    let server = Server::start();
+    let session = server.signed_in("alice", "viewer").await;
+    let body = json!({"current_password": "wrong password!", "new_password": NEW_PASSWORD});
+    let guess = |_| {
+        server
+            .write(Method::POST, CHANGE_PASSWORD, &session)
+            .json(&body)
+    };
+
+    let guesses = send_together((0..40).map(guess)).await;
+
+    assert_eq!(guesses, [[403].repeat(5), [429].repeat(35)].concat());
+}
+
+/// A new password that is too short is another mistake than a wrong current one.
+#[tokio::test]
+async fn a_right_current_password_does_not_count_as_a_wrong_one() {
+    let server = Server::start();
+    let session = server.signed_in("alice", "viewer").await;
+
+    for _ in 0..21 {
+        let answer = change_password(&server, &session, PASSWORD, "short").await;
+        assert_eq!(answer.status, 422);
+    }
+
+    assert_eq!(server.sign_in("alice", PASSWORD).await.status, 200);
 }
 
 /// The session's cookie as the app before the rename named it.
