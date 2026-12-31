@@ -158,6 +158,10 @@ async fn a_saved_value_wins_and_a_secret_is_never_shown() {
 #[case::prefix_five_parts("ha_discovery_prefix", "a/b/c/d/e")]
 #[case::prefix_empty("ha_discovery_prefix", " ")]
 #[case::too_long("mqtt_user", &"x".repeat(1025))]
+#[case::mqtt_before_brackets("mqtt_url", "mqtt://a[::1]:1883")]
+#[case::mqtt_after_brackets("mqtt_url", "mqtt://[::1]x")]
+#[case::mqtt_brackets_before_a_login("mqtt_url", "mqtt://[::1]@host")]
+#[case::ha_before_brackets("ha_url", "http://ha[::1]:8123")]
 #[tokio::test]
 async fn a_refused_value_names_the_setting_not_the_value(#[case] key: &str, #[case] value: &str) {
     let server = Server::start();

@@ -94,14 +94,8 @@ impl Parts {
             if netloc.contains('[') != netloc.contains(']') {
                 return None;
             }
-            if netloc.contains('[') {
-                let (_, after_open) = netloc.split_once('[')?;
-                let bracketed = after_open
-                    .split_once(']')
-                    .map_or(after_open, |(host, _)| host);
-                if !is_bracketed_host(bracketed) {
-                    return None;
-                }
+            if netloc.contains('[') && !is_bracketed_netloc(netloc) {
+                return None;
             }
         }
         let (rest, fragment) = rest.split_once('#').unwrap_or((rest, ""));
@@ -169,6 +163,25 @@ impl Parts {
     }
 }
 
+/// Python's `_check_bracketed_netloc`: after the last `@`, nothing before the `[`, nothing
+/// after the `]` but a `:port`, and a host that may be in brackets. With no `[` there, the host
+/// before any `:` is checked as one.
+fn is_bracketed_netloc(netloc: &str) -> bool {
+    let info = netloc.rsplit_once('@').map_or(netloc, |(_, info)| info);
+    let host = match info.split_once('[') {
+        Some((before, _)) if !before.is_empty() => return false,
+        Some((_, bracketed)) => {
+            let (host, after) = bracketed.split_once(']').unwrap_or((bracketed, ""));
+            if !after.is_empty() && !after.starts_with(':') {
+                return false;
+            }
+            host
+        }
+        None => info.split_once(':').map_or(info, |(host, _)| host),
+    };
+    is_bracketed_host(host)
+}
+
 /// What may be in brackets: an IPv6 address, maybe with a zone, or an IPvFuture one.
 fn is_bracketed_host(host: &str) -> bool {
     if let Some(future) = host.strip_prefix('v') {
@@ -232,6 +245,23 @@ mod tests {
             ("mqtt://[::1", Err(wrong)),
             ("mqtt://::1]", Err(wrong)),
             ("mqtt://[vx.1]", Err(wrong)),
+            ("mqtt://a[::1]:1883", Err(wrong)),
+            ("mqtt://[::1]x", Err(wrong)),
+            ("mqtt://[::1]:1883x", Err(wrong)),
+            ("mqtt://[::1]]", Err(wrong)),
+            ("mqtt://[::1][::2]", Err(wrong)),
+            ("mqtt://[::1]@host", Err(wrong)),
+            ("mqtt://[::1]@a]", Err(wrong)),
+            ("mqtt://u@a[::1]", Err(wrong)),
+            ("mqtt://a@[::1]x", Err(wrong)),
+            (
+                "mqtt://u@[::1]:1883",
+                Err("put the MQTT user and password in MQTT_USER and MQTT_PASSWORD"),
+            ),
+            (
+                "mqtt://[x]@[::2]",
+                Err("put the MQTT user and password in MQTT_USER and MQTT_PASSWORD"),
+            ),
             ("http://ha.local:99999", Err(wrong)),
             ("mqtt://ha\u{FF03}local", Err(wrong)),
             ("mqtt://[v1.a]", broker("v1.a", 1883, false)),
@@ -284,6 +314,9 @@ mod tests {
             ("http://[::1]:8123/", Ok("http://[::1]:8123")),
             ("http://ha.local:70000", Err(wrong)),
             ("http://ha.local:x", Err(wrong)),
+            ("http://ha[::1]:8123", Err(wrong)),
+            ("http://[::1]x:8123", Err(wrong)),
+            ("http://[::1]@host", Err(wrong)),
             ("ftp://ha.local:x", Err(wrong)),
             (
                 "ftp://ha.local",
