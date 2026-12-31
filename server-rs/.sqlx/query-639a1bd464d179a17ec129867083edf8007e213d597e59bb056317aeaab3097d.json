@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE product SET material_id = ?, variant_id = ?, color_rgba = ?, provisional = FALSE,\n             from_catalog = FALSE WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "639a1bd464d179a17ec129867083edf8007e213d597e59bb056317aeaab3097d"
+}

@@ -169,20 +169,25 @@ broker.hang_up();                                     // the printer is turned o
 | `src/api_docs/` | The OpenAPI document and the pages that show it, and which routes it describes |
 | `src/forward.rs`, `src/client.rs`, `src/headers.rs`, `src/body.rs` | Forwarding a request and its answer |
 | `src/health.rs`, `src/version.rs` | Health |
-| `src/spools/`, `src/products/`, `src/inventory.rs` | The stock: the spool list, one spool, the products and their spool counts |
-| `src/events/`, `src/review.rs` | Activity and Review |
+| `src/scans/` | Scans: what one does, and what the scanner is told |
+| `src/spools/`, `src/products/`, `src/inventory.rs` | The stock: the spool list, one spool, the products and their spool counts, and changing them by hand |
+| `src/stock.rs` | A change to the stock, and what reacts to it in the same transaction (ADR-0020) |
+| `src/events/` | The event log: what a spool's events come to, adding one, undoing one, and Activity (ADR-0001) |
+| `src/review/` | Review, and dealing with what it shows |
+| `src/shopping_list/` | What scans and Review do to the shopping list: spools that were on order arrive, and possible duplicates |
 | `src/stats/` | Stats: grams used (ADR-0029), their cost, whose use it is, and how long spools stay open |
-| `src/print_requests.rs` | All that the stock and the stats read of print requests (ADR-0014, ADR-0020) |
-| `src/holds.rs`, `src/tags.rs`, `src/made_by.rs`, `src/pages.rs` | What several of those reads share: grams held, tags, who did something, a page of a list |
+| `src/print_requests/` | All that the stock and the stats read of print requests, and what these do when the stock changes (ADR-0014, ADR-0020) |
+| `src/holds.rs`, `src/tags.rs`, `src/made_by.rs`, `src/pages.rs` | What several of those share: grams held, tags, who did something, a page of a list |
 | `src/accounts/` | Signing in, a user's own account, the Users page, machine tokens and first-start setup |
 | `src/callers/` | Who is asking, and what they may do: sessions, tokens and roles |
 | `src/sent.rs`, `src/fields.rs`, `src/values.rs`, `src/json.rs` | What a write is sent: its body, and its fields, checked as FastAPI does |
 | `src/networks.rs` | The client's address, and whether it is on the LAN |
 | `src/around.rs`, `src/answers.rs` | What every Rust route's answers share: headers, limits and refusals |
-| `src/query.rs`, `src/numbers.rs`, `src/spaces.rs`, `src/times.rs`, `src/dates.rs`, `src/hash.rs` | Reading and writing values as Python does |
+| `src/query.rs`, `src/numbers.rs`, `src/spaces.rs`, `src/times.rs`, `src/dates.rs`, `src/values.rs`, `src/hash.rs` | Reading and writing values as Python does |
 | `src/clock.rs`, `src/random.rs`, `src/passwords.rs` | The clock, random bytes and tokens, and password hashes |
 | `src/tools/` | The command-line tools: `rc_sim/`, `rc_printer/` and `rc_fakeprinter.rs`, and what they share, such as reading their options as Python's argparse did |
 | `src/decoder/` | Reading Bambu tags, and making synthetic ones |
+| `src/colors.rs` | How different two colors look |
 | `src/printer/`, `src/mqtt.rs` | Connecting to a printer with a pinned certificate, and reading its reports |
 | `src/sealed.rs` | Sealing and opening the secrets saved in the app |
 | `src/python.rs` | Writing values and errors as Python does, for the tools' output |
@@ -200,6 +205,8 @@ broker.hang_up();                                     // the printer is turned o
 | `.sqlx/`, `dev/refresh-queries.sh` | What the compiler knows about the queries |
 | `tests/support/`, `tests/seeds/` | Starting the server for a test, the callers, the data, and the fakes for mail, push and printers |
 | `tests/health.rs`, `tests/spool_list.rs`, `tests/stock.rs`, `tests/activity.rs`, `tests/stats.rs` | Those routes |
+| `tests/scans.rs`, `tests/spool_edits.rs`, `tests/product_edits.rs`, `tests/undo.rs`, `tests/review_writes.rs`, `tests/duplicates.rs` | Changes to the stock |
+| `tests/reaction.rs`, `tests/stock_news.rs` | What follows from a change to the stock: the print requests that wait for filament, and the Python server's news of it |
 | `tests/settings.rs`, `tests/snapshots/` | The settings, and the answers they must keep giving |
 | `tests/mail_queue.rs` | Emails tried again, and a message with images, with a clock the test moves |
 | `tests/devices.rs`, `tests/push_registration.rs` | Scanners and phones, and a phone registering for phone notifications |

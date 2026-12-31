@@ -1,4 +1,4 @@
-"""Helpers for API tests: auth headers, device registration, scan bodies, users and tokens.
+"""Helpers for API tests: auth headers, device registration, users and tokens.
 
 Signing in, users' accounts, machine tokens, scanners and phones are served by the Rust front
 door (`server-rs/`), which these tests run without, so the helpers write what it would to the
@@ -7,31 +7,26 @@ database."""
 import secrets
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Any
-from uuid import uuid4
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import inspect, select
 from sqlalchemy.orm import object_session
 
-from rollcall.api.spool_holders import spool_held
 from rollcall.api.stock import get_inventory
-from rollcall.api.views import event_out, product_detail, spool_detail, spool_row
 from rollcall.auth import (
     DEVICE_TOKEN_PREFIX,
     MACHINE_TOKEN_PREFIX,
     SESSION_COOKIE,
-    Principal,
     hash_token,
 )
 from rollcall.config import Settings
-from rollcall.db.models import Device, Event, MachineToken, Product, Spool, User, UserSession
+from rollcall.db.models import Base, Device, Event, MachineToken, Spool, User, UserSession
 from rollcall.db.notification_models import NotificationChoice
 from rollcall.db.types import utcnow
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Channel, NotificationKind, Role
 from rollcall.main import create_app
 from rollcall.services import queries
@@ -72,53 +67,8 @@ def revoke_device(client: TestClient, device_id: str) -> None:
         session.commit()
 
 
-def scan_body(
-    tag: SyntheticTag,
-    action: str,
-    *,
-    device_id: str = "scanner-1",
-    scanned_at: datetime | None = None,
-    **overrides: Any,
-) -> dict[str, Any]:
-    body: dict[str, Any] = {
-        "event_id": str(uuid4()),
-        "device_id": device_id,
-        "action": action,
-        "tag_uid": tag.tag_uid.hex().upper(),
-        "blocks": tag.data_blocks(),
-        "read_ok": True,
-        "fw_version": "0.1.0",
-    }
-    if scanned_at is not None:
-        body["scanned_at"] = scanned_at.isoformat()
-    body.update(overrides)
-    return body
-
-
-def post_scan(client: TestClient, token: str, body: dict[str, Any]) -> dict[str, Any]:
-    response = client.post("/api/v1/scans", json=body, headers=bearer(token))
-    assert response.status_code == 200, response.text
-    return response.json()
-
-
-def scan(
-    client: TestClient, token: str, tag: SyntheticTag, action: str, **kw: Any
-) -> dict[str, Any]:
-    return post_scan(client, token, scan_body(tag, action, **kw))
-
-
-def listed_spools(client: TestClient, product_id: int | None = None) -> list[dict[str, Any]]:
-    """Every spool, or a product's, newest first, each as the API shows it. The list's own route
-    is in the Rust front door (`server-rs/`), which these tests run without."""
-    query = select(Spool).order_by(Spool.id.desc())
-    if product_id is not None:
-        query = query.where(Spool.product_id == product_id)
-    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
-        return [spool_row(spool).model_dump(mode="json") for spool in session.scalars(query)]
-
-
-# What the app shows of the stock and its events, as these reads' own routes gave it. Those are
-# in the Rust front door now, with their tests.
+# What is in the database of the stock and its events. The routes that show them are in the Rust
+# front door (`server-rs/`), with their tests.
 
 
 def _shown(rows: Iterable[BaseModel]) -> list[dict[str, Any]]:
@@ -140,44 +90,35 @@ def shown_product(client: TestClient, product_id: int) -> dict[str, Any]:
     return card
 
 
-def shown_spool(client: TestClient, spool_id: int, role: Role = Role.ADMIN) -> dict[str, Any]:
-    """A spool with its tags, events and held grams, as a machine token of the role sees it."""
-    caller = Principal(token=MachineToken(role=role))
-    state = client.app.state  # type: ignore[attr-defined]
-    with state.session_factory() as session:
-        spool = session.get_one(Spool, spool_id)
-        held = spool_held(session, spool, state.holder_reader, caller)
-        detail = spool_detail(spool, queries.spool_events(session, spool), held)
-        return detail.model_dump(mode="json")
+def listed_spools(client: TestClient, product_id: int | None = None) -> list[dict[str, Any]]:
+    """Every spool, or a product's, newest first."""
+    query = select(Spool).order_by(Spool.id.desc())
+    if product_id is not None:
+        query = query.where(Spool.product_id == product_id)
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        return [_columns(spool) for spool in session.scalars(query)]
 
 
 def shown_events(client: TestClient) -> list[dict[str, Any]]:
     """Every event, newest first."""
     query = select(Event).order_by(Event.recorded_at.desc(), Event.id)
     with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
-        return _shown(event_out(event) for event in session.scalars(query))
+        return [_columns(event) for event in session.scalars(query)]
 
 
-def shown_review(client: TestClient) -> dict[str, list[dict[str, Any]]]:
-    """What needs a person's attention."""
+def shown_review(client: TestClient) -> dict[str, list[Any]]:
+    """The IDs of what needs a person's attention."""
     with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
-
-        def product(product_id: int) -> dict[str, Any]:
-            return product_detail(session.get_one(Product, product_id)).model_dump(mode="json")
-
         return {
-            "flagged_events": _shown(event_out(e) for e in queries.flagged_events(session)),
-            "unidentified_tags": [{"uid": t.uid} for t in queries.unidentified_tags(session)],
-            "likely_empty": _shown(spool_row(s) for s in queries.likely_empty(session)),
-            "possible_duplicates": [
-                {
-                    "id": found.id,
-                    "product": product(found.product_id),
-                    "candidates": [product(c.product_id) for c in found.candidates],
-                }
-                for found in duplicates.open_duplicates(session)
-            ],
+            "flagged_events": [event.id for event in queries.flagged_events(session)],
+            "unidentified_tags": [tag.uid for tag in queries.unidentified_tags(session)],
+            "likely_empty": [spool.id for spool in queries.likely_empty(session)],
+            "possible_duplicates": [found.id for found in duplicates.open_duplicates(session)],
         }
+
+
+def _columns(row: Base) -> dict[str, Any]:
+    return {column.key: getattr(row, column.key) for column in inspect(row).mapper.column_attrs}
 
 
 # --- Web app users ------------------------------------------------------------------------

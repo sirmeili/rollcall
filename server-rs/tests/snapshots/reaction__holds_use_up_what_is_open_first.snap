@@ -1,0 +1,5 @@
+---
+source: tests/reaction.rs
+expression: state(&shelf).await
+---
+1 queued; 99: 5 450 g, 10: 4 400 g, 10: 5 50 g, 10: 2 200 g, 10: 3 150 g

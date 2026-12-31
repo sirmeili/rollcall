@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, bearer, scan
+from api_helpers import CSRF
 from email_helpers import email_on, sent
 from fake_outbox import FakeOutbox
 from fastapi import FastAPI
@@ -15,9 +15,9 @@ from httpx import Response
 from request_helpers import JADE_WHITE, REQUESTS, person, put_in, stock, submitted
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from stock_helpers import Roll, link, scan, set_grams_left, undo
 
 from rollcall.db.models import Printer
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 from rollcall.printer.report import TrayReport
 from rollcall.services.ams import ingest
@@ -132,11 +132,6 @@ def _holds(read: dict[str, Any]) -> list[tuple[int, int]]:
     return [(hold["spool_id"], hold["grams"]) for hold in choice["holds"]]
 
 
-def _edit_spool(frank: TestClient, spool_id: int, body: dict[str, int]) -> None:
-    response = frank.patch(f"/api/v1/spools/{spool_id}", json=body, headers=CSRF)
-    assert response.status_code == 200, response.text
-
-
 def test_a_hand_edit_of_grams_queues_a_waiting_request_holding_more_on_the_same_spool(
     client: TestClient, token: str, sam: TestClient, frank: TestClient
 ) -> None:
@@ -144,7 +139,7 @@ def test_a_hand_edit_of_grams_queues_a_waiting_request_holding_more_on_the_same_
     waiting = _waiting(sam, frank, pla, 1500)
     [(spool_id, _)] = _holds(waiting)
 
-    _edit_spool(frank, spool_id, {"net_weight_g": 2000, "grams_left_g": 2000})
+    set_grams_left(frank, spool_id, 2000, net_weight_g=2000)
 
     read = _moved_automatically(frank, waiting["id"])
     assert _holds(read) == [(spool_id, 1500)]
@@ -164,7 +159,7 @@ def _ams_reports(db: Session, pct: int) -> None:
 def test_an_ams_report_of_more_grams_queues_a_waiting_request(
     client: TestClient, token: str, sam: TestClient, frank: TestClient, db: Session
 ) -> None:
-    tag = SyntheticTag(color_rgba=BLACK_PLA, tray_uid=bytes.fromhex(TRAY_UID))
+    tag = Roll(color_rgba=BLACK_PLA, tray_uid=TRAY_UID)
     pla = scan(client, token, tag, "received")["product"]["id"]
     _ams_reports(db, 20)
     waiting = _waiting(sam, frank, pla, 500)
@@ -184,31 +179,22 @@ def test_linking_a_product_to_a_catalog_color_queues_a_request_waiting_for_that_
     # Approve gave the color a "From the catalog" product; a color links to one product, so
     # that link is cleared first.
     made = frank.get("/api/v1/shopping-list").json()["lines"][0]["items"][0]["product"]["id"]
-    cleared = frank.patch(f"/api/v1/products/{made}", json={"catalog_color": None}, headers=CSRF)
-    assert cleared.status_code == 200, cleared.text
+    link(frank, made, None)
 
-    response = frank.patch(
-        f"/api/v1/products/{pla}", json={"catalog_color": JADE_WHITE}, headers=CSRF
-    )
-    assert response.status_code == 200, response.text
+    link(frank, pla, JADE_WHITE)
 
     _moved_automatically(frank, waiting["id"])
 
 
-def _black_pla() -> SyntheticTag:
+def _black_pla() -> Roll:
     """A new spool's tag, of the product `stock` makes for Black PLA."""
-    return SyntheticTag(
+    return Roll(
         color_rgba=BLACK_PLA,
         filament_type="PLA",
         detailed_filament_type="PLA",
         material_id="GFPLA",
         variant_id="PLA-00",
     )
-
-
-def _undo(client: TestClient, token: str, event_id: str) -> None:
-    response = client.post(f"/api/v1/events/{event_id}/revert", headers=bearer(token))
-    assert response.status_code == 200, response.text
 
 
 def test_undoing_an_empty_queues_a_waiting_request(
@@ -220,7 +206,7 @@ def test_undoing_an_empty_queues_a_waiting_request(
     emptied = scan(client, token, tag, "empty")
     waiting = _waiting(sam, frank, pla, 1500)
 
-    _undo(client, token, emptied["event_id"])
+    undo(client, emptied["event_id"])
 
     _moved_automatically(frank, waiting["id"])
 
@@ -274,7 +260,7 @@ def test_the_first_request_in_active_tab_order_gets_a_new_spool_first(
 def test_an_over_held_spool_leaves_the_later_request_in_active_tab_order_short(
     client: TestClient, token: str, sam: TestClient, frank: TestClient, db: Session
 ) -> None:
-    tag = SyntheticTag(color_rgba=BLACK_PLA, tray_uid=bytes.fromhex(TRAY_UID))
+    tag = Roll(color_rgba=BLACK_PLA, tray_uid=TRAY_UID)
     pla = scan(client, token, tag, "received")["product"]["id"]
     older = _approved(sam, frank, {"product_id": pla}, 400)
     urgent = _approved(sam, frank, {"product_id": pla}, 300, priority="urgent")
@@ -291,7 +277,7 @@ def test_an_over_held_spool_leaves_the_later_request_in_active_tab_order_short(
 def test_an_over_held_spool_covers_a_requests_first_added_choice_first(
     client: TestClient, token: str, sam: TestClient, frank: TestClient, db: Session
 ) -> None:
-    tag = SyntheticTag(color_rgba=BLACK_PLA, tray_uid=bytes.fromhex(TRAY_UID))
+    tag = Roll(color_rgba=BLACK_PLA, tray_uid=TRAY_UID)
     pla = scan(client, token, tag, "received")["product"]["id"]
     body = {"product_id": pla}
     created = submitted(sam, choices=[{**body, "note": "body"}, {**body, "note": "accents"}])
@@ -311,7 +297,7 @@ def test_an_over_held_spool_covers_a_requests_first_added_choice_first(
 
 def _queued_on_one_spool(
     client: TestClient, token: str, sam: TestClient, frank: TestClient
-) -> tuple[SyntheticTag, dict[str, Any], dict[str, Any]]:
+) -> tuple[Roll, dict[str, Any], dict[str, Any]]:
     """A spool's tag, the scan that received it, and a request Queued on it."""
     tag = _black_pla()
     received = scan(client, token, tag, "received")
@@ -349,7 +335,7 @@ def test_undoing_a_held_spools_received_leaves_a_queued_request_queued_and_short
 ) -> None:
     _, received, queued = _queued_on_one_spool(client, token, sam, frank)
 
-    _undo(client, token, received["event_id"])
+    undo(client, received["event_id"])
 
     read = _read(frank, queued["id"])
     assert (read["status"], _short(read), _holds(read)) == ("queued", 400, [])

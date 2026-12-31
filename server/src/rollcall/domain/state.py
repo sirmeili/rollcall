@@ -4,6 +4,9 @@ A spool's state is never stored on its own: it is rebuilt by replaying the spool
 in the order they happened (`occurred_at`, then `recorded_at`), skipping undone events.
 Out-of-order actions are accepted, never refused; they are flagged for review (see ADR-0001
 and ADR-0003).
+
+The Rust front door has the same rules in `server-rs/src/events/replay.rs`. A change to one is
+made in both.
 """
 
 from collections.abc import Iterable

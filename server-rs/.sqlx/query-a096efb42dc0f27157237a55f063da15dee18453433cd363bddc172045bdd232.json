@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT variant_uuid AS \"color!\" FROM catalog_size WHERE article_number IS NOT NULL\n           GROUP BY variant_uuid\n           HAVING count(DISTINCT article_number) = 1 AND min(article_number) = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "color!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_size",
+            "name": "variant_uuid"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "a096efb42dc0f27157237a55f063da15dee18453433cd363bddc172045bdd232"
+}

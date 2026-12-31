@@ -14,7 +14,7 @@ from rollcall.domain.enums import DuplicateState, EventSource, EventType, SpoolS
 from rollcall.ha.entities import LOW_STOCK_TOPIC, changes, messages
 from rollcall.ha.snapshot import ProductState, take_snapshot
 from rollcall.services import shopping_list
-from rollcall.services.events import append_event, revert_event
+from rollcall.services.events import append_event
 
 
 def test_counts_low_stock_and_review(session: Session) -> None:
@@ -101,7 +101,5 @@ def test_on_order_changes_what_home_assistant_is_sent(session: Session) -> None:
     spool = Spool(product_id=black.id)
     session.add(spool)
     session.flush()
-    arrival = append_event(session, spool, EventType.RECEIVED, EventSource.UI, now)
+    append_event(session, spool, EventType.RECEIVED, EventSource.UI, now)
     assert sent_on_order() == 1
-    revert_event(session, arrival.event, EventSource.UI, now)
-    assert sent_on_order() == 2

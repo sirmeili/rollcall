@@ -10,8 +10,6 @@ from fastapi.exceptions import RequestValidationError
 from rollcall.api import (
     catalog,
     collections,
-    edits,
-    events,
     print_jobs,
     printers,
     request_collections,
@@ -21,8 +19,6 @@ from rollcall.api import (
     request_photos,
     request_print_jobs,
     requests,
-    review,
-    scans,
     shopping_list,
     shopping_suggestions,
 )
@@ -52,7 +48,7 @@ from rollcall.notifications.nearly_out import (
 )
 from rollcall.notifications.notifier import Notifier
 from rollcall.poll import Poll
-from rollcall.print_requests import filament_retry, holders, needs, printer_moves
+from rollcall.print_requests import filament_retry, needs, printer_moves
 from rollcall.print_requests.files import MAX_MODEL_BYTES, ModelFiles, files_dir
 from rollcall.print_requests.interface import Clock, Parts
 from rollcall.print_requests.job_requests import JOB_REQUESTS
@@ -196,8 +192,6 @@ def create_app(
     app = FastAPI(title="RollCall", lifespan=lifespan, openapi_url=None)
     app.state.settings = settings
     app.state.model_files = ModelFiles(files_dir(settings.database_url))
-    # Spool detail names the requests holding a spool through this (ADR-0020).
-    app.state.holder_reader = holders.holding_requests
     # The Printer page names the requests its printers and jobs are for through this.
     app.state.job_request_reader = JOB_REQUESTS
     app.state.request_needs_reader = needs.request_needs
@@ -214,12 +208,8 @@ def create_app(
     # Added last, so it runs first: headers go on every response, including a 413.
     app.add_middleware(SecurityHeadersMiddleware)
     for module in (
-        scans,
-        edits,
-        review,
         print_jobs,
         printers,
-        events,
         app_settings,
         catalog,
         shopping_list,

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE event SET reverted_by = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "27a5d3b3cb8656bc8ddda97bcc7e7038caa15fab4a872bbf1a5e530bf7d6c5c7"
+}

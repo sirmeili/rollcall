@@ -1,0 +1,21 @@
+---
+source: tests/spool_edits.rs
+expression: said
+---
+{}
+422 {"detail":[{"type":"missing","loc":["body","action"],"msg":"Field required"}]}
+
+{"action":"lookup"}
+422 {"detail":[{"type":"enum","loc":["body","action"],"msg":"Input should be 'received', 'opened' or 'empty'"}]}
+
+{"action":null,"occurred_at":"2026-11-07T09:00:00","by":"me"}
+422 {"detail":[{"type":"enum","loc":["body","action"],"msg":"Input should be 'received', 'opened' or 'empty'"},{"type":"timezone_aware","loc":["body","occurred_at"],"msg":"Input should have timezone info"},{"type":"extra_forbidden","loc":["body","by"],"msg":"Extra inputs are not permitted"}]}
+
+{"action":"opened","occurred_at":"soon"}
+422 {"detail":[{"type":"datetime_from_date_parsing","loc":["body","occurred_at"],"msg":"Input should be a valid datetime or date, input is too short"}]}
+
+no spool
+404 {"detail":"no such spool"}
+
+in 6 minutes
+422 {"detail":"time is in the future"}

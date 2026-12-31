@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE shopping_list_item SET\n             on_order = on_order + ?1,\n             chosen_size_g = coalesce(chosen_size_g, ?2),\n             dismissed_need = CASE WHEN ?3 IS NULL THEN dismissed_need\n                                   ELSE max(coalesce(dismissed_need, 0), ?3) END\n         WHERE product_id = ?4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "ad00fb9b641c6d9cbbeb217e74f0ea6dd944b5c9a36506ecbe358067bddcd79b"
+}

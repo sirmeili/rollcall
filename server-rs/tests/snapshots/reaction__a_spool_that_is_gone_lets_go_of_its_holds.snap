@@ -1,0 +1,8 @@
+---
+source: tests/reaction.rs
+expression: said
+---
+empty -> 1 queued; 10: 1 400 g spool_gone
+undone -> 1 queued; 10: 1 400 g spool_gone
+empty -> 1 queued; 10: 1 400 g spool_gone
+undone -> 1 queued; 10: 1 400 g spool_gone

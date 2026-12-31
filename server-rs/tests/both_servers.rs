@@ -1,6 +1,6 @@
 //! While the server moves, two programs share the sessions, tokens and users (ADR-0034). What
-//! changes through one counts at once in the other. The products are read from the Python server
-//! until they move; then another route takes their place here, until none is left.
+//! changes through one counts at once in the other. The shopping list is read from the Python server
+//! until it moves; then another route takes its place here, until none is left.
 
 mod support;
 
@@ -9,7 +9,7 @@ use std::time::Duration;
 use reqwest::Method;
 use serde_json::{Value, json};
 use support::answer::{Answer, send};
-use support::callers::{PASSWORD, WRITES, cookie, session_in, time_from_now};
+use support::callers::{PASSWORD, cookie, session_in, time_from_now};
 use support::fake_mail::{FakeMail, PASSWORD as MAIL_PASSWORD, REFUSAL, Refuse, USER};
 use support::fake_push::{FakePush, Reply};
 use support::phones::WebPushPhone;
@@ -19,7 +19,7 @@ use support::service_account::{PROJECT, ServiceAccount};
 
 /// A route of each server that a Viewer may read.
 const IN_RUST: &str = "/api/v1/spools";
-const IN_PYTHON: &str = "/api/v1/products";
+const IN_PYTHON: &str = "/api/v1/shopping-list";
 const ADMIN_TOKEN: &str = "an-admin-token";
 
 async fn with_session(server: &Server, session: &str) -> [u16; 2] {
@@ -148,9 +148,10 @@ async fn rc_admin_makes_users_who_can_sign_in() {
 async fn both_write_at_the_same_time() {
     let server = Server::start_with(&[("ADMIN_TOKEN", ADMIN_TOKEN)]);
     let session = server.session("admin").await;
-    let product = json!({
-        "display_name": "PLA", "filament_type": "PLA", "color_rgba": "000000FF",
-    });
+    let product = "INSERT INTO product (id, filament_type, color_rgba, display_name,
+                                        low_stock_threshold, provisional, created_at)
+                   VALUES (1, 'PLA', '000000FF', 'PLA', 0, 0, '2026-11-01 08:00:00.000000')";
+    server.sql(product).await;
 
     let users = async {
         for number in 0..40 {
@@ -168,19 +169,27 @@ async fn both_write_at_the_same_time() {
             assert_eq!(send(request).await.status, 201);
         }
     };
-    let products = async {
+    let spools = async {
         for _ in 0..40 {
-            let request = server.request(Method::POST, IN_PYTHON);
-            let request = request.header("Cookie", cookie(&session));
-            let request = request.header(WRITES.0, WRITES.1).json(&product);
-            let status = send(request).await.status;
-            assert!(status == 201 || status == 409, "{status}");
+            let request = server.write(Method::POST, IN_RUST, &session);
+            let status = send(request.json(&json!({"product_id": 1}))).await.status;
+            assert_eq!(status, 201);
         }
     };
-    tokio::join!(users, tokens, products);
+    let reasons = async {
+        for _ in 0..40 {
+            let path = format!("{IN_PYTHON}/hand-reasons");
+            let request = server.write(Method::POST, &path, &session);
+            let reason = json!({"product_id": 1, "spools": 1});
+            let status = send(request.json(&reason)).await.status;
+            assert!(status == 200 || status == 409, "{status}");
+        }
+    };
+    tokio::join!(users, tokens, spools, reasons);
 
     assert!(!server.program.log().contains("database is locked"));
     assert_eq!(server.count("SELECT count(*) FROM machine_token").await, 40);
+    assert_eq!(server.count("SELECT count(*) FROM spool").await, 40);
 }
 
 /// More sign-ins than Rust has connections to the database, all waiting for the other server to

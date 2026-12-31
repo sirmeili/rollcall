@@ -1,7 +1,7 @@
 """On order on the product summary: the inventory list and the single product read it from the
 product's shopping list item, 0 when it has none."""
 
-from api_helpers import CSRF, admin, scan, shown_inventory, shown_product, signed_in
+from api_helpers import CSRF, shown_inventory, shown_product, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -9,7 +9,6 @@ from test_shopping_list_by_hand import _black
 from test_shopping_list_on_order import on_order_path, ordered_path
 
 from rollcall.db.models import Product
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 
 
@@ -67,19 +66,3 @@ def test_changing_on_order_shows_on_the_next_read(app: FastAPI, db: Session) -> 
 
     assert _on_order(editor) == {"Black": 5}
     assert _product_on_order(editor, black.id) == 5
-
-
-def test_an_arrival_takes_one_off_on_the_next_read_and_its_undo_gives_it_back(
-    app: FastAPI, client: TestClient, token: str, db: Session
-) -> None:
-    scan(client, token, SyntheticTag(), "received")
-    [black] = db.query(Product).all()
-    editor = signed_in(app, Role.EDITOR)
-    editor.post(ordered_path(black.id), json={"spools": 2}, headers=CSRF)
-
-    arrived = scan(client, token, SyntheticTag(), "received")
-    assert _product_on_order(editor, black.id) == 1
-    assert _on_order(editor) == {black.display_name: 1}
-
-    client.post(f"/api/v1/events/{arrived['event_id']}/revert", headers=admin())
-    assert _product_on_order(editor, black.id) == 2

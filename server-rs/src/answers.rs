@@ -42,10 +42,14 @@ pub enum Failure {
     /// What is wrong with fields of a form that shows a text beside each: their names, and a
     /// sentence.
     InForm(Vec<(&'static str, &'static str)>),
+    /// The same for one field, with something in the text that isn't always the same.
+    InField(&'static str, String),
     /// The same for settings, with the names that the client sent.
     InSettings(Vec<(String, String)>),
     /// Anything that only one route says.
     Refused(StatusCode, &'static str),
+    /// The same, with something in the text that isn't always the same, such as a name.
+    RefusedWith(StatusCode, String),
     /// The Python server hasn't started yet, or is down.
     Starting,
     /// Something went wrong here. The reason is logged, and not shown to the client.
@@ -101,10 +105,15 @@ impl IntoResponse for Failure {
                 detail(StatusCode::UNPROCESSABLE_ENTITY, [problem])
             }
             Self::InForm(problems) => detail(StatusCode::UNPROCESSABLE_ENTITY, Form { problems }),
+            Self::InField(field, problem) => {
+                let problems = vec![(field.to_owned(), problem)];
+                detail(StatusCode::UNPROCESSABLE_ENTITY, Form { problems })
+            }
             Self::InSettings(problems) => {
                 detail(StatusCode::UNPROCESSABLE_ENTITY, Form { problems })
             }
             Self::Refused(status, why) => detail(status, why),
+            Self::RefusedWith(status, why) => detail(status, why),
             Self::NotFound(what) => detail(StatusCode::NOT_FOUND, what),
             Self::Invalid(problems) => detail(StatusCode::UNPROCESSABLE_ENTITY, problems),
             Self::Starting => starting(),

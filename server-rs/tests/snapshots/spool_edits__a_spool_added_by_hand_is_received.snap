@@ -1,0 +1,24 @@
+---
+source: tests/spool_edits.rs
+expression: said
+---
+{"product_id":1,"received_at":"2026-11-01T10:00:00+01:00","location":" Shelf ","notes":" "}
+201 {"held_g":0,"available_g":1000,"over_held":false,"holding_requests":[],"id":1,"state":"sealed","product":{"id":1,"display_name":"Black TPU","filament_type":"TPU","color_rgba":"000000FF","material_id":null,"variant_id":null,"low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null},"placeholder":true,"location":"Shelf","remaining_pct":null,"net_weight_g":1000,"grams_left_g":1000,"spool_price_minor":null,"price_minor":null,"price_source":null,"received_at":"2026-11-01T09:00:00Z","opened_at":null,"emptied_at":null,"ams_slot":null,"notes":null,"tags":[],"events":[{"id":"<id- 0>","spool_id":1,"product_name":"Black TPU","color_rgba":"000000FF","type":"received","source":"ui","occurred_at":"2026-11-01T09:00:00Z","recorded_at":"<now>","flagged":false,"device_id":null,"device_name":null,"username":"editor","token_name":null,"reverts":null,"reverted_by":null,"can_undo":true,"can_accept_as_new":false,"reviewed_at":null,"reviewed_by":null}]}
+
+{"product_id":"1"}
+201 {"held_g":0,"available_g":1000,"over_held":false,"holding_requests":[],"id":2,"state":"sealed","product":{"id":1,"display_name":"Black TPU","filament_type":"TPU","color_rgba":"000000FF","material_id":null,"variant_id":null,"low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null},"placeholder":true,"location":null,"remaining_pct":null,"net_weight_g":1000,"grams_left_g":1000,"spool_price_minor":null,"price_minor":null,"price_source":null,"received_at":"<now>","opened_at":null,"emptied_at":null,"ams_slot":null,"notes":null,"tags":[],"events":[{"id":"<id- 0>","spool_id":2,"product_name":"Black TPU","color_rgba":"000000FF","type":"received","source":"ui","occurred_at":"<now>","recorded_at":"<now>","flagged":false,"device_id":null,"device_name":null,"username":"editor","token_name":null,"reverts":null,"reverted_by":null,"can_undo":true,"can_accept_as_new":false,"reviewed_at":null,"reviewed_by":null}]}
+
+{"product_id":1.0,"received_at":null,"location":null,"notes":"Damp"}
+201 {"held_g":0,"available_g":1000,"over_held":false,"holding_requests":[],"id":3,"state":"sealed","product":{"id":1,"display_name":"Black TPU","filament_type":"TPU","color_rgba":"000000FF","material_id":null,"variant_id":null,"low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null},"placeholder":true,"location":null,"remaining_pct":null,"net_weight_g":1000,"grams_left_g":1000,"spool_price_minor":null,"price_minor":null,"price_source":null,"received_at":"<now>","opened_at":null,"emptied_at":null,"ams_slot":null,"notes":"Damp","tags":[],"events":[{"id":"<id- 0>","spool_id":3,"product_name":"Black TPU","color_rgba":"000000FF","type":"received","source":"ui","occurred_at":"<now>","recorded_at":"<now>","flagged":false,"device_id":null,"device_name":null,"username":"editor","token_name":null,"reverts":null,"reverted_by":null,"can_undo":true,"can_accept_as_new":false,"reviewed_at":null,"reviewed_by":null}]}
+
+{"product_id":99,"received_at":"2099-01-01T00:00:00Z"}
+404 {"detail":"no such product"}
+
+{"product_id":1,"received_at":"2099-01-01T00:00:00Z"}
+422 {"detail":"time is in the future"}
+
+{"product_id":null,"received_at":"2026-11-01T10:00:00","state":"open"}
+422 {"detail":[{"type":"int_type","loc":["body","product_id"],"msg":"Input should be a valid integer"},{"type":"timezone_aware","loc":["body","received_at"],"msg":"Input should have timezone info"},{"type":"extra_forbidden","loc":["body","state"],"msg":"Extra inputs are not permitted"}]}
+
+{}
+422 {"detail":[{"type":"missing","loc":["body","product_id"],"msg":"Field required"}]}

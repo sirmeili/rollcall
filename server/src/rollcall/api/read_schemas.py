@@ -1,8 +1,6 @@
 """Response bodies for the pages of the web app."""
 
 from datetime import datetime
-from typing import Any
-from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -88,100 +86,3 @@ class ProductSummary(BaseModel):
         description="Spools of the product ordered and not yet received; 0 when it has no "
         "shopping list item. Never one of its spool counts"
     )
-
-
-class AmsSlotRef(BaseModel):
-    printer_id: int
-    printer_name: str
-    ams_index: int = Field(description="0-3: AMS 1 to 4; 128 and up: AMS HT 1, 2...")
-    tray_index: int = Field(description="0-based; shown as slot 1 to 4")
-
-
-class SpoolRow(BaseModel):
-    id: int
-    state: str = Field(description="sealed, open, empty or unknown")
-    product: ProductDetail
-    placeholder: bool = Field(description="Added by hand and not yet linked to a tag")
-    location: str | None
-    remaining_pct: int | None
-    net_weight_g: int | None = Field(description="Grams of filament when full")
-    grams_left_g: int | None = Field(description="About how many grams are left; null if unknown")
-    spool_price_minor: int | None = Field(
-        description="The spool's own price, in minor units of the currency (cents for USD); "
-        "null when it takes its product's default price"
-    )
-    price_minor: int | None = Field(
-        description="The price in effect: its own, else its product's default; null when "
-        "neither is set, never 0 for an unknown price"
-    )
-    price_source: str | None = Field(
-        description="spool (its own price) or default (its product's); null with no price"
-    )
-    received_at: datetime | None
-    opened_at: datetime | None
-    emptied_at: datetime | None
-    ams_slot: AmsSlotRef | None = Field(description="Where the spool is loaded, if anywhere")
-
-
-class TagOut(BaseModel):
-    uid: str
-    first_seen_at: datetime
-    decoded: dict[str, Any] | None = Field(description="Decoded tag fields; null if unreadable")
-    decoder_version: int | None
-
-
-class EventOut(BaseModel):
-    id: UUID
-    spool_id: int
-    product_name: str
-    color_rgba: str
-    type: str
-    source: str
-    occurred_at: datetime
-    recorded_at: datetime
-    flagged: bool
-    device_id: str | None
-    device_name: str | None
-    username: str | None
-    token_name: str | None = Field(
-        description='The machine token that recorded it, even once revoked; "a token" for one '
-        "recorded by hand with no user or token, such as a token's before #340 or the admin "
-        "token's"
-    )
-    reverts: UUID | None = Field(description="For an undo: the event it undid")
-    reverted_by: UUID | None
-    can_undo: bool
-    can_accept_as_new: bool = Field(
-        description="A flagged Opened the AMS recorded on a spool it saw first: Review offers "
-        "Accept as new"
-    )
-    reviewed_at: datetime | None = Field(description="When a flagged event was accepted")
-    reviewed_by: str | None = Field(
-        description="Who accepted it: a username, or the machine token's name, even once "
-        'revoked; "a token" for the admin token or a machine token before tokens were '
-        "recorded; null when not accepted"
-    )
-
-
-class HoldingRequestOut(BaseModel):
-    id: int
-    title: str
-
-
-class SpoolHeld(BaseModel):
-    held_g: int = Field(description="Grams held for requests")
-    available_g: int | None = Field(
-        description="About how many grams are not held, never below 0; null if unknown"
-    )
-    over_held: bool = Field(
-        description="Held beyond its grams left, leaving out holds of Printing requests"
-    )
-    holding_requests: list[HoldingRequestOut] | None = Field(
-        description="The requests holding it; Editors and Admins only, else null"
-    )
-
-
-class SpoolDetail(SpoolRow, SpoolHeld):
-    notes: str | None
-    tags: list[TagOut]
-    events: list[EventOut] = Field(description="Newest first")

@@ -1,0 +1,39 @@
+---
+source: tests/review_writes.rs
+expression: said
+---
+accept not flagged
+409 {"detail":"only flagged events can be accepted"}
+
+accept undone
+409 {"detail":"the event has been undone"}
+
+accept unknown
+404 {"detail":"no such event"}
+
+accept not an ID
+422 {"detail":[{"type":"uuid_parsing","loc":["path","event_id"],"msg":"Input should be a valid UUID, invalid character: found `o` at 0"}]}
+
+unaccept not flagged
+409 {"detail":"only flagged events can be brought back"}
+
+unaccept undone
+409 {"detail":"the event has been undone"}
+
+unaccept unknown
+404 {"detail":"no such event"}
+
+unaccept not an ID
+422 {"detail":[{"type":"uuid_parsing","loc":["path","event_id"],"msg":"Input should be a valid UUID, invalid character: found `o` at 0"}]}
+
+accept-as-new not flagged
+409 {"detail":"only an AMS Opened on a spool the AMS saw first can be accepted as new"}
+
+accept-as-new undone
+409 {"detail":"only an AMS Opened on a spool the AMS saw first can be accepted as new"}
+
+accept-as-new unknown
+404 {"detail":"no such event"}
+
+accept-as-new not an ID
+422 {"detail":[{"type":"uuid_parsing","loc":["path","event_id"],"msg":"Input should be a valid UUID, invalid character: found `o` at 0"}]}

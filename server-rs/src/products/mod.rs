@@ -1,5 +1,9 @@
-//! Products, as the API shows them, and `GET /api/v1/products`: all of them.
+//! Products, as the API shows them, and `GET /api/v1/products`: all of them. What people change by
+//! hand is in `edit.rs`.
 
+mod edit;
+pub mod links;
+pub mod names;
 mod rows;
 
 use axum::Json;
@@ -11,6 +15,7 @@ use crate::app::App;
 use crate::callers::Viewer;
 use crate::times::Time;
 
+pub use edit::{add_product, update_product};
 pub use rows::{read, read_all};
 
 #[derive(Clone, Serialize)]

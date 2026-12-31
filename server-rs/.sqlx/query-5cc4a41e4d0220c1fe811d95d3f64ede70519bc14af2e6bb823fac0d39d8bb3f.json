@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE spool SET tray_uid = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "5cc4a41e4d0220c1fe811d95d3f64ede70519bc14af2e6bb823fac0d39d8bb3f"
+}

@@ -3,6 +3,9 @@
 Scans, the AMS and making a product from a catalog color all name products here, so the
 two forms are defined once. A product that gains a catalog link while it still has its
 default name takes its catalog name.
+
+The Rust front door has the same in `server-rs/src/products/names.rs`. A change to one is
+made in both.
 """
 
 from dataclasses import dataclass

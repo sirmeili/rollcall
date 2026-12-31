@@ -4,13 +4,13 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from api_helpers import CSRF, browser, login, make_user, scan
+from api_helpers import CSRF, browser, login, make_user
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
+from stock_helpers import Roll, scan
 
 from rollcall.db.request_models import PrintRequest
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import RequestStatus, Role
 
 REQUESTS = "/api/v1/requests"
@@ -58,7 +58,7 @@ def person(
 
 def stock(client: TestClient, token: str, rgba: str, material: str, *actions: str) -> int:
     """One spool of a product, scanned through `actions`; the product's ID."""
-    tag = SyntheticTag(
+    tag = Roll(
         color_rgba=rgba,
         filament_type=material,
         detailed_filament_type=material,

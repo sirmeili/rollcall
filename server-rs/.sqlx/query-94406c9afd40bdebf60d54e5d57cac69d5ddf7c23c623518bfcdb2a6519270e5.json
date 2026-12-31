@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO possible_duplicate_candidate (duplicate_id, product_id) VALUES (?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "94406c9afd40bdebf60d54e5d57cac69d5ddf7c23c623518bfcdb2a6519270e5"
+}

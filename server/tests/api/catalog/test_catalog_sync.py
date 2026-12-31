@@ -14,7 +14,6 @@ from api_helpers import (
     INTERNET_CLIENT,
     admin,
     listed_spools,
-    scan,
     shown_events,
     shown_inventory,
     signed_in,
@@ -37,6 +36,7 @@ from ofdb_fake import (
 )
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from stock_helpers import Roll, scan
 
 from rollcall.db.catalog_models import (
     CatalogBrand,
@@ -44,7 +44,6 @@ from rollcall.db.catalog_models import (
     CatalogSize,
     CatalogVariant,
 )
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 from rollcall.services import catalog_export, catalog_sync
 
@@ -274,18 +273,19 @@ def _without_links(data: Any) -> Any:
 
 
 def _reads(client: TestClient) -> dict[str, Any]:
-    return {
+    reads = {
         "events": shown_events(client),
         "inventory": shown_inventory(client),
         "spools": listed_spools(client),
     }
+    return json.loads(json.dumps(reads, default=str))
 
 
 def test_a_sync_changes_only_catalog_links_and_names(
     client: TestClient, token: str, ofdb: FakeSource
 ) -> None:
-    scan(client, token, SyntheticTag(variant_id="A00-K0"), "received")
-    scan(client, token, SyntheticTag(color_rgba="FFFFFFFF"), "received")
+    scan(client, token, Roll(variant_id="A00-K0"), "received")
+    scan(client, token, Roll(color_rgba="FFFFFFFF"), "received")
     before = _reads(client)
 
     refresh(client)

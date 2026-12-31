@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT spool_id, occurred_at AS \"at: Time\" FROM event WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "spool_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "spool_id"
+          }
+        }
+      },
+      {
+        "name": "at: Time",
+        "ordinal": 1,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "occurred_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "f0ed485883f20a90b62c2996aa67395acbba3bf4a0a4cfe0d5bda1f92dbf5b3c"
+}

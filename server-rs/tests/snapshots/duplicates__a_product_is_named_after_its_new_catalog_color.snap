@@ -1,0 +1,9 @@
+---
+source: tests/duplicates.rs
+expression: "names.join(\"\\n\")"
+---
+PLA Basic #010101: "Black PLA Basic"
+pla #010101: "Black PLA Basic"
+My black: "My black"
+#010101: "#010101"
+PLA#010101: "PLA#010101"

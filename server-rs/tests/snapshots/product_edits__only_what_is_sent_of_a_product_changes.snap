@@ -1,0 +1,63 @@
+---
+source: tests/product_edits.rs
+expression: said
+---
+{"display_name":" Matte Black ","low_stock_threshold":3}
+200 {"id":1,"display_name":"Matte Black","filament_type":"TPU","color_rgba":"0A0B0CFF","material_id":null,"variant_id":null,"low_stock_threshold":3,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null}
+
+{}
+200 {"id":1,"display_name":"Matte Black","filament_type":"TPU","color_rgba":"0A0B0CFF","material_id":null,"variant_id":null,"low_stock_threshold":3,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null}
+
+{"default_price_minor":1999}
+200 {"id":1,"display_name":"Matte Black","filament_type":"TPU","color_rgba":"0A0B0CFF","material_id":null,"variant_id":null,"low_stock_threshold":3,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":1999,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null}
+
+{"nearly_out_pct":30,"almost_gone_pct":29}
+200 {"id":1,"display_name":"Matte Black","filament_type":"TPU","color_rgba":"0A0B0CFF","material_id":null,"variant_id":null,"low_stock_threshold":3,"nearly_out_pct":30,"almost_gone_pct":29,"default_price_minor":1999,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null}
+
+{"almost_gone_pct":0,"nearly_out_pct":0}
+200 {"id":1,"display_name":"Matte Black","filament_type":"TPU","color_rgba":"0A0B0CFF","material_id":null,"variant_id":null,"low_stock_threshold":3,"nearly_out_pct":0,"almost_gone_pct":0,"default_price_minor":1999,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null}
+
+{"nearly_out_pct":10}
+200 {"id":1,"display_name":"Matte Black","filament_type":"TPU","color_rgba":"0A0B0CFF","material_id":null,"variant_id":null,"low_stock_threshold":3,"nearly_out_pct":10,"almost_gone_pct":0,"default_price_minor":1999,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null}
+
+{"almost_gone_pct":9}
+200 {"id":1,"display_name":"Matte Black","filament_type":"TPU","color_rgba":"0A0B0CFF","material_id":null,"variant_id":null,"low_stock_threshold":3,"nearly_out_pct":10,"almost_gone_pct":9,"default_price_minor":1999,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null}
+
+{"default_price_minor":0}
+200 {"id":1,"display_name":"Matte Black","filament_type":"TPU","color_rgba":"0A0B0CFF","material_id":null,"variant_id":null,"low_stock_threshold":3,"nearly_out_pct":10,"almost_gone_pct":9,"default_price_minor":0,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null}
+
+{"default_price_minor":null}
+200 {"id":1,"display_name":"Matte Black","filament_type":"TPU","color_rgba":"0A0B0CFF","material_id":null,"variant_id":null,"low_stock_threshold":3,"nearly_out_pct":10,"almost_gone_pct":9,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null}
+
+{"display_name":"Other","nearly_out_pct":9}
+422 {"detail":"The almost-gone % must be lower than the nearly-out %, or 0 for off."}
+
+{"display_name":"Other","almost_gone_pct":10}
+422 {"detail":"The almost-gone % must be lower than the nearly-out %, or 0 for off."}
+
+{"display_name":null}
+422 {"detail":"display_name cannot be null"}
+
+{"display_name":"Other","low_stock_threshold":null}
+422 {"detail":"low_stock_threshold cannot be null"}
+
+{"display_name":"Other","nearly_out_pct":null}
+422 {"detail":"nearly_out_pct cannot be null"}
+
+{"almost_gone_pct":null}
+422 {"detail":"almost_gone_pct cannot be null"}
+
+{"display_name":" ","low_stock_threshold":1001,"nearly_out_pct":-1,"almost_gone_pct":101,"default_price_minor":1.0,"catalog_color":""}
+422 {"detail":[{"type":"string_too_short","loc":["body","display_name"],"msg":"String should have at least 1 character"},{"type":"less_than_equal","loc":["body","low_stock_threshold"],"msg":"Input should be less than or equal to 1000"},{"type":"greater_than_equal","loc":["body","nearly_out_pct"],"msg":"Input should be greater than or equal to 0"},{"type":"less_than_equal","loc":["body","almost_gone_pct"],"msg":"Input should be less than or equal to 100"},{"type":"int_type","loc":["body","default_price_minor"],"msg":"Input should be a valid integer"},{"type":"string_too_short","loc":["body","catalog_color"],"msg":"String should have at least 1 character"}]}
+
+{"default_price_minor":10000001,"catalog_color":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+422 {"detail":[{"type":"less_than_equal","loc":["body","default_price_minor"],"msg":"Input should be less than or equal to 10000000"},{"type":"string_too_long","loc":["body","catalog_color"],"msg":"String should have at most 36 characters"}]}
+
+{"color_rgba":"FFFFFFFF"}
+422 {"detail":[{"type":"extra_forbidden","loc":["body","color_rgba"],"msg":"Extra inputs are not permitted"}]}
+
+/api/v1/products/99
+404 {"detail":"no such product"}
+
+/api/v1/products/x
+422 {"detail":[{"type":"int_parsing","loc":["path","product_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}

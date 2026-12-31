@@ -11,6 +11,9 @@ Print jobs starting and ending are one more trigger (#353): the printer link not
 that started or ended with `print_job_changed`, and the reaction wired with `on_print_jobs`
 runs first, before the commit, with the jobs in the order they changed. Its own stock
 changes (a hold released) then set off the stock reaction in the same commit.
+
+The Rust front door has its own in `server-rs/src/stock.rs`, for the changes it makes. A change to
+one is made in both.
 """
 
 from collections.abc import Callable

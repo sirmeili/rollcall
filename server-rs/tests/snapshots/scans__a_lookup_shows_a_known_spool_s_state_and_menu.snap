@@ -1,0 +1,96 @@
+---
+source: tests/scans.rs
+expression: said
+---
+[
+  {
+    "feedback": "ok",
+    "event_id": null,
+    "state": "sealed",
+    "product": {
+      "id": 1,
+      "display_name": "PLA Basic #000000",
+      "filament_type": "PLA",
+      "color_rgba": "000000FF",
+      "material_id": "GFA00",
+      "variant_id": "A00-K00",
+      "default_price_minor": null
+    },
+    "spool": {
+      "id": 1,
+      "state": "sealed",
+      "received_at": "2026-11-01T09:00:00Z",
+      "opened_at": null,
+      "emptied_at": null,
+      "remaining_pct": null
+    },
+    "actions": [
+      "opened",
+      "empty",
+      "cancel"
+    ],
+    "suggested": "opened",
+    "placeholder": false,
+    "on_order": null
+  },
+  {
+    "feedback": "ok",
+    "event_id": null,
+    "state": "open",
+    "product": {
+      "id": 1,
+      "display_name": "PLA Basic #000000",
+      "filament_type": "PLA",
+      "color_rgba": "000000FF",
+      "material_id": "GFA00",
+      "variant_id": "A00-K00",
+      "default_price_minor": null
+    },
+    "spool": {
+      "id": 1,
+      "state": "open",
+      "received_at": "2026-11-01T09:00:00Z",
+      "opened_at": "2026-11-01T09:00:00Z",
+      "emptied_at": null,
+      "remaining_pct": null
+    },
+    "actions": [
+      "empty",
+      "info",
+      "cancel"
+    ],
+    "suggested": "empty",
+    "placeholder": false,
+    "on_order": null
+  },
+  {
+    "feedback": "ok",
+    "event_id": null,
+    "state": "empty",
+    "product": {
+      "id": 1,
+      "display_name": "PLA Basic #000000",
+      "filament_type": "PLA",
+      "color_rgba": "000000FF",
+      "material_id": "GFA00",
+      "variant_id": "A00-K00",
+      "default_price_minor": null
+    },
+    "spool": {
+      "id": 1,
+      "state": "empty",
+      "received_at": "2026-11-01T09:00:00Z",
+      "opened_at": "2026-11-01T09:00:00Z",
+      "emptied_at": "2026-11-01T09:00:00Z",
+      "remaining_pct": null
+    },
+    "actions": [
+      "info",
+      null,
+      "cancel"
+    ],
+    "suggested": "info",
+    "placeholder": false,
+    "on_order": null
+  }
+]

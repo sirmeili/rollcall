@@ -1,0 +1,28 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT coalesce(state = 'open' AND remaining_pct = 0, FALSE) AS \"is_likely!: bool\",\n                  likely_empty_dismissed_at IS NOT NULL AS \"dismissed!: bool\"\n           FROM spool WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "is_likely!: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "dismissed!: bool",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "8809b3b39e45a097495917db2ca59e6ae48ff9b8a358c4d9d9029956a451a2d8"
+}

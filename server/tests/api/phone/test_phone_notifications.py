@@ -25,6 +25,7 @@ from fastapi.testclient import TestClient
 from phone_helpers import pushed, register_phone, to, users_phone
 from request_helpers import person, submitted
 from sqlalchemy import select
+from stock_helpers import add_product, add_spool, change_product
 from test_photos import add_photos, jpeg, move, printing, uploaded_photo
 
 from rollcall.config import Settings
@@ -253,18 +254,9 @@ def test_editors_hear_of_a_suggestion_but_not_the_suggester(
 
 
 def _product(client: TestClient, name: str, sealed: int, threshold: int = 0) -> int:
-    body = {
-        "display_name": name,
-        "filament_type": "PLA",
-        "color_rgba": "000000FF",
-        "low_stock_threshold": threshold,
-    }
-    response = client.post(f"{API}/products", json=body, headers=admin())
-    assert response.status_code == 201, response.text
-    product_id = response.json()["id"]
+    product_id = add_product(client, name, "000000FF", low_stock_threshold=threshold)
     for _ in range(sealed):
-        added = client.post(f"{API}/spools", json={"product_id": product_id}, headers=admin())
-        assert added.status_code == 201, added.text
+        add_spool(client, product_id)
     return product_id
 
 
@@ -277,10 +269,7 @@ def test_everyone_hears_of_low_stock_on_their_phone_by_default(
     app.state.poll.step()
     pushed(app, pushes)
 
-    response = client.patch(
-        f"{API}/products/{product}", json={"low_stock_threshold": 3}, headers=admin()
-    )
-    assert response.status_code == 200
+    change_product(client, product, low_stock_threshold=3)
     app.state.poll.step()
 
     assert to(phone, pushed(app, pushes)) == [
@@ -314,10 +303,7 @@ def test_the_phone_hears_what_is_on_order_as_email_does(
     app.state.poll.step()
     pushed(app, pushes)
 
-    response = client.patch(
-        f"{API}/products/{product}", json={"low_stock_threshold": 1}, headers=admin()
-    )
-    assert response.status_code == 200
+    change_product(client, product, low_stock_threshold=1)
     app.state.poll.step()
 
     [push] = to(phone, pushed(app, pushes))

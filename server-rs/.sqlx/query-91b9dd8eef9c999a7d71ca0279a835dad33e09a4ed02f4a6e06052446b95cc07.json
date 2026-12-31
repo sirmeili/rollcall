@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT bambu_code FROM bambu_color_code WHERE filament_id = ? AND color_code = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "bambu_code",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bambu_color_code",
+            "name": "bambu_code"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "91b9dd8eef9c999a7d71ca0279a835dad33e09a4ed02f4a6e06052446b95cc07"
+}

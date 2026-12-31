@@ -1,0 +1,63 @@
+---
+source: tests/review_writes.rs
+expression: said
+---
+/api/v1/review/spools/1/restore
+409 {"detail":"the suggestion was not dismissed"}
+
+1 in Review
+
+/api/v1/review/spools/1/dismiss
+204 
+
+0 in Review
+
+/api/v1/review/spools/1/dismiss
+204 
+
+0 in Review
+
+/api/v1/review/spools/1/restore
+204 
+
+1 in Review
+
+/api/v1/review/spools/1/restore
+409 {"detail":"the suggestion was not dismissed"}
+
+1 in Review
+
+/api/v1/review/spools/2/dismiss
+409 {"detail":"the spool is not likely empty"}
+
+1 in Review
+
+/api/v1/review/spools/3/dismiss
+409 {"detail":"the spool is not likely empty"}
+
+1 in Review
+
+/api/v1/review/spools/4/dismiss
+409 {"detail":"the spool is not likely empty"}
+
+1 in Review
+
+/api/v1/review/spools/99/dismiss
+404 {"detail":"no such spool"}
+
+1 in Review
+
+/api/v1/review/spools/99/restore
+404 {"detail":"no such spool"}
+
+1 in Review
+
+/api/v1/review/spools/x/dismiss
+422 {"detail":[{"type":"int_parsing","loc":["path","spool_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+1 in Review
+
+/api/v1/review/spools/x/restore
+422 {"detail":[{"type":"int_parsing","loc":["path","spool_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+1 in Review

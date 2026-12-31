@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE product SET catalog_manual_uuid = NULL, catalog_manual_by = NULL,\n             catalog_manual_token_id = NULL, catalog_manual_at = NULL,\n             catalog_manual_line = NULL, catalog_manual_name = NULL\n         WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "b9924055eec4d7729b762a6cb652f61aed3d7bc67868104e8e403c9c2342fe17"
+}

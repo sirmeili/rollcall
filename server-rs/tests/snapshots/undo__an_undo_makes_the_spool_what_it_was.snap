@@ -1,0 +1,16 @@
+---
+source: tests/undo.rs
+expression: answer
+---
+{
+  "revert_event_id": "<id>",
+  "reverted_event_id": "20000000-0000-4000-8000-000000000002",
+  "spool": {
+    "id": 1,
+    "state": "sealed",
+    "received_at": "2026-11-01T09:00:00Z",
+    "opened_at": null,
+    "emptied_at": null,
+    "remaining_pct": null
+  }
+}

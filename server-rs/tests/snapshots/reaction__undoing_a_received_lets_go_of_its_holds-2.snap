@@ -1,0 +1,5 @@
+---
+source: tests/reaction.rs
+expression: state(&shelf).await
+---
+1 queued; 10: 1 400 g spool_gone

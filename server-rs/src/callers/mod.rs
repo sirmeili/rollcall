@@ -4,8 +4,9 @@
 //! cookie, which is accepted from anywhere. A session's request that changes something must also
 //! have the `X-Requested-With` header, which a page on another site can't send.
 //!
-//! A handler says who may call it by taking one of `Viewer`, `Admin`, `SignedIn` or `Scanner`.
-//! It is run only for such a caller; anyone else is refused before it starts.
+//! A handler says who may call it by taking one of `Viewer`, `Editor`, `Admin`, `SignedIn`,
+//! `Scanner` or `EditorOrScanner`. It is run only for such a caller; anyone else is refused before
+//! it starts.
 
 mod role;
 mod sessions;
@@ -65,6 +66,10 @@ impl Caller {
         }
     }
 
+    pub fn is_admin(&self) -> bool {
+        self.role().is_ok_and(|role| role == Role::Admin)
+    }
+
     fn must_be(self, needed: Role) -> Result<Self, Failure> {
         if self.role()? >= needed {
             Ok(self)
@@ -107,6 +112,18 @@ impl FromRequestParts<App> for Viewer {
     }
 }
 
+/// A caller who may do what an Editor may.
+pub struct Editor(pub Caller);
+
+impl FromRequestParts<App> for Editor {
+    type Rejection = Failure;
+
+    async fn from_request_parts(request: &mut Parts, app: &App) -> Result<Self, Failure> {
+        let caller = Caller::from_request_parts(request, app).await?;
+        Ok(Self(caller.must_be(Role::Editor)?))
+    }
+}
+
 /// A caller who may do what an Admin may.
 pub struct Admin(pub Caller);
 
@@ -146,6 +163,20 @@ impl FromRequestParts<App> for Scanner {
         match Caller::from_request_parts(request, app).await? {
             Caller::Scanner(device) => Ok(Self(device)),
             _ => Err(Failure::OnlyScanners),
+        }
+    }
+}
+
+/// A scanner, or a caller who may do what an Editor may.
+pub struct EditorOrScanner(pub Caller);
+
+impl FromRequestParts<App> for EditorOrScanner {
+    type Rejection = Failure;
+
+    async fn from_request_parts(request: &mut Parts, app: &App) -> Result<Self, Failure> {
+        match Caller::from_request_parts(request, app).await? {
+            scanner @ Caller::Scanner(_) => Ok(Self(scanner)),
+            caller => Ok(Self(caller.must_be(Role::Editor)?)),
         }
     }
 }

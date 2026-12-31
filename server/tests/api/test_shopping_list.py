@@ -2,10 +2,11 @@
 filament line, with what to buy and why."""
 
 import pytest
-from api_helpers import scan, signed_in
+from api_helpers import signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
+from stock_helpers import Roll, scan
 
 from rollcall.db.catalog_models import (
     CatalogBrand,
@@ -14,7 +15,6 @@ from rollcall.db.catalog_models import (
     CatalogVariant,
 )
 from rollcall.db.models import Product
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 
 LIST = "/api/v1/shopping-list"
@@ -73,8 +73,8 @@ def test_an_empty_list(viewer: TestClient) -> None:
 def test_low_stock_products_are_listed_by_filament_line_then_not_in_the_catalog(
     client: TestClient, token: str, viewer: TestClient, db: Session
 ) -> None:
-    scan(client, token, SyntheticTag(color_rgba="F5F5F0FF"), "received")
-    scan(client, token, SyntheticTag(color_rgba="FF0000FF"), "received")
+    scan(client, token, Roll(color_rgba="F5F5F0FF"), "received")
+    scan(client, token, Roll(color_rgba="FF0000FF"), "received")
     names = [p.display_name for p in db.query(Product).order_by(Product.id)]
     _jade_white_in_the_catalog(db)
     jade = _product(db, names[0], threshold=2, color=JADE)

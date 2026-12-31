@@ -8,12 +8,13 @@ Print jobs are set up as rows and given their grams by hand, as in `test_request
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin
+from api_helpers import CSRF
 from collection_helpers import COLLECTIONS, created
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from printing_helpers import queued, read
 from request_helpers import REQUESTS, person, stock
+from stock_helpers import act
 from test_request_cost import (
     BLACK_PLA,
     ENDED,
@@ -142,13 +143,8 @@ def test_totals_stop_being_about_once_every_spool_they_used_is_empty(
     put_job_in(frank, holders, job)
     assert totals(frank, holders)["total"] == part(1000, 2000)
 
-    emptied = frank.post(
-        f"/api/v1/spools/{spool}/events",
-        json={"action": "empty", "occurred_at": ENDED.isoformat()},
-        headers=admin(),
-    )
+    act(frank, spool, "empty", ENDED)
 
-    assert emptied.status_code == 200, emptied.text
     assert totals(frank, holders)["total"] == part(1000, 2000, provisional=False)
 
 

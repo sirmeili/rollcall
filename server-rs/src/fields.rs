@@ -7,7 +7,7 @@
 //! let new = fields.finish(|| Some(New { name: name?, role, on: on? }))?;
 //! ```
 //!
-//! Numbers and IDs are read by values.rs. Like the query's values (query.rs), every field is checked before the request is refused, and
+//! Numbers, IDs and times are read by values.rs. Like the query's values (query.rs), every field is checked before the request is refused, and
 //! no value is repeated. Ask for the fields in the order in which the API's documentation has
 //! them: the answer names the mistakes in that order.
 
@@ -128,6 +128,32 @@ impl Fields {
         Ok(found)
     }
 
+    /// A list of `least` to `most` values that aren't objects.
+    pub fn values<T>(
+        &mut self,
+        name: &'static str,
+        least: usize,
+        most: usize,
+        read: impl Fn(Json) -> Result<T, Mistake>,
+    ) -> Option<Vec<T>> {
+        let items = self.required(name, |value| match value {
+            Json::List(items) => within(items, least, most),
+            _ => Err(("list_type", "Input should be a valid list".to_owned())),
+        })?;
+        let mut found = Vec::new();
+        for (number, item) in items.into_iter().enumerate() {
+            match read(item) {
+                Ok(item) => found.push(item),
+                Err((kind, message)) => {
+                    let mut place = self.place_of(Place::Name(name));
+                    place.push(Place::Number(number));
+                    self.problems.push(Problem::new(kind, place, message));
+                }
+            }
+        }
+        Some(found)
+    }
+
     /// An object of at most `most` texts. Left out, it is empty.
     pub fn texts_by_name(&mut self, name: &'static str, most: usize) -> Vec<(String, String)> {
         let items = match self.take(name) {
@@ -178,15 +204,10 @@ impl Fields {
     fn items(&mut self, name: &'static str, most: usize) -> Vec<Json> {
         match self.take(name) {
             None => Vec::new(),
-            Some(Json::List(items)) if items.len() <= most => items,
-            Some(Json::List(items)) => {
-                let message = format!(
-                    "List should have at most {most} items after validation, not {}",
-                    items.len()
-                );
-                self.problem(name, ("too_long", message));
+            Some(Json::List(items)) => within(items, 0, most).unwrap_or_else(|mistake| {
+                self.problem(name, mistake);
                 Vec::new()
-            }
+            }),
             Some(_) => {
                 let message = "Input should be a valid list".to_owned();
                 self.problem(name, ("list_type", message));
@@ -248,13 +269,12 @@ impl Fields {
     /// The number at the end of the path, such as 7 in `/api/v1/users/7`. Ask for it before the
     /// fields.
     pub fn number_in_path(&mut self, name: &'static str, uri: &Uri) -> Option<i64> {
-        match number_in_path(name, uri) {
-            Ok(number) => Some(number),
-            Err(problem) => {
-                self.problems.push(problem);
-                None
-            }
-        }
+        self.of_path(number_in_path(name, uri))
+    }
+
+    /// What was read from the path (query.rs). Ask for it before the fields.
+    pub fn of_path<T>(&mut self, read: Result<T, Problem>) -> Option<T> {
+        read.map_err(|problem| self.problems.push(problem)).ok()
     }
 
     /// What `build` makes of the fields, unless there was something wrong with one, or one was
@@ -300,6 +320,20 @@ impl Fields {
         place.push(field);
         place
     }
+}
+
+fn within(items: Vec<Json>, least: usize, most: usize) -> Result<Vec<Json>, Mistake> {
+    let not = format!("after validation, not {}", items.len());
+    if items.len() < least {
+        let plural = if least == 1 { "" } else { "s" };
+        let message = format!("List should have at least {least} item{plural} {not}");
+        return Err(("too_short", message));
+    }
+    if items.len() > most {
+        let message = format!("List should have at most {most} items {not}");
+        return Err(("too_long", message));
+    }
+    Ok(items)
 }
 
 // --- What a field may hold ---------------------------------------------------------------------

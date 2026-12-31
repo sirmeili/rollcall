@@ -4,15 +4,15 @@ each tool gives the same JSON as the REST read it wraps (ADR-0027)."""
 import json
 
 import pytest
-from api_helpers import scan, shown_inventory
+from api_helpers import shown_inventory
 from fastapi import HTTPException, status
 from fastapi.testclient import TestClient
 from mcp_helpers import call_tool, machine_token, tool_error, tool_names
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+from stock_helpers import Roll, scan
 
 from rollcall.db.models import Product
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 from rollcall.mcp_server import tools
 from rollcall.mcp_server.stock import STOCK_LOOKUP
@@ -29,9 +29,9 @@ RED_PETG = {
 
 def _stock(client: TestClient, scanner: str, db: Session) -> None:
     """Black PLA: 1 sealed, 1 open. Jade White PLA: 1 sealed. Red PETG: 1 empty."""
-    black = [SyntheticTag(), SyntheticTag()]
-    white = SyntheticTag(**WHITE_PLA)
-    red = SyntheticTag(**RED_PETG)
+    black = [Roll(), Roll()]
+    white = Roll(**WHITE_PLA)
+    red = Roll(**RED_PETG)
     for tag in [*black, white, red]:
         scan(client, scanner, tag, "received")
     scan(client, scanner, black[1], "opened")

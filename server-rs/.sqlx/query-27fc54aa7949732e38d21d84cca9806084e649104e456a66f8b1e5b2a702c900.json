@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO tag\n                     (uid, spool_id, raw_blocks, decoded_json, decoder_version, first_seen_at)\n                 VALUES (?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "27fc54aa7949732e38d21d84cca9806084e649104e456a66f8b1e5b2a702c900"
+}

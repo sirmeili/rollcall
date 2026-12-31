@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT coalesce(on_order, 0) AS \"on_order!: i64\"\n           FROM spool\n           LEFT JOIN shopping_list_item ON shopping_list_item.product_id = spool.product_id\n           WHERE spool.id = ? AND arrival_event_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "on_order!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "cfcde1d15a3331f269f4e577d2d751cfe22f4e1a72dd0705c121512bf92cacea"
+}

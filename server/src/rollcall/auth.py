@@ -224,14 +224,11 @@ def get_principal(request: Request, credentials: Credentials, session: DbSession
 AnyPrincipal = Annotated[Principal, Depends(get_principal)]
 
 
-def require_role(needed: Role, *, allow_device: bool = False) -> Callable[..., Principal]:
-    """A dependency that admits callers whose role allows `needed`, and scanners if
-    `allow_device` is set (the route then decides what a scanner may touch)."""
+def require_role(needed: Role) -> Callable[..., Principal]:
+    """A dependency that admits callers whose role allows `needed`."""
 
     def dependency(principal: AnyPrincipal) -> Principal:
         if principal.device is not None:
-            if allow_device:
-                return principal
             raise forbidden("scanners cannot use this endpoint")
         role = principal.role
         if role is None or not role.allows(needed):
@@ -246,15 +243,6 @@ def require_user(principal: AnyPrincipal) -> Principal:
     if principal.user is None:
         raise forbidden("only signed-in users can use this endpoint")
     return principal
-
-
-def require_device(request: Request, credentials: Credentials, session: DbSession) -> Device:
-    if credentials is None:
-        raise unauthorized()
-    principal = _from_bearer(request, session, credentials.credentials)
-    if principal.device is None:
-        raise forbidden("only scanners can use this endpoint")
-    return principal.device
 
 
 def require_machine_token(request: Request, session: Session) -> Principal:
@@ -272,7 +260,6 @@ def require_machine_token(request: Request, session: Session) -> Principal:
 Viewer = Annotated[Principal, Depends(require_role(Role.VIEWER))]
 Editor = Annotated[Principal, Depends(require_role(Role.EDITOR))]
 Admin = Annotated[Principal, Depends(require_role(Role.ADMIN))]
-EditorOrScanner = Annotated[Principal, Depends(require_role(Role.EDITOR, allow_device=True))]
 SignedInUser = Annotated[Principal, Depends(require_user)]
 
 
@@ -283,4 +270,3 @@ def require_signed_in_editor(principal: Editor) -> Principal:
 
 
 SignedInEditor = Annotated[Principal, Depends(require_signed_in_editor)]
-ScannerDevice = Annotated[Device, Depends(require_device)]

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO product (display_name, filament_type, color_rgba, low_stock_threshold,\n                                nearly_out_pct, almost_gone_pct, provisional, created_at)\n           VALUES (?, ?, ?, ?, ?, ?, TRUE, ?) RETURNING id AS \"id!\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "fa2bfa6dbaecbe5d9233aa191e4aab9871648a085372344953b5d94facaccb78"
+}
