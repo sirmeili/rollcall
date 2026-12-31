@@ -22,7 +22,7 @@ from email_helpers import email_on
 from fake_push_outbox import FakePushOutbox, vapid_claims
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from phone_helpers import CONFIG, pushed, to, users_phone
+from phone_helpers import pushed, register_phone, to, users_phone
 from request_helpers import person, submitted
 from sqlalchemy import select
 from test_photos import add_photos, jpeg, move, printing, uploaded_photo
@@ -57,7 +57,7 @@ def test_an_admin_hears_of_a_new_request_on_their_phone(
         "path": f"/requests/{request_id}",
     }
     assert message.endpoint == phone.endpoint
-    claims = vapid_claims(message, frank.get(CONFIG).json()["vapid_public_key"])
+    claims = vapid_claims(message, app.state.vapid_keys.public)
     assert claims["sub"].startswith("mailto:")
     assert claims["exp"] > datetime.now(UTC).timestamp()
     assert message.headers["TTL"] == str(7 * 24 * 3600)
@@ -468,7 +468,7 @@ def test_a_gone_endpoint_is_dropped_at_once(
         pushed(app, pushes)
         # Nothing more is tried for the dropped phone.
         assert pushes.attempts == attempts
-        frank.put(f"{API}/push/devices/{gone.device_id}", json=gone.subscription(), headers=CSRF)
+        register_phone(app, gone)
 
 
 def test_a_notification_that_cant_be_built_is_logged_by_type_and_dropped(

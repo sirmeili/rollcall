@@ -1,15 +1,15 @@
-"""Security suite: the Firebase service-account key is never returned or logged, and can't be
+"""Security suite: the Firebase service-account key is never logged, and can't be
 read without the settings key; its OAuth access tokens and a phone's FCM token are never
 logged. The settings themselves are the front door's (`server-rs/tests/settings.rs`)."""
 
 import logging
 
 import pytest
-from api_helpers import CSRF, save_settings
+from api_helpers import save_settings, set_up_phone
 from fake_push_outbox import FIREBASE, FakePushOutbox, FcmPhone, service_account
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from phone_helpers import CONFIG, endpoint_path, pushed, set_up_phone
+from phone_helpers import pushed, register_phone
 from request_helpers import person, submitted
 
 from rollcall.app_settings.crypto import SecretBox, Unreadable, new_key_text, parse_key
@@ -30,28 +30,21 @@ def _pem_body(key: str) -> str:
     return key.split("\\n")[5]
 
 
-def test_the_key_is_never_returned_or_logged(
+def test_the_key_is_never_logged(
     app: FastAPI, client: TestClient, pushes: FakePushOutbox, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG)
     key = _set_up(client)
     frank = person(app, "frank", Role.ADMIN, requester=False)
     phone = FcmPhone()
-    phone.device_id = set_up_phone(frank)
-    frank.put(endpoint_path(phone.device_id), json=phone.subscription(), headers=CSRF)
+    phone.device_id = set_up_phone(frank)["id"]
+    register_phone(app, phone)
 
     submitted(person(app, "sam"), title="Lamp")
-    pushed(app, pushes)
-    responses = [
-        frank.get(CONFIG),
-        frank.post(f"{endpoint_path(phone.device_id)}/test", headers=CSRF),
-    ]
+    assert len(pushed(app, pushes)) == 1
 
     secret = _pem_body(key)
     assert len(secret) > 40
-    for response in responses:
-        assert secret not in response.text
-        assert "PRIVATE KEY" not in response.text
     for text in (secret, "PRIVATE KEY", "fake-access-token", phone.token):
         assert text not in caplog.text
 

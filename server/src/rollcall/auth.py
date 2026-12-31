@@ -20,7 +20,6 @@ Bearer tokens (device, machine and admin) are accepted only from `TRUSTED_NETWOR
 
 import hashlib
 import hmac
-import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
@@ -90,10 +89,6 @@ class Principal:
         if self.token is not None:
             return self.token.role
         return None if self.device is not None else Role.ADMIN
-
-
-def new_device_token() -> str:
-    return DEVICE_TOKEN_PREFIX + secrets.token_urlsafe(32)
 
 
 def hash_token(token: str) -> str:

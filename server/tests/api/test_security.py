@@ -7,32 +7,44 @@ from collections.abc import Iterator
 from uuid import uuid4
 
 import pytest
-from api_helpers import BASE_URL, LAN_CLIENT, admin, bearer, register, scan, scan_body
+from api_helpers import (
+    BASE_URL,
+    LAN_CLIENT,
+    admin,
+    bearer,
+    register,
+    revoke_device,
+    scan,
+    scan_body,
+)
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
+from rollcall.auth import hash_token
 from rollcall.config import Settings
+from rollcall.db.models import Device
 from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.main import create_app
 
 PROTECTED = [
     ("post", "/api/v1/scans"),
-    ("get", "/api/v1/devices"),
-    ("post", "/api/v1/devices"),
-    ("post", "/api/v1/devices/scanner-1/revoke"),
-    ("delete", "/api/v1/devices/scanner-1"),
+    ("get", "/api/v1/printers"),
+    ("post", "/api/v1/printers"),
+    ("patch", "/api/v1/printers/1"),
+    ("delete", "/api/v1/printers/1"),
     ("post", f"/api/v1/events/{uuid4()}/revert"),
 ]
 ADMIN_ONLY = [
-    ("get", "/api/v1/devices"),
-    ("post", "/api/v1/devices"),
-    ("post", "/api/v1/devices/scanner-1/revoke"),
-    ("delete", "/api/v1/devices/scanner-1"),
+    ("get", "/api/v1/printers"),
+    ("post", "/api/v1/printers"),
+    ("patch", "/api/v1/printers/1"),
+    ("delete", "/api/v1/printers/1"),
 ]
 
 
 def _call(client: TestClient, method: str, path: str, headers: dict[str, str] | None = None):  # noqa: ANN202
-    if method in ("post",):
-        return client.post(path, json={}, headers=headers)
+    if method in ("post", "patch"):
+        return client.request(method.upper(), path, json={}, headers=headers)
     return client.request(method.upper(), path, headers=headers)
 
 
@@ -72,7 +84,7 @@ def test_the_admin_token_cannot_submit_scans(client: TestClient) -> None:
 
 def test_a_revoked_token_is_refused_everywhere(client: TestClient, token: str) -> None:
     received = scan(client, token, SyntheticTag(), "received")
-    client.post("/api/v1/devices/scanner-1/revoke", headers=admin())
+    revoke_device(client, "scanner-1")
 
     body = scan_body(SyntheticTag(), "lookup")
     assert client.post("/api/v1/scans", json=body, headers=bearer(token)).status_code == 401
@@ -91,7 +103,7 @@ def unconfigured_client(db_url: str) -> Iterator[TestClient]:
 def test_without_an_admin_token_configured_admin_routes_are_closed(
     unconfigured_client: TestClient, token: str
 ) -> None:
-    response = unconfigured_client.get("/api/v1/devices", headers=bearer(token))
+    response = unconfigured_client.get("/api/v1/printers", headers=bearer(token))
 
     assert response.status_code == 401
 
@@ -99,7 +111,7 @@ def test_without_an_admin_token_configured_admin_routes_are_closed(
 def test_an_empty_admin_token_setting_does_not_open_admin_routes(db_url: str) -> None:
     app = create_app(Settings(database_url=db_url, admin_token="", _env_file=None))
     with TestClient(app, base_url=BASE_URL, client=LAN_CLIENT) as client:
-        assert client.get("/api/v1/devices", headers=bearer("")).status_code == 401
+        assert client.get("/api/v1/printers", headers=bearer("")).status_code == 401
 
 
 def test_oversized_bodies_are_rejected_before_parsing(client: TestClient, token: str) -> None:
@@ -165,3 +177,15 @@ def test_a_second_device_is_independent(client: TestClient) -> None:
 
     assert scan(client, first, SyntheticTag(), "lookup")["feedback"] == "ok"
     assert scan(client, second, SyntheticTag(), "lookup", device_id="scanner-2")["feedback"] == "ok"
+
+
+def test_a_device_token_from_before_the_rename_still_scans(client: TestClient, db: Session) -> None:
+    old_token = "ftd_" + "A" * 43  # noqa: S105 - test value
+    db.add(Device(id="scanner-1", name="Old shelf", token_hash=hash_token(old_token)))
+    db.commit()
+
+    response = client.post(
+        "/api/v1/scans", json=scan_body(SyntheticTag(), "lookup"), headers=bearer(old_token)
+    )
+
+    assert response.status_code == 200, response.text

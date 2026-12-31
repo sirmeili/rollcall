@@ -73,11 +73,6 @@ ROUTES = [
     ("patch", "/api/v1/printers/99", Role.ADMIN),
     ("delete", "/api/v1/printers/99", Role.ADMIN),
     ("post", "/api/v1/printers/99/test", Role.ADMIN),
-    ("post", "/api/v1/devices/scanner-9/rotate", Role.ADMIN),
-    ("get", "/api/v1/devices", Role.ADMIN),
-    ("post", "/api/v1/devices", Role.ADMIN),
-    ("post", "/api/v1/devices/scanner-9/revoke", Role.ADMIN),
-    ("delete", "/api/v1/devices/scanner-9", Role.ADMIN),
     ("get", "/api/v1/settings/home-assistant", Role.ADMIN),
     ("put", "/api/v1/settings/home-assistant", Role.ADMIN),
     ("delete", "/api/v1/settings/home-assistant/ha_url", Role.ADMIN),
@@ -88,11 +83,6 @@ ROUTES = [
 
 # Routes only a signed-in user can use, never a token, and the lowest role allowed.
 USER_ROUTES = [
-    ("get", "/api/v1/push/config", Role.VIEWER),
-    ("put", "/api/v1/push/devices/phone-9", Role.VIEWER),
-    ("delete", "/api/v1/push/devices/phone-9", Role.VIEWER),
-    ("post", "/api/v1/push/devices/phone-9/test", Role.VIEWER),
-    ("post", "/api/v1/devices/mine/phone-9/seen", Role.VIEWER),
     ("put", "/api/v1/print-jobs/1/person", Role.EDITOR),
 ]
 
@@ -103,13 +93,8 @@ NOT_SCANNER_ROUTES = [(m, path) for m, path, _ in ROUTES if not path.endswith("/
 # Every other route the app serves, as the app names it, and why it is not in the lists above
 # or REQUEST_ROUTES and COLLECTION_ROUTES.
 EXEMPT = [
-    # For scanners only (test_security.py, test_devices.py).
+    # For scanners only (test_security.py).
     ("post", "/api/v1/scans"),
-    ("post", "/api/v1/devices/heartbeat"),
-    ("post", "/api/v1/devices/unlink"),
-    ("get", "/api/v1/devices/provisioning"),
-    # A signed-in user registering their own phone.
-    ("post", "/api/v1/devices/mine"),
 ]
 
 
@@ -225,7 +210,9 @@ def test_cookie_writes_need_the_csrf_header(
 def test_the_csrf_header_must_have_the_right_value(app: FastAPI, client: TestClient) -> None:
     user = signed_in(app, Role.ADMIN)
 
-    response = user.post("/api/v1/devices", json={}, headers={"X-Requested-With": "XMLHttpRequest"})
+    response = user.post(
+        "/api/v1/printers", json={}, headers={"X-Requested-With": "XMLHttpRequest"}
+    )
 
     assert response.status_code == 403
 
@@ -236,18 +223,18 @@ def test_cookie_writes_succeed_with_the_new_or_the_old_header_value(
 ) -> None:
     user = signed_in(app, Role.ADMIN)
 
-    response = user.post(
-        "/api/v1/devices",
-        json={"id": "scanner-1", "name": "Shelf"},
+    response = user.put(
+        "/api/v1/settings/home-assistant",
+        json={"values": {"ha_discovery_prefix": "home"}},
         headers={"X-Requested-With": value},
     )
 
-    assert response.status_code == 201
+    assert response.status_code == 200
 
 
 def test_bearer_requests_do_not_need_the_csrf_header(client: TestClient) -> None:
-    assert client.get("/api/v1/devices", headers=admin()).status_code == 200
-    assert client.post("/api/v1/devices", json={}, headers=admin()).status_code == 422
+    assert client.get("/api/v1/printers", headers=admin()).status_code == 200
+    assert client.post("/api/v1/printers", json={}, headers=admin()).status_code == 422
 
 
 def test_an_editor_undo_records_who_did_it(
@@ -281,20 +268,20 @@ def test_tokens_are_refused_from_the_internet(app: FastAPI, client: TestClient, 
     body = scan_body(SyntheticTag(), "lookup")
 
     assert outside.post("/api/v1/scans", json=body, headers=bearer(token)).status_code == 403
-    assert outside.get("/api/v1/devices", headers=admin()).status_code == 403
+    assert outside.get("/api/v1/printers", headers=admin()).status_code == 403
 
 
 def test_sessions_work_from_the_internet(app: FastAPI, client: TestClient) -> None:
     outside = signed_in(app, Role.ADMIN, client=INTERNET_CLIENT)
 
-    assert outside.get("/api/v1/devices").status_code == 200
+    assert outside.get("/api/v1/printers").status_code == 200
 
 
 def test_a_client_cannot_claim_a_lan_address(app: FastAPI, client: TestClient) -> None:
     outside = browser(app, INTERNET_CLIENT)
 
     response = outside.get(
-        "/api/v1/devices", headers={**admin(), "X-Forwarded-For": "192.168.1.20"}
+        "/api/v1/printers", headers={**admin(), "X-Forwarded-For": "192.168.1.20"}
     )
 
     assert response.status_code == 403
@@ -330,7 +317,7 @@ def test_behind_the_proxy_the_forwarded_address_counts(
 ) -> None:
     via_proxy = TestClient(proxied_app, base_url=BASE_URL, client=PROXY)
 
-    response = via_proxy.get("/api/v1/devices", headers={**admin(), "X-Forwarded-For": forwarded})
+    response = via_proxy.get("/api/v1/printers", headers={**admin(), "X-Forwarded-For": forwarded})
 
     assert response.status_code == expected
 
@@ -340,8 +327,8 @@ def test_behind_the_proxy_the_forwarded_address_counts(
 
 def test_security_headers_are_on_every_response(client: TestClient) -> None:
     for response in (
-        client.get("/api/v1/devices", headers=admin()),
-        client.get("/api/v1/devices"),
+        client.get("/api/v1/printers", headers=admin()),
+        client.get("/api/v1/printers"),
         client.post("/api/v1/scans", content=b"x" * 20_000),
     ):
         headers = response.headers
@@ -354,9 +341,9 @@ def test_security_headers_are_on_every_response(client: TestClient) -> None:
 
 def test_every_response_says_it_is_rollcall(app: FastAPI, client: TestClient) -> None:
     for response in (
-        client.get("/api/v1/devices"),
+        client.get("/api/v1/printers"),
         client.post("/api/v1/scans", content=b"x" * 20_000),
         client.get("/api/v1/no-such-route"),
-        browser(app, INTERNET_CLIENT).post("/api/v1/devices/heartbeat", headers=admin()),
+        browser(app, INTERNET_CLIENT).post("/api/v1/scans", headers=admin()),
     ):
         assert response.headers["x-rollcall"] == "1"
