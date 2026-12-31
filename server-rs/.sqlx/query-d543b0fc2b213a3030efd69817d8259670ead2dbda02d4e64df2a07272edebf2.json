@@ -1,0 +1,69 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\", product_id, coalesce(state, 'unknown') AS \"state!: String\",\n                  remaining_pct, grams_left_g\n           FROM spool ORDER BY opened_at, id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "product_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "name": "state!: String",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "name": "remaining_pct",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "remaining_pct"
+          }
+        }
+      },
+      {
+        "name": "grams_left_g",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "grams_left_g"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "d543b0fc2b213a3030efd69817d8259670ead2dbda02d4e64df2a07272edebf2"
+}

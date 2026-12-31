@@ -3,7 +3,7 @@
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, bearer, scan, scan_body, signed_in
+from api_helpers import CSRF, bearer, scan, scan_body, shown_spool, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -17,7 +17,7 @@ def editor(app: FastAPI, client: TestClient) -> TestClient:
 
 
 def _spool_price(editor: TestClient, result: dict[str, Any]) -> Any:
-    spool = editor.get(f"/api/v1/spools/{result['spool']['id']}").json()
+    spool = shown_spool(editor, result["spool"]["id"])
     return spool["spool_price_minor"]
 
 

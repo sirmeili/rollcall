@@ -1,6 +1,6 @@
 """Print Requests' answer to the Printer page's questions: each printer's Next to print
 request, the request a print job belongs to, and the collection one was put in directly
-(#419); and to stats' (#383): whose use each print job is.
+(#419).
 
 Wired in at start as the app's `JobRequestReader` (`services/job_requests.py`), so Inventory
 reads it without importing Print Requests (ADR-0014, ADR-0020). The Printer page is for
@@ -62,19 +62,3 @@ class JobRequests:
 
 
 JOB_REQUESTS = JobRequests()
-
-
-def requesters(session: Session, job_ids: Many[int]) -> dict[int, int | None]:
-    """The app's `JobRequesters`: each linked job's requester's user ID, and each job put in
-    a collection directly its owner's (None: it has none), by job ID."""
-    owners = session.execute(
-        select(CollectionPrintJob.print_job_id, Collection.owner_id)
-        .join(CollectionPrintJob.collection)
-        .where(CollectionPrintJob.print_job_id.in_(job_ids))
-    )
-    rows = session.execute(
-        select(RequestPrintJob.print_job_id, PrintRequest.requester_id)
-        .join(RequestPrintJob.request)
-        .where(RequestPrintJob.print_job_id.in_(job_ids))
-    )
-    return {job_id: user_id for job_id, user_id in [*owners, *rows]}

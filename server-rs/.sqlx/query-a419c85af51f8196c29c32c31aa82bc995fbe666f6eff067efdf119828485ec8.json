@@ -1,0 +1,201 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        SELECT\n            spool.id AS \"id!\",\n            spool.product_id,\n            coalesce(spool.state, 'unknown') AS \"state!: String\",\n            spool.tray_uid,\n            spool.location,\n            spool.remaining_pct,\n            spool.net_weight_g,\n            spool.grams_left_g,\n            spool.spool_price_minor,\n            spool.received_at AS \"received_at: Time\",\n            spool.opened_at AS \"opened_at: Time\",\n            spool.emptied_at AS \"emptied_at: Time\",\n\n            printer.id AS \"printer_id?\",\n            printer.name AS \"printer_name?\",\n            printer_slot.ams_index AS \"ams_index?\",\n            printer_slot.tray_index AS \"tray_index?\"\n        FROM json_each(?) AS wanted\n        JOIN spool ON spool.id = wanted.value\n        -- Normally a spool is in one slot. If an old one lingers, the latest report counts.\n        LEFT JOIN printer_slot ON printer_slot.id =\n            (SELECT id FROM printer_slot AS slot WHERE slot.spool_id = spool.id\n             ORDER BY slot.updated_at DESC, slot.id LIMIT 1)\n        LEFT JOIN printer ON printer.id = printer_slot.printer_id\n        ORDER BY wanted.key\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "product_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "name": "state!: String",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "name": "tray_uid",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "tray_uid"
+          }
+        }
+      },
+      {
+        "name": "location",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "location"
+          }
+        }
+      },
+      {
+        "name": "remaining_pct",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "remaining_pct"
+          }
+        }
+      },
+      {
+        "name": "net_weight_g",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "net_weight_g"
+          }
+        }
+      },
+      {
+        "name": "grams_left_g",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "grams_left_g"
+          }
+        }
+      },
+      {
+        "name": "spool_price_minor",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "spool_price_minor"
+          }
+        }
+      },
+      {
+        "name": "received_at: Time",
+        "ordinal": 9,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "received_at"
+          }
+        }
+      },
+      {
+        "name": "opened_at: Time",
+        "ordinal": 10,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "opened_at"
+          }
+        }
+      },
+      {
+        "name": "emptied_at: Time",
+        "ordinal": 11,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "emptied_at"
+          }
+        }
+      },
+      {
+        "name": "printer_id?",
+        "ordinal": 12,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "printer_name?",
+        "ordinal": 13,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printer",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "ams_index?",
+        "ordinal": 14,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "ams_index"
+          }
+        }
+      },
+      {
+        "name": "tray_index?",
+        "ordinal": 15,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "tray_index"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "a419c85af51f8196c29c32c31aa82bc995fbe666f6eff067efdf119828485ec8"
+}

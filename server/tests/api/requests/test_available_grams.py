@@ -5,7 +5,7 @@ for Editors and Admins and the over-held flag."""
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, listed_spools
+from api_helpers import CSRF, listed_spools, shown_inventory, shown_product, shown_spool
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import approve, person, put_in, stock, submitted
@@ -14,8 +14,6 @@ from sqlalchemy.orm import Session
 
 from rollcall.db.models import Spool
 from rollcall.domain.enums import Role, SpoolState
-
-INVENTORY = "/api/v1/inventory"
 
 
 @pytest.fixture
@@ -33,9 +31,7 @@ def _product_choice(product_id: int) -> list[dict[str, Any]]:
 
 
 def _summary(client: TestClient, product_id: int) -> dict[str, Any]:
-    return next(
-        p for p in client.get(INVENTORY, headers=admin()).json() if p["product"]["id"] == product_id
-    )
+    return next(p for p in shown_inventory(client) if p["product"]["id"] == product_id)
 
 
 def test_the_stock_summary_has_each_products_grams_not_held(
@@ -48,7 +44,7 @@ def test_the_stock_summary_has_each_products_grams_not_held(
     summary = _summary(client, pla)
 
     assert (summary["available_g"], summary["available_unknown"]) == (1700, False)
-    product = client.get(f"/api/v1/products/{pla}", headers=admin()).json()
+    product = shown_product(client, pla)
     assert (product["available_g"], product["available_unknown"]) == (1700, False)
 
 
@@ -79,7 +75,7 @@ def test_a_spool_shows_its_held_and_available_grams_and_the_requests_holding_it(
     approve(frank, lamp, grams=300)
     approve(frank, vase, grams=200)
 
-    spool = frank.get(f"/api/v1/spools/{_spool_of(client, pla)}").json()
+    spool = shown_spool(frank, _spool_of(client, pla))
 
     assert (spool["grams_left_g"], spool["held_g"], spool["available_g"]) == (1000, 500, 500)
     assert spool["over_held"] is False
@@ -97,7 +93,7 @@ def test_a_spool_held_beyond_its_grams_left_shows_none_available_and_over_held(
     approve(frank, submitted(sam, choices=_product_choice(pla)), grams=600)
     frank.patch(f"/api/v1/spools/{spool_id}", json={"grams_left_g": 400}, headers=CSRF)
 
-    spool = frank.get(f"/api/v1/spools/{spool_id}").json()
+    spool = shown_spool(frank, spool_id)
 
     assert (spool["held_g"], spool["available_g"], spool["over_held"]) == (600, 0, True)
 
@@ -112,7 +108,7 @@ def test_the_holds_of_a_printing_request_do_not_make_a_spool_over_held(
     put_in(frank, printing["id"], "printing")
     frank.patch(f"/api/v1/spools/{spool_id}", json={"grams_left_g": 400}, headers=CSRF)
 
-    spool = frank.get(f"/api/v1/spools/{spool_id}").json()
+    spool = shown_spool(frank, spool_id)
 
     assert (spool["held_g"], spool["available_g"], spool["over_held"]) == (600, 0, False)
 

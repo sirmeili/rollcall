@@ -1,21 +1,15 @@
-"""Read-only queries behind the web app's pages. Nothing here writes."""
+"""Read-only queries on the stock and its events. Nothing here writes."""
 
 from collections import defaultdict
 from dataclasses import dataclass
-from enum import StrEnum
 
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from rollcall.db.models import Event, PrinterSlot, Product, Spool, Tag
-from rollcall.domain.enums import EventSource, EventType, SpoolState
+from rollcall.domain.enums import EventType, SpoolState
 
 UNKNOWN = "unknown"
-
-
-class InventorySort(StrEnum):
-    NAME = "name"
-    LOW_STOCK = "low_stock"
 
 
 def is_nearly_out(spool: Spool) -> bool:
@@ -75,11 +69,13 @@ def _counts_by_product(session: Session) -> dict[int, dict[str, int]]:
     return counts
 
 
-def _open_by_product(session: Session, product_id: int | None = None) -> dict[int, list[Spool]]:
-    query = select(Spool).where(Spool.state == SpoolState.OPEN)
-    if product_id is not None:
-        query = query.where(Spool.product_id == product_id)
-    query = query.options(selectinload(Spool.product)).order_by(Spool.opened_at, Spool.id)
+def _open_by_product(session: Session) -> dict[int, list[Spool]]:
+    query = (
+        select(Spool)
+        .where(Spool.state == SpoolState.OPEN)
+        .options(selectinload(Spool.product))
+        .order_by(Spool.opened_at, Spool.id)
+    )
     spools: dict[int, list[Spool]] = defaultdict(list)
     for spool in session.scalars(query):
         spools[spool.product_id].append(spool)
@@ -90,35 +86,15 @@ def _name_key(product: Product) -> tuple[str, int]:
     return product.display_name.lower(), product.id
 
 
-def inventory(
-    session: Session, *, filament_type: str | None = None, sort: InventorySort = InventorySort.NAME
-) -> list[ProductCounts]:
-    """Every product with its spool counts, including products with no spools left."""
-    query = select(Product)
-    if filament_type:
-        query = query.where(func.lower(Product.filament_type) == filament_type.strip().lower())
+def inventory(session: Session) -> list[ProductCounts]:
+    """Every product with its spool counts, by name, including products with no spools left."""
     counts = _counts_by_product(session)
     open_spools = _open_by_product(session)
     items = [
         ProductCounts(p, counts.get(p.id, {}), tuple(open_spools.get(p.id, ())))
-        for p in session.scalars(query)
+        for p in session.scalars(select(Product))
     ]
-    items.sort(key=lambda item: _name_key(item.product))
-    if sort is InventorySort.LOW_STOCK:
-        items.sort(key=lambda item: not item.low_stock)  # stable: low first, then by name
-    return items
-
-
-def product_counts(session: Session, product: Product) -> ProductCounts:
-    return ProductCounts(
-        product,
-        _counts_by_product(session).get(product.id, {}),
-        tuple(_open_by_product(session, product.id).get(product.id, ())),
-    )
-
-
-def products(session: Session) -> list[Product]:
-    return sorted(session.scalars(select(Product)), key=_name_key)
+    return sorted(items, key=lambda item: _name_key(item.product))
 
 
 def _event_query() -> Select[tuple[Event]]:
@@ -132,25 +108,6 @@ def _event_query() -> Select[tuple[Event]]:
 
 def _newest_first(query: Select[tuple[Event]]) -> Select[tuple[Event]]:
     return query.order_by(Event.recorded_at.desc(), Event.id)
-
-
-def events(
-    session: Session,
-    *,
-    spool_id: int | None = None,
-    source: EventSource | None = None,
-    limit: int,
-    offset: int,
-) -> tuple[list[Event], int]:
-    """A page of events, newest first, and the total."""
-    query = _event_query()
-    if spool_id is not None:
-        query = query.where(Event.spool_id == spool_id)
-    if source is not None:
-        query = query.where(Event.source == source)
-    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
-    page = session.scalars(_newest_first(query).limit(limit).offset(offset))
-    return list(page), total
 
 
 def spool_events(session: Session, spool: Spool) -> list[Event]:

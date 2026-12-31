@@ -85,7 +85,7 @@ impl WebApp {
     /// The answer to a GET of any other path that isn't the API's.
     pub fn page(&self, path: &str, request: &HeaderMap) -> Response {
         let Some(index) = &self.index else {
-            return Failure::NotFound.into_response();
+            return Failure::NotFound("Not Found").into_response();
         };
         let path = path.strip_prefix('/').unwrap_or(path);
         // With a second slash it isn't a path in the build.
@@ -126,7 +126,7 @@ impl Asset<'_> {
             return wrong_method("GET, HEAD");
         }
         let Some(file) = self.file else {
-            return Failure::NotFound.into_response();
+            return Failure::NotFound("Not Found").into_response();
         };
         if file.is_unchanged(request) {
             return file.not_modified();

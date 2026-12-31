@@ -32,7 +32,7 @@ def job_costs(session: Session, job_ids: Collection[int]) -> dict[int, Tally]:
             )
         ).all()
     )
-    for use in grams_used.reconcile(session, spool_ids).jobs:
+    for use in grams_used.reconcile(session, spool_ids):
         tally = found.get(use.job_id)
         if tally is not None:
             spool = session.get_one(Spool, use.spool_id)

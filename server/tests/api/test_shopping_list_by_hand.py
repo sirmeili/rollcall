@@ -2,7 +2,7 @@
 hand reason, the item's history, and the "From the catalog" product on Products."""
 
 import pytest
-from api_helpers import CSRF, scan, signed_in
+from api_helpers import CSRF, scan, shown_products, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -83,7 +83,7 @@ def test_a_catalog_color_with_no_product_gets_a_from_the_catalog_one(
     assert (made["provisional"], made["from_catalog"], made["from_ams"]) == (True, True, False)
     link = made["catalog_link"]
     assert (link["uuid"], link["how"], link["linked_by"]) == (JADE, "hand", "frank")
-    [listed] = [p for p in editor.get("/api/v1/products").json() if p["id"] == made["id"]]
+    [listed] = [p for p in shown_products(editor) if p["id"] == made["id"]]
     assert listed["from_catalog"] is True
 
 
@@ -152,6 +152,6 @@ def test_a_from_the_catalog_product_stops_being_one_once_a_tag_fills_it_in(
 
     scan(client, token, SyntheticTag(color_rgba="F5F5F0FF"), "opened")
 
-    [listed] = [p for p in editor.get("/api/v1/products").json() if p["id"] == made]
+    [listed] = [p for p in shown_products(editor) if p["id"] == made]
     assert (listed["provisional"], listed["from_catalog"]) == (False, False)
     assert listed["catalog_link"]["how"] == "hand"

@@ -1,0 +1,57 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT filament_choice.id AS \"choice!\", print_request.id AS \"request!\", title,\n                  status = 'printing' AS \"printing!: bool\"\n           FROM filament_choice JOIN print_request ON print_request.id = request_id\n           WHERE filament_choice.id IN (SELECT value FROM json_each(?))",
+  "describe": {
+    "columns": [
+      {
+        "name": "choice!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "filament_choice",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "request!",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "printing!: bool",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "ebf0ac09bcaa324a326a9607133559c4384a0d0ef2b267e392de8adf4062e0bd"
+}

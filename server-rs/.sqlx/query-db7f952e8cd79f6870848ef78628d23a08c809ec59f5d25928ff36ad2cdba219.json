@@ -1,0 +1,110 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT print_job.id AS \"id!\", spool_id AS \"spool_id!\", ended_at AS \"ended_at: Time\",\n                  person_id, start_pct, ams_g, estimate_g, admin_g\n           FROM print_job_slot JOIN print_job ON print_job.id = print_job_id\n           WHERE spool_id IN (SELECT value FROM json_each(?))\n           ORDER BY started_at, print_job.id, print_job_slot.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "spool_id!",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "spool_id"
+          }
+        }
+      },
+      {
+        "name": "ended_at: Time",
+        "ordinal": 2,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "ended_at"
+          }
+        }
+      },
+      {
+        "name": "person_id",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "person_id"
+          }
+        }
+      },
+      {
+        "name": "start_pct",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "start_pct"
+          }
+        }
+      },
+      {
+        "name": "ams_g",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "ams_g"
+          }
+        }
+      },
+      {
+        "name": "estimate_g",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "estimate_g"
+          }
+        }
+      },
+      {
+        "name": "admin_g",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "admin_g"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "db7f952e8cd79f6870848ef78628d23a08c809ec59f5d25928ff36ad2cdba219"
+}

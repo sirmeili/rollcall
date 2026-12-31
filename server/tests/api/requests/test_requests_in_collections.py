@@ -10,6 +10,7 @@ from collection_helpers import COLLECTIONS, created, names, problems
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
+from print_job_helpers import at, job, received
 from printing_helpers import link
 from request_helpers import (
     REQUESTS,
@@ -23,7 +24,6 @@ from request_helpers import (
 )
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from test_stats import at, job, received
 
 from rollcall.db.models import User
 from rollcall.db.request_models import Collection

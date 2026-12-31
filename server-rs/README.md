@@ -127,18 +127,22 @@ phone.decrypt(&message);                              // the payload, as JSON
 | `src/api_docs/` | The OpenAPI document and the pages that show it, and which routes it describes |
 | `src/forward.rs`, `src/client.rs`, `src/headers.rs`, `src/body.rs` | Forwarding a request and its answer |
 | `src/health.rs`, `src/version.rs` | Health |
-| `src/spools/`, `src/products.rs` | The spool list: the query, the filters and the rows |
+| `src/spools/`, `src/products/`, `src/inventory.rs` | The stock: the spool list, one spool, the products and their spool counts |
+| `src/events/`, `src/review.rs` | Activity and Review |
+| `src/stats/` | Stats: grams used (ADR-0029), their cost, whose use it is, and how long spools stay open |
+| `src/print_requests.rs` | All that the stock and the stats read of print requests (ADR-0014, ADR-0020) |
+| `src/holds.rs`, `src/tags.rs`, `src/made_by.rs`, `src/pages.rs` | What several of those reads share: grams held, tags, who did something, a page of a list |
 | `src/callers/` | Who is asking, and what they may do: sessions and tokens |
 | `src/networks.rs` | The client's address, and whether it is on the LAN |
 | `src/around.rs`, `src/answers.rs` | What every Rust route's answers share: headers, limits and refusals |
-| `src/query.rs`, `src/numbers.rs`, `src/times.rs`, `src/hash.rs` | Reading and writing values as Python does |
+| `src/query.rs`, `src/numbers.rs`, `src/times.rs`, `src/dates.rs`, `src/hash.rs` | Reading and writing values as Python does |
 | `src/database.rs` | Opening the database |
 | `src/schema.rs`, `migrations/`, `build.rs` | The database's tables: making them, taking over 1.4.0's, refusing any other |
 | `src/old_name.rs` | The move from the database's old name, `filament.db` |
 | `src/settings.rs`, `src/variables.rs` | The settings, from the environment and `.env` |
 | `.sqlx/`, `dev/refresh-queries.sh` | What the compiler knows about the queries |
 | `tests/support/`, `tests/seeds/` | Starting the server for a test, the callers, the data, and the fakes for mail and push |
-| `tests/health.rs`, `tests/spool_list.rs` | Those two routes |
+| `tests/health.rs`, `tests/spool_list.rs`, `tests/stock.rs`, `tests/activity.rs`, `tests/stats.rs` | Those routes |
 | `tests/email.rs`, `tests/phone_notifications.rs` | The test email and the test notification, as the mail server and the push services receive them |
 | `tests/web_app.rs`, `tests/api_docs.rs`, `tests/unknown_paths.rs` | The web app's files, the API docs, and paths and methods that no route has |
 | `tests/reading.rs` | Who may read a route that Viewers can, and what surrounds its answer |

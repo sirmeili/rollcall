@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id, role AS \"role: Role\", last_used_at AS \"last_used_at: Time\"\n           FROM machine_token WHERE token_hash = ? AND revoked_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "machine_token",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "role: Role",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "machine_token",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "name": "last_used_at: Time",
+        "ordinal": 2,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "machine_token",
+            "name": "last_used_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "cd811aafbeaae803f85f9635a2f84dd81cac8869475dc3fa1cfa12e2eb154f5e"
+}

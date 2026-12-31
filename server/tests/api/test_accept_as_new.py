@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, scan, signed_in
+from api_helpers import CSRF, admin, scan, shown_review, shown_spool, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -45,7 +45,7 @@ def _seen_by_ams(db: Session, pct: int | None = 40) -> int:
 
 def _opened(user: TestClient, spool_id: int) -> dict[str, Any]:
     """The spool's flagged event in Review."""
-    flagged = user.get("/api/v1/review").json()["flagged_events"]
+    flagged = shown_review(user)["flagged_events"]
     [opened] = [e for e in flagged if e["spool_id"] == spool_id]
     return opened
 
@@ -59,7 +59,7 @@ def _accept_as_new(user: TestClient, event_id: str, body: dict | None = None, **
 
 
 def _spool(user: TestClient, spool_id: int) -> dict[str, Any]:
-    return user.get(f"/api/v1/spools/{spool_id}").json()
+    return shown_spool(user, spool_id)
 
 
 def test_review_offers_accept_as_new_only_on_the_ams_opened_of_a_spool_it_saw_first(
@@ -68,7 +68,7 @@ def test_review_offers_accept_as_new_only_on_the_ams_opened_of_a_spool_it_saw_fi
     spool_id = _seen_by_ams(db)
     scan(client, token, SyntheticTag(), "empty")  # flagged, but scanned
 
-    flagged = editor.get("/api/v1/review").json()["flagged_events"]
+    flagged = shown_review(editor)["flagged_events"]
 
     offered = {(e["source"], e["type"]): e["can_accept_as_new"] for e in flagged}
     assert offered == {("ams", "opened"): True, ("scanner", "empty"): False}
@@ -91,7 +91,7 @@ def test_accept_as_new_records_a_received_just_before_the_opened_and_accepts_it(
         "editor",
     )
     assert received["flagged"] is False
-    assert editor.get("/api/v1/review").json()["flagged_events"] == []
+    assert shown_review(editor)["flagged_events"] == []
     spool = _spool(editor, spool_id)
     assert spool["state"] == "open"
     assert datetime.fromisoformat(spool["opened_at"]) == SEEN
@@ -175,7 +175,7 @@ def test_undoing_the_received_leaves_the_spool_as_plain_accept_would(
     spool = _spool(editor, spool_id)
     assert (spool["state"], spool["grams_left_g"]) == ("open", 400)
     assert datetime.fromisoformat(spool["received_at"]) == SEEN
-    assert editor.get("/api/v1/review").json()["flagged_events"] == []
+    assert shown_review(editor)["flagged_events"] == []
     opened = next(e for e in spool["events"] if e["type"] == "opened")
     assert (opened["reviewed_by"], opened["can_accept_as_new"]) == ("editor", True)
 
@@ -212,4 +212,4 @@ def test_the_admin_token_can_accept_as_new(
 
     assert response.status_code == 200, response.text
     assert (response.json()["source"], response.json()["token_name"]) == ("ui", "a token")
-    assert editor.get("/api/v1/review").json()["flagged_events"] == []
+    assert shown_review(editor)["flagged_events"] == []

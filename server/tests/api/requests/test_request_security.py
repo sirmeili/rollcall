@@ -15,7 +15,16 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, PHOTO_UPLOADS, UPLOADS, admin, bearer, listed_spools, register
+from api_helpers import (
+    CSRF,
+    PHOTO_UPLOADS,
+    UPLOADS,
+    admin,
+    bearer,
+    listed_spools,
+    register,
+    shown_spool,
+)
 from api_helpers import REQUEST_ROUTES as ROUTES
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -134,24 +143,14 @@ def test_the_requests_holding_a_spool_go_only_to_editors_and_admins(
     frank = person(app, "frank", Role.ADMIN, requester=False)
     mine = submitted(sam, choices=[{"product_id": pla, "note": ""}])
     assert approve(frank, mine, grams=100).status_code == 200
-    spool = listed_spools(client, pla)[0]
-    path = f"/api/v1/spools/{spool['id']}"
-    made = client.post("/api/v1/tokens", json={"name": "Script", "role": role}, headers=admin())
-    # A Requester of the role, holding the spool with their own request, and a token of it.
-    callers = [
-        (person(app, f"user-{role.value}", role, requester=True), {}),
-        (client, bearer(made.json()["token"])),
-    ]
-    if role is Role.VIEWER:
-        callers.append((sam, {}))
 
-    for caller, headers in callers:
-        shown = caller.get(path, headers=headers).json()
-        assert shown["held_g"] == 100
-        if role.allows(Role.EDITOR):
-            assert shown["holding_requests"] == [{"id": mine["id"], "title": mine["title"]}]
-        else:
-            assert shown["holding_requests"] is None
+    shown = shown_spool(client, listed_spools(client, pla)[0]["id"], role)
+
+    assert shown["held_g"] == 100
+    if role.allows(Role.EDITOR):
+        assert shown["holding_requests"] == [{"id": mine["id"], "title": mine["title"]}]
+    else:
+        assert shown["holding_requests"] is None
 
 
 # --- Uploads -------------------------------------------------------------------------------

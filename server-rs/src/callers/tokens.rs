@@ -5,6 +5,7 @@ use time::Duration;
 
 use crate::answers::Failure;
 use crate::app::App;
+use crate::callers::Role;
 use crate::hash::{Hash, hash};
 use crate::times::Time;
 
@@ -17,8 +18,8 @@ const LAST_USED_STEP: Duration = Duration::minutes(1);
 
 pub enum Kind {
     Admin,
-    /// Home Assistant or a script.
-    Machine,
+    /// Home Assistant or a script, with its role.
+    Machine(Role),
     /// A phone.
     Scanner,
 }
@@ -31,8 +32,10 @@ pub async fn find(token: &str, app: &App) -> Result<Kind, Failure> {
         return Ok(Kind::Admin);
     }
     let has = |prefixes: [&str; 2]| prefixes.iter().any(|prefix| token.starts_with(prefix));
-    if has(MACHINE_PREFIXES) && use_machine_token(&hash, app).await? {
-        return Ok(Kind::Machine);
+    if has(MACHINE_PREFIXES)
+        && let Some(role) = use_machine_token(&hash, app).await?
+    {
+        return Ok(Kind::Machine(role));
     }
     if has(SCANNER_PREFIXES) && is_scanner(&hash, app).await? {
         return Ok(Kind::Scanner);
@@ -40,18 +43,18 @@ pub async fn find(token: &str, app: &App) -> Result<Kind, Failure> {
     Err(Failure::NotSignedIn)
 }
 
-/// Whether this is a machine token that still counts. Saves that it was used now.
-async fn use_machine_token(hash: &Hash, app: &App) -> Result<bool, Failure> {
+/// The role of the machine token with this hash, if it still counts. Saves that it was used now.
+async fn use_machine_token(hash: &Hash, app: &App) -> Result<Option<Role>, Failure> {
     let connections = app.database.connections();
     let found = sqlx::query!(
-        r#"SELECT id, last_used_at AS "last_used_at: Time"
+        r#"SELECT id, role AS "role: Role", last_used_at AS "last_used_at: Time"
            FROM machine_token WHERE token_hash = ? AND revoked_at IS NULL"#,
         hash
     )
     .fetch_optional(connections)
     .await?;
     let Some(token) = found else {
-        return Ok(false);
+        return Ok(None);
     };
     let now = Time::now();
     let saved_lately = token
@@ -67,7 +70,7 @@ async fn use_machine_token(hash: &Hash, app: &App) -> Result<bool, Failure> {
         .execute(connections)
         .await?;
     }
-    Ok(true)
+    Ok(Some(token.role))
 }
 
 /// Whether this is a scanner's token that still counts. A disabled user's scanners don't.

@@ -1,0 +1,62 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT uid, first_seen_at AS \"first_seen_at: Time\",\n                  decoded_json AS \"decoded_json: String\", decoder_version\n           FROM tag WHERE spool_id = ? ORDER BY first_seen_at, id",
+  "describe": {
+    "columns": [
+      {
+        "name": "uid",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tag",
+            "name": "uid"
+          }
+        }
+      },
+      {
+        "name": "first_seen_at: Time",
+        "ordinal": 1,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "tag",
+            "name": "first_seen_at"
+          }
+        }
+      },
+      {
+        "name": "decoded_json: String",
+        "ordinal": 2,
+        "type_info": "Null",
+        "origin": {
+          "Table": {
+            "table": "tag",
+            "name": "decoded_json"
+          }
+        }
+      },
+      {
+        "name": "decoder_version",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "tag",
+            "name": "decoder_version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "73c0b5ca3ce28abb5c51cdf3be22504475794bf43af1505c783c2183a98cf4ee"
+}

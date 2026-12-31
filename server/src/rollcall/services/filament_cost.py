@@ -4,8 +4,9 @@ A spool's cost per gram is its price (its own, else its product's default) over 
 weight. A spool with no price or no net weight has none: its grams are counted as grams with
 no price, so a total reads as the known cost plus those grams, never as free filament.
 
-Prices are read live, so changing a spool's price changes past costs. Stats, each person's use
-and the request and job costs all add up grams used (`grams_used.reconcile`) with `Tally`.
+Prices are read live, so changing a spool's price changes past costs. The request and job
+costs add up grams used (`grams_used.reconcile`) with `Tally`, as the stats do in the Rust front
+door (`server-rs/src/stats/tally.rs`).
 """
 
 from collections.abc import Iterable

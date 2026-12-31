@@ -2,7 +2,7 @@
 either back."""
 
 import pytest
-from api_helpers import CSRF, admin, scan, signed_in
+from api_helpers import CSRF, admin, scan, shown_review, shown_spool, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -31,8 +31,8 @@ def test_accepting_a_flagged_event_takes_it_out_of_review(
     assert accepted["reviewed_by"] == "editor-user"
     assert accepted["reviewed_at"] is not None
     assert accepted["flagged"] is True
-    assert editor.get("/api/v1/review").json()["flagged_events"] == []
-    timeline = editor.get(f"/api/v1/spools/{accepted['spool_id']}").json()["events"]
+    assert shown_review(editor)["flagged_events"] == []
+    timeline = shown_spool(editor, accepted["spool_id"])["events"]
     assert timeline[0]["reviewed_by"] == "editor-user"
 
 
@@ -78,7 +78,7 @@ def test_dismissing_an_unidentified_tag(client: TestClient, token: str, editor: 
     uid = tag.tag_uid.hex()  # lower case is accepted
 
     assert editor.post(f"/api/v1/review/tags/{uid}/dismiss", headers=CSRF).status_code == 204
-    assert editor.get("/api/v1/review").json()["unidentified_tags"] == []
+    assert shown_review(editor)["unidentified_tags"] == []
     assert editor.post(f"/api/v1/review/tags/{uid}/dismiss", headers=CSRF).status_code == 204
 
 
@@ -114,7 +114,7 @@ def test_bringing_back_an_accepted_event(
 
     assert response.status_code == 200
     assert (response.json()["reviewed_at"], response.json()["reviewed_by"]) == (None, None)
-    [back] = editor.get("/api/v1/review").json()["flagged_events"]
+    [back] = shown_review(editor)["flagged_events"]
     assert back["id"] == event_id
     # Bringing back an event that is already in Review changes nothing.
     assert (
@@ -146,7 +146,7 @@ def test_bringing_back_a_dismissed_tag(client: TestClient, token: str, editor: T
     assert (
         editor.post(f"/api/v1/review/tags/{uid.lower()}/restore", headers=CSRF).status_code == 204
     )
-    [back] = editor.get("/api/v1/review").json()["unidentified_tags"]
+    [back] = shown_review(editor)["unidentified_tags"]
     assert back["uid"] == uid
     assert editor.post(f"/api/v1/review/tags/{uid}/restore", headers=CSRF).status_code == 204
 

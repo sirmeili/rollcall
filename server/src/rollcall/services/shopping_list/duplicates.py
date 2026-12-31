@@ -98,13 +98,6 @@ def open_duplicates(session: Session) -> list[PossibleDuplicate]:
     return list(session.scalars(query))
 
 
-def candidates_of(session: Session, duplicate: PossibleDuplicate) -> list[Product]:
-    """Its candidate products, oldest first."""
-    ids = [c.product_id for c in duplicate.candidates]
-    query = select(Product).where(Product.id.in_(ids)).order_by(Product.created_at, Product.id)
-    return list(session.scalars(query))
-
-
 def _get(session: Session, duplicate_id: int) -> PossibleDuplicate:
     duplicate = session.get(PossibleDuplicate, duplicate_id)
     if duplicate is None:

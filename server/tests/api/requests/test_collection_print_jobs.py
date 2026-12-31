@@ -2,7 +2,7 @@
 no request asked for, such as a test print, in a collection once it has ended, moves it or
 takes it out. The collection's page lists it; deleting the collection takes it out.
 
-Print jobs are set up as rows, the way the printer link leaves them (`test_stats.job`)."""
+Print jobs are set up as rows, the way the printer link leaves them (`print_job_helpers.job`)."""
 
 from datetime import datetime
 from typing import Any
@@ -13,10 +13,10 @@ from collection_helpers import COLLECTIONS, created, names, user_id
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
+from print_job_helpers import at, job, received
 from printing_helpers import link, print_jobs, queued
 from request_helpers import person, stock
 from sqlalchemy.orm import Session
-from test_stats import at, job, received
 
 from rollcall.db.request_models import Collection
 from rollcall.domain.enums import PrintJobResult, Role
