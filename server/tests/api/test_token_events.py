@@ -2,7 +2,7 @@
 and show the token's name, even once it is revoked (#340)."""
 
 import pytest
-from api_helpers import CSRF, admin, bearer, scan, signed_in
+from api_helpers import CSRF, admin, bearer, scan, shown_events, shown_spool, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -25,7 +25,7 @@ def spool_id(client: TestClient, token: str) -> int:
 
 
 def _newest_event(client: TestClient) -> dict:
-    return client.get("/api/v1/events", headers=admin()).json()["items"][0]
+    return shown_events(client)[0]
 
 
 def test_a_manual_action_with_a_token_records_the_token(
@@ -46,7 +46,7 @@ def test_a_manual_action_with_a_token_records_the_token(
 def test_a_spool_added_by_hand_with_a_token_records_the_token(
     client: TestClient, ha: dict, spool_id: int
 ) -> None:
-    product_id = client.get(f"/api/v1/spools/{spool_id}", headers=admin()).json()["product"]["id"]
+    product_id = shown_spool(client, spool_id)["product"]["id"]
 
     response = client.post(
         "/api/v1/spools", json={"product_id": product_id}, headers=bearer(ha["token"])
@@ -83,7 +83,7 @@ def test_the_token_name_still_shows_once_the_token_is_revoked(
     assert client.delete(f"/api/v1/tokens/{ha['id']}", headers=admin()).status_code == 204
 
     assert _newest_event(client)["token_name"] == ha["name"]
-    [opened, _] = client.get(f"/api/v1/spools/{spool_id}", headers=admin()).json()["events"]
+    [opened, _] = shown_spool(client, spool_id)["events"]
     assert opened["token_name"] == ha["name"]
 
 
@@ -150,6 +150,6 @@ def test_activity_can_show_only_a_tokens_events(
         f"/api/v1/spools/{spool_id}/events", json={"action": "opened"}, headers=bearer(ha["token"])
     )
 
-    page = client.get("/api/v1/events?source=machine_token", headers=admin()).json()
+    found = [e for e in shown_events(client) if e["source"] == "machine_token"]
 
-    assert [(e["type"], e["token_name"]) for e in page["items"]] == [("opened", "Kitchen HA")]
+    assert [(e["type"], e["token_name"]) for e in found] == [("opened", "Kitchen HA")]

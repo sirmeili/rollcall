@@ -3,7 +3,7 @@
 //! A caller sends a bearer token, which is accepted only from the LAN, or the web app's session
 //! cookie, which is accepted from anywhere.
 //!
-//! A route that changes something needs more than this: the caller's role, and for a session the
+//! A route that changes something needs more than this: a role that may, and for a session the
 //! `X-Requested-With` header, which a page on another site can't send. Add both here with the
 //! first such route.
 
@@ -25,15 +25,27 @@ pub use sessions::RenewedCookie;
 
 /// Proof that the caller may read what a Viewer may, which is every role. A handler that takes
 /// one is run only for such a caller; anyone else is refused before it starts.
-pub struct Viewer;
+pub struct Viewer {
+    /// For a route that shows some roles more than others.
+    pub role: Role,
+}
+
+/// What a user or a machine token may do. Each role may also do what those before it may.
+#[derive(Clone, Copy, Debug, PartialEq, PartialOrd, sqlx::Type)]
+#[sqlx(rename_all = "lowercase")]
+pub enum Role {
+    Viewer,
+    Editor,
+    Admin,
+}
 
 impl FromRequestParts<App> for Viewer {
     type Rejection = Failure;
 
     async fn from_request_parts(request: &mut Parts, app: &App) -> Result<Self, Failure> {
         let Some(token) = bearer_token(&request.headers) else {
-            sessions::check(&request.headers, &request.extensions, app).await?;
-            return Ok(Self);
+            let role = sessions::check(&request.headers, &request.extensions, app).await?;
+            return Ok(Self { role });
         };
         // Without the client's address, the caller isn't on the LAN.
         let peer = request.extensions.get::<Peer>();
@@ -41,7 +53,8 @@ impl FromRequestParts<App> for Viewer {
             return Err(Failure::TokenFromOutside);
         }
         match tokens::find(&token, app).await? {
-            tokens::Kind::Admin | tokens::Kind::Machine => Ok(Self),
+            tokens::Kind::Admin => Ok(Self { role: Role::Admin }),
+            tokens::Kind::Machine(role) => Ok(Self { role }),
             tokens::Kind::Scanner => Err(Failure::ScannerMayNot),
         }
     }

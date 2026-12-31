@@ -23,7 +23,7 @@ def _matches(product: ProductDetail, query: str) -> bool:
 
 
 def _stock_lookup(call: ToolCall, arguments: StockQuery) -> list[ProductSummary]:
-    cards = stock.get_inventory(call.caller, call.session)
+    cards = stock.get_inventory(call.session)
     return [card for card in cards if _matches(card.product, arguments.query)]
 
 

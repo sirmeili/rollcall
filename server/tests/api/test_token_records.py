@@ -3,7 +3,7 @@ where a person would be named, even once it is revoked (#341): a flagged event's
 a machine token made with a token."""
 
 import pytest
-from api_helpers import admin, bearer, scan
+from api_helpers import admin, bearer, scan, shown_events
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from test_machine_tokens import make_token
@@ -33,7 +33,7 @@ def test_a_flagged_event_a_token_accepts_is_reviewed_by_the_token(
     assert response.status_code == 200, response.text
     assert response.json()["reviewed_by"] == "Kitchen HA"
     assert client.delete(f"/api/v1/tokens/{ha['id']}", headers=admin()).status_code == 204
-    [event] = client.get("/api/v1/events", headers=admin()).json()["items"]
+    [event] = shown_events(client)
     assert event["reviewed_by"] == "Kitchen HA"
 
 
@@ -46,7 +46,7 @@ def test_an_event_a_token_accepted_before_tokens_were_recorded_is_reviewed_by_a_
     event.reviewed_at = utcnow()
     db.commit()
 
-    [read] = client.get("/api/v1/events", headers=admin()).json()["items"]
+    [read] = shown_events(client)
 
     assert (read["id"], read["reviewed_by"]) == (event_id, "a token")
 
@@ -54,7 +54,7 @@ def test_an_event_a_token_accepted_before_tokens_were_recorded_is_reviewed_by_a_
 def test_an_event_not_reviewed_is_reviewed_by_no_one(client: TestClient, token: str) -> None:
     _flagged(client, token)
 
-    [read] = client.get("/api/v1/events", headers=admin()).json()["items"]
+    [read] = shown_events(client)
 
     assert read["reviewed_by"] is None
 

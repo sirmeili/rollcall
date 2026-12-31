@@ -1,0 +1,422 @@
+---
+source: tests/activity.rs
+expression: activity.review().await
+---
+{
+  "flagged_events": [
+    {
+      "id": "10000000-0000-4000-8000-00000000000d",
+      "spool_id": 7,
+      "product_name": "Black PLA Basic",
+      "color_rgba": "000000FF",
+      "type": "opened",
+      "source": "ams",
+      "occurred_at": "2026-11-07T09:00:00Z",
+      "recorded_at": "2026-11-07T09:00:00Z",
+      "flagged": true,
+      "device_id": null,
+      "device_name": null,
+      "username": null,
+      "token_name": null,
+      "reverts": null,
+      "reverted_by": null,
+      "can_undo": true,
+      "can_accept_as_new": false,
+      "reviewed_at": null,
+      "reviewed_by": null
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000009",
+      "spool_id": 5,
+      "product_name": "PLA Basic Jade White",
+      "color_rgba": "FFFFFFFF",
+      "type": "opened",
+      "source": "ams",
+      "occurred_at": "2026-11-04T09:00:00Z",
+      "recorded_at": "2026-11-04T09:00:00.250000Z",
+      "flagged": true,
+      "device_id": null,
+      "device_name": null,
+      "username": null,
+      "token_name": null,
+      "reverts": null,
+      "reverted_by": null,
+      "can_undo": true,
+      "can_accept_as_new": true,
+      "reviewed_at": null,
+      "reviewed_by": null
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000004",
+      "spool_id": 2,
+      "product_name": "Black PLA Basic",
+      "color_rgba": "000000FF",
+      "type": "received",
+      "source": "scanner",
+      "occurred_at": "2026-11-03T10:00:00Z",
+      "recorded_at": "2026-11-03T10:00:00Z",
+      "flagged": true,
+      "device_id": "shelf",
+      "device_name": "Shelf scanner",
+      "username": null,
+      "token_name": null,
+      "reverts": null,
+      "reverted_by": null,
+      "can_undo": true,
+      "can_accept_as_new": false,
+      "reviewed_at": null,
+      "reviewed_by": null
+    }
+  ],
+  "unidentified_tags": [
+    {
+      "uid": "DDDDDDDD",
+      "first_seen_at": "2026-11-09T09:00:00Z",
+      "readable": true,
+      "decoded": {
+        "tray_uid": "",
+        "material_id": "GFA00"
+      }
+    },
+    {
+      "uid": "EEEEEEEE",
+      "first_seen_at": "2026-11-09T09:00:00Z",
+      "readable": false,
+      "decoded": null
+    },
+    {
+      "uid": "CCCCCCCC",
+      "first_seen_at": "2026-11-08T09:00:00Z",
+      "readable": false,
+      "decoded": null
+    }
+  ],
+  "likely_empty": [
+    {
+      "id": 2,
+      "state": "open",
+      "product": {
+        "id": 1,
+        "display_name": "Black PLA Basic",
+        "filament_type": "PLA",
+        "color_rgba": "000000FF",
+        "material_id": "GFA00",
+        "variant_id": "A00-K00",
+        "low_stock_threshold": 2,
+        "nearly_out_pct": 20,
+        "almost_gone_pct": 0,
+        "default_price_minor": 1999,
+        "provisional": false,
+        "from_ams": false,
+        "from_catalog": false,
+        "catalog_link": {
+          "uuid": "color-black",
+          "name": "Black",
+          "line": "PLA Basic",
+          "hexes": [
+            "000000"
+          ],
+          "bambu_code": "10101",
+          "how": "tag",
+          "in_catalog": true,
+          "linked_by": null,
+          "linked_at": null,
+          "was_line": null,
+          "was_name": null,
+          "tag_link_exists": true
+        }
+      },
+      "placeholder": false,
+      "location": "AMS slot 1",
+      "remaining_pct": 0,
+      "net_weight_g": 1000,
+      "grams_left_g": 120,
+      "spool_price_minor": 0,
+      "price_minor": 0,
+      "price_source": "spool",
+      "received_at": "2026-11-01T09:00:00.123456Z",
+      "opened_at": "2026-11-02T10:11:12.100000Z",
+      "emptied_at": null,
+      "ams_slot": {
+        "printer_id": 1,
+        "printer_name": "P1S",
+        "ams_index": 0,
+        "tray_index": 0
+      }
+    },
+    {
+      "id": 5,
+      "state": "open",
+      "product": {
+        "id": 4,
+        "display_name": "PLA Basic Jade White",
+        "filament_type": "PLA",
+        "color_rgba": "FFFFFFFF",
+        "material_id": null,
+        "variant_id": null,
+        "low_stock_threshold": 0,
+        "nearly_out_pct": 15,
+        "almost_gone_pct": 5,
+        "default_price_minor": null,
+        "provisional": true,
+        "from_ams": false,
+        "from_catalog": true,
+        "catalog_link": {
+          "uuid": "color-jade",
+          "name": "Jade White",
+          "line": "PLA Basic",
+          "hexes": [
+            "FFFFFF"
+          ],
+          "bambu_code": null,
+          "how": "hand",
+          "in_catalog": true,
+          "linked_by": "a token",
+          "linked_at": "2026-10-06T08:00:00.000001Z",
+          "was_line": null,
+          "was_name": null,
+          "tag_link_exists": false
+        }
+      },
+      "placeholder": false,
+      "location": "shelf a",
+      "remaining_pct": 0,
+      "net_weight_g": 1000,
+      "grams_left_g": null,
+      "spool_price_minor": null,
+      "price_minor": null,
+      "price_source": null,
+      "received_at": "2026-11-04T09:00:00Z",
+      "opened_at": "2026-11-04T09:00:00Z",
+      "emptied_at": null,
+      "ams_slot": {
+        "printer_id": 2,
+        "printer_name": "Küche X1",
+        "ams_index": 128,
+        "tray_index": 0
+      }
+    }
+  ],
+  "possible_duplicates": [
+    {
+      "id": 4,
+      "product": {
+        "id": 5,
+        "display_name": "ÜBER TPU 95A",
+        "filament_type": "TPU",
+        "color_rgba": "112233FF",
+        "material_id": null,
+        "variant_id": null,
+        "low_stock_threshold": 0,
+        "nearly_out_pct": 15,
+        "almost_gone_pct": 5,
+        "default_price_minor": null,
+        "provisional": true,
+        "from_ams": false,
+        "from_catalog": false,
+        "catalog_link": null
+      },
+      "candidates": [
+        {
+          "id": 4,
+          "display_name": "PLA Basic Jade White",
+          "filament_type": "PLA",
+          "color_rgba": "FFFFFFFF",
+          "material_id": null,
+          "variant_id": null,
+          "low_stock_threshold": 0,
+          "nearly_out_pct": 15,
+          "almost_gone_pct": 5,
+          "default_price_minor": null,
+          "provisional": true,
+          "from_ams": false,
+          "from_catalog": true,
+          "catalog_link": {
+            "uuid": "color-jade",
+            "name": "Jade White",
+            "line": "PLA Basic",
+            "hexes": [
+              "FFFFFF"
+            ],
+            "bambu_code": null,
+            "how": "hand",
+            "in_catalog": true,
+            "linked_by": "a token",
+            "linked_at": "2026-10-06T08:00:00.000001Z",
+            "was_line": null,
+            "was_name": null,
+            "tag_link_exists": false
+          }
+        }
+      ],
+      "created_at": "2026-11-12T09:00:00Z"
+    },
+    {
+      "id": 3,
+      "product": {
+        "id": 3,
+        "display_name": "Vert forêt — PETG 森",
+        "filament_type": "PETG",
+        "color_rgba": "00AE42FF",
+        "material_id": "GFG02",
+        "variant_id": null,
+        "low_stock_threshold": 0,
+        "nearly_out_pct": 15,
+        "almost_gone_pct": 5,
+        "default_price_minor": null,
+        "provisional": true,
+        "from_ams": true,
+        "from_catalog": false,
+        "catalog_link": {
+          "uuid": null,
+          "name": null,
+          "line": null,
+          "hexes": null,
+          "bambu_code": null,
+          "how": "hand",
+          "in_catalog": false,
+          "linked_by": "Label printer",
+          "linked_at": "2026-10-05T10:00:00Z",
+          "was_line": "PETG HF",
+          "was_name": "Forest Green",
+          "tag_link_exists": false
+        }
+      },
+      "candidates": [
+        {
+          "id": 4,
+          "display_name": "PLA Basic Jade White",
+          "filament_type": "PLA",
+          "color_rgba": "FFFFFFFF",
+          "material_id": null,
+          "variant_id": null,
+          "low_stock_threshold": 0,
+          "nearly_out_pct": 15,
+          "almost_gone_pct": 5,
+          "default_price_minor": null,
+          "provisional": true,
+          "from_ams": false,
+          "from_catalog": true,
+          "catalog_link": {
+            "uuid": "color-jade",
+            "name": "Jade White",
+            "line": "PLA Basic",
+            "hexes": [
+              "FFFFFF"
+            ],
+            "bambu_code": null,
+            "how": "hand",
+            "in_catalog": true,
+            "linked_by": "a token",
+            "linked_at": "2026-10-06T08:00:00.000001Z",
+            "was_line": null,
+            "was_name": null,
+            "tag_link_exists": false
+          }
+        }
+      ],
+      "created_at": "2026-11-12T09:00:00Z"
+    },
+    {
+      "id": 1,
+      "product": {
+        "id": 1,
+        "display_name": "Black PLA Basic",
+        "filament_type": "PLA",
+        "color_rgba": "000000FF",
+        "material_id": "GFA00",
+        "variant_id": "A00-K00",
+        "low_stock_threshold": 2,
+        "nearly_out_pct": 20,
+        "almost_gone_pct": 0,
+        "default_price_minor": 1999,
+        "provisional": false,
+        "from_ams": false,
+        "from_catalog": false,
+        "catalog_link": {
+          "uuid": "color-black",
+          "name": "Black",
+          "line": "PLA Basic",
+          "hexes": [
+            "000000"
+          ],
+          "bambu_code": "10101",
+          "how": "tag",
+          "in_catalog": true,
+          "linked_by": null,
+          "linked_at": null,
+          "was_line": null,
+          "was_name": null,
+          "tag_link_exists": true
+        }
+      },
+      "candidates": [
+        {
+          "id": 2,
+          "display_name": "Silk \"Dawn\" \\ Radiance",
+          "filament_type": "PLA",
+          "color_rgba": "EC984CFF",
+          "material_id": "GFA05",
+          "variant_id": "A05-M1",
+          "low_stock_threshold": 0,
+          "nearly_out_pct": 15,
+          "almost_gone_pct": 5,
+          "default_price_minor": null,
+          "provisional": false,
+          "from_ams": false,
+          "from_catalog": false,
+          "catalog_link": {
+            "uuid": "color-dawn",
+            "name": "Dawn Radiance",
+            "line": "PLA Silk Multi-Color",
+            "hexes": [
+              "EC984C",
+              "6CD4BC",
+              "A66EB9"
+            ],
+            "bambu_code": null,
+            "how": "hand",
+            "in_catalog": true,
+            "linked_by": "frank",
+            "linked_at": "2026-10-03T09:30:15.120000Z",
+            "was_line": null,
+            "was_name": null,
+            "tag_link_exists": true
+          }
+        },
+        {
+          "id": 4,
+          "display_name": "PLA Basic Jade White",
+          "filament_type": "PLA",
+          "color_rgba": "FFFFFFFF",
+          "material_id": null,
+          "variant_id": null,
+          "low_stock_threshold": 0,
+          "nearly_out_pct": 15,
+          "almost_gone_pct": 5,
+          "default_price_minor": null,
+          "provisional": true,
+          "from_ams": false,
+          "from_catalog": true,
+          "catalog_link": {
+            "uuid": "color-jade",
+            "name": "Jade White",
+            "line": "PLA Basic",
+            "hexes": [
+              "FFFFFF"
+            ],
+            "bambu_code": null,
+            "how": "hand",
+            "in_catalog": true,
+            "linked_by": "a token",
+            "linked_at": "2026-10-06T08:00:00.000001Z",
+            "was_line": null,
+            "was_name": null,
+            "tag_link_exists": false
+          }
+        }
+      ],
+      "created_at": "2026-11-10T09:00:00Z"
+    }
+  ]
+}

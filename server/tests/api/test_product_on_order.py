@@ -1,7 +1,7 @@
 """On order on the product summary: the inventory list and the single product read it from the
 product's shopping list item, 0 when it has none."""
 
-from api_helpers import CSRF, admin, scan, signed_in
+from api_helpers import CSRF, admin, scan, shown_inventory, shown_product, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -11,8 +11,6 @@ from test_shopping_list_on_order import on_order_path, ordered_path
 from rollcall.db.models import Product
 from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
-
-INVENTORY = "/api/v1/inventory"
 
 
 def _product(db: Session, name: str) -> Product:
@@ -25,12 +23,12 @@ def _product(db: Session, name: str) -> Product:
 
 
 def _on_order(client: TestClient) -> dict[str, int]:
-    body = client.get(INVENTORY).json()
+    body = shown_inventory(client)
     return {item["product"]["display_name"]: item["on_order"] for item in body}
 
 
 def _product_on_order(client: TestClient, product_id: int) -> int:
-    return client.get(f"/api/v1/products/{product_id}").json()["on_order"]
+    return shown_product(client, product_id)["on_order"]
 
 
 def test_the_inventory_list_gives_each_products_on_order_and_0_with_no_item(

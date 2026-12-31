@@ -21,9 +21,9 @@ pub enum Failure {
     TokenFromOutside,
     ScannerMayNot,
     TooLarge,
-    /// There is nothing at this path.
-    NotFound,
-    /// What is wrong with the query's values.
+    /// There is no such thing, or nothing at this path. The text says what.
+    NotFound(&'static str),
+    /// What is wrong with the values in the URL.
     Invalid(Vec<Problem>),
     /// The Python server hasn't started yet, or is down.
     Starting,
@@ -65,7 +65,7 @@ impl IntoResponse for Failure {
                 detail(StatusCode::FORBIDDEN, "scanners cannot use this endpoint")
             }
             Self::TooLarge => detail(StatusCode::PAYLOAD_TOO_LARGE, "Request body too large"),
-            Self::NotFound => detail(StatusCode::NOT_FOUND, "Not Found"),
+            Self::NotFound(what) => detail(StatusCode::NOT_FOUND, what),
             Self::Invalid(problems) => detail(StatusCode::UNPROCESSABLE_ENTITY, problems),
             Self::Starting => starting(),
             Self::Broken(reason) => {

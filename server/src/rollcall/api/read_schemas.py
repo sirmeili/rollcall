@@ -7,13 +7,6 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 
-class Page[T](BaseModel):
-    items: list[T]
-    total: int = Field(description="Matching items across all pages")
-    limit: int
-    offset: int
-
-
 class CatalogLinkOut(BaseModel):
     """A product's catalog link. The color's fields are null when it is no longer in the
     catalog (a manual link to a color OFDB dropped)."""
@@ -192,30 +185,3 @@ class SpoolDetail(SpoolRow, SpoolHeld):
     notes: str | None
     tags: list[TagOut]
     events: list[EventOut] = Field(description="Newest first")
-
-
-class UnidentifiedTag(BaseModel):
-    uid: str
-    first_seen_at: datetime
-    readable: bool = Field(description="False if the tag's blocks could not be decoded")
-    decoded: dict[str, Any] | None
-
-
-class PossibleDuplicateOut(BaseModel):
-    id: int
-    product: ProductDetail = Field(description="The product the scan made")
-    candidates: list[ProductDetail] = Field(
-        description='The "From the catalog" products it may be the same as, oldest first'
-    )
-    created_at: datetime
-
-
-class ReviewOut(BaseModel):
-    flagged_events: list[EventOut] = Field(description="Flagged and not undone, newest first")
-    unidentified_tags: list[UnidentifiedTag]
-    likely_empty: list[SpoolRow] = Field(
-        description="Open spools the AMS reports at 0%, not dismissed"
-    )
-    possible_duplicates: list[PossibleDuplicateOut] = Field(
-        description="Waiting for Same product or Keep separate, newest first"
-    )

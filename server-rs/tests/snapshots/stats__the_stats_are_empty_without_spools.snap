@@ -1,0 +1,12 @@
+---
+source: tests/stats.rs
+expression: answer.summary()
+---
+200 {"from":"2026-01-15","to":"2026-02-01","group":"month","grams_used":{"grams":0,"provisional":false},"filament_cost":{"known_minor":0,"unpriced_grams":0,"provisional":false},"spools_emptied":0,"periods":[{"start":"2026-01-01","grams_used":{"grams":0,"provisional":false},"filament_cost":{"known_minor":0,"unpriced_grams":0,"provisional":false},"spools_emptied":0},{"start":"2026-02-01","grams_used":{"grams":0,"provisional":false},"filament_cost":{"known_minor":0,"unpriced_grams":0,"provisional":false},"spools_emptied":0}],"by_product":[],"by_line":[],"by_material":[],"by_person":[],"open_durations":[],"open_now":[]}
+content-length: 619
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/json
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1

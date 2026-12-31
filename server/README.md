@@ -2,7 +2,7 @@
 
 The FastAPI server for RollCall, and the Docker image it ships in. See the [repository README](../README.md) for the project overview.
 
-The server is moving to Rust, one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)). In the image, a Rust front door runs it as its child process, brings the database up to date before that, and answers health and the spool list itself: see [server-rs/README.md](../server-rs/README.md).
+The server is moving to Rust, one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)). In the image, a Rust front door runs it as its child process, brings the database up to date before that, and answers health and the stock, Activity, Review and Stats pages' reads itself: see [server-rs/README.md](../server-rs/README.md).
 
 ## Development
 
@@ -55,7 +55,7 @@ $env:ADMIN_TOKEN = "choose-a-long-random-value"
 sh ../server-rs/dev/run.sh --listen 127.0.0.1:8000
 ```
 
-This is the whole server: the front door, which needs Rust and Linux, with the Python server behind it. On Windows, run it in a container ([server-rs/README.md](../server-rs/README.md#on-windows)). The Python server also runs alone, anywhere, on a database already made ([Development](#development), Migrations), with `uv run uvicorn rollcall.main:create_app --factory`, but without what has moved to Rust: health, the spool list, the web app and the API docs.
+This is the whole server: the front door, which needs Rust and Linux, with the Python server behind it. On Windows, run it in a container ([server-rs/README.md](../server-rs/README.md#on-windows)). The Python server also runs alone, anywhere, on a database already made ([Development](#development), Migrations), with `uv run uvicorn rollcall.main:create_app --factory`, but without what has moved to Rust: health, the stock, Activity, Review and Stats pages' reads, the web app and the API docs.
 
 This listens on `127.0.0.1` only, so other machines cannot reach it. For scanners and the phone app, which connect over the LAN, listen on every address:
 

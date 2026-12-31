@@ -1,0 +1,74 @@
+---
+source: tests/stock.rs
+expression: answers
+---
+[
+  {
+    "query": "?sort=price",
+    "answer": {
+      "detail": [
+        {
+          "type": "enum",
+          "loc": [
+            "query",
+            "sort"
+          ],
+          "msg": "Input should be 'name' or 'low_stock'"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?sort=",
+    "answer": {
+      "detail": [
+        {
+          "type": "enum",
+          "loc": [
+            "query",
+            "sort"
+          ],
+          "msg": "Input should be 'name' or 'low_stock'"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?sort=Name",
+    "answer": {
+      "detail": [
+        {
+          "type": "enum",
+          "loc": [
+            "query",
+            "sort"
+          ],
+          "msg": "Input should be 'name' or 'low_stock'"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?sort=price&type=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "answer": {
+      "detail": [
+        {
+          "type": "string_too_long",
+          "loc": [
+            "query",
+            "type"
+          ],
+          "msg": "String should have at most 32 characters"
+        },
+        {
+          "type": "enum",
+          "loc": [
+            "query",
+            "sort"
+          ],
+          "msg": "Input should be 'name' or 'low_stock'"
+        }
+      ]
+    }
+  }
+]

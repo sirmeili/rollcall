@@ -8,7 +8,6 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
 from rollcall.api import (
-    activity,
     auth,
     catalog,
     collections,
@@ -31,8 +30,6 @@ from rollcall.api import (
     setup,
     shopping_list,
     shopping_suggestions,
-    stats,
-    stock,
     tokens,
     users,
 )
@@ -65,7 +62,7 @@ from rollcall.poll import Poll
 from rollcall.print_requests import filament_retry, holders, needs, printer_moves
 from rollcall.print_requests.files import MAX_MODEL_BYTES, ModelFiles, files_dir
 from rollcall.print_requests.interface import Clock, Parts
-from rollcall.print_requests.job_requests import JOB_REQUESTS, requesters
+from rollcall.print_requests.job_requests import JOB_REQUESTS
 from rollcall.print_requests.photos import MAX_PHOTO_BYTES, Photos
 from rollcall.print_requests.refused import Refused
 from rollcall.printer.manager import PrinterManager
@@ -229,8 +226,6 @@ def create_app(
     app.state.holder_reader = holders.holding_requests
     # The Printer page names the requests its printers and jobs are for through this.
     app.state.job_request_reader = JOB_REQUESTS
-    # Stats name whose use a print job linked to a request is through this (#383).
-    app.state.job_requesters = requesters
     app.state.request_needs_reader = needs.request_needs
     app.add_exception_handler(RequestValidationError, validation_error)
     app.add_exception_handler(Refused, requests.refused)
@@ -247,9 +242,7 @@ def create_app(
     for module in (
         auth,
         scans,
-        stock,
         edits,
-        activity,
         review,
         devices,
         print_jobs,
@@ -264,7 +257,6 @@ def create_app(
         catalog,
         shopping_list,
         shopping_suggestions,
-        stats,
         request_files,
         request_holds,
         request_job_usage,

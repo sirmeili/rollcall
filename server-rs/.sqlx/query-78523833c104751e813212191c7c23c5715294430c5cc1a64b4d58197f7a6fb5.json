@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT product_id, on_order FROM shopping_list_item",
+  "describe": {
+    "columns": [
+      {
+        "name": "product_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_list_item",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "name": "on_order",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_list_item",
+            "name": "on_order"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "78523833c104751e813212191c7c23c5715294430c5cc1a64b4d58197f7a6fb5"
+}

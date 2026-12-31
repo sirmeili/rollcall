@@ -4,7 +4,7 @@ every sync, moved along OFDB's merges, and kept when their color leaves the cata
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, scan, signed_in
+from api_helpers import CSRF, scan, shown_product, shown_products, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import FakeSource, changed_export, export, gz, ok, refresh, variant
@@ -25,7 +25,7 @@ def product_id(client: TestClient, token: str) -> int:
     """A scanned PLA Basic Black, linked from its tag by the sync."""
     scan(client, token, BLACK, "received")
     refresh(client)
-    return client.get("/api/v1/products", headers=admin()).json()[0]["id"]
+    return shown_products(client)[0]["id"]
 
 
 def _link(client: TestClient, product_id: int, color: str | None) -> Any:
@@ -35,9 +35,7 @@ def _link(client: TestClient, product_id: int, color: str | None) -> Any:
 
 
 def _read(client: TestClient, product_id: int) -> dict[str, Any]:
-    return client.get(f"/api/v1/products/{product_id}", headers=admin()).json()["product"][
-        "catalog_link"
-    ]
+    return shown_product(client, product_id)["product"]["catalog_link"]
 
 
 def test_an_editor_links_a_product_by_hand(editor: TestClient, product_id: int) -> None:
@@ -198,7 +196,7 @@ def test_a_color_another_product_is_linked_to_is_refused(
 
     assert response.status_code == 422
     assert response.json()["detail"] == "Black PLA Basic is already linked to that color."
-    assert editor.get(f"/api/v1/products/{made['id']}").json()["product"]["catalog_link"] is None
+    assert shown_product(editor, made["id"])["product"]["catalog_link"] is None
 
 
 def test_a_product_may_be_linked_by_hand_to_its_own_color(
@@ -245,7 +243,7 @@ def test_a_manual_link_and_a_name_are_saved_in_one_update(
     )
 
     assert response.status_code == 200, response.text
-    product = editor.get(f"/api/v1/products/{made}").json()["product"]
+    product = shown_product(editor, made)["product"]
     assert product["display_name"] == "Jade White PLA Basic"
     assert product["catalog_link"]["uuid"] == "var-jade"
     assert product["catalog_link"]["how"] == "hand"
@@ -256,15 +254,13 @@ def test_a_manual_link_alone_leaves_the_name(client: TestClient, editor: TestCli
 
     assert _link(editor, made, "var-jade").status_code == 200
 
-    product = editor.get(f"/api/v1/products/{made}").json()["product"]
+    product = shown_product(editor, made)["product"]
     assert product["display_name"] == "PLA #FFFFFF"
     assert product["catalog_link"]["uuid"] == "var-jade"
 
 
 def _name(client: TestClient, product_id: int) -> str:
-    return client.get(f"/api/v1/products/{product_id}", headers=admin()).json()["product"][
-        "display_name"
-    ]
+    return shown_product(client, product_id)["product"]["display_name"]
 
 
 @pytest.mark.parametrize(

@@ -6,16 +6,21 @@ use std::sync::Arc;
 use axum::Router;
 use axum::handler::Handler;
 use axum::middleware::{from_fn, from_fn_with_state};
-use axum::routing::{MethodRouter, any, get, post};
+use axum::routing::{MethodRouter, any, get, patch, post};
 
 use crate::answers::only_get;
 use crate::api_docs;
 use crate::around::around;
 use crate::database::Database;
+use crate::events::list_events;
 use crate::forward::forward;
 use crate::health::get_health;
+use crate::inventory::{get_inventory, get_product};
+use crate::products::list_products;
+use crate::review::get_review;
 use crate::settings::Settings;
-use crate::spools::list_spools;
+use crate::spools::{get_spool, list_spools};
+use crate::stats::get_stats;
 use crate::unrouted::{forward_the_api, web_app_or_nothing};
 use crate::web_app::WebApp;
 
@@ -39,10 +44,26 @@ pub fn routes(app: App) -> Router {
         .layer(from_fn_with_state(app.clone(), forward_the_api));
     Router::new()
         .route("/api/v1/health", read_only(get(get_health)))
-        // Adding and changing spools is still the Python server's.
+        .route("/api/v1/inventory", read_only(get(get_inventory)))
+        .route("/api/v1/events", read_only(get(list_events)))
+        .route("/api/v1/review", read_only(get(get_review)))
+        .route("/api/v1/stats", read_only(get(get_stats)))
+        // Adding and changing products and spools is still the Python server's.
+        .route(
+            "/api/v1/products",
+            read_only(get(list_products)).merge(post(forward)),
+        )
+        .route(
+            "/api/v1/products/{id}",
+            read_only(get(get_product)).merge(patch(forward)),
+        )
         .route(
             "/api/v1/spools",
             read_only(get(list_spools)).merge(post(forward).patch(forward)),
+        )
+        .route(
+            "/api/v1/spools/{id}",
+            read_only(get(get_spool)).merge(patch(forward)),
         )
         // Not in the API's document, so it is named here until it moves.
         .route("/mcp", any(forward))

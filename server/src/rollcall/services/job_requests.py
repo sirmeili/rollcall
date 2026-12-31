@@ -1,10 +1,10 @@
 """The print requests the Printer page and Home Assistant name: each printer's Next to print
 request, the request a print job belongs to, and the collection a print job was put in
-directly (#419); and, for each person's use in stats (#383), whose use each print job is.
+directly (#419).
 
 Print jobs name no request, and Inventory never imports Print Requests (ADR-0014). So the
-app wires in a `JobRequestReader` and a `JobRequesters` at start
-(`print_requests/job_requests.py`) that answer them (ADR-0020).
+app wires in a `JobRequestReader` at start (`print_requests/job_requests.py`) that answers
+them (ADR-0020).
 """
 
 from collections.abc import Collection
@@ -64,13 +64,4 @@ class JobRequestReader(Protocol):
     def collected(self, session: Session, job_ids: Collection[int]) -> dict[int, JobCollection]:
         """The collection each print job was put in directly, by job ID; jobs in none are
         left out."""
-        ...
-
-
-class JobRequesters(Protocol):
-    def __call__(self, session: Session, job_ids: Collection[int]) -> dict[int, int | None]:
-        """Whose use these print jobs are, by job ID: the user ID of the requester of the
-        request each job belongs to, or of the owner of the collection it was put in
-        directly (None when the collection has none: Unassigned). Jobs in neither are left
-        out."""
         ...

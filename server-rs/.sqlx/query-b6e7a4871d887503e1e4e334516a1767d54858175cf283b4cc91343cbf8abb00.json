@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        -- The lines a material ID is sold in, through the Bambu codes of both. A color has a\n        -- code only if all of its sizes have the same one.\n        WITH sold AS (\n            SELECT DISTINCT bambu_color_code.filament_id AS material_id,\n                            catalog_variant.filament_uuid AS line_uuid\n            FROM (SELECT variant_uuid, min(article_number) AS code FROM catalog_size\n                  GROUP BY variant_uuid HAVING count(DISTINCT article_number) = 1) AS color\n            JOIN catalog_variant ON catalog_variant.uuid = color.variant_uuid\n            JOIN bambu_color_code ON bambu_color_code.bambu_code = color.code\n        )\n        SELECT product.id AS \"id!\", catalog_filament.name AS \"line!\"\n        FROM product\n        LEFT JOIN catalog_variant AS linked\n            ON linked.uuid = coalesce(product.catalog_manual_uuid, product.catalog_auto_uuid)\n        JOIN catalog_filament ON catalog_filament.uuid = coalesce(\n            linked.filament_uuid,\n            (SELECT min(line_uuid) FROM sold WHERE sold.material_id = product.material_id\n             HAVING count(*) = 1))\n        WHERE product.id IN (SELECT value FROM json_each(?))\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "line!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_filament",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "b6e7a4871d887503e1e4e334516a1767d54858175cf283b4cc91343cbf8abb00"
+}
