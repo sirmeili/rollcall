@@ -24,8 +24,8 @@ from rollcall.db.models import MachineToken
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
 
-# A route that every role may read.
-A_READ = "/api/v1/shopping-list"
+# A route that an Editor may read.
+A_READ = "/api/v1/print-jobs"
 
 
 @pytest.mark.parametrize(("method", "path", "needed"), ROUTES)
@@ -44,7 +44,7 @@ def test_a_token_is_limited_to_its_role(
 
 
 def test_a_revoked_token_is_refused_at_once(client: TestClient) -> None:
-    made = make_token(client)
+    made = make_token(client, Role.EDITOR)
     assert client.get(A_READ, headers=bearer(made["token"])).status_code == 200
 
     revoke_token(client, made["id"])
@@ -56,7 +56,7 @@ def test_a_machine_token_from_before_the_rename_still_works(
     client: TestClient, db: Session
 ) -> None:
     old_token = "ftm_" + "B" * 43  # noqa: S105 - test value
-    db.add(MachineToken(name="Home Assistant", role=Role.VIEWER, token_hash=hash_token(old_token)))
+    db.add(MachineToken(name="Home Assistant", role=Role.EDITOR, token_hash=hash_token(old_token)))
     db.commit()
 
     assert client.get(A_READ, headers=bearer(old_token)).status_code == 200

@@ -5,9 +5,8 @@ import sys
 from pathlib import Path
 
 import pytest
-from api_helpers import bearer
+from api_helpers import shown_catalog
 from fastapi.testclient import TestClient
-from ofdb_fake import refresh
 from test_owned_colors import by_hand
 
 from rollcall.domain.enums import Role
@@ -15,8 +14,6 @@ from rollcall.domain.enums import Role
 sys.path.insert(0, str(Path(__file__).parent.parent / "mcp_server"))
 
 from mcp_helpers import call_tool, machine_token  # noqa: E402
-
-CATALOG = "/api/v1/catalog"
 
 
 def _keeping(catalog: dict, names: list[str]) -> dict:
@@ -43,22 +40,20 @@ def _keeping(catalog: dict, names: list[str]) -> dict:
     ],
 )
 def test_catalog_search_gives_the_catalog_read_of_the_colors_matching_every_word(
-    client: TestClient, role: Role, query: str, names: list[str]
+    client: TestClient, catalog: None, role: Role, query: str, names: list[str]
 ) -> None:
-    refresh(client)
     agent = machine_token(client, role)
-    catalog = client.get(CATALOG, headers=bearer(agent)).json()
+    read = shown_catalog(client)
 
     found = call_tool(client, agent, "catalog_search", {"query": query})
 
-    assert found == _keeping(catalog, names)
+    assert found == _keeping(read, names)
     assert [color["name"] for line in found["lines"] for color in line["colors"]] == names
 
 
 def test_catalog_search_gives_ids_catalog_names_bambu_codes_and_whether_owned(
-    client: TestClient,
+    client: TestClient, catalog: None
 ) -> None:
-    refresh(client)
     by_hand(client, "Black PLA", "050505FF", "var-black", "opened")
 
     found = call_tool(client, machine_token(client), "catalog_search", {"query": "pla basic"})

@@ -5,19 +5,22 @@ import sys
 from pathlib import Path
 
 import pytest
-from api_helpers import CSRF, bearer, signed_in
+from api_helpers import CSRF, shown_shopping_list, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from mcp_helpers import call_tool, machine_token
+from sqlalchemy import select
+from stock_helpers import saved, set_on_order
 
+from rollcall.db.models import Product, User
+from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
+from rollcall.services.shopping_list import add_by_hand
 
 # The print request tests' helpers: Requesters, stock on the shelf, and request bodies.
 sys.path.insert(0, str(Path(__file__).parent.parent / "requests"))
 
 from request_helpers import REQUESTS, person, stock, submitted  # noqa: E402
-
-LIST = "/api/v1/shopping-list"
 
 
 @pytest.fixture
@@ -41,21 +44,21 @@ def shopping(app: FastAPI, client: TestClient, token: str) -> None:
         headers=CSRF,
     )
     assert approved.status_code == 200, approved.text
-    added = frank.post(
-        f"{LIST}/hand-reasons", json={"product_id": white, "spools": 2}, headers=CSRF
-    )
-    assert added.status_code == 200, added.text
-    ordered = frank.put(f"{LIST}/items/{white}/on-order", json={"on_order": 1}, headers=CSRF)
-    assert ordered.status_code == 200, ordered.text
+    with saved(client) as session:
+        by = session.scalars(select(User).where(User.username == "frank")).one()
+        add_by_hand(session, session.get_one(Product, white), 2, by.id, utcnow())
+    set_on_order(client, white, 1)
 
 
 @pytest.mark.usefixtures("shopping")
 @pytest.mark.parametrize("role", [Role.VIEWER, Role.EDITOR, Role.ADMIN])
 def test_shopping_list_gives_the_shopping_list_read(client: TestClient, role: Role) -> None:
-    agent = machine_token(client, role)
-    read = client.get(LIST, headers=bearer(agent)).json()
+    read = shown_shopping_list(client)  # as an Admin sees it
+    if role is Role.VIEWER:
+        [reason] = [r for i in read["not_in_catalog"] for r in i["reasons"] if "short_g" in r]
+        reason["request_id"] = reason["title"] = None
 
-    found = call_tool(client, agent, "shopping_list", {})
+    found = call_tool(client, machine_token(client, role), "shopping_list", {})
 
     assert found == read
 

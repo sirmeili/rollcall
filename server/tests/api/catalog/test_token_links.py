@@ -1,52 +1,29 @@
-"""A manual catalog link a machine token sets records the token, and the link names it, even
-once it is revoked (#341)."""
+"""Who a catalog link says it was linked by, when no one is recorded (#341)."""
 
 from typing import Any
 
 import pytest
 from api_helpers import (
-    bearer,
-    make_token,
     shown_product,
     shown_products,
 )
 from fastapi.testclient import TestClient
-from ofdb_fake import refresh
 from sqlalchemy.orm import Session
 from stock_helpers import Roll, scan
 
 from rollcall.db.models import Product
 from rollcall.db.types import utcnow
-from rollcall.domain.enums import Role
 
 
 @pytest.fixture
-def product_id(client: TestClient, token: str) -> int:
-    """A scanned PLA Basic Black, linked from its tag by the sync."""
+def product_id(client: TestClient, token: str, catalog: None) -> int:
+    """A scanned PLA Basic Black, linked from its tag."""
     scan(client, token, Roll(variant_id="A00-K0"), "received")
-    refresh(client)
     return shown_products(client)[0]["id"]
 
 
 def _read(client: TestClient, product_id: int) -> dict[str, Any]:
     return shown_product(client, product_id)["product"]["catalog_link"]
-
-
-def test_a_from_the_catalog_product_a_token_adds_is_linked_by_the_token(
-    client: TestClient,
-) -> None:
-    refresh(client)
-    ha = make_token(client, Role.EDITOR, name="Kitchen HA")
-
-    body = client.post(
-        "/api/v1/shopping-list/hand-reasons",
-        json={"catalog_color": "var-jade", "spools": 1},
-        headers=bearer(ha["token"]),
-    ).json()
-
-    [line] = body["lines"]
-    [item] = line["items"]
-    assert item["product"]["catalog_link"]["linked_by"] == "Kitchen HA"
 
 
 def test_a_link_a_token_set_before_tokens_were_recorded_is_linked_by_a_token(

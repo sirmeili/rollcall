@@ -3,12 +3,10 @@ from contextlib import ExitStack, asynccontextmanager
 from datetime import datetime
 from functools import partial
 
-import httpx
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
 from rollcall.api import (
-    catalog,
     collections,
     print_jobs,
     printers,
@@ -19,8 +17,6 @@ from rollcall.api import (
     request_photos,
     request_print_jobs,
     requests,
-    shopping_list,
-    shopping_suggestions,
 )
 from rollcall.api import settings as app_settings
 from rollcall.api.errors import validation_error
@@ -61,9 +57,6 @@ from rollcall.push.keys import vapid_keys
 from rollcall.push.sender import PushSender
 from rollcall.push.transport import TOKEN_URL, HttpPushTransport, PushTransport
 from rollcall.services.backup import BackupScheduler
-from rollcall.db.catalog_models import CatalogSource
-from rollcall.services.catalog_schedule import CatalogScheduler
-from rollcall.services.catalog_sync import CatalogSyncer
 from rollcall.services.printers import seed_printers
 from rollcall.services.stock_changes import on_change
 
@@ -85,14 +78,13 @@ def _backups(
 def create_app(
     settings: Settings | None = None,
     *,
-    catalog_transport: httpx.BaseTransport | None = None,
     mail_transport: MailTransport | None = None,
     push_transport: PushTransport | None = None,
     poll_clock: Callable[[], datetime] = utcnow,
 ) -> FastAPI:
-    """The server. `catalog_transport` replaces the network for catalog syncs,
-    `mail_transport` the SMTP sender for emails, `push_transport` the push services for
-    phone notifications and `poll_clock` the database poll's clock, in tests."""
+    """The server. `mail_transport` replaces the SMTP sender for emails,
+    `push_transport` the push services for phone notifications and `poll_clock` the database
+    poll's clock, in tests."""
     settings = settings or Settings()
     mail_transport = mail_transport or SmtpSender()
     push_transport = push_transport or HttpPushTransport(
@@ -174,20 +166,6 @@ def create_app(
             app.state.poll = poll
             poll.start()
             stack.callback(poll.stop)
-            catalog = CatalogSyncer(
-                app.state.session_factory,
-                transport=catalog_transport,
-                urls={
-                    CatalogSource.OFDB: settings.test_ofdb_url,
-                    CatalogSource.BAMBUSTUDIO: settings.test_bambustudio_url,
-                },
-            )
-            app.state.catalog = catalog
-            catalog_scheduler = CatalogScheduler(
-                catalog, schedule=store.catalog_sync, time_zone=store.time_zone
-            )
-            catalog_scheduler.start()
-            stack.callback(catalog_scheduler.stop)
             backup_failed = backup_failed_sender(app.state.session_factory, notifier)
             backups = _backups(settings, store, backup_failed)
             app.state.backups = backups
@@ -219,9 +197,6 @@ def create_app(
         print_jobs,
         printers,
         app_settings,
-        catalog,
-        shopping_list,
-        shopping_suggestions,
         request_files,
         request_holds,
         request_job_usage,

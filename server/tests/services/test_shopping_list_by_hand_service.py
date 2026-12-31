@@ -15,11 +15,9 @@ from rollcall.services.catalog_links import UnknownColor, catalog_link, set_manu
 from rollcall.services.shopping_list import (
     HandAdded,
     LowStock,
-    NoSuchReason,
     ShoppingHistoryEntry,
     add_by_hand,
     product_for_color,
-    remove_hand_reason,
 )
 
 NOW = datetime(2026, 11, 21, 12, 0, tzinfo=UTC)
@@ -109,49 +107,16 @@ def test_a_from_the_catalog_product_added_by_hand_is_listed_in_its_line(
     assert items(session) == {"jade PLA Basic": 2}
 
 
-def test_a_hand_added_reason_can_be_removed(session: Session, frank: User) -> None:
-    black = product(session, "Black", threshold=1)
-    first = add_by_hand(session, black, 2, frank.id, NOW)
-    add_by_hand(session, black, 3, frank.id, NOW)
-
-    remove_hand_reason(session, first.id, frank.id, NOW)
-
-    assert items(session) == {"Black": 2 + 3}
-
-
-def test_a_product_leaves_the_list_once_its_only_hand_reason_is_removed(
+def test_adding_by_hand_goes_into_the_items_history_newest_first(
     session: Session, frank: User
 ) -> None:
     black = product(session, "Black", threshold=0)
-    reason = add_by_hand(session, black, 2, frank.id, NOW)
-
-    remove_hand_reason(session, reason.id, frank.id, NOW)
-
-    assert items(session) == {}
-
-
-def test_removing_a_reason_that_is_not_there_is_refused(session: Session, frank: User) -> None:
-    black = product(session, "Black", threshold=0)
-    reason = add_by_hand(session, black, 2, frank.id, NOW)
-    remove_hand_reason(session, reason.id, frank.id, NOW)
-
-    with pytest.raises(NoSuchReason):
-        remove_hand_reason(session, reason.id, frank.id, NOW)
-
-
-def test_adding_and_removing_by_hand_go_into_the_items_history_newest_first(
-    session: Session, frank: User
-) -> None:
-    black = product(session, "Black", threshold=0)
-    later = NOW + timedelta(hours=1)
-    first = add_by_hand(session, black, 2, frank.id, NOW)
+    add_by_hand(session, black, 2, frank.id, NOW)
     add_by_hand(session, black, 1, None, NOW + timedelta(minutes=30))
-    remove_hand_reason(session, first.id, frank.id, later)
 
     [item] = shopping_list.read(session).not_in_catalog
 
     assert item.shopping_history == [
-        ShoppingHistoryEntry(ShoppingAction.REMOVED_BY_HAND, 2, None, 0, "frank", later),
         ShoppingHistoryEntry(
             ShoppingAction.ADDED_BY_HAND, 1, None, 0, "a token", NOW + timedelta(minutes=30)
         ),

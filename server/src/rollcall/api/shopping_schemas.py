@@ -1,4 +1,4 @@
-"""The shopping list as the web app reads it, and the changes Editors and Admins make."""
+"""The shopping list as the MCP tools read it, and the spools they add by hand."""
 
 from datetime import datetime
 from typing import Annotated, Literal, Self
@@ -8,7 +8,6 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from rollcall.api.read_schemas import ProductDetail
 from rollcall.api.schemas import Strict
 from rollcall.domain.enums import ShoppingAction
-from rollcall.services.grams import MAX_NET_WEIGHT_G
 from rollcall.services.shopping_list import SizeFrom
 
 # More than anyone would buy at once; it only stops absurd input.
@@ -146,26 +145,3 @@ class HandReasonIn(Strict):
         if (self.product_id is None) == (self.catalog_color is None):
             raise ValueError("give a product_id or a catalog_color, not both")
         return self
-
-
-class OrderedIn(Strict):
-    """Spools just ordered, added to the item's on order."""
-
-    spools: int = Field(ge=1, le=MAX_SPOOLS)
-
-
-class OnOrderIn(Strict):
-    """The item's on order, set by hand to fix a typo or a cancelled order."""
-
-    on_order: int = Field(ge=0, le=MAX_SPOOLS)
-
-
-class SizeIn(Strict):
-    """The size to turn the item's requests' grams into spools with."""
-
-    size_g: int = Field(ge=1, le=MAX_NET_WEIGHT_G)
-
-
-class SuggestionIn(HandReasonIn):
-    """Spools to suggest of exactly one of a product or a catalog color (its OFDB UUID). A
-    catalog color gets no product until an Editor or Admin adds the suggestion."""

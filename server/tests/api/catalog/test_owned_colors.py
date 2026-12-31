@@ -4,17 +4,15 @@ similar in-stock colors."""
 
 from typing import Any
 
+import catalog_rows
 import pytest
-from api_helpers import admin, shown_products
+from api_helpers import shown_catalog, shown_products
 from fastapi.testclient import TestClient
-from ofdb_fake import FakeSource, changed_export, gz, ok, refresh
-from stock_helpers import Roll, act, add_product, add_spool, link, scan
-
-CATALOG = "/api/v1/catalog"
+from stock_helpers import Roll, act, add_product, add_spool, link, saved, scan, set_on_order
 
 
 def colors(client: TestClient) -> dict[str, dict[str, Any]]:
-    body = client.get(CATALOG, headers=admin()).json()
+    body = shown_catalog(client)
     return {c["name"]: c for line in body["lines"] for c in line["colors"]}
 
 
@@ -30,12 +28,11 @@ def by_hand(client: TestClient, name: str, rgba: str, color: str, *actions: str)
 
 
 @pytest.fixture
-def shelf(client: TestClient, token: str) -> dict[str, int]:
+def shelf(client: TestClient, token: str, catalog: None) -> dict[str, int]:
     """Scanned PLA Basic Black (sealed, linked from its tag); a hand-added "Black PLA"
     linked by hand to Black (open); "Jade PLA" linked to Jade White and empty; and an
     unlinked black PETG (open). Black PLA is linked first: a color another product has is
     refused by hand, but a scan's automatic link can still share it."""
-    refresh(client)
     black_pla = by_hand(client, "Black PLA", "050505FF", "var-black", "opened")
     scan(client, token, Roll(variant_id="A00-K0"), "received")
     petg = Roll(
@@ -53,9 +50,7 @@ def shelf(client: TestClient, token: str) -> dict[str, int]:
     return ids
 
 
-def test_a_color_shows_its_bambu_code(client: TestClient) -> None:
-    refresh(client)
-
+def test_a_color_shows_its_bambu_code(client: TestClient, catalog: None) -> None:
     found = colors(client)
 
     assert found["Black"]["bambu_code"] == "10101"
@@ -120,8 +115,7 @@ def test_unlinked_colors_are_not_owned(client: TestClient, shelf: dict[str, int]
     )
 
 
-def test_a_multi_color_color_can_be_owned(client: TestClient) -> None:
-    refresh(client)
+def test_a_multi_color_color_can_be_owned(client: TestClient, catalog: None) -> None:
     by_hand(client, "Whisper", "9CDBD9FF", "var-gradient")
 
     gradient = colors(client)["Arctic Whisper"]
@@ -130,30 +124,21 @@ def test_a_multi_color_color_can_be_owned(client: TestClient) -> None:
     assert [p["name"] for p in gradient["owned_products"]] == ["Whisper"]
 
 
-def test_a_link_to_a_dropped_color_counts_nowhere(client: TestClient, ofdb: FakeSource) -> None:
-    refresh(client)
+def test_a_link_to_a_dropped_color_counts_nowhere(client: TestClient, catalog: None) -> None:
     by_hand(client, "Jade PLA", "FFFFFFFF", "var-jade")
-    ofdb.serve(ok(gz(changed_export()), etag='"v2"'))  # Jade White is gone
 
-    refresh(client)
+    with saved(client) as session:
+        catalog_rows.drop_jade_white(session)
 
     found = colors(client)
     assert not [c for c in found.values() if c["owned"] or c["linked_none_in_stock"]]
 
 
-def _on_order(client: TestClient, product_id: int, spools: int) -> None:
-    client.put(
-        f"/api/v1/shopping-list/items/{product_id}/on-order",
-        json={"on_order": spools},
-        headers=admin(),
-    ).raise_for_status()
-
-
 def test_a_color_sums_on_order_over_its_linked_products(
     client: TestClient, shelf: dict[str, int]
 ) -> None:
-    _on_order(client, shelf["Black PLA"], 2)
-    _on_order(client, shelf["Black PLA Basic"], 1)
+    set_on_order(client, shelf["Black PLA"], 2)
+    set_on_order(client, shelf["Black PLA Basic"], 1)
 
     found = colors(client)
 
@@ -167,8 +152,8 @@ def test_on_order_does_not_change_owned_or_the_linked_products(
 ) -> None:
     unchanged = ("owned", "owned_products", "linked_none_in_stock")
     before = colors(client)
-    _on_order(client, shelf["Jade PLA"], 2)
-    _on_order(client, shelf["Black PLA"], 1)
+    set_on_order(client, shelf["Jade PLA"], 2)
+    set_on_order(client, shelf["Black PLA"], 1)
 
     after = colors(client)
 

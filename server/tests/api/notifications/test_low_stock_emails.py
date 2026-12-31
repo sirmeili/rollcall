@@ -6,12 +6,12 @@ between them."""
 import threading
 
 import pytest
-from api_helpers import ADMIN_TOKEN, BASE_URL, LAN_CLIENT, admin, change_user, signed_in
+from api_helpers import ADMIN_TOKEN, BASE_URL, LAN_CLIENT, change_user, signed_in
 from email_helpers import email_on, notify, sent
 from fake_outbox import FakeOutbox, html_of, text_of
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from stock_helpers import act, add_product, add_spool, change_product
+from stock_helpers import act, add_product, add_spool, change_product, set_on_order
 
 from rollcall.config import Settings
 from rollcall.db.types import utcnow
@@ -47,15 +47,6 @@ def _open(client: TestClient, spool_id: int) -> None:
 
 def _threshold(client: TestClient, product_id: int, value: int) -> None:
     change_product(client, product_id, low_stock_threshold=value)
-
-
-def _on_order(client: TestClient, product_id: int, spools: int) -> None:
-    response = client.put(
-        f"{API}/shopping-list/items/{product_id}/on-order",
-        json={"on_order": spools},
-        headers=admin(),
-    )
-    assert response.status_code == 200, response.text
 
 
 def _poll(app: FastAPI) -> None:
@@ -136,7 +127,7 @@ def test_the_email_says_how_many_spools_are_on_order(
     email_on(client, public_url="")
     notify(_person(app, "sam"), "low_stock", True)
     black = _product(client, "Black PLA Basic", sealed=1)
-    _on_order(client, black, on_order)
+    set_on_order(client, black, on_order)
     _poll(app)
 
     _threshold(client, black, 1)

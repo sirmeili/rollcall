@@ -4,20 +4,14 @@ A link stores the catalog color's OFDB UUID. It is automatic when worked out fro
 product's tag IDs, or manual when set by a person; the effective link is the manual one if
 set, otherwise the automatic one.
 
-The automatic rule: a product with a material ID and a variant ID, not provisional, finds
-the one entry of BambuStudio's list whose filament ID is its material ID and whose filament
-ID without `GF`, a hyphen and its color code is its variant ID (GFA00 and K0 give A00-K0).
-That entry's Bambu code must belong to exactly one catalog color. Otherwise there is no
-automatic link; names are never compared.
+The Rust front door works out the automatic links, and moves manual links along OFDB's merges
+(`moved_from`), in `server-rs/src/products/links.rs`. Here links are read, and a product made
+from a catalog color is linked to it by hand. The two have the same rules for that: a change to
+one is made in both.
 
-A manual link is never replaced automatically, except to follow an OFDB merge (`moved_from`).
-One whose color has left the catalog is kept, and reads as no longer in the catalog. Only
-link columns are written here: never other product fields, spools, tags or events. Working
-out or setting links is a stock change (ADR-0020): what a catalog color choice is held on
-may move.
-
-The Rust front door has the same rules in `server-rs/src/products/links.rs`. A change to one is
-made in both.
+A manual link whose color has left the catalog is kept, and reads as no longer in the catalog.
+Only link columns are written here: never other product fields, spools, tags or events. Setting a
+link is a stock change (ADR-0020): what a catalog color choice is held on may move.
 """
 
 from collections import defaultdict
@@ -28,7 +22,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, object_session
 
 from rollcall.db.catalog_models import (
-    BambuColorCode,
     CatalogFilament,
     CatalogSize,
     CatalogVariant,
@@ -58,8 +51,6 @@ class CatalogIndex:
     """The catalog colors, their Bambu codes and OFDB's merges, loaded once."""
 
     colors: dict[str, IndexedColor] = field(default_factory=dict)
-    # A Bambu code to the catalog colors sold under it.
-    by_code: dict[str, list[str]] = field(default_factory=dict)
     # An old UUID to the catalog colors that list it in `moved_from`.
     moved: dict[str, list[str]] = field(default_factory=dict)
 
@@ -88,8 +79,6 @@ def load_index(session: Session) -> CatalogIndex:
             hexes=[variant.color_hex, *variant.extra_hexes],
             bambu_code=code,
         )
-        if code is not None:
-            index.by_code.setdefault(code, []).append(variant.uuid)
         for old in variant.moved_from:
             index.moved.setdefault(old, []).append(variant.uuid)
     return index
@@ -107,68 +96,13 @@ def forget_index(session: Session) -> None:
     session.info.pop(_INDEX_KEY, None)
 
 
-# --- Automatic links ---------------------------------------------------------------------
-
-
-def _tag_codes(session: Session) -> dict[tuple[str, str], list[str]]:
-    """BambuStudio's entries by the tag IDs they read as: (material ID, variant ID)."""
-    found: dict[tuple[str, str], list[str]] = defaultdict(list)
-    for entry in session.scalars(select(BambuColorCode)):
-        variant_id = f"{entry.filament_id.removeprefix('GF')}-{entry.color_code}"
-        found[(entry.filament_id, variant_id)].append(entry.bambu_code)
-    return found
-
-
-def _color_for_tag(
-    material_id: str,
-    variant_id: str,
-    tag_codes: dict[tuple[str, str], list[str]],
-    index: CatalogIndex,
-) -> str | None:
-    """The one BambuStudio entry for these tag IDs, then the one catalog color with its
-    Bambu code; None when either is missing or not alone."""
-    codes = tag_codes.get((material_id, variant_id), [])
-    if len(codes) != 1:
-        return None
-    colors = index.by_code.get(codes[0], [])
-    return colors[0] if len(colors) == 1 else None
-
-
-def _automatic(
-    product: Product, tag_codes: dict[tuple[str, str], list[str]], index: CatalogIndex
-) -> str | None:
-    if product.provisional or not product.material_id or not product.variant_id:
-        return None
-    return _color_for_tag(product.material_id, product.variant_id, tag_codes, index)
+# --- Setting links -----------------------------------------------------------------------
 
 
 def _relinked(session: Session) -> None:
-    """Links were worked out or set: drop the loaded index, and note a stock change."""
+    """Links were set: drop the loaded index, and note a stock change."""
     forget_index(session)
     stock_changes.changed(session)
-
-
-def update_links(session: Session) -> None:
-    """After a sync: work out every automatic link, move manual links along OFDB's merges,
-    and note each manual link's line and color name while it is in the catalog. A sync can
-    change any product's effective link, even one whose stored link stays (its color left the
-    catalog), so it is always a stock change."""
-    index = load_index(session)
-    tag_codes = _tag_codes(session)
-    for product in session.scalars(select(Product)):
-        product.catalog_auto_uuid = _automatic(product, tag_codes, index)
-        manual = product.catalog_manual_uuid
-        if manual is None:
-            continue
-        if manual not in index.colors and len(index.moved.get(manual, [])) == 1:
-            manual = product.catalog_manual_uuid = index.moved[manual][0]
-        color = index.colors.get(manual)
-        if color is not None:
-            product.catalog_manual_line, product.catalog_manual_name = color.line, color.name
-    _relinked(session)
-
-
-# --- Manual links ------------------------------------------------------------------------
 
 
 class UnknownColor(LookupError):
@@ -254,24 +188,6 @@ def effective_uuid(product: Product, index: CatalogIndex) -> str | None:
     a dropped color gives None: it does not fall back to the automatic one."""
     uuid = product.catalog_manual_uuid or product.catalog_auto_uuid
     return uuid if uuid in index.colors else None
-
-
-def linked_product_ids(session: Session) -> set[int]:
-    """The IDs of the products with an effective link."""
-    index = load_index(session)
-    return {p.id for p in session.scalars(select(Product)) if effective_uuid(p, index)}
-
-
-def newly_linked(session: Session, linked_before: set[int]) -> list[tuple[Product, IndexedColor]]:
-    """The products with an effective link that are not in `linked_before` (the IDs of those
-    that had one), each with its catalog color."""
-    index = _session_index(session)
-    found = []
-    for product in session.scalars(select(Product)):
-        uuid = effective_uuid(product, index)
-        if uuid and product.id not in linked_before:
-            found.append((product, index.colors[uuid]))
-    return found
 
 
 def catalog_link(product: Product) -> CatalogLink | None:

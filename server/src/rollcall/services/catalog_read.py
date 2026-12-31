@@ -11,6 +11,9 @@ products count, with the color they were entered with) whose color is within the
 (CIEDE2000), in any material, and which is not linked to this catalog color: the similar
 list offers substitutes only. They are sorted closest first, the same material first on a
 tie. The material is compared exactly, ignoring case and spaces, so PLA-CF is not PLA.
+
+The Rust front door has the same in `server-rs/src/catalog/read.rs`. A change to one is made in
+both.
 """
 
 import re
@@ -37,7 +40,6 @@ from rollcall.services.catalog_links import (
     effective_uuid,
     load_index,
 )
-from rollcall.services.catalog_sync import last_attempt, last_success
 from rollcall.services.queries import inventory
 from rollcall.services.shopping_list import on_order_by_product
 
@@ -237,6 +239,22 @@ def _closest(
                 )
             )
     return sorted(found, key=lambda m: (m.delta_e, m.different_material, m.name))
+
+
+def last_attempt(session: Session, source: CatalogSource) -> CatalogSync | None:
+    """The source's latest sync attempt, whatever its result."""
+    return session.scalars(
+        select(CatalogSync).where(CatalogSync.source == source).order_by(CatalogSync.id.desc())
+    ).first()
+
+
+def last_success(session: Session, source: CatalogSource) -> CatalogSync | None:
+    """The source's latest sync that worked (a new copy, or Not modified)."""
+    return session.scalars(
+        select(CatalogSync)
+        .where(CatalogSync.source == source, CatalogSync.result != SyncResult.FAILED)
+        .order_by(CatalogSync.id.desc())
+    ).first()
 
 
 def _out_of_date(session: Session, success: CatalogSync | None, now: datetime) -> bool:

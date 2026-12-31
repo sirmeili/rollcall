@@ -125,6 +125,8 @@ On the server, run `docker compose exec rollcall rc-admin reparse-model-files`. 
 
 ## Catalog
 
+The [front door](../server-rs/README.md) downloads the catalog, links products to it and answers its routes. This server only reads it, from the database, for print requests and the MCP tools.
+
 The server keeps a local **catalog** of Bambu Lab's colors, copied from the Open Filament Database (OFDB, MIT license), and a copy of BambuStudio's color code list (AGPL-3.0, downloaded, never stored in this repo), for the Catalog page (`GET /api/v1/catalog`, any signed-in user). The Settings page's Catalog card (Admin) sets the schedule, the similarity cutoff and the Store address, shows each source's last successful sync, last attempt and its result, and OFDB's dataset version (`GET /api/v1/catalog/sync`), and has **Refresh now** (`POST /api/v1/catalog/sync`).
 
 - **Schedule**: `CATALOG_SYNC` is `daily` (the default) at 04:00 in the server's time zone, after the 03:00 backup; `weekly` at 04:00 on Mondays; or `off`. One run syncs both sources. A new install, or one whose BambuStudio list has never synced, syncs about a minute after it starts, unless syncing is off. A failure is retried at the next scheduled run. Changing it on the Settings page applies without a restart.

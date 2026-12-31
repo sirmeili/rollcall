@@ -1,12 +1,13 @@
 """Editing a request while it is Submitted, and changing its priority."""
 
+import catalog_rows
 import pytest
 from api_helpers import CSRF, change_user, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from ofdb_fake import FakeSource, changed_export, gz, ok, refresh
 from request_helpers import BLACK, JADE_WHITE, REQUESTS, app_today, edit, person, submitted
 from sqlalchemy.orm import Session
+from stock_helpers import saved
 
 from rollcall.db.request_models import PrintRequest
 from rollcall.domain.enums import Role
@@ -121,11 +122,11 @@ def test_a_former_requester_cannot_edit(client: TestClient, sam: TestClient) -> 
 
 
 def test_a_chosen_catalog_color_that_leaves_the_catalog_is_kept(
-    sam: TestClient, client: TestClient, ofdb: FakeSource
+    sam: TestClient, client: TestClient
 ) -> None:
     created = submitted(sam)
-    ofdb.serve(ok(gz(changed_export()), etag='"v2-etag"'))
-    refresh(client)
+    with saved(client) as session:
+        catalog_rows.drop_jade_white(session)
 
     [choice] = sam.get(f"{REQUESTS}/{created['id']}").json()["choices"]
 

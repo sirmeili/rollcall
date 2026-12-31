@@ -20,7 +20,7 @@ from rollcall.db.models import User
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
 
-SIGNED_IN = "/api/v1/shopping-list"  # any route for signed-in users
+SIGNED_IN = "/api/v1/print-jobs"  # any route for signed-in Editors
 
 
 def test_a_disabled_users_phone_is_refused(app: FastAPI, client: TestClient, db: Session) -> None:
@@ -60,7 +60,7 @@ def _expiry(app: FastAPI) -> timedelta:
 def test_a_session_in_use_is_renewed_when_half_its_time_is_gone(
     app: FastAPI, client: TestClient
 ) -> None:
-    make_user(app, "eve", Role.VIEWER)
+    make_user(app, "eve", Role.EDITOR)
     web = browser(app)
     login(web, "eve")
     days = app.state.settings_store.session_days()
@@ -87,7 +87,7 @@ def test_a_renewed_cookie_drops_the_secure_flag_when_cookie_secure_is_false(
     db_url: str,
 ) -> None:
     with over_plain_http(db_url) as (app, web):
-        make_user(app, "eve", Role.VIEWER)
+        make_user(app, "eve", Role.EDITOR)
         login(web, "eve")
         _expire_in(app, app.state.settings_store.session_days() / 2 - 1)
         renewed = web.get(SIGNED_IN)
@@ -100,7 +100,7 @@ def test_a_renewed_cookie_drops_the_secure_flag_when_cookie_secure_is_false(
 
 
 def test_an_expired_session_is_not_renewed(app: FastAPI, client: TestClient) -> None:
-    make_user(app, "gus", Role.VIEWER)
+    make_user(app, "gus", Role.EDITOR)
     web = browser(app)
     login(web, "gus")
     _expire_in(app, -1)

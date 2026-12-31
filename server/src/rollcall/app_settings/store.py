@@ -26,7 +26,6 @@ logger = logging.getLogger(__name__)
 DEFAULT_SESSION_DAYS = 30
 DEFAULT_TIME_ZONE = "UTC"
 DEFAULT_CURRENCY = "USD"
-DEFAULT_CATALOG_SYNC = "daily"
 DEFAULT_SIMILARITY_CUTOFF = 10.0
 DEFAULT_STORE_ADDRESS = "https://us.store.bambulab.com"
 
@@ -125,10 +124,6 @@ class SettingsStore:
     def currency(self) -> str:
         """The currency every price shows in, such as USD."""
         return self.text("currency") or DEFAULT_CURRENCY
-
-    def catalog_sync(self) -> str:
-        """How often the catalog syncs: off, daily or weekly."""
-        return self.text("catalog_sync") or DEFAULT_CATALOG_SYNC
 
     def similarity_cutoff(self) -> float:
         """The largest ΔE at which an in-stock product counts as similar."""

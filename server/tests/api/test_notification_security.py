@@ -10,17 +10,17 @@ from api_helpers import ADMIN_TOKEN, CSRF, change_user, signed_in
 from fake_outbox import FakeOutbox, text_of
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
-from test_shopping_list_by_hand import _black
+from stock_helpers import add_product, add_spool
 
 from rollcall.config import Settings
 from rollcall.domain.enums import Role
 from rollcall.main import create_app
 
-# The request email tests' helpers: email set up, choosing a kind, and what was sent.
+# The print request tests' helpers: email set up, what was sent, and submitting a request.
 sys.path.insert(0, str(Path(__file__).parent / "requests"))
 
-from email_helpers import PUBLIC_URL, email_on, notify, sent  # noqa: E402
+from email_helpers import PUBLIC_URL, email_on, sent  # noqa: E402
+from request_helpers import REQUESTS, person, request_body  # noqa: E402
 
 
 @pytest.fixture
@@ -36,22 +36,22 @@ def app(db_url: str, outbox: FakeOutbox) -> FastAPI:
 
 
 def test_links_ignore_the_requests_host_header(
-    app: FastAPI, client: TestClient, outbox: FakeOutbox, db: Session
+    app: FastAPI, client: TestClient, outbox: FakeOutbox
 ) -> None:
     email_on(client)
     boss = signed_in(app, Role.ADMIN, username="boss")
     change_user(boss, email="boss@example.com")
-    notify(boss, "suggestion", True)
-    vic = signed_in(app, Role.VIEWER, username="vic")
-    black = _black(db)
+    sam = person(app, "sam")
+    black = add_product(client, "Black", "000000FF")
+    add_spool(client, black)
 
-    response = vic.post(
-        "/api/v1/shopping-list/suggestions",
-        json={"product_id": black.id, "spools": 1},
+    response = sam.post(
+        REQUESTS,
+        json=request_body(choices=[{"product_id": black, "note": ""}]),
         headers={**CSRF, "Host": "evil.example.net"},
     )
 
-    assert response.status_code == 200
+    assert response.status_code == 201
     [message] = sent(app, outbox)
     assert "evil.example.net" not in text_of(message)
-    assert f"{PUBLIC_URL}/shopping-list" in text_of(message)
+    assert f"{PUBLIC_URL}/requests/{response.json()['id']}" in text_of(message)

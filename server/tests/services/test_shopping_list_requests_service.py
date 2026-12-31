@@ -6,13 +6,14 @@ from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from shopping_by_hand import set_size
 from sqlalchemy.orm import Session
 from test_shopping_list_service import catalog_line, product
 
 from rollcall.auth import Principal
 from rollcall.db.catalog_models import CatalogSize
 from rollcall.db.models import Product, Spool, User
-from rollcall.domain.enums import Role, ShoppingAction, SpoolState
+from rollcall.domain.enums import Role, SpoolState
 from rollcall.services import shopping_list
 from rollcall.services.accounts import create_user
 from rollcall.services.shopping_list import (
@@ -23,7 +24,6 @@ from rollcall.services.shopping_list import (
     ShoppingListItem,
     SizeFrom,
     add_by_hand,
-    set_size,
 )
 
 NOW = datetime(2026, 11, 22, 12, 0, tzinfo=UTC)
@@ -229,36 +229,8 @@ def test_a_chosen_size_comes_first_and_re_rounds_only_the_requests_part(
     needs = {black.id: [short(1, 2500)]}
     assert only(session, needs).to_buy == 1 + 3 + 1
 
-    set_size(session, black, 3000, frank.id, NOW)
+    set_size(session, black.id, 3000)
 
     item = only(session, needs)
     assert item.size == ItemSize(3000, SizeFrom.CHOSEN)
     assert item.to_buy == 1 + 1 + 1
-
-
-def test_choosing_a_size_goes_into_the_history(session: Session, frank: User) -> None:
-    black = product(session, "Black", threshold=1)
-
-    set_size(session, black, 3000, frank.id, NOW)
-
-    [entry] = only(session, {}).shopping_history
-    assert (entry.action, entry.size_g, entry.spools, entry.on_order, entry.by, entry.at) == (
-        ShoppingAction.SIZE_CHANGED,
-        3000,
-        None,
-        0,
-        "frank",
-        NOW,
-    )
-
-
-def test_choosing_a_size_again_replaces_it(session: Session, frank: User) -> None:
-    black = product(session, "Black", threshold=0)
-    set_size(session, black, 3000, frank.id, NOW)
-
-    set_size(session, black, 250, None, NOW)
-
-    item = only(session, {black.id: [short(1, 600)]})
-    assert item.size == ItemSize(250, SizeFrom.CHOSEN)
-    assert item.to_buy == 3
-    assert [e.by for e in item.shopping_history] == ["a token", "frank"]

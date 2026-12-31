@@ -55,10 +55,3 @@ def fast_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
     """Cheap Argon2 parameters in tests; production keeps the library's defaults."""
     fast = PasswordHasher(time_cost=1, memory_cost=1024, parallelism=1)
     monkeypatch.setattr(accounts, "_hasher", fast)
-
-
-@pytest.fixture(autouse=True)
-def no_catalog_sync(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Server tests never contact the Open Filament Database: scheduled syncs are off.
-    The catalog tests turn them back on, with OFDB faked."""
-    monkeypatch.setenv("CATALOG_SYNC", "off")

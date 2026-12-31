@@ -10,19 +10,22 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
+import shopping_by_hand
 import stock_by_hand
+from catalog_rows import BLACK_TAG
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from rollcall.auth import hash_token
+from rollcall.db.catalog_models import CatalogVariant
 from rollcall.db.models import Device, Event, Product, Spool
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import EventSource, EventType
 from rollcall.services import stock_changes
-from rollcall.services.catalog_links import linked_product_ids, set_manual, update_links
+from rollcall.services.catalog_links import set_manual
 from rollcall.services.events import append_event
-from rollcall.services.naming import default_name, name_newly_linked
+from rollcall.services.naming import default_name
 
 
 @dataclass(frozen=True)
@@ -80,7 +83,8 @@ def scan(
 
 
 def _product(session: Session, roll: Roll) -> Product:
-    """The roll's product: a new one is linked to its catalog color, as a sync links it."""
+    """The roll's product. A new one with Black's tag IDs is linked to Black and has its catalog
+    name, once the catalog has it."""
     ids = {
         "material_id": roll.material_id,
         "variant_id": roll.variant_id,
@@ -88,13 +92,14 @@ def _product(session: Session, roll: Roll) -> Product:
     }
     product = session.scalar(select(Product).filter_by(**ids))
     if product is None:
-        linked_before = linked_product_ids(session)
         name = default_name(roll.detailed_filament_type, roll.color_rgba)
         product = Product(**ids, filament_type=roll.filament_type, display_name=name)
+        if (roll.material_id, roll.variant_id) == BLACK_TAG:
+            black = session.get(CatalogVariant, "var-black")
+            if black is not None:
+                product.catalog_auto_uuid, product.display_name = black.uuid, "Black PLA Basic"
         session.add(product)
         session.flush()
-        update_links(session)
-        name_newly_linked(session, linked_before)
     return product
 
 
@@ -134,6 +139,12 @@ def link(
     with saved(client) as session:
         product = session.get_one(Product, product_id)
         set_manual(session, product, color, user_id, utcnow(), machine_token_id=machine_token_id)
+
+
+def set_on_order(client: TestClient, product_id: int, spools: int) -> None:
+    """An Editor's change of the spools on order."""
+    with saved(client) as session:
+        shopping_by_hand.set_on_order(session, product_id, spools)
 
 
 def add_spool(client: TestClient, product_id: int) -> int:

@@ -1,25 +1,12 @@
 """Shared request dependencies."""
 
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Iterator
 
 from fastapi import Request
 from sqlalchemy.orm import Session
-
-from rollcall.notifications.notification import Notification
-from rollcall.notifications.notifier import Notifier
 
 
 def get_session(request: Request) -> Iterator[Session]:
     """One database session per request; the route commits what it changes."""
     with request.app.state.session_factory() as session:
         yield session
-
-
-def notify_after_commit(
-    request: Request, session: Session, build: Callable[[], Iterable[Notification]]
-) -> None:
-    """Build the notifications once the change has committed and hand them to the
-    background senders, by email and to phones. Links in emails use PUBLIC_URL only, never
-    this request's Host header."""
-    notifier: Notifier = request.app.state.notifier
-    notifier.send(session, build)
