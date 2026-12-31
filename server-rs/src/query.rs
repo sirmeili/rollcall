@@ -263,7 +263,16 @@ pub fn number_before_last(name: &'static str, uri: &Uri) -> Result<i64, Problem>
 
 /// The UUID there. The database has it as `Uuid::simple` writes it.
 pub fn uuid_before_last(name: &'static str, uri: &Uri) -> Result<Uuid, Problem> {
-    read_uuid(&part_of_path(uri, 1)).map_err(|(kind, message)| {
+    uuid_of_part(name, &part_of_path(uri, 1))
+}
+
+/// The UUID that a path ends with.
+pub fn uuid_in_path(name: &'static str, uri: &Uri) -> Result<Uuid, Problem> {
+    uuid_of_part(name, &part_of_path(uri, 0))
+}
+
+fn uuid_of_part(name: &'static str, part: &str) -> Result<Uuid, Problem> {
+    read_uuid(part).map_err(|(kind, message)| {
         let place = vec![Place::Name("path"), Place::Name(name)];
         Problem::new(kind, place, message)
     })

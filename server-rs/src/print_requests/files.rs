@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 use crate::app::App;
 
-fn path(app: &App, stored_name: &str) -> PathBuf {
+pub fn path(app: &App, stored_name: &str) -> PathBuf {
     let folder = app.settings.database.with_file_name("request-files");
     folder.join(stored_name)
 }

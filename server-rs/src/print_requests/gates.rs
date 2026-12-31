@@ -36,6 +36,12 @@ pub struct ChangesHolds(pub Caller);
 /// An Editor or Admin who signed in.
 pub struct RunsPrinting(pub Caller);
 
+/// The same: a photo says who uploaded it.
+pub struct ChangesPhotos {
+    pub caller: Caller,
+    pub user: i64,
+}
+
 impl FromRequestParts<App> for Opens {
     type Rejection = Failure;
 
@@ -109,6 +115,18 @@ impl FromRequestParts<App> for RunsPrinting {
                 "Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and \
                  corrects print jobs.",
             ))
+        }
+    }
+}
+
+impl FromRequestParts<App> for ChangesPhotos {
+    type Rejection = Failure;
+
+    async fn from_request_parts(request: &mut Parts, app: &App) -> Result<Self, Failure> {
+        let caller = Caller::from_request_parts(request, app).await?;
+        match caller.user_id() {
+            Some(user) if runs_printing(&caller) => Ok(Self { caller, user }),
+            _ => Err(forbidden("Only Editors and Admins add or remove photos.")),
         }
     }
 }

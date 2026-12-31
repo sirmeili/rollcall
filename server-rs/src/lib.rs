@@ -43,6 +43,7 @@ pub mod options;
 mod pages;
 mod passwords;
 mod paths;
+mod pictures;
 mod print_requests;
 pub mod printer;
 mod products;

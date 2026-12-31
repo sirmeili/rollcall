@@ -18,7 +18,7 @@ use crate::accounts::users::{add_user, list_users, update_user};
 use crate::accounts::{Setup, Throttle};
 use crate::api_docs;
 use crate::app_settings::{get_group, reset_setting, save_group};
-use crate::around::around;
+use crate::around::{around, around_upload};
 use crate::callers::Admin;
 use crate::catalog::{CatalogSync, get_catalog, get_sync_status, refresh_now};
 use crate::clock::Clock;
@@ -34,6 +34,7 @@ use crate::health::get_health;
 use crate::inventory::{get_inventory, get_product};
 use crate::mail::{MailSender, get_status, send_test_email};
 use crate::print_requests::{
+    LARGEST_PHOTO, add_photos, get_photo, remove_photo, upload_photo,
     add_hold, change_hold, change_priority, count_requests, edit, get_request, list_requests,
     mark_next_to_print, move_request, remove_hold, set_grams, set_job_count, submit,
 };
@@ -166,14 +167,10 @@ pub fn routes(app: App) -> Router {
         )
         .merge(shopping_list_routes())
         .merge(request_routes())
-        // Uploading is still the Python server's. For other methods, these two have the form of a
-        // request's path.
+        // Uploading a model file is still the Python server's. For other methods, this has the form
+        // of a request's path.
         .route(
             "/api/v1/requests/uploads",
-            route(get(get_request).patch(edit)).post(unrouted.clone()),
-        )
-        .route(
-            "/api/v1/requests/photo-uploads",
             route(get(get_request).patch(edit)).post(unrouted.clone()),
         )
         .route("/api/v1/auth/login", route_without_get(post(login)))
@@ -398,6 +395,20 @@ fn request_routes() -> Router<App> {
         .route(
             "/api/v1/requests/{request_id}/holds/{hold_id}",
             route_without_get(put(change_hold).delete(remove_hold)),
+        )
+        // For other methods, this has the form of a request's path.
+        .route(
+            "/api/v1/requests/photo-uploads",
+            route(get(get_request).patch(edit))
+                .post(upload_photo.layer(from_fn_with_state(LARGEST_PHOTO, around_upload))),
+        )
+        .route(
+            "/api/v1/requests/{request_id}/photos",
+            route_without_get(post(add_photos)),
+        )
+        .route(
+            "/api/v1/requests/{request_id}/photos/{photo_id}",
+            route(get(get_photo).delete(remove_photo)),
         )
 }
 
