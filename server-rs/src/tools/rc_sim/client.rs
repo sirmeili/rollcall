@@ -10,6 +10,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::python::os_error;
+use crate::random;
 use crate::tools::dumps::Dump;
 
 const FW_VERSION: &str = "simulator";
@@ -102,8 +103,7 @@ fn reason(error: &reqwest::Error) -> String {
 }
 
 fn new_uuid() -> String {
-    let mut bytes = [0; 16];
-    getrandom::fill(&mut bytes).expect("the system gives random bytes");
+    let mut bytes: [u8; 16] = random::bytes().expect("the system gives random bytes");
     // The version and the variant of a random UUID.
     bytes[6] = bytes[6] & 0x0f | 0x40;
     bytes[8] = bytes[8] & 0x3f | 0x80;

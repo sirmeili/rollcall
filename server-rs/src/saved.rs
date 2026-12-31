@@ -8,7 +8,7 @@ use sqlx::sqlite::SqliteExecutor;
 use crate::settings::Settings;
 
 /// The value that counts, if there is one. `set` is what the environment or `.env` gives. Not
-/// for secrets, which are saved sealed (seal.rs).
+/// for secrets, which are saved sealed (sealed.rs).
 pub async fn text(
     database: impl SqliteExecutor<'_>,
     name: &str,

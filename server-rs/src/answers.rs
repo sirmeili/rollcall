@@ -52,6 +52,12 @@ impl From<sqlx::Error> for Failure {
     }
 }
 
+impl From<getrandom::Error> for Failure {
+    fn from(error: getrandom::Error) -> Self {
+        Self::broken("random bytes", error)
+    }
+}
+
 impl Failure {
     pub fn broken(what: &str, error: impl Display) -> Self {
         Self::Broken(format!("{what}: {error}"))

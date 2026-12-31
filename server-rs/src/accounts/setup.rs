@@ -29,12 +29,13 @@ use crate::client;
 use crate::clock::Clock;
 use crate::database::Database;
 use crate::dates::is_time_zone;
+use crate::decoder::read_salt;
 use crate::fields::text;
 use crate::forward::Peer;
 use crate::hash::hash;
 use crate::passwords::hash_password;
 use crate::random;
-use crate::seal::Key;
+use crate::sealed::SettingsKey;
 use crate::sent::{Anyone, Sent};
 use crate::spaces::without_spaces;
 
@@ -207,7 +208,7 @@ pub async fn finish_setup(
     )?;
     let hash = hash_password(&new.password).await?;
     let sealed = match &new.tag_key_constant {
-        Some(salt) => Some(Key::of(&app.settings)?.seal(TAG_KEY_CONSTANT, salt)?),
+        Some(salt) => Some(SettingsKey::of(&app.settings)?.seal(TAG_KEY_CONSTANT, salt)?),
         None => None,
     };
 
@@ -295,7 +296,7 @@ impl NewAdmin {
         if new
             .tag_key_constant
             .as_deref()
-            .is_some_and(|hex| !is_salt(hex))
+            .is_some_and(|hex| read_salt(hex).is_none())
         {
             let rule = "use hex: an even number of digits, at most 128";
             problems.push(("kdf_salt", rule));
@@ -306,8 +307,4 @@ impl NewAdmin {
             Err(Failure::InForm(problems))
         }
     }
-}
-
-fn is_salt(hex: &str) -> bool {
-    hex.len() <= 128 && hex.len().is_multiple_of(2) && hex.bytes().all(|c| c.is_ascii_hexdigit())
 }

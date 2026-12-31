@@ -9,6 +9,7 @@ use sha2::Sha256;
 
 use crate::decoder::to_hex;
 use crate::python::str;
+use crate::random;
 
 /// Says what kind of report it is, so it isn't a reason to keep one.
 const COMMAND: &str = "command";
@@ -56,11 +57,9 @@ pub struct Redactor {
 
 impl Redactor {
     pub fn new(serial: &str) -> Self {
-        let mut key = [0; 32];
-        getrandom::fill(&mut key).expect("the system gives random bytes");
         Self {
             serial: serial.to_owned(),
-            key,
+            key: random::bytes().expect("the system gives random bytes"),
             ipv4: Regex::new(IPV4).expect("the pattern is right"),
         }
     }

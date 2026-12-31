@@ -12,7 +12,7 @@ use crate::fields::yes_or_no;
 use crate::hash::{Hash, hash};
 use crate::networks::Network;
 use crate::numbers::whole_number;
-use crate::seal::KeySetting;
+use crate::sealed::KeySetting;
 use crate::spaces::without_spaces;
 use crate::variables::Variables;
 use crate::version::version;
@@ -44,7 +44,7 @@ pub struct Settings {
     /// How long a sign-in lasts, unless a number of days is saved in the app.
     pub session_days: i64,
     pub cookie_secure: bool,
-    /// The key for the secrets saved in the app. None: it is in a file (seal.rs).
+    /// The key for the secrets saved in the app. None: it is in a file (sealed.rs).
     pub settings_key: Option<KeySetting>,
     /// These count unless they are saved in the app. None: not set.
     pub time_zone: Option<String>,

@@ -22,6 +22,7 @@ use tokio_openssl::SslStream;
 
 use crate::decoder::to_hex;
 use crate::mqtt::{Login, Mqtt, MqttError};
+use crate::random;
 
 /// Every Bambu printer's user name. The access code is the password.
 pub const USER: &str = "bblp";
@@ -141,8 +142,7 @@ async fn log_in(
     client_id: &str,
     access_code: &str,
 ) -> Result<Connection, MqttError> {
-    let mut random = [0; 4];
-    getrandom::fill(&mut random).map_err(io::Error::other)?;
+    let random: [u8; 4] = random::bytes().map_err(io::Error::other)?;
     let login = Login {
         client_id: format!("{client_id}-{}", to_hex(&random).to_lowercase()),
         user: USER,

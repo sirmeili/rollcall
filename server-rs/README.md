@@ -180,11 +180,11 @@ broker.hang_up();                                     // the printer is turned o
 | `src/networks.rs` | The client's address, and whether it is on the LAN |
 | `src/around.rs`, `src/answers.rs` | What every Rust route's answers share: headers, limits and refusals |
 | `src/query.rs`, `src/numbers.rs`, `src/spaces.rs`, `src/times.rs`, `src/dates.rs`, `src/hash.rs` | Reading and writing values as Python does |
-| `src/clock.rs`, `src/random.rs`, `src/passwords.rs`, `src/seal.rs` | The clock, random tokens, password hashes, and sealing a secret setting |
+| `src/clock.rs`, `src/random.rs`, `src/passwords.rs` | The clock, random bytes and tokens, and password hashes |
 | `src/tools/` | The command-line tools: `rc_sim/`, `rc_printer/` and `rc_fakeprinter.rs`, and what they share, such as reading their options as Python's argparse did |
 | `src/decoder/` | Reading Bambu tags, and making synthetic ones |
 | `src/printer/`, `src/mqtt.rs` | Connecting to a printer with a pinned certificate, and reading its reports |
-| `src/sealed.rs` | Opening the secrets saved in the app |
+| `src/sealed.rs` | Sealing and opening the secrets saved in the app |
 | `src/python.rs` | Writing values and errors as Python does, for the tools' output |
 | `src/database.rs` | Opening the database, and writing to it |
 | `src/schema.rs`, `migrations/`, `build.rs` | The database's tables: making them, taking over 1.4.0's, refusing any other |

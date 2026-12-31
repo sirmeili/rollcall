@@ -3,6 +3,8 @@
 
 use sha2::{Digest, Sha256};
 
+use crate::decoder::to_hex;
+
 /// A token's SHA-256 hash, in hexadecimal as the database has it.
 pub type Hash = String;
 
@@ -12,8 +14,5 @@ pub fn hash(token: &str) -> Hash {
 
 /// The same of any bytes, such as a file's.
 pub fn hash_bytes(bytes: &[u8]) -> Hash {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
+    to_hex(&Sha256::digest(bytes)).to_lowercase()
 }

@@ -46,7 +46,6 @@ mod random;
 mod review;
 mod saved;
 pub mod schema;
-mod seal;
 mod sealed;
 mod sent;
 pub mod settings;
