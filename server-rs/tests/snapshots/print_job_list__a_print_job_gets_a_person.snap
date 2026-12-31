@@ -1,0 +1,28 @@
+---
+source: tests/print_job_list.rs
+expression: said
+---
+4
+200 {"id":1,"printer_id":1,"printer_name":"P1S","name":"Cable clip","started_at":"2026-11-05T01:00:00Z","ended_at":"2026-11-05T01:30:00Z","result":"finished","result_corrected":false,"slots":[{"ams_index":0,"tray_index":0,"spool_id":1,"product_name":"Black PLA Basic","color_rgba":"000000FF","usage":{"spool_id":1,"used_g":5,"source":"ams","ams_g":5,"estimate_g":null,"corrected_by":null,"corrected_at":null}}],"request":null,"person":{"user_id":4,"username":"sam","set_by":"editor","set_at":"<now>"},"collection":null}
+
+4 by 1 1
+
+4
+200 {"id":1,"printer_id":1,"printer_name":"P1S","name":"Cable clip","started_at":"2026-11-05T01:00:00Z","ended_at":"2026-11-05T01:30:00Z","result":"finished","result_corrected":false,"slots":[{"ams_index":0,"tray_index":0,"spool_id":1,"product_name":"Black PLA Basic","color_rgba":"000000FF","usage":{"spool_id":1,"used_g":5,"source":"ams","ams_g":5,"estimate_g":null,"corrected_by":null,"corrected_at":null}}],"request":null,"person":{"user_id":4,"username":"sam","set_by":"editor","set_at":"<now>"},"collection":null}
+
+4 by 1 1
+
+null
+200 {"id":1,"printer_id":1,"printer_name":"P1S","name":"Cable clip","started_at":"2026-11-05T01:00:00Z","ended_at":"2026-11-05T01:30:00Z","result":"finished","result_corrected":false,"slots":[{"ams_index":0,"tray_index":0,"spool_id":1,"product_name":"Black PLA Basic","color_rgba":"000000FF","usage":{"spool_id":1,"used_g":5,"source":"ams","ams_g":5,"estimate_g":null,"corrected_by":null,"corrected_at":null}}],"request":null,"person":null,"collection":null}
+
+- by 1 1
+
+"3"
+200 {"id":1,"printer_id":1,"printer_name":"P1S","name":"Cable clip","started_at":"2026-11-05T01:00:00Z","ended_at":"2026-11-05T01:30:00Z","result":"finished","result_corrected":false,"slots":[{"ams_index":0,"tray_index":0,"spool_id":1,"product_name":"Black PLA Basic","color_rgba":"000000FF","usage":{"spool_id":1,"used_g":5,"source":"ams","ams_g":5,"estimate_g":null,"corrected_by":null,"corrected_at":null}}],"request":null,"person":{"user_id":3,"username":"rita","set_by":"editor","set_at":"<now>"},"collection":null}
+
+3 by 1 1
+
+a running one, by an Admin
+200 {"id":2,"printer_id":1,"printer_name":"P1S","name":"Cable clip","started_at":"2026-11-05T02:00:00Z","ended_at":null,"result":null,"result_corrected":false,"slots":[],"request":null,"person":{"user_id":2,"username":"admin","set_by":"admin","set_at":"<now>"},"collection":null}
+
+null "rita"

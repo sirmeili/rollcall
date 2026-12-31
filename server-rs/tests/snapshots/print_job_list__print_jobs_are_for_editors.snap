@@ -1,0 +1,37 @@
+---
+source: tests/print_job_list.rs
+expression: said
+---
+GET /api/v1/print-jobs
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 requires the editor role
+  a Requester: 403 requires the editor role
+  an Editor: 200 Gifts Old
+  an Admin: 200 Gifts Old
+  a scanner: 403 scanners cannot use this endpoint
+  a Viewer's token: 403 requires the editor role
+  an Editor's token: 200 - -
+  an Admin's token: 200 - -
+  ADMIN_TOKEN: 200 - -
+GET /api/v1/print-jobs/people
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 requires the editor role
+  a Requester: 403 requires the editor role
+  an Editor: 200 - - - - -
+  an Admin: 200 - - - - -
+  a scanner: 403 scanners cannot use this endpoint
+  a Viewer's token: 403 requires the editor role
+  an Editor's token: 200 - - - - -
+  an Admin's token: 200 - - - - -
+  ADMIN_TOKEN: 200 - - - - -
+PUT /api/v1/print-jobs/2/person
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 requires the editor role
+  a Requester: 403 requires the editor role
+  an Editor: 422
+  an Admin: 422
+  a scanner: 403 scanners cannot use this endpoint
+  a Viewer's token: 403 requires the editor role
+  an Editor's token: 403 only signed-in users can use this endpoint
+  an Admin's token: 403 only signed-in users can use this endpoint
+  ADMIN_TOKEN: 403 only signed-in users can use this endpoint

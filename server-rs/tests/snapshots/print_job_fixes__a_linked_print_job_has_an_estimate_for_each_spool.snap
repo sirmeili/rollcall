@@ -1,0 +1,235 @@
+---
+source: tests/print_job_fixes.rs
+expression: said
+---
+one spool
+  queued, progress {"finished":1,"failed":0,"job_count":3}, short 0
+  holds 1: 1 200 g, 1: 2 67 g
+  shares 1: 100, 2: 34
+  taken 1 took 100 of 1, 1 took 34 of 2
+  jobs 1 finished of 1/1
+  used 1 of spool 2: ams - estimate 134 by hand - applied 134
+  left 1: 300, 2: 866, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+
+unlinked
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 100, 2: 34
+  taken -
+  jobs 1 finished
+  used 1 of spool 2: ams - estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    job_unlinked by editor: null -> "1", P1S
+
+two of the product
+  queued, progress {"finished":1,"failed":0,"job_count":3}, short 0
+  holds 1: 1 200 g, 1: 2 67 g
+  shares 1: 100, 2: 34
+  taken 1 took 100 of 1, 1 took 34 of 2
+  jobs 1 finished of 1/1
+  used 1 of spool 1: ams - estimate 67 by hand - applied 67, 1 of spool 2: ams - estimate 67 by hand - applied 67
+  left 1: 233, 2: 933, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+
+unlinked
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 100, 2: 34
+  taken -
+  jobs 1 finished
+  used 1 of spool 1: ams - estimate - by hand - applied 0, 1 of spool 2: ams - estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    job_unlinked by editor: null -> "1", P1S
+
+measured
+  queued, progress {"finished":1,"failed":0,"job_count":3}, short 0
+  holds 1: 1 200 g, 1: 2 67 g
+  shares 1: 100, 2: 34
+  taken 1 took 100 of 1, 1 took 34 of 2
+  jobs 1 finished of 1/1
+  used 1 of spool 1: ams -20 estimate 67 by hand - applied 0, 1 of spool 2: ams 12 estimate 67 by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+
+unlinked
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 100, 2: 34
+  taken -
+  jobs 1 finished
+  used 1 of spool 1: ams -20 estimate - by hand - applied 0, 1 of spool 2: ams 12 estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    job_unlinked by editor: null -> "1", P1S
+
+other products
+  queued, progress {"finished":1,"failed":0,"job_count":3}, short 0
+  holds 1: 1 200 g, 1: 2 67 g
+  shares 1: 100, 2: 34
+  taken 1 took 100 of 1, 1 took 34 of 2
+  jobs 1 finished of 1/1
+  used 1 of spool 3: ams - estimate - by hand - applied 0, 1 of spool 4: ams - estimate - by hand - applied 0, 1 of spool 5: ams 7 estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+
+unlinked
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 100, 2: 34
+  taken -
+  jobs 1 finished
+  used 1 of spool 3: ams - estimate - by hand - applied 0, 1 of spool 4: ams - estimate - by hand - applied 0, 1 of spool 5: ams 7 estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    job_unlinked by editor: null -> "1", P1S
+
+half way
+  queued, progress {"finished":0,"failed":1,"job_count":3}, short 0
+  holds 1: 1 300 g, 1: 2 135 g
+  shares 1: 100, 2: 34
+  taken -
+  jobs 1 failed of 1/1
+  used 1 of spool 1: ams - estimate 34 by hand - applied 34, 1 of spool 2: ams - estimate 34 by hand - applied 34
+  left 1: 266, 2: 966, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+
+unlinked
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 135 g
+  shares 1: 100, 2: 34
+  taken -
+  jobs 1 failed
+  used 1 of spool 1: ams - estimate - by hand - applied 0, 1 of spool 2: ams - estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    job_unlinked by editor: null -> "1", P1S
+
+at the start
+  queued, progress {"finished":0,"failed":1,"job_count":3}, short 0
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 100, 2: 34
+  taken -
+  jobs 1 failed of 1/1
+  used 1 of spool 1: ams - estimate 0 by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+
+unlinked
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 100, 2: 34
+  taken -
+  jobs 1 failed
+  used 1 of spool 1: ams - estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    job_unlinked by editor: null -> "1", P1S
+
+nobody knows how far
+  queued, progress {"finished":0,"failed":0,"job_count":3}, short 0
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 100, 2: 34
+  taken -
+  jobs 1 end_not_seen of 1/1
+  used 1 of spool 1: ams - estimate - by hand - applied 0, 1 of spool 2: ams 9 estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+
+unlinked
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 100, 2: 34
+  taken -
+  jobs 1 end_not_seen
+  used 1 of spool 1: ams - estimate - by hand - applied 0, 1 of spool 2: ams 9 estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    job_unlinked by editor: null -> "1", P1S
+
+far
+  queued, progress {"finished":0,"failed":0,"job_count":3}, short 0
+  holds 1: 1 300 g, 1: 2 234 g
+  shares 1: 100, 2: 34
+  taken -
+  jobs 1 end_not_seen of 1/1
+  used 1 of spool 1: ams - estimate 133 by hand - applied 133
+  left 1: 167, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+
+unlinked
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 234 g
+  shares 1: 100, 2: 34
+  taken -
+  jobs 1 end_not_seen
+  used 1 of spool 1: ams - estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    job_unlinked by editor: null -> "1", P1S

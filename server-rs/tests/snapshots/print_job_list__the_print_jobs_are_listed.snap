@@ -1,0 +1,237 @@
+---
+source: tests/print_job_list.rs
+expression: answer.json_without(&hidden)
+---
+[
+  {
+    "id": 6,
+    "printer_id": 1,
+    "printer_name": "P1S",
+    "name": "Cable clip",
+    "started_at": "2026-11-05T06:00:00Z",
+    "ended_at": "2026-11-05T06:30:00Z",
+    "result": "finished",
+    "result_corrected": false,
+    "slots": [
+      {
+        "ams_index": 0,
+        "tray_index": 0,
+        "spool_id": 1,
+        "product_name": "Black PLA Basic",
+        "color_rgba": "000000FF",
+        "usage": {
+          "spool_id": 1,
+          "used_g": 0,
+          "source": "ams",
+          "ams_g": -3,
+          "estimate_g": null,
+          "corrected_by": null,
+          "corrected_at": null
+        }
+      },
+      {
+        "ams_index": 0,
+        "tray_index": 1,
+        "spool_id": 2,
+        "product_name": "Black PLA Basic",
+        "color_rgba": "000000FF",
+        "usage": {
+          "spool_id": 2,
+          "used_g": 12,
+          "source": "ams",
+          "ams_g": 12,
+          "estimate_g": null,
+          "corrected_by": null,
+          "corrected_at": null
+        }
+      }
+    ],
+    "request": null,
+    "person": null,
+    "collection": null
+  },
+  {
+    "id": 5,
+    "printer_id": 1,
+    "printer_name": "P1S",
+    "name": "Cable clip",
+    "started_at": "2026-11-05T05:00:00Z",
+    "ended_at": "2026-11-05T05:30:00Z",
+    "result": "failed",
+    "result_corrected": true,
+    "slots": [
+      {
+        "ams_index": 0,
+        "tray_index": 0,
+        "spool_id": 1,
+        "product_name": "Black PLA Basic",
+        "color_rgba": "000000FF",
+        "usage": {
+          "spool_id": 1,
+          "used_g": 44,
+          "source": "admin",
+          "ams_g": null,
+          "estimate_g": null,
+          "corrected_by": "editor",
+          "corrected_at": "<corrected_at>"
+        }
+      }
+    ],
+    "request": null,
+    "person": {
+      "user_id": 4,
+      "username": "sam",
+      "set_by": "editor",
+      "set_at": "<set_at>"
+    },
+    "collection": null
+  },
+  {
+    "id": 4,
+    "printer_id": 1,
+    "printer_name": "P1S",
+    "name": "Cable clip",
+    "started_at": "2026-11-05T04:00:00Z",
+    "ended_at": null,
+    "result": null,
+    "result_corrected": false,
+    "slots": [
+      {
+        "ams_index": 0,
+        "tray_index": 0,
+        "spool_id": 2,
+        "product_name": "Black PLA Basic",
+        "color_rgba": "000000FF",
+        "usage": {
+          "spool_id": 2,
+          "used_g": null,
+          "source": "unknown",
+          "ams_g": null,
+          "estimate_g": null,
+          "corrected_by": null,
+          "corrected_at": null
+        }
+      }
+    ],
+    "request": null,
+    "person": null,
+    "collection": null
+  },
+  {
+    "id": 3,
+    "printer_id": 1,
+    "printer_name": "P1S",
+    "name": "Cable clip",
+    "started_at": "2026-11-05T03:00:00Z",
+    "ended_at": "2026-11-05T03:30:00Z",
+    "result": "end_not_seen",
+    "result_corrected": false,
+    "slots": [
+      {
+        "ams_index": 0,
+        "tray_index": 0,
+        "spool_id": 5,
+        "product_name": "Almost black",
+        "color_rgba": "020202FF",
+        "usage": {
+          "spool_id": 5,
+          "used_g": null,
+          "source": "unknown",
+          "ams_g": null,
+          "estimate_g": null,
+          "corrected_by": null,
+          "corrected_at": null
+        }
+      },
+      {
+        "ams_index": 128,
+        "tray_index": 0,
+        "spool_id": null,
+        "product_name": null,
+        "color_rgba": null,
+        "usage": null
+      }
+    ],
+    "request": null,
+    "person": null,
+    "collection": {
+      "id": 1,
+      "name": "Gifts",
+      "owner": "rita"
+    }
+  },
+  {
+    "id": 2,
+    "printer_id": null,
+    "printer_name": "Old",
+    "name": null,
+    "started_at": "2026-11-05T02:00:00Z",
+    "ended_at": "2026-11-05T02:30:00Z",
+    "result": "failed",
+    "result_corrected": false,
+    "slots": [],
+    "request": null,
+    "person": null,
+    "collection": {
+      "id": 2,
+      "name": "Old",
+      "owner": null
+    }
+  },
+  {
+    "id": 1,
+    "printer_id": 1,
+    "printer_name": "P1S",
+    "name": "Cable clip",
+    "started_at": "2026-11-05T01:00:00Z",
+    "ended_at": "2026-11-05T01:30:00Z",
+    "result": "finished",
+    "result_corrected": false,
+    "slots": [
+      {
+        "ams_index": 0,
+        "tray_index": 1,
+        "spool_id": 2,
+        "product_name": "Black PLA Basic",
+        "color_rgba": "000000FF",
+        "usage": {
+          "spool_id": 2,
+          "used_g": 100,
+          "source": "estimate",
+          "ams_g": 12,
+          "estimate_g": 100,
+          "corrected_by": null,
+          "corrected_at": null
+        }
+      },
+      {
+        "ams_index": 1,
+        "tray_index": 0,
+        "spool_id": 1,
+        "product_name": "Black PLA Basic",
+        "color_rgba": "000000FF",
+        "usage": {
+          "spool_id": 1,
+          "used_g": 100,
+          "source": "estimate",
+          "ams_g": -3,
+          "estimate_g": 100,
+          "corrected_by": null,
+          "corrected_at": null
+        }
+      }
+    ],
+    "request": {
+      "id": 1,
+      "title": "Lamp",
+      "status": "queued",
+      "progress": {
+        "finished": 1,
+        "failed": 0,
+        "job_count": 2
+      }
+    },
+    "person": null,
+    "collection": null
+  }
+]

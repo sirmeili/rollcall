@@ -1,0 +1,42 @@
+---
+source: tests/collections.rs
+expression: said
+---
+nothing there
+404 {"detail":"no such collection"}
+
+no job
+404 {"detail":"no such print job"}
+
+of a request
+403 {"detail":"This print job belongs to a request, so it is in its request's collection, not one of its own."}
+
+running
+403 {"detail":"This print job is still running. Put it in a collection once it has ended."}
+
+nothing to take
+404 {"detail":"no such collection"}
+
+no job to take
+404 {"detail":"no such print job"}
+
+not in one
+404 {"detail":"no such print job"}
+
+the owner, PUT /1/print-jobs/3
+403 {"detail":"Only an Editor or Admin puts print jobs in collections."}
+
+the owner, PUT /99/print-jobs/3
+403 {"detail":"Only an Editor or Admin puts print jobs in collections."}
+
+no numbers
+422 {"detail":[{"type":"int_parsing","loc":["path","collection_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"int_parsing","loc":["path","job_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+the owner, DELETE /1/print-jobs/3
+403 {"detail":"Only an Editor or Admin puts print jobs in collections."}
+
+the owner, DELETE /99/print-jobs/3
+403 {"detail":"Only an Editor or Admin puts print jobs in collections."}
+
+no numbers
+422 {"detail":[{"type":"int_parsing","loc":["path","collection_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"int_parsing","loc":["path","job_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}

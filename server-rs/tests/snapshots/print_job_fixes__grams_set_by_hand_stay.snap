@@ -1,0 +1,60 @@
+---
+source: tests/print_job_fixes.rs
+expression: said
+---
+  queued, progress null, short 44
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 100, 2: 34
+  taken -
+  jobs 1 finished
+  used 1 of spool 1: ams - estimate - by hand 44 by 1 applied 44, 1 of spool 2: ams 12 estimate - by hand 55 by 1 applied 0
+  left 1: 256, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+
+  queued, progress {"finished":1,"failed":0,"job_count":3}, short 0
+  holds 1: 1 200 g, 1: 2 67 g
+  shares 1: 100, 2: 34
+  taken 1 took 100 of 1, 1 took 34 of 2
+  jobs 1 finished of 1/1
+  used 1 of spool 1: ams - estimate 67 by hand 44 by 1 applied 44, 1 of spool 2: ams 12 estimate 67 by hand 55 by 1 applied 0
+  left 1: 256, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+
+  queued, progress {"finished":0,"failed":1,"job_count":3}, short 0
+  holds 1: 1 300 g, 1: 2 145 g
+  shares 1: 100, 2: 34
+  taken -
+  jobs 1 failed! of 1/1
+  used 1 of spool 1: ams - estimate - by hand 44 by 1 applied 44, 1 of spool 2: ams 12 estimate - by hand 55 by 1 applied 0
+  left 1: 256, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    result_corrected by editor: "finished" -> "failed", P1S
+
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 145 g
+  shares 1: 100, 2: 34
+  taken -
+  jobs 1 failed!
+  used 1 of spool 1: ams - estimate - by hand 44 by 1 applied 44, 1 of spool 2: ams 12 estimate - by hand 55 by 1 applied 0
+  left 1: 256, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    result_corrected by editor: "finished" -> "failed", P1S
+    job_unlinked by editor: null -> "1", P1S
+
+by an Admin
+200 [{"spool_id":1,"product_name":"Black PLA Basic","color_rgba":"000000FF","used_g":45,"source":"admin","ams_g":null,"estimate_g":null,"corrected_by":"admin","corrected_at":"<now>"},{"spool_id":2,"product_name":"Black PLA Basic","color_rgba":"000000FF","used_g":55,"source":"admin","ams_g":12,"estimate_g":null,"corrected_by":"editor","corrected_at":"<now>"}]

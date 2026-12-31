@@ -1,0 +1,100 @@
+---
+source: tests/print_job_fixes.rs
+expression: shown
+---
+[
+  "queued",
+  null,
+  [
+    {
+      "attempt": 1,
+      "jobs": []
+    }
+  ],
+  [
+    {
+      "kind": "job_unlinked",
+      "username": "editor",
+      "token_name": null,
+      "at": "<at>",
+      "fields": null,
+      "from_value": null,
+      "to_value": "1",
+      "note": null,
+      "automatic": false,
+      "printer_name": "P1S",
+      "from_collection": null,
+      "to_collection": null
+    },
+    {
+      "kind": "job_linked",
+      "username": "editor",
+      "token_name": null,
+      "at": "<at>",
+      "fields": null,
+      "from_value": null,
+      "to_value": "1",
+      "note": null,
+      "automatic": false,
+      "printer_name": "P1S",
+      "from_collection": null,
+      "to_collection": null
+    },
+    {
+      "kind": "job_count_changed",
+      "username": "editor",
+      "token_name": null,
+      "at": "<at>",
+      "fields": null,
+      "from_value": "1",
+      "to_value": "2",
+      "note": null,
+      "automatic": false,
+      "printer_name": null,
+      "from_collection": null,
+      "to_collection": null
+    },
+    {
+      "kind": "status_changed",
+      "username": null,
+      "token_name": null,
+      "at": "<at>",
+      "fields": null,
+      "from_value": "approved",
+      "to_value": "queued",
+      "note": null,
+      "automatic": true,
+      "printer_name": null,
+      "from_collection": null,
+      "to_collection": null
+    },
+    {
+      "kind": "status_changed",
+      "username": "admin",
+      "token_name": null,
+      "at": "<at>",
+      "fields": null,
+      "from_value": "submitted",
+      "to_value": "approved",
+      "note": null,
+      "automatic": false,
+      "printer_name": null,
+      "from_collection": null,
+      "to_collection": null
+    },
+    {
+      "kind": "submitted",
+      "username": "rita",
+      "token_name": null,
+      "at": "<at>",
+      "fields": null,
+      "from_value": null,
+      "to_value": null,
+      "note": null,
+      "automatic": false,
+      "printer_name": null,
+      "from_collection": null,
+      "to_collection": null
+    }
+  ]
+]

@@ -1,0 +1,32 @@
+---
+source: tests/print_job_fixes.rs
+expression: said
+---
+both
+422 {"detail":{"problems":{"result":"Choose finished or failed."}}}
+
+no job
+404 {"detail":"no such print job"}
+
+running
+403 {"detail":"This print job is still running. Fix it once it has ended."}
+
+{}
+422 {"detail":[{"type":"int_parsing","loc":["path","job_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"missing","loc":["body","result"],"msg":"Field required"}]}
+
+{"result":"x","more":1}
+422 {"detail":[{"type":"int_parsing","loc":["path","job_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"enum","loc":["body","result"],"msg":"Input should be 'finished', 'failed' or 'end_not_seen'"},{"type":"extra_forbidden","loc":["body","more"],"msg":"Extra inputs are not permitted"}]}
+
+{"result":null}
+422 {"detail":[{"type":"int_parsing","loc":["path","job_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"enum","loc":["body","result"],"msg":"Input should be 'finished', 'failed' or 'end_not_seen'"}]}
+
+submitted: 403 This request is closed, so its print jobs can't be changed.
+approved: 403 This request is closed, so its print jobs can't be changed.
+waiting_on_filament: 204
+queued: 204
+printing: 204
+done: 403 This request is closed, so its print jobs can't be changed.
+picked_up: 403 This request is closed, so its print jobs can't be changed.
+rejected: 403 This request is closed, so its print jobs can't be changed.
+cancelled: 403 This request is closed, so its print jobs can't be changed.
+failed: 403 This request is closed, so its print jobs can't be changed.

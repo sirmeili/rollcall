@@ -1,0 +1,40 @@
+---
+source: tests/collections.rs
+expression: page.json_without(&hidden)
+---
+{
+  "id": 3,
+  "name": "Empty",
+  "description": "",
+  "owner": {
+    "id": 3,
+    "username": "rita"
+  },
+  "created_at": "<created_at>",
+  "last_activity": "<last_activity>",
+  "can_edit": true,
+  "can_change_owner": false,
+  "requests": [],
+  "print_jobs": [],
+  "totals": {
+    "direct": {
+      "grams": 0,
+      "provisional": false,
+      "known_minor": 0,
+      "unpriced_jobs": 0
+    },
+    "requests": {
+      "grams": 0,
+      "provisional": false,
+      "known_minor": 0,
+      "unpriced_jobs": 0
+    },
+    "total": {
+      "grams": 0,
+      "provisional": false,
+      "known_minor": 0,
+      "unpriced_jobs": 0
+    }
+  },
+  "labels": []
+}

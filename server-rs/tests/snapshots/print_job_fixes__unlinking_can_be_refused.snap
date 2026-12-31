@@ -1,0 +1,38 @@
+---
+source: tests/print_job_fixes.rs
+expression: said
+---
+no request
+404 {"detail":"no such request"}
+
+stale
+409 {"detail":"This request has changed. Reload to see it."}
+
+no job
+404 {"detail":"no such print job"}
+
+another's
+404 {"detail":"no such print job"}
+
+nobody's
+404 {"detail":"no such print job"}
+
+/x/print-jobs/y
+422 {"detail":[{"type":"int_parsing","loc":["path","request_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"int_parsing","loc":["path","job_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"missing","loc":["query","from_status"],"msg":"Field required"}]}
+
+/x/print-jobs/1?from_status=x
+422 {"detail":[{"type":"int_parsing","loc":["path","request_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"enum","loc":["query","from_status"],"msg":"Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"}]}
+
+/1/print-jobs/1?from_status=printing&from_status=x
+422 {"detail":[{"type":"enum","loc":["query","from_status"],"msg":"Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"}]}
+
+submitted: 403 This request is closed, so its print jobs can't be changed.
+approved: 403 This request is closed, so its print jobs can't be changed.
+waiting_on_filament: 200
+queued: 200
+printing: 200
+done: 403 This request is closed, so its print jobs can't be changed.
+picked_up: 403 This request is closed, so its print jobs can't be changed.
+rejected: 403 This request is closed, so its print jobs can't be changed.
+cancelled: 403 This request is closed, so its print jobs can't be changed.
+failed: 403 This request is closed, so its print jobs can't be changed.

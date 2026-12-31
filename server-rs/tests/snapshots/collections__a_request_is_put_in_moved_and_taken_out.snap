@@ -1,0 +1,61 @@
+---
+source: tests/collections.rs
+expression: said
+---
+rita: 1 in 1
+{"id":1,"name":"Rita's","can_open":true}
+
+rita: 1 in 1
+{"id":1,"name":"Rita's","can_open":true}
+
+rita: 1 in 2
+{"id":2,"name":"Hers too","can_open":true}
+
+rita: 1 in 3
+422 {"detail":{"problems":{"collection_id":"Choose one of your collections."}}}
+
+rita: 1 in 99
+422 {"detail":{"problems":{"collection_id":"Choose one of your collections."}}}
+
+rita: 1 in null
+null
+
+rita: 1 in null
+null
+
+rita: 2 in 1
+404 {"detail":"no such request"}
+
+the Editor: 1 in 3
+{"id":3,"name":"Sam's","can_open":true}
+
+the Admin: 2 in 1
+{"id":1,"name":"Rita's","can_open":true}
+
+the Admin: 2 in 99
+422 {"detail":{"problems":{"collection_id":"Choose one of your collections."}}}
+
+the Admin: 99 in 1
+404 {"detail":"no such request"}
+
+{}
+422 {"detail":[{"type":"int_parsing","loc":["path","request_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"missing","loc":["body","collection_id"],"msg":"Field required"}]}
+
+{"collection_id":"x","more":1}
+422 {"detail":[{"type":"int_parsing","loc":["path","request_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"int_parsing","loc":["body","collection_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"extra_forbidden","loc":["body","more"],"msg":"Extra inputs are not permitted"}]}
+
+print_request
+1, 3, 'Lamp', 'Look in my folder', 1, NULL, 'normal', NULL, 'queued', NULL, NULL, NULL, NULL, NULL, '<now>', '<now>', NULL, 1, 3, '<now>'
+2, 4, 'Lamp', 'Look in my folder', 1, NULL, 'normal', NULL, 'submitted', NULL, NULL, NULL, NULL, NULL, '<now>', '<now>', NULL, 1, 1, '<now>'
+request_history
+1, 1, 'submitted', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+2, 1, 'status_changed', 2, '<now>', NULL, 'submitted', 'approved', NULL, 0, NULL, NULL, NULL, NULL
+3, 1, 'status_changed', NULL, '<now>', NULL, 'approved', 'queued', NULL, 1, NULL, NULL, NULL, NULL
+4, 2, 'submitted', 4, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+5, 1, 'collection_added', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, 'Rita''s'
+6, 1, 'collection_moved', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, 'Rita''s', 'Hers too'
+7, 1, 'collection_removed', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, 'Hers too', NULL
+8, 1, 'collection_added', 1, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, 'Sam''s'
+9, 2, 'collection_added', 2, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, 'Rita''s'
+not a Requester
+403 {"detail":"Collections are for signed-in Requesters, Editors and Admins."}

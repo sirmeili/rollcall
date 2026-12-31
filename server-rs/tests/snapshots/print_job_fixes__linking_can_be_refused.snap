@@ -1,0 +1,30 @@
+---
+source: tests/print_job_fixes.rs
+expression: said
+---
+no request
+404 {"detail":"no such request"}
+
+stale
+409 {"detail":"This request has changed. Reload to see it."}
+
+no job
+404 {"detail":"no such print job"}
+
+another's
+409 {"detail":"This print job already belongs to a request. Reload to see it."}
+
+its own
+409 {"detail":"This print job already belongs to a request. Reload to see it."}
+
+{}
+422 {"detail":[{"type":"int_parsing","loc":["path","request_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"missing","loc":["body","from_status"],"msg":"Field required"},{"type":"missing","loc":["body","print_job_id"],"msg":"Field required"}]}
+
+{"from_status":"x","print_job_id":"x","more":1}
+422 {"detail":[{"type":"int_parsing","loc":["path","request_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"enum","loc":["body","from_status"],"msg":"Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"},{"type":"int_parsing","loc":["body","print_job_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"extra_forbidden","loc":["body","more"],"msg":"Extra inputs are not permitted"}]}
+
+{"from_status":null,"print_job_id":null}
+422 {"detail":[{"type":"int_parsing","loc":["path","request_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"enum","loc":["body","from_status"],"msg":"Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"},{"type":"int_type","loc":["body","print_job_id"],"msg":"Input should be a valid integer"}]}
+
+{"from_status":"queued","print_job_id":1.5}
+422 {"detail":[{"type":"int_parsing","loc":["path","request_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"int_from_float","loc":["body","print_job_id"],"msg":"Input should be a valid integer, got a number with a fractional part"}]}
