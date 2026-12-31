@@ -14,6 +14,11 @@ import tomllib
 from collections.abc import Callable
 
 
+def watches(path: str) -> bool:
+    """Whether `path` is a dependency file whose change may touch only dev dependencies."""
+    return path in _CHECKS
+
+
 def dev_only(path: str, old: str, new: str) -> bool:
     """Whether the change to the file at `path`, from `old` to `new`, touches only dev deps."""
     check = _CHECKS.get(path)
