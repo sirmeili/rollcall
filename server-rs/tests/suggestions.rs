@@ -429,8 +429,11 @@ async fn a_mail_server_that_is_off_or_refuses_stops_nothing() {
         let list = done(suggest(&shelf, &shelf.editor, body).await);
 
         assert_eq!(list["suggestions"].as_array().unwrap().len(), 1);
+        if !settings.is_empty() {
+            // The server ends with this turn of the loop, and what it hasn't sent is lost.
+            support::waiting::wait_until("an attempt", || mail.attempts() > 0).await;
+        }
     }
-    support::waiting::wait_until("an attempt", || mail.attempts() > 0).await;
 }
 
 /// On by default there, by Web Push and by FCM. It has what the email has, and the page's path.
