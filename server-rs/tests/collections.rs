@@ -457,6 +457,25 @@ async fn collections_are_listed_and_filtered() {
     assert_snapshot!(said);
 }
 
+/// An owner too large for any number the database holds has nothing. Python answered 500 (the
+/// owner approved the change, on #457).
+#[tokio::test]
+async fn an_owner_too_large_for_the_database_has_nothing() {
+    let desk = Desk::new().await;
+    create(&desk, &desk.rita, "Gifts").await;
+    for path in ["", "/totals"] {
+        let answer = get(
+            &desk,
+            &desk.rita,
+            &format!("{path}?owner=99999999999999999999"),
+        )
+        .await;
+        assert_eq!(answer.status, 200, "{}", answer.text);
+        let everyone = get(&desk, &desk.rita, &format!("{path}?owner=99")).await;
+        assert_eq!(answer.text, everyone.text, "{path}");
+    }
+}
+
 /// Too many labels is the only problem told, even when one of them is too long as well.
 #[tokio::test]
 async fn too_many_labels_is_all_that_is_told() {
