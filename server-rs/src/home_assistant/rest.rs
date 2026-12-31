@@ -75,7 +75,9 @@ impl Rest {
         // A redirect could send the token to another host, so none is followed: it is an error.
         let client = Client::builder()
             .redirect(redirect::Policy::none())
-            .timeout(PATIENCE)
+            // As Python's `urlopen(timeout=10)`: for each wait, not for the whole request.
+            .connect_timeout(PATIENCE)
+            .read_timeout(PATIENCE)
             .build()
             .expect("the TLS library can be used");
         Self { url, token, client }

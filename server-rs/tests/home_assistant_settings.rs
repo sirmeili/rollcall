@@ -296,6 +296,35 @@ async fn the_test_tries_the_values_entered_and_saves_nothing() {
     assert!(home.broker.retained().is_empty());
 }
 
+/// Home Assistant is given 10 seconds for each part of its answer, not for all of it.
+#[tokio::test]
+async fn the_test_waits_for_a_slow_answer_that_keeps_coming() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        use std::io::{Read, Write};
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut request = [0; 4096];
+        let _ = stream.read(&mut request).unwrap();
+        let body = r#"{"message": "API running."}"#;
+        let head = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n",
+            body.len()
+        );
+        stream.write_all(head.as_bytes()).unwrap();
+        for part in body.as_bytes().chunks(body.len().div_ceil(4)) {
+            std::thread::sleep(Duration::from_secs(3));
+            stream.write_all(part).unwrap();
+        }
+    });
+    let server = Server::start();
+
+    let body = json!({"values": {"ha_url": url, "ha_token": TOKEN}});
+    let tried = test(&server, &body).await;
+
+    assert_eq!(tried.text, r#"{"mqtt":"off","events":"ok"}"#);
+}
+
 #[tokio::test]
 async fn the_test_with_nothing_set_tries_nothing() {
     let server = Server::start();
