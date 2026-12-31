@@ -4,7 +4,7 @@
 use crate::accounts::is_address;
 
 /// What separates the words of an address.
-const SPECIAL: &str = "()<>@,:;.\"[]";
+pub const SPECIAL: &str = "()<>@,:;.\"[]";
 const SPACES: &str = " \t\r\n";
 
 /// An email address, and the name of whoever has it, which may be empty.

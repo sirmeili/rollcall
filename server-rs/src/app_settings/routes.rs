@@ -65,8 +65,9 @@ async fn show(name: String, app: &App) -> Result<Json<Group>, Failure> {
 /// The part of `/api/v1/settings/{name}/{key}` with this number.
 fn part(uri: &Uri, number: usize) -> String {
     let path = decoded(uri);
-    let mut parts = path.trim_start_matches("/api/v1/settings/").split('/');
-    parts.nth(number).unwrap_or_default().to_owned()
+    let names = path.strip_prefix("/api/v1/settings/");
+    let mut names = names.unwrap_or_default().split('/');
+    names.nth(number).unwrap_or_default().to_owned()
 }
 
 fn too_long(what: &'static str, name: &str) -> Option<Problem> {

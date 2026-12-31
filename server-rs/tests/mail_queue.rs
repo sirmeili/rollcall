@@ -147,7 +147,7 @@ async fn a_message_has_its_images_inside_it() {
     assert!(sent.raw.is_ascii());
     assert!(sent.raw.lines().all(|line| line.len() <= 998));
     let message = sent.message();
-    assert_eq!(message.subject(), Some(words.trim_end()));
+    assert_eq!(message.subject(), Some(&*words));
     let plain = message.body_text(0).unwrap().replace("\r\n", "\n");
     assert_eq!(plain.trim_end(), text.trim_end());
     let html = message.body_html(0).unwrap();

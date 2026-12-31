@@ -12,6 +12,7 @@ use std::time::Duration;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
+use lettre::Address;
 use lettre::transport::smtp::Error;
 use lettre::transport::smtp::client::{AsyncSmtpConnection, AsyncTokioStream, TlsParameters};
 use lettre::transport::smtp::commands::{Data, Mail, Rcpt};
@@ -27,7 +28,6 @@ use tokio::net::{TcpStream, lookup_host};
 use tokio::time::timeout;
 use tokio_openssl::SslStream;
 
-use super::message::as_it_is;
 use super::sender::MailError;
 use super::settings::{MailServer, Security};
 
@@ -147,6 +147,13 @@ async fn deliver(
     }
     let taken = answer(PATIENCE_FOR_THE_MESSAGE, smtp.message(message)).await;
     taken.map(|_| ()).map_err(Refusal::other)
+}
+
+/// The address, also in a form that lettre doesn't take. Its form was checked when it was saved:
+/// it has no spaces or line breaks.
+fn as_it_is(address: &str) -> Address {
+    let (name, domain) = address.rsplit_once('@').unwrap_or((address, ""));
+    Address::new_dangerous(name, domain)
 }
 
 async fn start_tls(
