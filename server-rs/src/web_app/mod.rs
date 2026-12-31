@@ -8,7 +8,6 @@
 
 mod file;
 mod policy;
-mod ranges;
 
 use std::collections::HashMap;
 use std::io;

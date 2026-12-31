@@ -9,13 +9,13 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use axum::body::Bytes;
 use axum::http::StatusCode;
 use axum::http::header::{
-    ACCEPT_RANGES, CONTENT_RANGE, CONTENT_TYPE, ETAG, HeaderMap, HeaderName, HeaderValue,
-    IF_MODIFIED_SINCE, IF_NONE_MATCH, IF_RANGE, LAST_MODIFIED, RANGE,
+    ACCEPT_RANGES, CONTENT_RANGE, CONTENT_TYPE, ETAG, HeaderMap, HeaderValue,
+    IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED,
 };
 use axum::response::{IntoResponse, Response};
 
-use super::ranges::{self, Ranges};
 use crate::hash::hash_bytes;
+use crate::ranges::{Ranges, asked_for, header};
 
 pub struct File {
     pub content: Bytes,
@@ -43,7 +43,7 @@ impl File {
 
     /// Whether the client already has the file as it is.
     pub fn is_unchanged(&self, request: &HeaderMap) -> bool {
-        let tags = text(request, &IF_NONE_MATCH);
+        let tags = header(request, &IF_NONE_MATCH);
         if !tags.is_empty() {
             let own = self.quoted_tag();
             return tags.trim() == "*"
@@ -52,7 +52,7 @@ impl File {
                     .map(str::trim)
                     .any(|tag| tag.strip_prefix("W/").unwrap_or(tag) == own);
         }
-        let since = httpdate::parse_http_date(text(request, &IF_MODIFIED_SINCE));
+        let since = httpdate::parse_http_date(header(request, &IF_MODIFIED_SINCE));
         since.is_ok_and(|since| since >= self.changed)
     }
 
@@ -63,11 +63,8 @@ impl File {
 
     /// The file, or the parts of it that the request asks for.
     pub fn answer(&self, request: &HeaderMap) -> Response {
-        if !request.contains_key(RANGE) || !self.is_same(request) {
-            return self.whole();
-        }
         let size = self.content.len();
-        match ranges::read(text(request, &RANGE), size) {
+        match asked_for(request, size, &self.quoted_tag(), &self.last_modified()) {
             Ranges::All => self.whole(),
             Ranges::Parts(parts) => match parts[..] {
                 [(start, end)] => {
@@ -85,13 +82,6 @@ impl File {
             }
             Ranges::Mistake(mistake) => (StatusCode::BAD_REQUEST, mistake).into_response(),
         }
-    }
-
-    /// Whether the file is still the one that the client has a part of, if it says which.
-    fn is_same(&self, request: &HeaderMap) -> bool {
-        !request.contains_key(IF_RANGE)
-            || text(request, &IF_RANGE) == self.quoted_tag()
-            || text(request, &IF_RANGE) == self.last_modified()
     }
 
     fn whole(&self) -> Response {
@@ -140,12 +130,6 @@ impl File {
     fn last_modified(&self) -> String {
         httpdate::fmt_http_date(self.changed)
     }
-}
-
-/// A request header's value, or an empty text without one that can be read.
-fn text<'a>(request: &'a HeaderMap, name: &HeaderName) -> &'a str {
-    let value = request.get(name).and_then(|value| value.to_str().ok());
-    value.unwrap_or_default()
 }
 
 fn ascii(text: &str) -> HeaderValue {
