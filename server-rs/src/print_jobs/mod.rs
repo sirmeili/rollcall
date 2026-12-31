@@ -1,11 +1,13 @@
-//! The print jobs that the printers recorded: which they were, what they used, and whose use it
-//! was. What they mean for a print request is in `print_requests/`.
+//! The print jobs that the printers recorded: which they were, what they used (`used.rs`), and
+//! whose use each was (`list.rs`). What they mean for a print request is in `print_requests/`.
 
+mod list;
 mod used;
 
 use crate::fields::Choice;
 
-pub use used::{Slot, SpoolUse, set_by_hand, set_estimates, slots, spools_used};
+pub use list::{list_people, list_print_jobs, set_person};
+pub use used::{SpoolUse, set_by_hand, set_estimates, spools_used};
 
 /// How a print job ended.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize, serde::Serialize, sqlx::Type)]

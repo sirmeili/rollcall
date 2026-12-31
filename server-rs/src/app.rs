@@ -33,6 +33,7 @@ use crate::forward::forward;
 use crate::health::get_health;
 use crate::inventory::{get_inventory, get_product};
 use crate::mail::{MailSender, get_status, send_test_email};
+use crate::print_jobs::{list_people, list_print_jobs, set_person};
 use crate::print_requests::{
     add_hold, add_photos, change_hold, change_owner, change_priority, collection_labels,
     collection_totals, correct_result, correct_usage, count_requests, create_collection,
@@ -482,6 +483,12 @@ fn collection_routes() -> Router<App> {
 
 fn print_job_routes() -> Router<App> {
     Router::new()
+        .route("/api/v1/print-jobs", read_only(get(list_print_jobs)))
+        .route("/api/v1/print-jobs/people", read_only(get(list_people)))
+        .route(
+            "/api/v1/print-jobs/{job_id}/person",
+            route_without_get(put(set_person)),
+        )
         .route(
             "/api/v1/print-jobs/{job_id}/result",
             route_without_get(put(correct_result)),

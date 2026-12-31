@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE print_job SET person_id = ?, person_by_id = ?, person_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "ea571ccbe39530ae6560ea77faa6b66c4621d64a9772214575ed8fdb079f3071"
+}

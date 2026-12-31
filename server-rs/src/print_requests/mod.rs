@@ -33,6 +33,7 @@ mod estimate;
 mod files;
 mod fixing;
 mod for_inventory;
+mod for_print_jobs;
 mod gates;
 mod history;
 mod holds_by_hand;
@@ -85,6 +86,9 @@ pub use reread::{Reread, reread_model_files};
 
 // For the stock, the shopping list, the stats and the accounts.
 pub use for_inventory::{HoldingRequest, has_requests, holding, owners_of_jobs};
+
+// For the print jobs' own routes.
+pub use for_print_jobs::{JobCollection, JobRequest, collections_of_jobs, requests_of_jobs};
 pub use needs::{Short, short_of_products};
 pub use reaction::stock_changed;
 
