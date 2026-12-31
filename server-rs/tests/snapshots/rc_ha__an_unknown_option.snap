@@ -1,0 +1,9 @@
+---
+source: tests/rc_ha.rs
+expression: "run(&[\"check\", \"--all\"])"
+---
+exit code 2
+--- stdout
+--- stderr
+usage: rc-ha [-h] {check} ...
+rc-ha: error: unrecognized arguments: --all

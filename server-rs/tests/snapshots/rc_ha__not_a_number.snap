@@ -1,0 +1,9 @@
+---
+source: tests/rc_ha.rs
+expression: "run(&[\"check\", \"--seconds\", \"soon\"])"
+---
+exit code 2
+--- stdout
+--- stderr
+usage: rc-ha check [-h] [--event] [--seconds SECONDS]
+rc-ha check: error: argument --seconds: invalid float value: 'soon'
