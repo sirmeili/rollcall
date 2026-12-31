@@ -245,6 +245,39 @@ async fn retained_messages_that_are_no_longer_published_are_cleared() {
     }
 }
 
+/// A printer's request sensor names the request only while its print job runs, links to it only
+/// with a public URL, and goes when the printer is removed.
+#[tokio::test]
+async fn a_printer_s_request_sensor_follows_its_print_job_and_its_printer() {
+    let broker = FakeHaBroker::start();
+    let server = start(&broker, &[]);
+    seed(&server).await;
+    wait_until("the first look", || is_ready(&broker.retained())).await;
+    let request = "rollcall/printer/1/request";
+    let printing = broker.retained()[request].clone();
+    assert!(printing.contains(r#""url":null"#), "{printing}");
+    assert!(printing.contains(r#""requester":"frank""#), "{printing}");
+
+    server
+        .sql("UPDATE print_job SET result = 'finished' WHERE id = 2")
+        .await;
+    let ended = broker
+        .wait_for_retained(request, |it| it.contains(r#""state":"None""#))
+        .await;
+    assert!(ended.contains(r#""requester":null"#), "{ended}");
+
+    let session = server.session("admin").await;
+    let removed = server.write(Method::DELETE, "/api/v1/printers/2", &session);
+    assert_eq!(send(removed).await.status, 204);
+    let config = "homeassistant/sensor/rollcall/printer_2_request/config";
+    let gone = || {
+        let retained = broker.retained();
+        !retained.contains_key(config) && !retained.contains_key("rollcall/printer/2/request")
+    };
+    wait_until("the removed printer's sensor gone", gone).await;
+    assert!(broker.retained().contains_key(request));
+}
+
 #[tokio::test]
 async fn the_entities_are_unavailable_when_the_server_stops() {
     let broker = FakeHaBroker::start();
