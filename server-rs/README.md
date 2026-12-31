@@ -111,7 +111,7 @@ let answer = send(server.get("/api/v1/spools").bearer_auth(&viewer)).await;
 assert_json_snapshot!(answer.json());                 // compare with tests/snapshots/
 ```
 
-Both processes are stopped, and the database deleted, when `server` goes out of scope, also when the test fails. Tests run at the same time, each with its own port. One takes about 2 seconds, nearly all of it Python starting. Before the first, `tests/prepare-python-server.sh` spends some seconds on making that start faster, and on making the 1.4.0 databases that `tests/schema.rs` needs.
+Both processes are stopped, and the database deleted, when `server` goes out of scope, also when the test fails. Tests run at the same time, each with its own port. One takes about 2 seconds, nearly all of it Python starting. Before the first, `tests/prepare-python-server.sh` spends some seconds on making that start faster.
 
 **A route that changes something.** `server.write(method, path, &session)` is a request from the web app, with the session's cookie and the header every write needs. What all such routes share, from the roles to the text about a refused field, is tested once, in `tests/writing.rs`; a route's own file tests only what is its own.
 
@@ -221,5 +221,5 @@ broker.hang_up();                                     // the printer is turned o
 | `tests/web_app.rs`, `tests/api_docs.rs`, `tests/unknown_paths.rs` | The web app's files, the API docs, and paths and methods that no route has |
 | `tests/reading.rs` | Who may read a route that Viewers can, and what surrounds its answer |
 | `tests/forwarding.rs` | Forwarding, byte for byte, with a stand-in for the Python server |
-| `tests/schema.rs`, `tests/databases_of_1_4_0.py` | The database's tables, and the databases those tests start from |
+| `tests/schema.rs`, `tests/databases_of_1_4_0/` | The database's tables, and the databases those tests start from: what release 1.4.0 left, as SQL text |
 | `tests/program.rs` | The program with the real Python server |
