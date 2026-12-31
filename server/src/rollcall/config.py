@@ -125,7 +125,7 @@ class Settings(BaseSettings):
     def _ha_url(cls, value: str | None) -> str | None:
         if value is None or not value.strip():
             return None
-        from rollcall.ha.rest import parse_ha_url
+        from rollcall.app_settings.urls import parse_ha_url
 
         return parse_ha_url(value.strip())
 
@@ -184,7 +184,7 @@ class Settings(BaseSettings):
         if value is None or not value.strip():
             return None
         # Parsing checks the value; the messages do not repeat it.
-        from rollcall.ha.broker import parse_mqtt_url
+        from rollcall.app_settings.urls import parse_mqtt_url
 
         parse_mqtt_url(value.strip())
         return value.strip()
