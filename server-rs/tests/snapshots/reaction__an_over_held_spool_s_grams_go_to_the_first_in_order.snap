@@ -1,0 +1,5 @@
+---
+source: tests/reaction.rs
+expression: state(&shelf).await
+---
+1 waiting_on_filament, 2 queued; 10: 1 400 g, 20: 1 300 g

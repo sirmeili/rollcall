@@ -10,13 +10,14 @@ from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from api_helpers import ADMIN_TOKEN, BASE_URL, LAN_CLIENT, admin, change_user, signed_in
+from api_helpers import ADMIN_TOKEN, BASE_URL, LAN_CLIENT, change_user, signed_in
 from email_helpers import email_on, notify, sent
 from fake_outbox import FakeOutbox, html_of, text_of
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from stock_helpers import change_product
 
 from rollcall.config import Settings
 from rollcall.db.models import Printer, Spool
@@ -95,10 +96,7 @@ def _ams(session: Session, client: TestClient, *trays: TrayReport, printer: str 
         product = _spool(session, tray.tray_uuid).product
         name = COLORS[tray.tray_uuid][1]
         if product.display_name != name:
-            response = client.patch(
-                f"{API}/products/{product.id}", json={"display_name": name}, headers=admin()
-            )
-            assert response.status_code == 200, response.text
+            change_product(client, product.id, display_name=name)
 
 
 def _spool(session: Session, uid: str) -> Spool:
@@ -307,11 +305,10 @@ def test_a_change_to_the_products_cutoff_follows_the_same_rule(
     notify(_person(app, "sam"), "nearly_out", True)
     _ams(session, client, _tray(0, BLACK, 18))
     _started(app, outbox)
-    product = f"{API}/products/{_spool(session, BLACK).product_id}"
+    product = _spool(session, BLACK).product_id
 
     def cutoff(pct: int) -> None:
-        response = client.patch(product, json={"nearly_out_pct": pct}, headers=admin())
-        assert response.status_code == 200, response.text
+        change_product(client, product, nearly_out_pct=pct)
         _poll(app)
 
     cutoff(20)  # 18% is now nearly out
@@ -546,11 +543,10 @@ def test_a_change_to_the_products_almost_gone_pct_follows_the_same_rule(
     _sam_hears_both(app)
     _ams(session, client, _tray(0, BLACK, 8))
     _started(app, outbox)
-    product = f"{API}/products/{_spool(session, BLACK).product_id}"
+    product = _spool(session, BLACK).product_id
 
     def almost_gone_pct(pct: int) -> None:
-        response = client.patch(product, json={"almost_gone_pct": pct}, headers=admin())
-        assert response.status_code == 200, response.text
+        change_product(client, product, almost_gone_pct=pct)
         _poll(app)
 
     almost_gone_pct(10)  # 8% is now almost gone
@@ -572,9 +568,8 @@ def test_an_almost_gone_pct_of_0_sends_no_almost_gone_and_nearly_out_still_works
     email_on(client)
     _sam_hears_both(app)
     _ams(session, client, _tray(0, BLACK, 40))
-    product = f"{API}/products/{_spool(session, BLACK).product_id}"
-    response = client.patch(product, json={"almost_gone_pct": 0}, headers=admin())
-    assert response.status_code == 200, response.text
+    product = _spool(session, BLACK).product_id
+    change_product(client, product, almost_gone_pct=0)
     _started(app, outbox)
 
     _ams(session, client, _tray(0, BLACK, 0))

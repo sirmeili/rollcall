@@ -1,0 +1,6 @@
+---
+source: tests/reaction.rs
+expression: "format!(\"{first}\\n{}\", state(&shelf).await)"
+---
+1 waiting_on_filament, 2 waiting_on_filament, 3 waiting_on_filament, 4 queued, 5 queued, 6 queued; 60: 1 300 g, 50: 1 300 g, 40: 1 300 g, 30: 1 100 g
+1 queued, 2 queued, 3 queued, 4 queued, 5 queued, 6 queued; 60: 1 300 g, 50: 1 300 g, 40: 1 300 g, 30: 1 100 g, 30: 2 200 g, 20: 2 300 g, 10: 2 300 g

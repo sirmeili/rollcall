@@ -21,15 +21,20 @@ use crate::around::around;
 use crate::clock::Clock;
 use crate::cooldown::Cooldown;
 use crate::database::Database;
-use crate::events::list_events;
+use crate::events::{list_events, undo_event};
 use crate::forward::forward;
 use crate::health::get_health;
 use crate::inventory::{get_inventory, get_product};
 use crate::mail::{MailSender, get_status, send_test_email};
-use crate::products::list_products;
+use crate::products::{add_product, list_products, update_product};
 use crate::review::get_review;
+use crate::review::resolve::{
+    accept_event, accept_event_as_new, dismiss_likely_empty, dismiss_tag, keep_duplicate_separate,
+    merge_duplicate, restore_duplicate, restore_likely_empty, restore_tag, unaccept_event,
+};
+use crate::scans::add_scan;
 use crate::settings::Settings;
-use crate::spools::{get_spool, list_spools};
+use crate::spools::{act_on_spool, add_spool, get_spool, list_spools, move_spools, update_spool};
 use crate::stats::get_stats;
 use crate::times::Time;
 use crate::unrouted::{forward_the_api, web_app_or_nothing};
@@ -98,23 +103,32 @@ pub fn routes(app: App) -> Router {
         .route("/api/v1/events", read_only(get(list_events)))
         .route("/api/v1/review", read_only(get(get_review)))
         .route("/api/v1/stats", read_only(get(get_stats)))
-        // Adding and changing products and spools is still the Python server's.
         .route(
             "/api/v1/products",
-            read_only(get(list_products)).merge(post(forward)),
+            route(get(list_products).post(add_product)),
         )
         .route(
-            "/api/v1/products/{id}",
-            read_only(get(get_product)).merge(patch(forward)),
+            "/api/v1/products/{product_id}",
+            route(get(get_product).patch(update_product)),
         )
         .route(
             "/api/v1/spools",
-            read_only(get(list_spools)).merge(post(forward).patch(forward)),
+            route(get(list_spools).post(add_spool).patch(move_spools)),
         )
         .route(
-            "/api/v1/spools/{id}",
-            read_only(get(get_spool)).merge(patch(forward)),
+            "/api/v1/spools/{spool_id}",
+            route(get(get_spool).patch(update_spool)),
         )
+        .route(
+            "/api/v1/spools/{spool_id}/events",
+            route_without_get(post(act_on_spool)),
+        )
+        .route("/api/v1/scans", route_without_get(post(add_scan)))
+        .route(
+            "/api/v1/events/{event_id}/revert",
+            route_without_get(post(undo_event)),
+        )
+        .merge(review_routes())
         .route("/api/v1/auth/login", route_without_get(post(login)))
         .route("/api/v1/auth/logout", route_without_get(post(logout)))
         .route("/api/v1/auth/me", route(get(get_me).patch(update_me)))
@@ -161,6 +175,51 @@ pub fn routes(app: App) -> Router {
         .merge(api_docs::routes(&app))
         .fallback(unrouted)
         .with_state(app)
+}
+
+/// What can be done about each thing that `/api/v1/review` shows.
+fn review_routes() -> Router<App> {
+    Router::new()
+        .route(
+            "/api/v1/review/events/{event_id}/accept",
+            route_without_get(post(accept_event)),
+        )
+        .route(
+            "/api/v1/review/events/{event_id}/accept-as-new",
+            route_without_get(post(accept_event_as_new)),
+        )
+        .route(
+            "/api/v1/review/events/{event_id}/unaccept",
+            route_without_get(post(unaccept_event)),
+        )
+        .route(
+            "/api/v1/review/tags/{uid}/dismiss",
+            route_without_get(post(dismiss_tag)),
+        )
+        .route(
+            "/api/v1/review/tags/{uid}/restore",
+            route_without_get(post(restore_tag)),
+        )
+        .route(
+            "/api/v1/review/spools/{spool_id}/dismiss",
+            route_without_get(post(dismiss_likely_empty)),
+        )
+        .route(
+            "/api/v1/review/spools/{spool_id}/restore",
+            route_without_get(post(restore_likely_empty)),
+        )
+        .route(
+            "/api/v1/review/duplicates/{duplicate_id}/same-product",
+            route_without_get(post(merge_duplicate)),
+        )
+        .route(
+            "/api/v1/review/duplicates/{duplicate_id}/keep-separate",
+            route_without_get(post(keep_duplicate_separate)),
+        )
+        .route(
+            "/api/v1/review/duplicates/{duplicate_id}/restore",
+            route_without_get(post(restore_duplicate)),
+        )
 }
 
 /// A route of Rust's own that is only read, with GET.

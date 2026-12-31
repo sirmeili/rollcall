@@ -1,8 +1,10 @@
-//! `GET /api/v1/spools`: the spools, newest first, a page at a time. And one of them, with all
-//! there is to know about it (`detail.rs`).
+//! `GET /api/v1/spools`: the spools, newest first, a page at a time. One of them, with all there
+//! is to know about it, is in `detail.rs`, and what people change by hand in `edit.rs`.
 
 mod detail;
+mod edit;
 mod filter;
+pub mod grams;
 mod rows;
 
 use axum::Json;
@@ -16,6 +18,7 @@ use crate::query::Query;
 use filter::Filter;
 
 pub use detail::get_spool;
+pub use edit::{act, act_on_spool, add_spool, move_spools, update_spool};
 pub use rows::{Spool, read};
 
 /// `Viewer` comes first, so a caller who may not read isn't told what is wrong with the query.

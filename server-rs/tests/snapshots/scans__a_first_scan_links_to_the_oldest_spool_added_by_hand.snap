@@ -1,0 +1,13 @@
+---
+source: tests/scans.rs
+expression: "shelf.stored(&[\"spool\", \"event\"]).await"
+---
+spool
+1, NULL, 1, 'sealed', '2026-11-02 09:00:00.000000', NULL, NULL, NULL, NULL, NULL, '2026-11-02 09:00:00.000000', NULL, 500, 500, 1, NULL, NULL, NULL, NULL
+2, '01010101010101010101010101010101', 1, 'open', '2026-11-01 09:00:00.000000', '2026-11-03 09:00:00.000000', NULL, NULL, NULL, NULL, '2026-11-01 09:00:00.000000', NULL, 1000, 1000, 1, NULL, NULL, NULL, NULL
+3, NULL, 1, 'sealed', '2026-11-01 09:00:00.000000', NULL, NULL, NULL, NULL, NULL, '2026-11-01 09:00:00.000000', NULL, 500, 500, 1, NULL, NULL, NULL, NULL
+event
+'<id 0>', 1, 'received', 'ui', NULL, '2026-11-02 09:00:00.000000', '2026-11-02 09:00:00.000000', 0, 'null', NULL, NULL, NULL, NULL, NULL, NULL, NULL
+'<id 1>', 2, 'received', 'ui', NULL, '2026-11-01 09:00:00.000000', '2026-11-01 09:00:00.000000', 0, 'null', NULL, NULL, NULL, NULL, NULL, NULL, NULL
+'<id 2>', 3, 'received', 'ui', NULL, '2026-11-01 09:00:00.000000', '2026-11-01 09:00:00.000000', 0, 'null', NULL, NULL, NULL, NULL, NULL, NULL, NULL
+'<id 3>', 2, 'opened', 'scanner', 'scanner-1', '2026-11-03 09:00:00.000000', '<now>', 1, '{"tag_uid": "A0B1C201", "linked_placeholder": true}', NULL, '{"feedback": "flagged", "event_id": "<id- 3>", "state": "open", "product": {"id": 1, "display_name": "Black PLA Basic", "filament_type": "PLA", "color_rgba": "000000FF", "material_id": "GFA00", "variant_id": "A00-K00", "default_price_minor": null}, "spool": {"id": 2, "state": "open", "received_at": "2026-11-01T09:00:00Z", "opened_at": "2026-11-03T09:00:00Z", "emptied_at": null, "remaining_pct": null}, "actions": ["empty", "info", "cancel"], "suggested": "empty", "placeholder": false, "on_order": null}', NULL, NULL, NULL, NULL, NULL

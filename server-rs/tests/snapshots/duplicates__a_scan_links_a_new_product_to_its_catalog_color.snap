@@ -1,0 +1,9 @@
+---
+source: tests/duplicates.rs
+expression: products(&shelf).await
+---
+1: Black PLA Basic, GFA00/A00-K0 000000FF, auto black, hand -
+2: PLA Basic #000000, GFA00/A00-K00 000000FF, auto -, hand -
+3: PLA Basic #000000, GFA00/A00-Z9 000000FF, auto -, hand -
+4: PLA Basic #000000, GFA00/A00-D0 000000FF, auto -, hand -
+5: PLA Basic #000000, GFA00/A00-R0 000000FF, auto -, hand -

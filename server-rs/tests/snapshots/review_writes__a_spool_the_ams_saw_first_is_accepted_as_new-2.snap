@@ -1,0 +1,18 @@
+---
+source: tests/review_writes.rs
+expression: "shelf.stored(&[\"spool\", \"event\"]).await"
+---
+spool
+1, '01', 1, 'open', '2026-11-01 07:59:59.000000', '2026-11-01 08:00:00.000000', NULL, 50, NULL, NULL, '2026-11-01 08:00:00.000000', NULL, 755, 378, 1, NULL, NULL, NULL, NULL
+2, '02', 2, 'open', '2026-11-01 07:59:59.000000', '2026-11-01 08:00:00.000000', NULL, 30, NULL, NULL, '2026-11-01 08:00:00.000000', NULL, 755, 226, 1, NULL, NULL, NULL, 1999
+3, '03', 3, 'open', '2026-11-01 07:59:59.000000', '2026-11-01 08:00:00.000000', NULL, NULL, NULL, NULL, '2026-11-01 08:00:00.000000', NULL, 755, 755, 1, NULL, NULL, NULL, NULL
+4, '04', 4, 'open', '2026-11-01 07:59:59.000000', '2026-11-01 08:00:00.000000', NULL, 0, NULL, NULL, '2026-11-01 08:00:00.000000', NULL, 755, 0, 1, NULL, NULL, NULL, 0
+event
+'<id 0>', 1, 'opened', 'ams', NULL, '2026-11-01 08:00:00.000000', '2026-11-01 08:00:00.000000', 1, 'null', NULL, NULL, NULL, '<now>', 1, NULL, NULL
+'<id 1>', 1, 'received', 'ui', NULL, '2026-11-01 07:59:59.000000', '<now>', 0, 'null', NULL, NULL, 1, NULL, NULL, NULL, NULL
+'<id 2>', 2, 'opened', 'ams', NULL, '2026-11-01 08:00:00.000000', '2026-11-01 08:00:00.000000', 1, 'null', NULL, NULL, NULL, '<now>', 1, NULL, NULL
+'<id 3>', 2, 'received', 'ui', NULL, '2026-11-01 07:59:59.000000', '<now>', 0, 'null', NULL, NULL, 1, NULL, NULL, NULL, NULL
+'<id 4>', 3, 'opened', 'ams', NULL, '2026-11-01 08:00:00.000000', '2026-11-01 08:00:00.000000', 1, 'null', NULL, NULL, NULL, '<now>', 1, NULL, NULL
+'<id 5>', 3, 'received', 'ui', NULL, '2026-11-01 07:59:59.000000', '<now>', 0, 'null', NULL, NULL, 1, NULL, NULL, NULL, NULL
+'<id 6>', 4, 'opened', 'ams', NULL, '2026-11-01 08:00:00.000000', '2026-11-01 08:00:00.000000', 1, 'null', NULL, NULL, NULL, '<now>', 1, NULL, NULL
+'<id 7>', 4, 'received', 'ui', NULL, '2026-11-01 07:59:59.000000', '<now>', 0, 'null', NULL, NULL, 1, NULL, NULL, NULL, NULL

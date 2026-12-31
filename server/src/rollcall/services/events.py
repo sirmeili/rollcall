@@ -1,11 +1,13 @@
-"""The event log: append actions, undo them, and keep each spool's row in sync.
+"""The event log: append actions, and keep each spool's row in sync.
 
 Events are never edited, apart from `reverted_by`, which an undo sets on the event it
 undoes. After every write the spool's state and dates are rebuilt from its events, a spool
 that became Empty or Unknown has its holds released, a spool's first appearance in stock takes
-one off its product's on order (undoing that gives it back), and the write is a stock change
-(ADR-0020).
+one off its product's on order, and the write is a stock change (ADR-0020).
 Callers own the transaction: these functions flush but do not commit.
+
+The Rust front door has the same in `server-rs/src/events/log.rs`, for scans and changes by
+hand, and it undoes events. A change to one is made in both.
 """
 
 from dataclasses import dataclass
@@ -28,10 +30,6 @@ from rollcall.domain.state import (
 )
 from rollcall.services import grams, holds, stock_changes
 from rollcall.services.shopping_list import arrivals
-
-
-class RevertError(ValueError):
-    """The event cannot be undone."""
 
 
 @dataclass(frozen=True)
@@ -82,7 +80,7 @@ def append_event(
     by the caller (for example, when a scan was linked to a manual placeholder).
     """
     if event_type not in ACTION_TYPES:
-        raise ValueError(f"{event_type} is not an action; use revert_event to undo")
+        raise ValueError(f"{event_type} is not an action")
     event = Event(
         id=event_id or uuid4(),
         spool=spool,
@@ -114,46 +112,6 @@ def append_event(
     arrivals.appended(session, spool, event, before)
     _changed(session, spool)
     return AppendResult(event, step)
-
-
-def revert_event(
-    session: Session,
-    target: Event,
-    source: EventSource,
-    occurred_at: datetime,
-    *,
-    device_id: str | None = None,
-    user_id: int | None = None,
-    machine_token_id: int | None = None,
-    event_id: UUID | None = None,
-) -> Event:
-    """Undo an event by writing a `revert` event, then rebuild the spool."""
-    if target.type == EventType.REVERT:
-        raise RevertError("an undo cannot itself be undone")
-    if target.reverted_by is not None:
-        raise RevertError("the event has already been undone")
-    session.flush()
-    spool = target.spool
-    revert = Event(
-        id=event_id or uuid4(),
-        spool=spool,
-        type=EventType.REVERT,
-        source=source,
-        device_id=device_id,
-        user_id=user_id,
-        machine_token_id=machine_token_id,
-        occurred_at=occurred_at,
-        recorded_at=_next_recorded_at(spool),
-        payload_json={"reverts": str(target.id)},
-    )
-    session.add(revert)
-    session.flush()
-    target.reverted_by = revert.id
-    reproject(spool)
-    session.flush()
-    arrivals.undone(session, spool, target)
-    _changed(session, spool)
-    return revert
 
 
 def _changed(session: Session, spool: Spool) -> None:

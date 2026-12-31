@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE possible_duplicate\n         SET state = ?, decided_by = ?, decided_by_token_id = ?, decided_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "896297cf07fa75c0d8419c6d99a0743da68cf1d398f1ac629c4742dcb15677cd"
+}

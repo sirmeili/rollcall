@@ -1,0 +1,9 @@
+---
+source: tests/undo.rs
+expression: "said.join(\"\\n\")"
+---
+403 {"detail":"requires the editor role"}
+403 {"detail":"requires the editor role"}
+401 {"detail":"Not signed in or invalid token"}
+403 {"detail":"missing x-requested-with header"}
+401 {"detail":"Not signed in or invalid token"}

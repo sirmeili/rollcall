@@ -1,0 +1,11 @@
+---
+source: tests/undo.rs
+expression: "shelf.stored(&[\"spool\", \"event\"]).await"
+---
+spool
+1, '01010101010101010101010101010101', 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '<now>', NULL, 1000, 1000, 1, NULL, NULL, NULL, NULL
+event
+'<id 0>', 1, 'received', 'scanner', 'scanner-1', '2026-11-01 09:00:00.000000', '<now>', 0, '{"tag_uid": "A0B1C201", "linked_placeholder": false}', '<id 1>', '{"feedback": "ok", "event_id": "<id- 0>", "state": "sealed", "product": {"id": 1, "display_name": "PLA Basic #000000", "filament_type": "PLA", "color_rgba": "000000FF", "material_id": "GFA00", "variant_id": "A00-K00", "default_price_minor": null}, "spool": {"id": 1, "state": "sealed", "received_at": "2026-11-01T09:00:00Z", "opened_at": null, "emptied_at": null, "remaining_pct": null}, "actions": ["opened", "empty", "cancel"], "suggested": "opened", "placeholder": false, "on_order": null}', NULL, NULL, NULL, NULL, NULL
+'<id 2>', 1, 'opened', 'scanner', 'scanner-1', '2026-11-02 09:00:00.000000', '<now>', 0, '{"tag_uid": "A0B1C201", "linked_placeholder": false}', '<id 3>', '{"feedback": "ok", "event_id": "<id- 2>", "state": "open", "product": {"id": 1, "display_name": "PLA Basic #000000", "filament_type": "PLA", "color_rgba": "000000FF", "material_id": "GFA00", "variant_id": "A00-K00", "default_price_minor": null}, "spool": {"id": 1, "state": "open", "received_at": "2026-11-01T09:00:00Z", "opened_at": "2026-11-02T09:00:00Z", "emptied_at": null, "remaining_pct": null}, "actions": ["empty", "info", "cancel"], "suggested": "empty", "placeholder": false, "on_order": null}', NULL, NULL, NULL, NULL, NULL
+'<id 3>', 1, 'revert', 'scanner', 'scanner-1', '<now>', '<now>', 0, '{"reverts": "<id- 2>"}', NULL, NULL, NULL, NULL, NULL, NULL, NULL
+'<id 1>', 1, 'revert', 'ui', NULL, '<now>', '<now>', 0, '{"reverts": "<id- 0>"}', NULL, NULL, 1, NULL, NULL, NULL, NULL

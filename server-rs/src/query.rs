@@ -7,10 +7,12 @@ use axum::http::Uri;
 use jiff::civil::Date;
 use percent_encoding::percent_decode_str;
 use serde::Serialize;
+use uuid::Uuid;
 
 use crate::answers::Failure;
 use crate::dates::read_date;
 use crate::numbers::whole_number;
+use crate::values::read_uuid;
 
 const NOT_A_NUMBER: &str = "Input should be a valid integer, unable to parse string as an integer";
 
@@ -184,17 +186,43 @@ impl Query {
 
 /// The number that a path such as `/api/v1/spools/7` ends with. `name` is what the route calls it.
 pub fn id_in_path(name: &'static str, uri: &Uri) -> Result<i64, Failure> {
-    number_in_path(name, uri).map_err(|problem| Failure::Invalid(vec![problem]))
+    number_in_path(name, uri).map_err(refused)
 }
 
 /// The same, for a route that names every mistake at once.
 pub fn number_in_path(name: &'static str, uri: &Uri) -> Result<i64, Problem> {
-    let last = uri.path().rsplit('/').next().unwrap_or_default();
-    let last = percent_decode_str(last).decode_utf8_lossy();
-    whole_number(&last).ok_or_else(|| {
+    number_of_part(name, &part_of_path(uri, 0))
+}
+
+/// The number before the last part of a path such as `/api/v1/spools/7/events`.
+pub fn number_before_last(name: &'static str, uri: &Uri) -> Result<i64, Problem> {
+    number_of_part(name, &part_of_path(uri, 1))
+}
+
+/// The UUID there. The database has it as `Uuid::simple` writes it.
+pub fn uuid_before_last(name: &'static str, uri: &Uri) -> Result<Uuid, Problem> {
+    read_uuid(&part_of_path(uri, 1)).map_err(|(kind, message)| {
+        let place = vec![Place::Name("path"), Place::Name(name)];
+        Problem::new(kind, place, message)
+    })
+}
+
+/// The answer when only the path can be wrong.
+pub fn refused(problem: Problem) -> Failure {
+    Failure::Invalid(vec![problem])
+}
+
+fn number_of_part(name: &'static str, part: &str) -> Result<i64, Problem> {
+    whole_number(part).ok_or_else(|| {
         let place = vec![Place::Name("path"), Place::Name(name)];
         Problem::new("int_parsing", place, NOT_A_NUMBER.to_owned())
     })
+}
+
+/// One part of a path, counted from its end: 0 is the last.
+pub fn part_of_path(uri: &Uri, from_end: usize) -> String {
+    let part = uri.path().rsplit('/').nth(from_end).unwrap_or_default();
+    percent_decode_str(part).decode_utf8_lossy().into_owned()
 }
 
 /// Without the spaces around it, and in lower case: how a text is compared.

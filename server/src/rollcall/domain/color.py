@@ -4,6 +4,8 @@ Pure functions with no dependency, following Sharma, Wu and Dalal (2005), "The C
 color-difference formula: implementation notes, supplementary test data, and mathematical
 observations". As a rough guide, a ΔE below 2 is barely visible, 2 to 10 is close and above
 25 is clearly different.
+
+The Rust front door has the same in `server-rs/src/colors.rs`. A change to one is made in both.
 """
 
 import math

@@ -40,8 +40,8 @@ from rollcall.auth import (
 from rollcall.db.models import Device, Event
 from rollcall.db.push_models import PushEndpoint
 from rollcall.db.types import utcnow
+from rollcall.domain.enums import Role
 from rollcall.net import is_trusted
-from rollcall.services.scans import may_record
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["devices"])
@@ -51,6 +51,12 @@ SessionDep = Annotated[Session, Depends(get_session)]
 ONLINE_WINDOW = timedelta(minutes=15)
 # Phones one user may have set up at once; unlinking or revoking one frees its place.
 MAX_OWN_DEVICES = 5
+
+
+def _may_record(device: Device) -> bool:
+    """Whether a scanner may record actions and undo: a shared scanner always, a user's
+    phone when the user's role allows editing (a Viewer's phone only looks spools up)."""
+    return device.user is None or device.user.role.allows(Role.EDITOR)
 
 
 def _stop_phone_notifications(session: Session, device: Device) -> None:
@@ -142,7 +148,7 @@ def provisioning(device: ScannerDevice, request: Request, response: Response) ->
     return Provisioning(
         kdf_salt=salt.get_secret_value(),
         access=access,
-        records=may_record(device),
+        records=_may_record(device),
         user_phone=device.user_id is not None,
         currency=store.currency(),
     )

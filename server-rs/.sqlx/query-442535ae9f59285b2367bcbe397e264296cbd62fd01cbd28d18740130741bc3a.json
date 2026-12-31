@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE spool SET net_weight_g = ? WHERE id = ? AND net_weight_g IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "442535ae9f59285b2367bcbe397e264296cbd62fd01cbd28d18740130741bc3a"
+}

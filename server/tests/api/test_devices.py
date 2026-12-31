@@ -11,22 +11,26 @@ from api_helpers import (
     bearer,
     browser,
     register,
-    scan,
-    scan_body,
     signed_in,
 )
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
+from stock_helpers import Roll, scan
 
 from rollcall.auth import hash_token
 from rollcall.config import Settings
 from rollcall.db.models import Device
 from rollcall.db.push_models import PushEndpoint
 from rollcall.db.types import utcnow
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import PushRoute, Role
 from rollcall.main import create_app
+
+
+def _beat(client: TestClient, token: str) -> int:
+    """The status of a heartbeat with the token: 204 when the token works."""
+    beat = {"fw_version": "1.0", "queue_length": 0}
+    return client.post("/api/v1/devices/heartbeat", json=beat, headers=bearer(token)).status_code
 
 
 def test_registration_returns_a_token_once_and_stores_only_its_hash(
@@ -78,14 +82,13 @@ def test_invalid_registrations_are_rejected(client: TestClient) -> None:
         assert client.post("/api/v1/devices", json=body, headers=admin()).status_code == 422
 
 
-def test_a_revoked_device_can_no_longer_scan(client: TestClient) -> None:
+def test_a_revoked_device_is_refused(client: TestClient) -> None:
     token = register(client)
-    body = scan_body(SyntheticTag(), "lookup")
-    assert client.post("/api/v1/scans", json=body, headers=bearer(token)).status_code == 200
+    assert _beat(client, token) == 204
 
     assert client.post("/api/v1/devices/scanner-1/revoke", headers=admin()).status_code == 204
 
-    assert client.post("/api/v1/scans", json=body, headers=bearer(token)).status_code == 401
+    assert _beat(client, token) == 401
     listed = client.get("/api/v1/devices", headers=admin()).json()
     assert listed[0]["revoked"] is True
 
@@ -108,8 +111,7 @@ def test_an_active_device_cannot_be_deleted(client: TestClient, token: str) -> N
     assert response.status_code == 409
     assert "revoke it first" in response.json()["detail"]
     assert _listed(client)["revoked"] is False
-    body = scan_body(SyntheticTag(), "lookup")
-    assert client.post("/api/v1/scans", json=body, headers=bearer(token)).status_code == 200
+    assert _beat(client, token) == 204
 
 
 # --- Deleting ----------------------------------------------------------------------------
@@ -130,7 +132,7 @@ def test_a_revoked_device_with_no_history_can_be_deleted(
 
 def test_only_a_revoked_device_with_no_history_is_deletable(client: TestClient, token: str) -> None:
     used = register(client, "scanner-2")
-    scan(client, used, SyntheticTag(), "received", device_id="scanner-2")
+    scan(client, used, Roll(), "received")
     register(client, "scanner-3")
     for device_id in ("scanner-1", "scanner-2"):
         client.post(f"/api/v1/devices/{device_id}/revoke", headers=admin())
@@ -167,7 +169,7 @@ def test_deleting_an_unknown_or_deleted_device_is_not_found(client: TestClient, 
 
 
 def test_a_revoked_device_with_history_stays_listed(client: TestClient, token: str) -> None:
-    scan(client, token, SyntheticTag(), "received")
+    scan(client, token, Roll(), "received")
     client.post("/api/v1/devices/scanner-1/revoke", headers=admin())
 
     response = client.delete("/api/v1/devices/scanner-1", headers=admin())
@@ -183,21 +185,15 @@ def test_rotating_a_token_replaces_it(client: TestClient, token: str) -> None:
     assert response.status_code == 200
     new_token = response.json()["token"]
     assert new_token != token and new_token.startswith("rcd_")
-    body = scan_body(SyntheticTag(), "lookup")
-    assert client.post("/api/v1/scans", json=body, headers=bearer(token)).status_code == 401
-    assert client.post("/api/v1/scans", json=body, headers=bearer(new_token)).status_code == 200
+    assert (_beat(client, token), _beat(client, new_token)) == (401, 204)
 
 
-def test_a_device_token_from_before_the_rename_still_scans(client: TestClient, db: Session) -> None:
+def test_a_device_token_from_before_the_rename_still_works(client: TestClient, db: Session) -> None:
     old_token = "ftd_" + "A" * 43  # noqa: S105 - test value
     db.add(Device(id="scanner-1", name="Old shelf", token_hash=hash_token(old_token)))
     db.commit()
 
-    response = client.post(
-        "/api/v1/scans", json=scan_body(SyntheticTag(), "lookup"), headers=bearer(old_token)
-    )
-
-    assert response.status_code == 200, response.text
+    assert _beat(client, old_token) == 204
 
 
 def test_rotating_re_enables_a_revoked_device(client: TestClient, token: str) -> None:
@@ -206,10 +202,7 @@ def test_rotating_re_enables_a_revoked_device(client: TestClient, token: str) ->
     rotated = client.post("/api/v1/devices/scanner-1/rotate", headers=admin()).json()
 
     assert rotated["revoked"] is False
-    body = scan_body(SyntheticTag(), "lookup")
-    assert (
-        client.post("/api/v1/scans", json=body, headers=bearer(rotated["token"])).status_code == 200
-    )
+    assert _beat(client, rotated["token"]) == 204
 
 
 def test_rotating_an_unknown_device(client: TestClient) -> None:

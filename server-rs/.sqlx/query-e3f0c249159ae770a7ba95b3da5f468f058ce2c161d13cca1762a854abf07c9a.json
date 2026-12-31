@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT on_order, chosen_size_g, dismissed_need FROM shopping_list_item\n         WHERE product_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "on_order",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_list_item",
+            "name": "on_order"
+          }
+        }
+      },
+      {
+        "name": "chosen_size_g",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_list_item",
+            "name": "chosen_size_g"
+          }
+        }
+      },
+      {
+        "name": "dismissed_need",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_list_item",
+            "name": "dismissed_need"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "e3f0c249159ae770a7ba95b3da5f468f058ce2c161d13cca1762a854abf07c9a"
+}

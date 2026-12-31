@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT spool_id, type AS kind, reverted_by FROM event WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "spool_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "spool_id"
+          }
+        }
+      },
+      {
+        "name": "kind",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "name": "reverted_by",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "reverted_by"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "7e223928ba45ab58c7807d7904786854489ee7cae507a2e6e97ed0d01c801471"
+}

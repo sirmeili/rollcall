@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT uuid FROM catalog_variant, json_each(moved_from)\n         WHERE json_each.value = ?1\n           AND NOT EXISTS (SELECT 1 FROM catalog_variant WHERE uuid = ?1)",
+  "describe": {
+    "columns": [
+      {
+        "name": "uuid",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "uuid"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4396b4d8ea715d823f299bef37ad6f6d8a5a8c83948139e19b738a40cc312364"
+}

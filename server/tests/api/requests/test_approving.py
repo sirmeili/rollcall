@@ -4,7 +4,7 @@ the automatic move on to Queued or Waiting on Filament, with one email to the re
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, change_user, scan
+from api_helpers import CSRF, admin, change_user
 from email_helpers import email_on, sent
 from fake_outbox import FakeOutbox, text_of
 from fastapi import FastAPI
@@ -12,8 +12,8 @@ from fastapi.testclient import TestClient
 from httpx import Response
 from ofdb_fake import FakeSource, changed_export, gz, ok, refresh, variant
 from request_helpers import BLACK, JADE_WHITE, REQUESTS, person, stock, submitted
+from stock_helpers import Roll, link, scan
 
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 
 TITLE = "Lithophane lamp shade"
@@ -195,7 +195,7 @@ def test_a_catalog_color_is_held_on_the_product_linked_to_it(
     client: TestClient, token: str, sam: TestClient, frank: TestClient
 ) -> None:
     # This tag's ID links to Black in the catalog.
-    linked = scan(client, token, SyntheticTag(variant_id="A00-K0"), "received")["product"]["id"]
+    linked = scan(client, token, Roll(variant_id="A00-K0"), "received")["product"]["id"]
     created = submitted(sam, choices=[{"catalog_color": BLACK, "note": ""}])
 
     read = approve(frank, created, {_ids(created)[0]: 200}).json()
@@ -317,9 +317,7 @@ def test_a_catalog_color_merged_into_another_is_held_on_the_product_linked_to_th
     client: TestClient, token: str, sam: TestClient, frank: TestClient, ofdb: FakeSource
 ) -> None:
     pla = stock(client, token, "FFFFFFFF", "PLA", "received")
-    client.patch(
-        f"/api/v1/products/{pla}", json={"catalog_color": JADE_WHITE}, headers=admin()
-    ).raise_for_status()
+    link(client, pla, JADE_WHITE)
     created = submitted(sam, choices=[{"catalog_color": JADE_WHITE, "note": ""}])
     merged = changed_export()
     merged["variants"].append(

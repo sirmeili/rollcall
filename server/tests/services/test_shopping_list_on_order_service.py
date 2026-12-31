@@ -1,10 +1,11 @@
 """Inventory's shopping list service, called directly: on order up on Ordered and set by hand,
-down on each spool's first appearance in stock and back on an undo, and to buy from it."""
+down on each spool's first appearance in stock, and to buy from it."""
 
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy.orm import Session
+from stock_by_hand import add_spool
 from test_ams import printer, trays  # noqa: F401 - the printer fixture
 from test_ams import product as ams_product
 from test_shopping_list_service import product
@@ -13,8 +14,7 @@ from rollcall.db.models import Printer, Product, Spool
 from rollcall.domain.enums import EventSource, EventType, ShoppingAction
 from rollcall.services import shopping_list
 from rollcall.services.ams import ingest
-from rollcall.services.edits import add_placeholder, record_action
-from rollcall.services.events import append_event, revert_event
+from rollcall.services.events import append_event
 from rollcall.services.shopping_list import (
     ShoppingListItem,
     add_by_hand,
@@ -134,7 +134,7 @@ def _new_spool(session: Session, item: Product) -> Spool:
 def test_a_spool_received_in_the_web_app_takes_one_off(session: Session) -> None:
     black = _ordered_black(session)
 
-    record_action(session, _new_spool(session, black), EventType.RECEIVED, NOW, user_id=None)
+    append_event(session, _new_spool(session, black), EventType.RECEIVED, EventSource.UI, NOW)
 
     assert on_order(session, black) == 1
 
@@ -158,8 +158,8 @@ def test_a_spool_first_scanned_as_opened_takes_one_off(session: Session) -> None
 def test_a_placeholder_added_by_hand_takes_one_off(session: Session) -> None:
     black = _ordered_black(session)
 
-    add_placeholder(session, black, NOW, user_id=None)
-    add_placeholder(session, black, NOW, user_id=None)
+    add_spool(session, black, NOW)
+    add_spool(session, black, NOW)
 
     assert on_order(session, black) == 0
 
@@ -189,7 +189,7 @@ def test_each_spool_counts_once(session: Session) -> None:
 
 def test_a_scan_linked_to_a_placeholder_does_not_count_it_again(session: Session) -> None:
     black = _ordered_black(session)
-    placeholder = add_placeholder(session, black, NOW, user_id=None)
+    placeholder = add_spool(session, black, NOW)
 
     append_event(session, placeholder, EventType.RECEIVED, EventSource.SCANNER, LATER, flag=True)
 
@@ -199,69 +199,8 @@ def test_a_scan_linked_to_a_placeholder_does_not_count_it_again(session: Session
 def test_an_arrival_never_takes_on_order_below_0(session: Session) -> None:
     black = product(session, "Black", threshold=0)
     ordered(session, black, 1, None, NOW)
-    add_placeholder(session, black, NOW, user_id=None)
+    add_spool(session, black, NOW)
 
-    add_placeholder(session, black, NOW, user_id=None)
+    add_spool(session, black, NOW)
 
     assert on_order(session, black) == 0
-
-
-def test_undoing_the_received_that_counted_a_spool_gives_the_one_back(session: Session) -> None:
-    black = _ordered_black(session)
-    spool = _new_spool(session, black)
-    received = append_event(session, spool, EventType.RECEIVED, EventSource.SCANNER, NOW).event
-
-    revert_event(session, received, EventSource.UI, LATER)
-
-    assert on_order(session, black) == 2
-
-
-def test_a_spool_received_again_after_an_undo_counts_again(session: Session) -> None:
-    black = _ordered_black(session)
-    spool = _new_spool(session, black)
-    received = append_event(session, spool, EventType.RECEIVED, EventSource.SCANNER, NOW).event
-    revert_event(session, received, EventSource.UI, LATER)
-
-    append_event(session, spool, EventType.RECEIVED, EventSource.SCANNER, LATER)
-
-    assert on_order(session, black) == 1
-
-
-def test_undoing_an_event_that_did_not_count_the_spool_gives_nothing_back(
-    session: Session,
-) -> None:
-    black = _ordered_black(session)
-    spool = _new_spool(session, black)
-    append_event(session, spool, EventType.RECEIVED, EventSource.SCANNER, NOW)
-    opened = append_event(session, spool, EventType.OPENED, EventSource.SCANNER, LATER).event
-
-    revert_event(session, opened, EventSource.UI, LATER)
-
-    assert on_order(session, black) == 1
-
-
-def test_undoing_the_received_of_a_spool_that_arrived_before_the_shopping_list_gives_nothing(
-    session: Session,
-) -> None:
-    black = product(session, "Black", threshold=0)
-    spool = _new_spool(session, black)
-    received = append_event(session, spool, EventType.RECEIVED, EventSource.SCANNER, NOW).event
-    # As the migration leaves every spool already here: counted, by no event.
-    spool.arrival_counted, spool.arrival_event_id = True, None
-    ordered(session, black, 2, None, NOW)
-
-    revert_event(session, received, EventSource.UI, LATER)
-    append_event(session, spool, EventType.RECEIVED, EventSource.SCANNER, LATER)
-
-    assert on_order(session, black) == 2
-
-
-def test_undoing_a_received_that_took_nothing_off_gives_nothing_back(session: Session) -> None:
-    black = product(session, "Black", threshold=0)
-    spool = _new_spool(session, black)
-    received = append_event(session, spool, EventType.RECEIVED, EventSource.SCANNER, NOW).event
-    ordered(session, black, 2, None, NOW)
-
-    revert_event(session, received, EventSource.UI, LATER)
-
-    assert on_order(session, black) == 2

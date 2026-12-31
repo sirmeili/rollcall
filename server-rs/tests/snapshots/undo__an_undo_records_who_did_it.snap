@@ -1,0 +1,5 @@
+---
+source: tests/undo.rs
+expression: shelf.server.value(who).await.unwrap()
+---
+ui - 1 -; machine_token - - 1; ui - - -; scanner pixel 1 -

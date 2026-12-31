@@ -1,0 +1,13 @@
+---
+source: tests/reaction.rs
+expression: said
+---
+this attempt: 1 queued; 10: 1 600 g
+  empty: 1 waiting_on_filament; 10: 1 600 g spool_gone
+  received: 1 queued; 10: 1 600 g spool_gone, 10: 2 600 g
+an attempt before: 1 queued; 10: 1 600 g
+  empty: 1 queued; 10: 1 600 g spool_gone
+  received: 1 queued; 10: 1 600 g spool_gone
+this attempt, the third: 1 queued; 10: 1 600 g
+  empty: 1 waiting_on_filament; 10: 1 600 g spool_gone
+  received: 1 queued; 10: 1 600 g spool_gone, 10: 2 600 g

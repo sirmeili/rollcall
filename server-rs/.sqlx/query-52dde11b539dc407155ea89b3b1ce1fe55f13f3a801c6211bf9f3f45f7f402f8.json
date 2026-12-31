@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT DISTINCT filament_weight FROM spool\n         JOIN product ON product.id = spool.product_id\n         JOIN catalog_size\n             ON catalog_size.variant_uuid = coalesce(catalog_manual_uuid, catalog_auto_uuid)\n         WHERE spool.id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "filament_weight",
+        "ordinal": 0,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "catalog_size",
+            "name": "filament_weight"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "52dde11b539dc407155ea89b3b1ce1fe55f13f3a801c6211bf9f3f45f7f402f8"
+}

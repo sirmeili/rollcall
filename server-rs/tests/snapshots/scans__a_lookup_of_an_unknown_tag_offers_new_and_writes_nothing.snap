@@ -1,0 +1,27 @@
+---
+source: tests/scans.rs
+expression: result
+---
+{
+  "feedback": "ok",
+  "event_id": null,
+  "state": "unknown",
+  "product": {
+    "id": null,
+    "display_name": "PLA Basic #000000",
+    "filament_type": "PLA",
+    "color_rgba": "000000FF",
+    "material_id": "GFA00",
+    "variant_id": "A00-K00",
+    "default_price_minor": null
+  },
+  "spool": null,
+  "actions": [
+    "received",
+    "opened",
+    "empty"
+  ],
+  "suggested": "received",
+  "placeholder": false,
+  "on_order": null
+}

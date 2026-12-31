@@ -3,7 +3,6 @@ the user's role."""
 
 from datetime import timedelta
 from typing import Any
-from uuid import UUID
 
 from api_helpers import (
     BASE_URL,
@@ -17,8 +16,6 @@ from api_helpers import (
     make_user,
     over_plain_http,
     register,
-    scan_body,
-    shown_events,
     signed_in,
 )
 from fastapi import FastAPI
@@ -29,9 +26,8 @@ from test_devices import salted_app
 
 from rollcall.api.devices import MAX_OWN_DEVICES
 from rollcall.auth import DEVICE_TOKEN_PREFIX, REFUSED_HEADER, hash_token
-from rollcall.db.models import Device, Event, User
+from rollcall.db.models import Device, User
 from rollcall.db.types import utcnow
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 
 MINE = "/api/v1/devices/mine"
@@ -116,81 +112,6 @@ def test_one_user_may_have_a_few_phones_at_once(app: FastAPI, client: TestClient
     set_up(signed_in(app, Role.VIEWER))
 
 
-def test_an_editors_phone_records_scans_as_the_editor(
-    app: FastAPI, client: TestClient, db: Session
-) -> None:
-    phone = set_up(signed_in(app, Role.EDITOR, username="ann"))
-    body = scan_body(SyntheticTag(), "received", device_id=phone["id"])
-
-    response = client.post("/api/v1/scans", json=body, headers=bearer(phone["token"]))
-
-    assert response.status_code == 200, response.text
-    event = db.scalar(select(Event))
-    assert event is not None and event.user is not None
-    assert (event.device_id, event.user.username) == (phone["id"], "ann")
-    [entry] = shown_events(client)
-    assert (entry["username"], entry["device_name"]) == ("ann", "Pixel 9")
-
-    undo = client.post(f"/api/v1/events/{body['event_id']}/revert", headers=bearer(phone["token"]))
-    assert undo.status_code == 200, undo.text
-    revert = db.get(Event, UUID(undo.json()["revert_event_id"]))
-    assert revert is not None and revert.user_id == event.user_id
-
-
-def test_a_viewers_phone_looks_spools_up_but_records_nothing(
-    app: FastAPI, client: TestClient, db: Session, token: str
-) -> None:
-    phone = set_up(signed_in(app, Role.VIEWER))
-    tag = SyntheticTag()
-    headers = bearer(phone["token"])
-
-    lookup = client.post(
-        "/api/v1/scans", json=scan_body(tag, "lookup", device_id=phone["id"]), headers=headers
-    )
-    assert lookup.status_code == 200
-    # Nothing to record: only Cancel for a spool the server does not know yet.
-    assert lookup.json()["actions"] == [None, None, "cancel"]
-    assert lookup.json()["suggested"] is None
-
-    for action in ("received", "opened", "empty"):
-        refused = client.post(
-            "/api/v1/scans", json=scan_body(tag, action, device_id=phone["id"]), headers=headers
-        )
-        assert refused.status_code == 403
-        assert "look spools up but not record" in refused.json()["detail"]
-    assert db.scalars(select(Event)).all() == []
-
-    # Heartbeats and provisioning still work; undo does not, even of a shared scanner's.
-    beat = {"fw_version": "app", "queue_length": 0}
-    assert client.post("/api/v1/devices/heartbeat", json=beat, headers=headers).status_code == 204
-    shared = scan_body(tag, "received")
-    assert client.post("/api/v1/scans", json=shared, headers=bearer(token)).status_code == 200
-    undo = client.post(f"/api/v1/events/{shared['event_id']}/revert", headers=headers)
-    assert undo.status_code == 403
-
-    # Once the spool is known, Info shows it.
-    known = client.post(
-        "/api/v1/scans", json=scan_body(tag, "lookup", device_id=phone["id"]), headers=headers
-    )
-    assert known.json()["actions"] == ["info", None, "cancel"]
-    assert known.json()["spool"] is not None
-
-
-def test_a_role_change_applies_to_the_phone_at_once(
-    app: FastAPI, client: TestClient, db: Session
-) -> None:
-    phone = set_up(signed_in(app, Role.EDITOR, username="cat"))
-    user = db.scalar(select(User).where(User.username == "cat"))
-    assert user is not None
-    user.role = Role.VIEWER
-    db.commit()
-
-    body = scan_body(SyntheticTag(), "opened", device_id=phone["id"])
-    response = client.post("/api/v1/scans", json=body, headers=bearer(phone["token"]))
-
-    assert response.status_code == 403
-
-
 def test_a_disabled_users_phone_is_refused(app: FastAPI, client: TestClient, db: Session) -> None:
     phone = set_up(signed_in(app, Role.EDITOR, username="dan"))
     user = db.scalar(select(User).where(User.username == "dan"))
@@ -198,8 +119,8 @@ def test_a_disabled_users_phone_is_refused(app: FastAPI, client: TestClient, db:
     user.disabled_at = utcnow()
     db.commit()
 
-    body = scan_body(SyntheticTag(), "lookup", device_id=phone["id"])
-    response = client.post("/api/v1/scans", json=body, headers=bearer(phone["token"]))
+    beat = {"fw_version": "app", "queue_length": 0}
+    response = client.post("/api/v1/devices/heartbeat", json=beat, headers=bearer(phone["token"]))
 
     assert response.status_code == 401
 

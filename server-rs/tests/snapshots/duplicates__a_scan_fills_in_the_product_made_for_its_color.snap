@@ -1,0 +1,7 @@
+---
+source: tests/duplicates.rs
+expression: "format!(\"{before}\\n->\\n{}\", products(&shelf).await)"
+---
+1: Black PLA Basic, - 000000FF, auto -, hand black, provisional, from the catalog
+->
+1: Black PLA Basic, GFA00/A00-K0 000000FF, auto black, hand black

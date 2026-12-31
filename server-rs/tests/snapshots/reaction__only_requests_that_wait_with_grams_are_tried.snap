@@ -1,0 +1,5 @@
+---
+source: tests/reaction.rs
+expression: state(&shelf).await
+---
+1 submitted, 2 queued, 3 queued, 4 queued, 5 printing, 6 done, 7 failed, 8 rejected, 9 cancelled, 10 approved, 11 waiting_on_filament, 12 queued; 20: 1 10 g, 30: 1 10 g

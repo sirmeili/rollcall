@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE spool SET spool_price_minor = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "366d50520ac7d5de4d7f89d868feb4deae189d4ac01ec87a6b44366c72b35f15"
+}

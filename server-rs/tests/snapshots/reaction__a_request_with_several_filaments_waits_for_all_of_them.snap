@@ -1,0 +1,6 @@
+---
+source: tests/reaction.rs
+expression: said
+---
+1 waiting_on_filament; 10: 1 600 g, 11: 1 400 g, 11: 2 200 g
+1 queued; 10: 1 600 g, 11: 1 400 g, 11: 2 200 g, 12: 3 100 g

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE product SET catalog_manual_uuid = color.uuid, catalog_manual_by = ?,\n             catalog_manual_token_id = ?, catalog_manual_at = ?,\n             catalog_manual_line = line.name, catalog_manual_name = color.name\n         FROM catalog_variant AS color\n         JOIN catalog_filament AS line ON line.uuid = color.filament_uuid\n         WHERE product.id = ? AND color.uuid = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "f7dedfaf124faaaca215708b955dd8a1b638399f9377736505b2ecd3351a9141"
+}

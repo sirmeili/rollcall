@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT event.id AS \"id!\" FROM event JOIN spool ON spool.id = event.spool_id\n           WHERE spool.id = ? AND spool.arrival_counted AND spool.arrival_event_id IS NULL\n             AND event.type <> 'revert' AND event.reverted_by IS NULL\n           ORDER BY event.recorded_at, event.id LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "61ec7efbd3629b64bd5e06471f86411ceaa90b6fb99b1311f1624e415d6d4f65"
+}

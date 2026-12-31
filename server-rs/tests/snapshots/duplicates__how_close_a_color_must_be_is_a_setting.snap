@@ -1,0 +1,5 @@
+---
+source: tests/duplicates.rs
+expression: "format!(\"{found:?} {}\", duplicates(&shelf).await.len())"
+---
+[[1, 2], [1], [1], [1]] 4

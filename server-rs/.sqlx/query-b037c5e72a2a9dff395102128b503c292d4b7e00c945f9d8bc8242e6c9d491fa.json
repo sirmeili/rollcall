@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT provisional AS \"provisional: bool\", color_rgba FROM product WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "provisional: bool",
+        "ordinal": 0,
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "provisional"
+          }
+        }
+      },
+      {
+        "name": "color_rgba",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "color_rgba"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "b037c5e72a2a9dff395102128b503c292d4b7e00c945f9d8bc8242e6c9d491fa"
+}

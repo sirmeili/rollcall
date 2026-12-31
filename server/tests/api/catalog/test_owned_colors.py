@@ -5,11 +5,10 @@ similar in-stock colors."""
 from typing import Any
 
 import pytest
-from api_helpers import admin, scan, shown_products
+from api_helpers import admin, shown_products
 from fastapi.testclient import TestClient
 from ofdb_fake import FakeSource, changed_export, gz, ok, refresh
-
-from rollcall.decoder.synthetic import SyntheticTag
+from stock_helpers import Roll, act, add_product, add_spool, link, scan
 
 CATALOG = "/api/v1/catalog"
 
@@ -22,20 +21,12 @@ def colors(client: TestClient) -> dict[str, dict[str, Any]]:
 def by_hand(client: TestClient, name: str, rgba: str, color: str, *actions: str) -> int:
     """A product added by hand and linked by hand to `color`, with one manual spool taken
     through `actions` after it is received."""
-    made = client.post(
-        "/api/v1/products",
-        json={"display_name": name, "filament_type": "PLA", "color_rgba": rgba},
-        headers=admin(),
-    ).json()
-    client.patch(
-        f"/api/v1/products/{made['id']}", json={"catalog_color": color}, headers=admin()
-    ).raise_for_status()
-    spool = client.post("/api/v1/spools", json={"product_id": made["id"]}, headers=admin()).json()
+    made = add_product(client, name, rgba)
+    link(client, made, color)
+    spool = add_spool(client, made)
     for action in actions:
-        client.post(
-            f"/api/v1/spools/{spool['id']}/events", json={"action": action}, headers=admin()
-        ).raise_for_status()
-    return made["id"]
+        act(client, spool, action)
+    return made
 
 
 @pytest.fixture
@@ -46,8 +37,8 @@ def shelf(client: TestClient, token: str) -> dict[str, int]:
     refused by hand, but a scan's automatic link can still share it."""
     refresh(client)
     black_pla = by_hand(client, "Black PLA", "050505FF", "var-black", "opened")
-    scan(client, token, SyntheticTag(variant_id="A00-K0"), "received")
-    petg = SyntheticTag(
+    scan(client, token, Roll(variant_id="A00-K0"), "received")
+    petg = Roll(
         filament_type="PETG",
         detailed_filament_type="PETG HF",
         material_id="GFG00",

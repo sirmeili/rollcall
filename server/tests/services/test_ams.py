@@ -5,14 +5,14 @@ from pathlib import Path
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from stock_by_hand import add_spool, undo
 
 from rollcall.db.models import Event, Printer, PrinterSlot, Product, Spool
 from rollcall.domain.enums import EventSource, EventType, SpoolState
 from rollcall.printer.report import AmsView, TrayReport
 from rollcall.services import queries
 from rollcall.services.ams import ingest
-from rollcall.services.edits import add_placeholder, record_action
-from rollcall.services.events import revert_event
+from rollcall.services.events import append_event
 
 REPORTS = Path(__file__).parents[1] / "printer" / "reports"
 BLACK = "A1B2C3D4E5F60718293A4B5C6D7E8F90"
@@ -61,7 +61,7 @@ def product(session: Session, **fields: object) -> Product:
 
 
 def sealed_spool(session: Session, item: Product, uid: str) -> Spool:
-    spool = add_placeholder(session, item, T0 - timedelta(days=3), user_id=None)
+    spool = add_spool(session, item, T0 - timedelta(days=3))
     spool.tray_uid = uid
     session.flush()
     return spool
@@ -204,7 +204,7 @@ def test_a_sealed_spool_is_opened_by_the_ams_without_a_flag(
 def test_an_undone_ams_opened_is_not_recorded_again(session: Session, printer: Printer) -> None:
     spool = sealed_spool(session, product(session), BLACK)
     ingest(session, printer, trays("pushall"), T0)
-    revert_event(session, spool.events[-1], EventSource.UI, T1)
+    undo(session, spool.events[-1], T1)
 
     ingest(session, printer, trays("pushall", "remain-delta"), T1)
 
@@ -217,9 +217,9 @@ def test_open_or_empty_spools_get_no_new_event(
     session: Session, printer: Printer, action: EventType
 ) -> None:
     spool = sealed_spool(session, product(session), BLACK)
-    record_action(session, spool, EventType.OPENED, T0, user_id=None)
+    append_event(session, spool, EventType.OPENED, EventSource.UI, T0)
     if action == EventType.EMPTY:
-        record_action(session, spool, EventType.EMPTY, T0, user_id=None)
+        append_event(session, spool, EventType.EMPTY, EventSource.UI, T0)
     before = len(spool.events)
 
     ingest(session, printer, trays("pushall"), T1)
@@ -253,7 +253,7 @@ def test_more_than_zero_brings_back_a_dismissed_suggestion(
 
 def test_an_emptied_spool_is_not_likely_empty(session: Session, printer: Printer) -> None:
     ingest(session, printer, trays("pushall"), T0)
-    record_action(session, spool_by_uid(session, GRAY), EventType.EMPTY, T1, user_id=None)
+    append_event(session, spool_by_uid(session, GRAY), EventType.EMPTY, EventSource.UI, T1)
 
     assert queries.likely_empty(session) == []
 

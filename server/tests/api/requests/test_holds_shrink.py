@@ -20,6 +20,7 @@ from printing_helpers import (
     set_job_count,
 )
 from request_helpers import REQUESTS, person, stock
+from stock_helpers import set_grams_left
 
 from rollcall.domain.enums import Role
 
@@ -151,8 +152,7 @@ def _spool(request: dict[str, Any]) -> int:
 
 
 def _grams_left(frank: TestClient, spool_id: int, grams: int) -> None:
-    response = frank.patch(f"/api/v1/spools/{spool_id}", json={"grams_left_g": grams}, headers=CSRF)
-    assert response.status_code == 200, response.text
+    set_grams_left(frank, spool_id, grams)
 
 
 def test_a_failed_job_that_used_filament_sends_the_request_to_waiting_on_filament(

@@ -9,9 +9,6 @@ from enum import StrEnum
 
 from rollcall.db.models import Spool
 
-# The highest price accepted, in minor units: 100,000.00 in a currency with cents.
-MAX_PRICE_MINOR = 10_000_000
-
 
 class PriceSource(StrEnum):
     SPOOL = "spool"

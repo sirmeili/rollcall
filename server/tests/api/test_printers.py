@@ -1,10 +1,9 @@
-"""The printer link as the API shows it: printers and their slots on the Devices page, the
-AMS slot on spools, and dismissing "Likely empty" suggestions."""
+"""The printer link as the API shows it: printers and their slots on the Devices page."""
 
 from datetime import timedelta
 
 import pytest
-from api_helpers import CSRF, listed_spools, shown_review, shown_spool, signed_in
+from api_helpers import CSRF, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -23,11 +22,6 @@ GRAY = "0F1E2D3C4B5A69788796A5B4C3D2E1F0"
 @pytest.fixture
 def admin(app: FastAPI, client: TestClient) -> TestClient:
     return signed_in(app, Role.ADMIN)
-
-
-@pytest.fixture
-def editor(app: FastAPI, client: TestClient) -> TestClient:
-    return signed_in(app, Role.EDITOR)
 
 
 def add_printer(
@@ -115,57 +109,3 @@ def test_unpinning_forgets_the_certificate(admin: TestClient, db: Session) -> No
     db.expire_all()
     assert db.get(Printer, printer.id).cert_sha256 is None
     assert admin.post("/api/v1/printers/999/unpin", headers=CSRF).status_code == 404
-
-
-def test_spools_show_their_ams_slot(admin: TestClient, db: Session) -> None:
-    add_printer(db)
-
-    rows = listed_spools(admin)
-    slots = {r["product"]["display_name"]: r["ams_slot"] for r in rows}
-    assert slots["PLA Basic #000000"]["tray_index"] == 0
-    assert slots["PETG HF #515151"] == {
-        "printer_id": slots["PETG HF #515151"]["printer_id"],
-        "printer_name": "P1S",
-        "ams_index": 0,
-        "tray_index": 3,
-    }
-    spool_id = next(r["id"] for r in rows if r["ams_slot"]["tray_index"] == 0)
-    assert shown_spool(admin, spool_id)["ams_slot"]["printer_name"] == "P1S"
-
-
-def test_an_unloaded_spool_has_no_slot(admin: TestClient, db: Session) -> None:
-    printer = add_printer(db)
-    ingest(db, printer, [TrayReport(0, 0)], utcnow())
-    db.commit()
-
-    rows = listed_spools(admin)
-
-    assert [r["ams_slot"] for r in rows] == [None, None]
-
-
-def test_dismissing_a_likely_empty_spool_and_bringing_it_back(
-    editor: TestClient, db: Session
-) -> None:
-    add_printer(db)
-    [likely] = shown_review(editor)["likely_empty"]
-    path = f"/api/v1/review/spools/{likely['id']}"
-
-    assert editor.post(f"{path}/dismiss", headers=CSRF).status_code == 204
-    assert shown_review(editor)["likely_empty"] == []
-    assert editor.post(f"{path}/dismiss", headers=CSRF).status_code == 204  # twice is fine
-
-    assert editor.post(f"{path}/restore", headers=CSRF).status_code == 204
-    assert len(shown_review(editor)["likely_empty"]) == 1
-    assert editor.post(f"{path}/restore", headers=CSRF).status_code == 409
-
-
-def test_only_likely_empty_spools_can_be_dismissed(editor: TestClient, db: Session) -> None:
-    add_printer(db)
-    rows = listed_spools(editor)
-    not_empty = next(r["id"] for r in rows if r["remaining_pct"] == 85)
-
-    response = editor.post(f"/api/v1/review/spools/{not_empty}/dismiss", headers=CSRF)
-
-    assert response.status_code == 409
-    assert editor.post("/api/v1/review/spools/999/dismiss", headers=CSRF).status_code == 404
-    assert editor.post("/api/v1/review/spools/999/restore", headers=CSRF).status_code == 404

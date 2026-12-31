@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE spool SET arrival_counted = TRUE WHERE id = ? AND NOT arrival_counted",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "c4b4c9cb507296a8de6faf2612e9b425bf0fa3ee21ceb1bb89fa3525747f8e01"
+}

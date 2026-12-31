@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE product SET display_name = coalesce(?, display_name),\n             low_stock_threshold = coalesce(?, low_stock_threshold),\n             nearly_out_pct = coalesce(?, nearly_out_pct),\n             almost_gone_pct = coalesce(?, almost_gone_pct),\n             default_price_minor = iif(?, ?, default_price_minor) WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "f0de66bf418c70752733f5114e172e08304e9ab7b4afc43dcced0c7c22beb4ae"
+}

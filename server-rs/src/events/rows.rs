@@ -3,10 +3,11 @@
 use serde::Serialize;
 use serde_json::json;
 use sqlx::SqliteConnection;
+use uuid::Uuid;
 
 use crate::answers::Failure;
 use crate::made_by::made_by;
-use crate::times::Time;
+use crate::times::{Given, Time};
 
 #[derive(Serialize)]
 pub struct Event {
@@ -18,7 +19,7 @@ pub struct Event {
     #[serde(rename = "type")]
     kind: String,
     source: String,
-    occurred_at: Time,
+    occurred_at: Given,
     recorded_at: Time,
     /// It didn't fit what was known about the spool.
     flagged: bool,
@@ -33,9 +34,19 @@ pub struct Event {
     reverted_by: Option<String>,
     can_undo: bool,
     /// The AMS opened a spool that it saw first, so it may have been a new one.
-    can_accept_as_new: bool,
+    pub can_accept_as_new: bool,
     reviewed_at: Option<Time>,
     reviewed_by: Option<String>,
+}
+
+impl Event {
+    /// If it is this event, which a client recorded just now, show the time as the client gave
+    /// it.
+    pub fn show_as_given(&mut self, event: Uuid, at: Given) {
+        if self.id == event.to_string() {
+            self.occurred_at = at;
+        }
+    }
 }
 
 struct Row {
@@ -137,7 +148,7 @@ fn event(row: Row) -> Event {
         color_rgba: row.color_rgba,
         kind: row.kind,
         source: row.source,
-        occurred_at: row.occurred_at,
+        occurred_at: row.occurred_at.into(),
         recorded_at: row.recorded_at,
         flagged: row.flagged,
         device_id: row.device_id,

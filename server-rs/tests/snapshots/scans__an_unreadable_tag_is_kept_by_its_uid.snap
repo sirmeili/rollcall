@@ -1,0 +1,19 @@
+---
+source: tests/scans.rs
+expression: unread
+---
+{
+  "feedback": "unreadable",
+  "event_id": null,
+  "state": "unknown",
+  "product": null,
+  "spool": null,
+  "actions": [
+    null,
+    null,
+    null
+  ],
+  "suggested": null,
+  "placeholder": false,
+  "on_order": null
+}

@@ -1,26 +1,22 @@
-"""Security suite (see docs/testing.md): unauthenticated access refused, revoked
-tokens refused, scopes enforced, oversized payloads rejected, no UIDs in normal logs."""
+"""Security suite (see docs/testing.md): unauthenticated access refused,
+scopes enforced, oversized payloads rejected."""
 
 import json
-import logging
 from collections.abc import Iterator
-from uuid import uuid4
 
 import pytest
-from api_helpers import BASE_URL, LAN_CLIENT, admin, bearer, register, scan, scan_body
+from api_helpers import BASE_URL, LAN_CLIENT, bearer
 from fastapi.testclient import TestClient
 
 from rollcall.config import Settings
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.main import create_app
 
 PROTECTED = [
-    ("post", "/api/v1/scans"),
+    ("post", "/api/v1/devices/heartbeat"),
     ("get", "/api/v1/devices"),
     ("post", "/api/v1/devices"),
     ("post", "/api/v1/devices/scanner-1/revoke"),
     ("delete", "/api/v1/devices/scanner-1"),
-    ("post", f"/api/v1/events/{uuid4()}/revert"),
 ]
 ADMIN_ONLY = [
     ("get", "/api/v1/devices"),
@@ -64,22 +60,6 @@ def test_device_tokens_cannot_use_admin_routes(
     assert _call(client, method, path, bearer(token)).status_code == 403
 
 
-def test_the_admin_token_cannot_submit_scans(client: TestClient) -> None:
-    body = scan_body(SyntheticTag(), "lookup")
-
-    assert client.post("/api/v1/scans", json=body, headers=admin()).status_code == 403
-
-
-def test_a_revoked_token_is_refused_everywhere(client: TestClient, token: str) -> None:
-    received = scan(client, token, SyntheticTag(), "received")
-    client.post("/api/v1/devices/scanner-1/revoke", headers=admin())
-
-    body = scan_body(SyntheticTag(), "lookup")
-    assert client.post("/api/v1/scans", json=body, headers=bearer(token)).status_code == 401
-    revert = client.post(f"/api/v1/events/{received['event_id']}/revert", headers=bearer(token))
-    assert revert.status_code == 401
-
-
 @pytest.fixture
 def unconfigured_client(db_url: str) -> Iterator[TestClient]:
     app = create_app(Settings(database_url=db_url, admin_token=None, _env_file=None))
@@ -103,22 +83,22 @@ def test_an_empty_admin_token_setting_does_not_open_admin_routes(db_url: str) ->
 
 
 def test_oversized_bodies_are_rejected_before_parsing(client: TestClient, token: str) -> None:
-    body = scan_body(SyntheticTag(), "lookup", fw_version="x" * 20_000)
+    body = {"fw_version": "x" * 20_000, "queue_length": 0}
 
-    response = client.post("/api/v1/scans", json=body, headers=bearer(token))
+    response = client.post("/api/v1/devices/heartbeat", json=body, headers=bearer(token))
 
     assert response.status_code == 413
 
 
 def test_oversized_streamed_bodies_are_rejected(client: TestClient, token: str) -> None:
-    payload = json.dumps(scan_body(SyntheticTag(), "lookup", fw_version="x" * 20_000)).encode()
+    payload = json.dumps({"fw_version": "x" * 20_000, "queue_length": 0}).encode()
 
     def chunks() -> Iterator[bytes]:
         for start in range(0, len(payload), 1024):
             yield payload[start : start + 1024]
 
     response = client.post(
-        "/api/v1/scans",
+        "/api/v1/devices/heartbeat",
         content=chunks(),
         headers={**bearer(token), "Content-Type": "application/json"},
     )
@@ -128,40 +108,9 @@ def test_oversized_streamed_bodies_are_rejected(client: TestClient, token: str) 
 
 def test_invalid_content_length_is_rejected(client: TestClient, token: str) -> None:
     response = client.post(
-        "/api/v1/scans", content=b"{}", headers={**bearer(token), "Content-Length": "abc"}
+        "/api/v1/devices/heartbeat",
+        content=b"{}",
+        headers={**bearer(token), "Content-Length": "abc"},
     )
 
     assert response.status_code == 413
-
-
-def test_tag_and_tray_uids_are_not_logged_above_debug(
-    client: TestClient, token: str, caplog: pytest.LogCaptureFixture
-) -> None:
-    tag = SyntheticTag()
-    caplog.set_level(logging.INFO)
-
-    scan(client, token, tag, "received")
-    scan(client, token, tag, "opened", read_ok=False, blocks=[])
-
-    logged = " ".join(r.getMessage() for r in caplog.records)
-    assert "received scan from scanner-1" in logged
-    assert tag.tag_uid.hex().upper() not in logged
-    assert tag.tray_uid.hex().upper() not in logged
-
-
-def test_uids_do_appear_at_debug_level(
-    client: TestClient, token: str, caplog: pytest.LogCaptureFixture
-) -> None:
-    tag = SyntheticTag()
-    caplog.set_level(logging.DEBUG, logger="rollcall")
-
-    scan(client, token, tag, "received")
-
-    assert tag.tray_uid.hex().upper() in " ".join(r.getMessage() for r in caplog.records)
-
-
-def test_a_second_device_is_independent(client: TestClient) -> None:
-    first, second = register(client, "scanner-1"), register(client, "scanner-2")
-
-    assert scan(client, first, SyntheticTag(), "lookup")["feedback"] == "ok"
-    assert scan(client, second, SyntheticTag(), "lookup", device_id="scanner-2")["feedback"] == "ok"

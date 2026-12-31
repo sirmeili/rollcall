@@ -9,7 +9,7 @@ from rollcall.db.models import Device, Event, Product, Spool, SpoolHold
 from rollcall.domain.enums import EventSource, EventType, ReleaseReason, SpoolState
 from rollcall.domain.state import Outcome
 from rollcall.services import holds
-from rollcall.services.events import RevertError, append_event, revert_event
+from rollcall.services.events import append_event
 
 T0 = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
 T1 = T0 + timedelta(days=1)
@@ -144,93 +144,6 @@ def test_events_recorded_in_the_same_instant_keep_arrival_order(
     assert spool.state is SpoolState.OPEN
 
 
-def test_revert_is_not_appended_as_an_action(session: Session, spool: Spool) -> None:
-    with pytest.raises(ValueError, match="revert_event"):
-        append_event(session, spool, EventType.REVERT, UI, T0)
-
-
-def test_undo_restores_the_previous_state(session: Session, spool: Spool) -> None:
-    append_event(session, spool, EventType.RECEIVED, SCANNER, T0)
-    opened = append_event(session, spool, EventType.OPENED, SCANNER, T1).event
-
-    revert = revert_event(session, opened, UI, T2)
-
-    stored = _reload(session, spool)
-    assert stored.state is SpoolState.SEALED
-    assert stored.opened_at is None
-    undone = session.get(Event, opened.id)
-    assert undone is not None
-    assert undone.reverted_by == revert.id
-    stored_revert = session.get(Event, revert.id)
-    assert stored_revert is not None
-    assert stored_revert.type is EventType.REVERT
-    assert stored_revert.payload_json == {"reverts": str(opened.id)}
-
-
-def test_undoing_the_only_event_leaves_the_spool_unknown(session: Session, spool: Spool) -> None:
-    received = append_event(session, spool, EventType.RECEIVED, SCANNER, T0).event
-
-    revert_event(session, received, SCANNER, T1, device_id=None)
-
-    stored = _reload(session, spool)
-    assert stored.state is None
-    assert stored.received_at is None
-
-
-def test_undoing_an_earlier_event_replays_the_rest(session: Session, spool: Spool) -> None:
-    received = append_event(session, spool, EventType.RECEIVED, SCANNER, T0).event
-    append_event(session, spool, EventType.OPENED, SCANNER, T1)
-
-    revert_event(session, received, UI, T2)
-
-    stored = _reload(session, spool)
-    assert stored.state is SpoolState.OPEN
-    assert stored.received_at == T1  # the Opened now implies the receive
-
-
-def test_a_repeated_received_takes_effect_when_the_first_is_undone(
-    session: Session, spool: Spool
-) -> None:
-    first = append_event(session, spool, EventType.RECEIVED, SCANNER, T0).event
-    append_event(session, spool, EventType.RECEIVED, SCANNER, T1)
-
-    revert_event(session, first, UI, T2)
-
-    stored = _reload(session, spool)
-    assert stored.state is SpoolState.SEALED
-    assert stored.received_at == T1
-
-
-def test_a_repeated_opened_takes_effect_when_the_first_is_undone(
-    session: Session, spool: Spool
-) -> None:
-    append_event(session, spool, EventType.RECEIVED, SCANNER, T0)
-    first = append_event(session, spool, EventType.OPENED, SCANNER, T1).event
-    append_event(session, spool, EventType.OPENED, SCANNER, T2)
-
-    revert_event(session, first, UI, T2 + timedelta(hours=1))
-
-    stored = _reload(session, spool)
-    assert stored.state is SpoolState.OPEN
-    assert stored.opened_at == T2
-
-
-def test_an_event_cannot_be_undone_twice(session: Session, spool: Spool) -> None:
-    received = append_event(session, spool, EventType.RECEIVED, SCANNER, T0).event
-    revert_event(session, received, UI, T1)
-
-    with pytest.raises(RevertError, match="already been undone"):
-        revert_event(session, received, UI, T2)
-
-
-def test_an_undo_cannot_be_undone(session: Session, spool: Spool) -> None:
-    received = append_event(session, spool, EventType.RECEIVED, SCANNER, T0).event
-    revert = revert_event(session, received, UI, T1)
-
-    with pytest.raises(RevertError, match="cannot itself be undone"):
-        revert_event(session, revert, UI, T2)
-
-
 # --- Holds on a spool that is gone --------------------------------------------------------
 
 HOLDER = holds.Holder("filament_choice", 1)
@@ -252,18 +165,6 @@ def test_emptying_a_spool_releases_its_holds_as_spool_gone(session: Session, spo
     _held(session, spool)
 
     append_event(session, spool, EventType.EMPTY, SCANNER, T1)
-
-    hold = _hold(session)
-    assert hold.released_at is not None
-    assert hold.release_reason is ReleaseReason.SPOOL_GONE
-
-
-def test_undoing_a_spools_received_releases_its_holds_as_spool_gone(
-    session: Session, spool: Spool
-) -> None:
-    received = _held(session, spool)
-
-    revert_event(session, received, UI, T1)
 
     hold = _hold(session)
     assert hold.released_at is not None

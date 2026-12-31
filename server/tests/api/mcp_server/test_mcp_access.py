@@ -1,4 +1,5 @@
 """Security suite for /mcp (see docs/testing.md): only a machine token is accepted, and only
+from stock_helpers import Roll
 from TRUSTED_NETWORKS (ADR-0006, ADR-0027)."""
 
 import pytest

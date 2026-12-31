@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE product SET low_stock_threshold = max(low_stock_threshold,\n             (SELECT low_stock_threshold FROM product WHERE id = ?)) WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "993c01da80aca884efa34e0ac19d643110cb2f5683e9cef8ea895dacbeee38e0"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE spool SET location = iif(?, ?, location), notes = iif(?, ?, notes),\n             spool_price_minor = iif(?, ?, spool_price_minor) WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "8ad749da4c8a95d93a7c6341149257d1cbc2a96a0b5042a0eb2b95b2c110d06d"
+}

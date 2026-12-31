@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT color.name, line.name AS line\n         FROM product\n         JOIN catalog_variant AS color ON color.uuid = coalesce(catalog_manual_uuid, catalog_auto_uuid)\n         JOIN catalog_filament AS line ON line.uuid = color.filament_uuid\n         WHERE product.id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "name",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "line",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_filament",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "eb5c02fd584b57a391fd017e276473ca3d3e85b38ec0d572b6f1434ae82a8535"
+}

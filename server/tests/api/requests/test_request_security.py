@@ -21,10 +21,8 @@ from api_helpers import (
     UPLOADS,
     bearer,
     change_user,
-    listed_spools,
     make_token,
     register,
-    shown_spool,
 )
 from api_helpers import REQUEST_ROUTES as ROUTES
 from fastapi import FastAPI
@@ -128,25 +126,6 @@ def test_a_requester_and_a_viewer_get_no_grams_shortfall_holds_or_available_gram
         assert shown["held"] is True
     [staff] = frank.get(f"{REQUESTS}/{sams['id']}").json()["choices"]
     assert all(staff[field] is not None for field in STAFF_ONLY)
-
-
-@pytest.mark.parametrize("role", list(Role))
-def test_the_requests_holding_a_spool_go_only_to_editors_and_admins(
-    app: FastAPI, client: TestClient, token: str, role: Role
-) -> None:
-    pla = stock(client, token, "000000FF", "PLA", "received")
-    sam = person(app, "sam")
-    frank = person(app, "frank", Role.ADMIN, requester=False)
-    mine = submitted(sam, choices=[{"product_id": pla, "note": ""}])
-    assert approve(frank, mine, grams=100).status_code == 200
-
-    shown = shown_spool(client, listed_spools(client, pla)[0]["id"], role)
-
-    assert shown["held_g"] == 100
-    if role.allows(Role.EDITOR):
-        assert shown["holding_requests"] == [{"id": mine["id"], "title": mine["title"]}]
-    else:
-        assert shown["holding_requests"] is None
 
 
 # --- Uploads -------------------------------------------------------------------------------

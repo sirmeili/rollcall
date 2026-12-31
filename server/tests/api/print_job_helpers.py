@@ -2,12 +2,11 @@
 
 from datetime import UTC, datetime, timedelta
 
-from api_helpers import scan
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
+from stock_helpers import Roll, scan
 
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import PrintJobResult
 
 
@@ -17,7 +16,7 @@ def at(day: str, hour: int = 12) -> datetime:
 
 def received(client: TestClient, token: str, day: str = "2026-01-05", weight: int = 1000) -> int:
     """A spool scanned as Received: known full."""
-    tag = SyntheticTag(spool_weight_g=weight)
+    tag = Roll(spool_weight_g=weight)
     return scan(client, token, tag, "received", scanned_at=at(day))["spool"]["id"]
 
 

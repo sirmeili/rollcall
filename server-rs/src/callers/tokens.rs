@@ -35,8 +35,10 @@ pub async fn find(token: &str, app: &App) -> Result<Caller, Failure> {
     {
         return Ok(machine);
     }
-    if has(SCANNER_PREFIXES) && is_scanner(&hash, app).await? {
-        return Ok(Caller::Scanner);
+    if has(SCANNER_PREFIXES)
+        && let Some(device) = scanner(&hash, app).await?
+    {
+        return Ok(Caller::Scanner(device));
     }
     Err(Failure::NotSignedIn)
 }
@@ -74,14 +76,29 @@ async fn use_machine_token(hash: &Hash, app: &App) -> Result<Option<Caller>, Fai
     }))
 }
 
-/// Whether this is a scanner's token that still counts. A disabled user's scanners don't.
-async fn is_scanner(hash: &Hash, app: &App) -> Result<bool, Failure> {
-    let found = sqlx::query_scalar!(
-        "SELECT device.id FROM device LEFT JOIN user ON user.id = device.user_id
-         WHERE device.token_hash = ? AND device.revoked_at IS NULL AND user.disabled_at IS NULL",
+/// A phone or handheld scanner that is set up.
+pub struct Device {
+    pub id: String,
+    /// Whose phone it is. A shared scanner is nobody's.
+    pub user_id: Option<i64>,
+    /// Whether it may record what happened to a spool, and undo that: a shared scanner always,
+    /// and a user's phone if their role lets them. A Viewer's phone only looks spools up.
+    pub may_record: bool,
+}
+
+/// The scanner with this token, if it still counts. A disabled user's scanners don't.
+async fn scanner(hash: &Hash, app: &App) -> Result<Option<Device>, Failure> {
+    let found = sqlx::query!(
+        r#"SELECT device.id, user_id, user.role AS "role?: Role"
+           FROM device LEFT JOIN user ON user.id = device.user_id
+           WHERE token_hash = ? AND revoked_at IS NULL AND user.disabled_at IS NULL"#,
         hash
     )
     .fetch_optional(app.database.connections())
     .await?;
-    Ok(found.is_some())
+    Ok(found.map(|device| Device {
+        id: device.id,
+        user_id: device.user_id,
+        may_record: device.role.is_none_or(|role| role >= Role::Editor),
+    }))
 }

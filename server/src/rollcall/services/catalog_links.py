@@ -15,6 +15,9 @@ One whose color has left the catalog is kept, and reads as no longer in the cata
 link columns are written here: never other product fields, spools, tags or events. Working
 out or setting links is a stock change (ADR-0020): what a catalog color choice is held on
 may move.
+
+The Rust front door has the same rules in `server-rs/src/products/links.rs`. A change to one is
+made in both.
 """
 
 from collections import defaultdict
@@ -45,8 +48,6 @@ class IndexedColor:
     uuid: str
     name: str
     line: str
-    # The filament line's OFDB UUID.
-    line_uuid: str
     # RRGGBB, the main color first.
     hexes: list[str]
     bambu_code: str | None
@@ -84,7 +85,6 @@ def load_index(session: Session) -> CatalogIndex:
             uuid=variant.uuid,
             name=variant.name,
             line=lines[variant.filament_uuid],
-            line_uuid=variant.filament_uuid,
             hexes=[variant.color_hex, *variant.extra_hexes],
             bambu_code=code,
         )
@@ -110,16 +110,10 @@ def forget_index(session: Session) -> None:
 # --- Automatic links ---------------------------------------------------------------------
 
 
-def _tag_codes(
-    session: Session, material_id: str | None = None
-) -> dict[tuple[str, str], list[str]]:
-    """BambuStudio's entries by the tag IDs they read as: (material ID, variant ID). Only
-    those for one material ID, when given."""
-    query = select(BambuColorCode)
-    if material_id is not None:
-        query = query.where(BambuColorCode.filament_id == material_id)
+def _tag_codes(session: Session) -> dict[tuple[str, str], list[str]]:
+    """BambuStudio's entries by the tag IDs they read as: (material ID, variant ID)."""
     found: dict[tuple[str, str], list[str]] = defaultdict(list)
-    for entry in session.scalars(query):
+    for entry in session.scalars(select(BambuColorCode)):
         variant_id = f"{entry.filament_id.removeprefix('GF')}-{entry.color_code}"
         found[(entry.filament_id, variant_id)].append(entry.bambu_code)
     return found
@@ -140,22 +134,6 @@ def _color_for_tag(
     return colors[0] if len(colors) == 1 else None
 
 
-def catalog_color_for_tag(session: Session, material_id: str, variant_id: str) -> str | None:
-    """The catalog color a tag's material ID and variant ID give, by the automatic rule:
-    its UUID, or None when the chain does not resolve to exactly one color."""
-    return _color_for_tag(
-        material_id, variant_id, _tag_codes(session, material_id), _session_index(session)
-    )
-
-
-def lines_for_material(session: Session, material_id: str) -> set[str]:
-    """The filament lines (their UUIDs) a tag's material ID gives: the catalog colors sold
-    under the Bambu codes BambuStudio lists for it, and their lines."""
-    index = _session_index(session)
-    codes = {code for found in _tag_codes(session, material_id).values() for code in found}
-    return {index.colors[uuid].line_uuid for code in codes for uuid in index.by_code.get(code, [])}
-
-
 def _automatic(
     product: Product, tag_codes: dict[tuple[str, str], list[str]], index: CatalogIndex
 ) -> str | None:
@@ -168,12 +146,6 @@ def _relinked(session: Session) -> None:
     """Links were worked out or set: drop the loaded index, and note a stock change."""
     forget_index(session)
     stock_changes.changed(session)
-
-
-def link_product(session: Session, product: Product) -> None:
-    """Work out one product's automatic link, when a scan creates or fills it in."""
-    product.catalog_auto_uuid = _automatic(product, _tag_codes(session), load_index(session))
-    _relinked(session)
 
 
 def update_links(session: Session) -> None:
@@ -260,24 +232,6 @@ def set_manual(
     _relinked(session)
 
 
-def take_manual_link(session: Session, product: Product, other: Product) -> None:
-    """Move another product's manual link onto this one, when a possible duplicate's Same
-    product makes them one. Nothing changes when the other has none."""
-    if other.catalog_manual_uuid is None:
-        return
-    product.catalog_manual_uuid = other.catalog_manual_uuid
-    product.catalog_manual_by = other.catalog_manual_by
-    product.catalog_manual_token_id = other.catalog_manual_token_id
-    product.catalog_manual_at = other.catalog_manual_at
-    product.catalog_manual_line = other.catalog_manual_line
-    product.catalog_manual_name = other.catalog_manual_name
-    other.catalog_manual_uuid = other.catalog_manual_by = None
-    other.catalog_manual_token_id = None
-    other.catalog_manual_at = None
-    other.catalog_manual_line = other.catalog_manual_name = None
-    _relinked(session)
-
-
 # --- Reading a link ----------------------------------------------------------------------
 
 
@@ -300,15 +254,6 @@ def effective_uuid(product: Product, index: CatalogIndex) -> str | None:
     a dropped color gives None: it does not fall back to the automatic one."""
     uuid = product.catalog_manual_uuid or product.catalog_auto_uuid
     return uuid if uuid in index.colors else None
-
-
-def effective_color(session: Session, product: Product) -> IndexedColor | None:
-    """The catalog color a product is linked to, if it is in the catalog."""
-    index = _session_index(session)
-    uuid = effective_uuid(product, index)
-    if uuid:
-        return index.colors[uuid]
-    return None
 
 
 def linked_product_ids(session: Session) -> set[int]:
