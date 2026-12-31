@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE product SET catalog_auto_uuid = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "2657ae6aeddcc226ce6199e4fd351ad117f529962f58beef727df25abd5952a2"
+}

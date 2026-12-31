@@ -1,6 +1,8 @@
 //! What stock and the stats show of print requests. Print requests build on the stock, never the
 //! reverse, so this module is the only place where these reads touch the requests' tables
-//! (ADR-0014, ADR-0020).
+//! (ADR-0014, ADR-0020). What a request does when the stock changes is in `reaction.rs`.
+
+mod reaction;
 
 use std::collections::HashMap;
 
@@ -9,6 +11,8 @@ use sqlx::SqliteConnection;
 
 use crate::answers::Failure;
 use crate::holds::Hold;
+
+pub use reaction::stock_changed;
 
 /// What a hold for a request is held by: one of the filaments chosen for it.
 const FILAMENT_CHOICE: &str = "filament_choice";

@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT net_weight_g AS \"weight!\", remaining_pct AS \"percentage!\" FROM spool\n           WHERE id = ? AND net_weight_g IS NOT NULL AND remaining_pct IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "weight!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "net_weight_g"
+          }
+        }
+      },
+      {
+        "name": "percentage!",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "remaining_pct"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "6e5ebc6f942bc756019ad6822ba06caff9a62a8c327ff264a641ba849465d17e"
+}

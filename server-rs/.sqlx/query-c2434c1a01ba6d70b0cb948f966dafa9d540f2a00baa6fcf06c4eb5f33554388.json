@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE tag SET dismissed_at = coalesce(dismissed_at, ?) WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "c2434c1a01ba6d70b0cb948f966dafa9d540f2a00baa6fcf06c4eb5f33554388"
+}

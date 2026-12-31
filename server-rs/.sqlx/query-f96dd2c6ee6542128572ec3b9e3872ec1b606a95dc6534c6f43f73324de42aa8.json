@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE spool SET net_weight_g = ?1,\n             grams_left_g = CASE WHEN state = 'sealed' THEN ?1 ELSE grams_left_g END\n         WHERE id = ?2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "f96dd2c6ee6542128572ec3b9e3872ec1b606a95dc6534c6f43f73324de42aa8"
+}

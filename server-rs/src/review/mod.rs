@@ -1,4 +1,6 @@
-//! `GET /api/v1/review`: what a person should look at.
+//! `GET /api/v1/review`: what a person should look at. What they can do about it is in `resolve.rs`.
+
+pub mod resolve;
 
 use axum::Json;
 use axum::extract::State;

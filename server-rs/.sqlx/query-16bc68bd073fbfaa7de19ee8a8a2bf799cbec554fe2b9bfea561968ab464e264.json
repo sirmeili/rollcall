@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE spool_hold SET grams = grams + ?1 WHERE id =\n                 (SELECT max(id) FROM spool_hold WHERE spool_id = ?2 AND holder_type = ?3\n                  AND holder_id = ?4 AND released_at IS NULL)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "16bc68bd073fbfaa7de19ee8a8a2bf799cbec554fe2b9bfea561968ab464e264"
+}

@@ -5,7 +5,7 @@ use serde::ser::Error;
 use serde::{Serialize, Serializer};
 use time::format_description::BorrowedFormatItem;
 use time::macros::format_description;
-use time::{Duration, OffsetDateTime, PrimitiveDateTime};
+use time::{Date, Duration, Month, OffsetDateTime, PrimitiveDateTime};
 
 use crate::answers::Failure;
 
@@ -42,6 +42,10 @@ impl Time {
         Self(self.0 + Duration::days(days))
     }
 
+    pub fn plus(self, duration: Duration) -> Self {
+        Self(self.0 + duration)
+    }
+
     /// How long ago `earlier` was. Negative if it is later.
     pub fn since(self, earlier: Self) -> Duration {
         self.0 - earlier.0
@@ -61,6 +65,15 @@ impl Time {
             .expect("a date with a time has every part of the format")
     }
 
+    fn shown(self) -> Result<String, time::error::Format> {
+        let whole_second = self.0.microsecond() == 0;
+        self.0.format(if whole_second {
+            SHOWN_WHOLE_SECOND
+        } else {
+            SHOWN
+        })
+    }
+
     /// The text for when a cookie ends, such as `Sun, 01 Nov 2026 09:00:00 GMT`.
     pub fn in_a_cookie(self) -> String {
         self.0
@@ -72,13 +85,67 @@ impl Time {
 /// `2026-11-01T09:00:00Z`, or with six decimals unless they are all zero.
 impl Serialize for Time {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let whole_second = self.0.microsecond() == 0;
-        let format = if whole_second {
-            SHOWN_WHOLE_SECOND
-        } else {
-            SHOWN
-        };
-        let text = self.0.format(format).map_err(S::Error::custom)?;
+        let text = self.shown().map_err(S::Error::custom)?;
         serializer.serialize_str(&text)
+    }
+}
+
+/// A time as a client gave it. The database keeps it in UTC, but the answer to the request that
+/// brought it still has the client's offset from UTC, as the Python server writes it.
+#[derive(Clone, Copy, Debug)]
+pub struct Given {
+    pub time: Time,
+    offset_minutes: i32,
+}
+
+impl Given {
+    /// None: it is before the year 1 or after 9999 in UTC.
+    pub fn read(given: &speedate::DateTime) -> Option<Self> {
+        let date = Date::from_calendar_date(
+            given.date.year.into(),
+            Month::try_from(given.date.month).ok()?,
+            given.date.day,
+        );
+        let time = time::Time::from_hms_micro(
+            given.time.hour,
+            given.time.minute,
+            given.time.second,
+            given.time.microsecond,
+        );
+        let offset = given.time.tz_offset.unwrap_or(0);
+        let local = PrimitiveDateTime::new(date.ok()?, time.ok()?);
+        let utc = local.checked_sub(Duration::seconds(offset.into()))?;
+        (1..=9999).contains(&utc.year()).then_some(Self {
+            time: Time(utc),
+            offset_minutes: offset / 60,
+        })
+    }
+}
+
+/// Such as one that was read from the database.
+impl From<Time> for Given {
+    fn from(time: Time) -> Self {
+        Self {
+            time,
+            offset_minutes: 0,
+        }
+    }
+}
+
+/// `2026-11-01T10:00:00+01:00`, with `Z` for UTC.
+impl Serialize for Given {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        if self.offset_minutes == 0 {
+            return self.time.serialize(serializer);
+        }
+        let local = self
+            .time
+            .plus(Duration::minutes(self.offset_minutes.into()));
+        let local = local.shown().map_err(S::Error::custom)?;
+        let minutes = self.offset_minutes.abs();
+        let sign = if self.offset_minutes < 0 { '-' } else { '+' };
+        let (hours, minutes) = (minutes / 60, minutes % 60);
+        let local = local.trim_end_matches('Z');
+        serializer.serialize_str(&format!("{local}{sign}{hours:02}:{minutes:02}"))
     }
 }

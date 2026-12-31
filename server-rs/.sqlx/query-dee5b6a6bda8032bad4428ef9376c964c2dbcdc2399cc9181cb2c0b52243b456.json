@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE shopping_hand_reason SET product_id = ? WHERE product_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "dee5b6a6bda8032bad4428ef9376c964c2dbcdc2399cc9181cb2c0b52243b456"
+}

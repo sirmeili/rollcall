@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT DISTINCT product.id AS \"id!\"\n           FROM product JOIN spool ON spool.product_id = product.id\n           WHERE provisional AND tray_uid IS NULL\n             AND upper(filament_type) IN (upper(?), upper(?)) AND upper(color_rgba) = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5ff26e81950c0917ceda54f28ba2f6965d9d3f332da8895adb778d402e6ba0cc"
+}

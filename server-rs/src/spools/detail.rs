@@ -5,6 +5,7 @@ use axum::extract::State;
 use axum::http::Uri;
 use serde::Serialize;
 use sqlx::SqliteConnection;
+use uuid::Uuid;
 
 use super::rows::{Spool, read};
 use crate::answers::Failure;
@@ -15,7 +16,7 @@ use crate::holds::{self, Hold};
 use crate::print_requests::{self, HoldingRequest};
 use crate::query::id_in_path;
 use crate::tags::{Decoded, decoded};
-use crate::times::Time;
+use crate::times::{Given, Time};
 
 #[derive(Serialize)]
 pub struct Detail {
@@ -64,20 +65,39 @@ pub async fn get_spool(
     let id = id_in_path("spool_id", &uri)?;
     // One transaction, so every query sees the same spool.
     let mut database = app.database.connections().begin().await?;
-    let found = read(&mut database, &[id]).await?.pop();
+    let detail = detail(&mut database, id, viewer.role).await?;
+    database.commit().await?;
+    Ok(Json(detail))
+}
+
+impl Detail {
+    /// Show the time of an event that a client recorded just now as the client gave it.
+    pub fn show_as_given(mut self, event: Uuid, at: Given) -> Self {
+        for known in &mut self.events {
+            known.show_as_given(event, at);
+        }
+        self
+    }
+}
+
+/// All there is to know about one spool, for somebody with this role.
+pub async fn detail(
+    database: &mut SqliteConnection,
+    id: i64,
+    role: Role,
+) -> Result<Detail, Failure> {
+    let found = read(database, &[id]).await?.pop();
     let spool = found.ok_or(Failure::NotFound("no such spool"))?;
     let notes = sqlx::query_scalar!("SELECT notes FROM spool WHERE id = ?", id)
         .fetch_one(&mut *database)
         .await?;
-    let detail = Detail {
-        held: held(&mut database, &spool, viewer.role).await?,
+    Ok(Detail {
+        held: held(database, &spool, role).await?,
         spool,
         notes,
-        tags: tags(&mut database, id).await?,
-        events: events::of_spool(&mut database, id).await?,
-    };
-    database.commit().await?;
-    Ok(Json(detail))
+        tags: tags(database, id).await?,
+        events: events::of_spool(database, id).await?,
+    })
 }
 
 async fn held(database: &mut SqliteConnection, spool: &Spool, role: Role) -> Result<Held, Failure> {

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT remaining_pct FROM spool WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "remaining_pct",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "remaining_pct"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "2c3b32f102d4cfba49b733093613cb672a5028bbe44bc7d14538902880a6a964"
+}

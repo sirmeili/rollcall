@@ -1,11 +1,15 @@
 //! What happened to the spools, and `GET /api/v1/events`: all of it, newest first, a page at a
-//! time.
+//! time. What adds to them is in `log.rs`.
 
+pub mod log;
+pub mod replay;
 mod rows;
+mod undo;
 
 use axum::Json;
 use axum::extract::{RawQuery, State};
 use sqlx::SqliteConnection;
+use uuid::Uuid;
 
 use crate::answers::Failure;
 use crate::app::App;
@@ -14,6 +18,7 @@ use crate::pages::{Page, Wanted};
 use crate::query::Query;
 
 pub use rows::Event;
+pub use undo::undo_event;
 
 const SOURCES: [&str; 4] = ["scanner", "ui", "ams", "machine_token"];
 
@@ -72,4 +77,10 @@ pub async fn to_review(database: &mut SqliteConnection) -> Result<Vec<Event>, Fa
     .fetch_all(&mut *database)
     .await?;
     rows::read(database, &ids).await
+}
+
+pub async fn read_one(database: &mut SqliteConnection, id: Uuid) -> Result<Event, Failure> {
+    let id = id.simple().to_string();
+    let event = rows::read(database, &[id]).await?.pop();
+    event.ok_or(Failure::NotFound("no such event"))
 }

@@ -25,6 +25,8 @@ pub enum Failure {
     RoleNeeded(Role),
     /// The caller is a token, which acts for no user.
     OnlySignedIn,
+    /// The caller isn't a scanner.
+    OnlyScanners,
     /// Without the header that the web app sends with every write.
     NoWriteHeader,
     WrongPassword,
@@ -38,8 +40,12 @@ pub enum Failure {
     /// What is wrong with fields of a form that shows a text beside each: their names, and a
     /// sentence.
     InForm(Vec<(&'static str, &'static str)>),
+    /// The same for one field, with something in the text that isn't always the same.
+    InField(&'static str, String),
     /// Anything that only one route says.
     Refused(StatusCode, &'static str),
+    /// The same, with something in the text that isn't always the same, such as a name.
+    RefusedWith(StatusCode, String),
     /// The Python server hasn't started yet, or is down.
     Starting,
     /// Something went wrong here. The reason is logged, and not shown to the client.
@@ -89,6 +95,9 @@ impl IntoResponse for Failure {
                 StatusCode::FORBIDDEN,
                 "only signed-in users can use this endpoint",
             ),
+            Self::OnlyScanners => {
+                detail(StatusCode::FORBIDDEN, "only scanners can use this endpoint")
+            }
             Self::NoWriteHeader => detail(StatusCode::FORBIDDEN, "missing x-requested-with header"),
             Self::TooLarge => detail(StatusCode::PAYLOAD_TOO_LARGE, "Request body too large"),
             Self::NotJson(character) => {
@@ -97,7 +106,12 @@ impl IntoResponse for Failure {
                 detail(StatusCode::UNPROCESSABLE_ENTITY, [problem])
             }
             Self::InForm(problems) => detail(StatusCode::UNPROCESSABLE_ENTITY, Form { problems }),
+            Self::InField(field, problem) => {
+                let problems = vec![(field, problem.as_str())];
+                detail(StatusCode::UNPROCESSABLE_ENTITY, Form { problems })
+            }
             Self::Refused(status, why) => detail(status, why),
+            Self::RefusedWith(status, why) => detail(status, why),
             Self::NotFound(what) => detail(StatusCode::NOT_FOUND, what),
             Self::Invalid(problems) => detail(StatusCode::UNPROCESSABLE_ENTITY, problems),
             Self::Starting => starting(),
@@ -116,13 +130,13 @@ struct Refusal<T> {
 }
 
 #[derive(Serialize)]
-struct Form {
+struct Form<'a> {
     #[serde(serialize_with = "as_object")]
-    problems: Vec<(&'static str, &'static str)>,
+    problems: Vec<(&'static str, &'a str)>,
 }
 
 fn as_object<S: Serializer>(
-    problems: &[(&'static str, &'static str)],
+    problems: &[(&'static str, &str)],
     serializer: S,
 ) -> Result<S::Ok, S::Error> {
     serializer.collect_map(problems.iter().copied())

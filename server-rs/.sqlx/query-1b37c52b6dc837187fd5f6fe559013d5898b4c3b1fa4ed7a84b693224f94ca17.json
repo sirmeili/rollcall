@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "WITH coded AS (\n               SELECT variant_uuid, min(article_number) AS code FROM catalog_size\n               WHERE article_number IS NOT NULL\n               GROUP BY variant_uuid HAVING count(DISTINCT article_number) = 1\n           )\n           SELECT product.id AS \"id!\", color.color_hex\n           FROM product JOIN catalog_variant AS color\n               ON color.uuid = coalesce(catalog_manual_uuid, catalog_auto_uuid)\n           WHERE product.from_catalog AND color.filament_uuid IN (\n               SELECT sold.filament_uuid FROM bambu_color_code\n               JOIN coded ON coded.code = bambu_color_code.bambu_code\n               JOIN catalog_variant AS sold ON sold.uuid = coded.variant_uuid\n               WHERE bambu_color_code.filament_id = ?\n           )\n           ORDER BY product.created_at, product.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "color_hex",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "color_hex"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "1b37c52b6dc837187fd5f6fe559013d5898b4c3b1fa4ed7a84b693224f94ca17"
+}

@@ -5,7 +5,7 @@ mod support;
 use insta::{assert_json_snapshot, assert_snapshot};
 use reqwest::Method;
 use serde_json::{Value, json};
-use support::answer::{Answer, send};
+use support::answer::{Answer, send, send_together};
 use support::callers::{WRITES, cookie};
 use support::program::ADMIN_TOKEN;
 use support::shelf::{SPOOLS, Shelf, done, refused, same_tag, undo_path};
@@ -155,4 +155,21 @@ async fn a_scan_sent_again_after_its_undo_gets_its_answer() {
         (&lookup["state"], &lookup["suggested"]),
         (&json!("unknown"), &json!("received"))
     );
+}
+
+/// Two people can press Undo together.
+#[tokio::test]
+async fn an_event_is_undone_once() {
+    let (shelf, [_, opened]) = with_open_spool().await;
+    let undo = || {
+        let request = shelf.server.request(Method::POST, &undo_path(&opened));
+        request.bearer_auth(ADMIN_TOKEN)
+    };
+
+    let mut statuses = send_together((0..6).map(|_| undo())).await;
+
+    statuses.sort_unstable();
+    assert_eq!(statuses, [200, 409, 409, 409, 409, 409]);
+    let undos = "SELECT count(*) FROM event WHERE type = 'revert'";
+    assert_eq!(shelf.server.count(undos).await, 1);
 }
