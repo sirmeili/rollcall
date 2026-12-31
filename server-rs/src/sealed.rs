@@ -59,7 +59,8 @@ impl SettingsKey {
     /// Make a key beside the database, unless there is one or SETTINGS_KEY holds it. Do it before
     /// the Python server starts, which would make one too.
     pub fn make_file(settings: &Settings) -> Result<(), String> {
-        if settings.settings_key.is_some() {
+        let setting = settings.settings_key.as_ref();
+        if setting.is_some_and(|KeySetting(text)| !text.trim().is_empty()) {
             return Ok(());
         }
         let file = settings.database.with_file_name(KEY_FILE);

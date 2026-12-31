@@ -116,14 +116,17 @@ async fn it_is_unhealthy_while_the_python_server_does_not_answer() {
     assert_eq!(send(server.get(HEALTH)).await.status, 200);
 }
 
-/// The front door asks the Python server for part of the answer at a path of its own. For a
-/// client it is a page of the web app, like any other path.
+/// The front door asks the Python server for part of some answers at paths of its own. For a
+/// client each is a page of the web app, like any other path.
+#[rstest]
 #[tokio::test]
-async fn a_client_cannot_ask_the_python_server_what_the_front_door_asks() {
+async fn a_client_cannot_ask_the_python_server_what_the_front_door_asks(
+    #[values("/front-door/home-assistant", "/front-door/email")] path: &str,
+) {
     let server = Server::start();
 
     for peer in [None, Some("127.0.0.1 1"), Some("")] {
-        let mut request = server.get("/front-door/home-assistant");
+        let mut request = server.get(path);
         if let Some(peer) = peer {
             request = request.header("X-RollCall-Peer", peer);
         }

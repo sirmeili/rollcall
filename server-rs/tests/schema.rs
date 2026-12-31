@@ -227,7 +227,7 @@ async fn both_servers_read_a_1_4_0_database() {
     assert_eq!(spools[1]["state"], "open");
     assert_eq!(spools[1]["opened_at"], "2026-11-02T08:00:00Z");
     assert_eq!(spools[1]["product"]["display_name"], "Schwarz — PLA 黒");
-    // In Python, which still has the settings. A sealed one it can't open is unreadable.
+    // A sealed one that the settings key doesn't open is unreadable.
     let email = email.json();
     let password = email["settings"]
         .as_array()
