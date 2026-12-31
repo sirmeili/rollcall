@@ -1,0 +1,10 @@
+---
+source: tests/rc_sim.rs
+expression: ran.summary()
+---
+exit code 0
+--- stdout
+roll2.bin: ok | PLA Basic #000000 | spool 1 | sealed | keys: opened / empty / cancel | suggested: opened
+roll1.bin: ok | PLA Basic #000000 | spool 2 | sealed | keys: opened / empty / cancel | suggested: opened
+roll3.bin: ok | PLA Basic #000000 | spool 3 | sealed | keys: opened / empty / cancel | suggested: opened
+--- stderr

@@ -12,14 +12,12 @@ import base64
 import os
 import re
 import secrets
+import subprocess
 from collections.abc import Iterator
-from pathlib import Path
 
 import httpx
 import pytest
 from compose_stacks import CSRF, DEPLOY, OLD_CSRF, Stack, signed_in
-
-from rollcall.simulator.cli import main as rc_sim
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("RC_COMPOSE_STACK"), reason="set RC_COMPOSE_STACK to run the image"
@@ -102,7 +100,34 @@ def _previous_csrf() -> dict[str, str]:
     return CSRF if "rc-admin" in names else OLD_CSRF
 
 
-def use_the_previous_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+def scan_a_spool(token: str) -> None:
+    """A spool is received and opened on the previous image's server. The new image's simulator
+    sends the scans, because older images may not have one."""
+    scan = "rc-sim scan /tmp/spool.bin --server http://rollcall:8000 --action"
+    script = f"rc-sim generate /tmp/spool.bin && {scan} received && {scan} opened"
+    result = subprocess.run(  # noqa: S603 - fixed arguments
+        [  # noqa: S607 - docker on PATH
+            "docker",
+            "run",
+            "--rm",
+            f"--network={PREVIOUS.project}_default",
+            "--env=RC_DEVICE_ID=upgrade-sim",
+            "--env=RC_TOKEN",
+            "--entrypoint=sh",
+            NEW_IMAGE,
+            "-c",
+            script,
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+        env={**os.environ, "RC_TOKEN": token},
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def use_the_previous_image() -> dict[str, str]:
     """Data added through the previous image's API, and what it should keep and lose; its
     backup is in its backup volume. Returns the tokens it handed out."""
     PREVIOUS.up()
@@ -118,13 +143,7 @@ def use_the_previous_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> d
 
     # A scanner, and a spool it receives and opens.
     scanner = _created(http.post("/devices", json={"id": "upgrade-sim", "name": "Upgrade test"}))
-    monkeypatch.setenv("RC_TOKEN", scanner["token"])
-    monkeypatch.setenv("RC_DEVICE_ID", "upgrade-sim")
-    dump = tmp_path / "spool.bin"
-    assert rc_sim(["generate", str(dump)]) == 0
-    server = PREVIOUS.api.removesuffix("/api/v1")
-    for action in ("received", "opened"):
-        assert rc_sim(["scan", str(dump), "--action", action, "--server", server]) == 0
+    scan_a_spool(scanner["token"])
     [product] = http.get("/products").json()
 
     # Rita's print request, and her phone, registered for phone notifications.
@@ -169,10 +188,8 @@ def use_the_previous_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> d
     return {"scanner": scanner["token"], "machine": token["token"], "phone": phone["token"]}
 
 
-def test_the_new_image_upgrades_the_previous_images_data(
-    stacks: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    tokens = use_the_previous_image(tmp_path, monkeypatch)
+def test_the_new_image_upgrades_the_previous_images_data(stacks: None) -> None:
+    tokens = use_the_previous_image()
 
     # prepare restores the backup with the new image, then the new image serves it.
     CANDIDATE.up("candidate")

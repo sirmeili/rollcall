@@ -1,0 +1,27 @@
+---
+source: tests/rc_sim.rs
+expression: "with_placeholders(default, &[\"/tag_uid\", \"/tray_uid\"])"
+---
+{
+  "decoder_version": 1,
+  "tag_uid": "[new each time]",
+  "tray_uid": "[new each time]",
+  "material_id": "GFA00",
+  "variant_id": "A00-K00",
+  "filament_type": "PLA",
+  "detailed_filament_type": "PLA Basic",
+  "color_rgba": "000000FF",
+  "second_color_rgba": null,
+  "spool_weight_g": 1000,
+  "filament_diameter_mm": 1.75,
+  "nozzle_diameter_mm": 0.2,
+  "spool_width_mm": 66.25,
+  "filament_length_m": 330,
+  "drying_temp_c": 55,
+  "drying_time_h": 8,
+  "bed_temp_type": 1,
+  "bed_temp_c": 35,
+  "max_hotend_temp_c": 230,
+  "min_hotend_temp_c": 190,
+  "production_date": "2026-09-14T08:30:00"
+}

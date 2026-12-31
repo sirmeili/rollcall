@@ -25,13 +25,13 @@ Run the Python server alone, with live reload: `uv run uvicorn rollcall.main:cre
 
 **Audit dependencies.** `uv export --quiet --no-hashes --no-emit-project -o requirements-audit.txt`, then `uv run pip-audit --disable-pip --no-deps --ignore-vuln CVE-2026-137940 -r requirements-audit.txt`, which skips only the advisory approved in [CODING_STANDARDS.md](../CODING_STANDARDS.md#approved-exceptions). The exported file is ignored by git.
 
-**Tools.** Each has its own section below.
+**Tools.** Each has its own section below. `rc-sim`, `rc-printer` and `rc-fakeprinter` are in the front door's program: [server-rs/README.md](../server-rs/README.md#the-command-line-tools) shows how to run them, and the image has them too (`docker compose exec rollcall rc-sim …`).
 
 - Accounts: `uv run rc-admin create-user <username> --role viewer|editor|admin [--requester]` (the password is prompted). Reset one with `uv run rc-admin reset-password <username>`. On a new database, first-start setup also creates the first Admin from the web app, with the setup code the server logs at start. See [Accounts](#accounts).
-- Scan simulator: `uv run rc-sim scan <dump.bin|export.zip> --action lookup|received|opened|empty` and `uv run rc-sim generate <out.bin>`. `uv run rc-sim check-salt <dumps>` checks the key-derivation constant in use (saved on the Settings page, else `BAMBU_KDF_SALT`) against saved dumps without printing keys. It needs `RC_TOKEN` (a registered device token); see [Register a scanner](#register-a-scanner). Tag dumps never go in the repo.
-- Real printer check: `uv run rc-printer check [--dump <dump.zip>] [--save captures/<name>.jsonl]`, using the printers saved in the app (or `PRINTERS` from `server/.env`); see [Check a real printer](#check-a-real-printer). Captures stay out of the repo.
+- Scan simulator: `rc-sim scan <dump.bin|export.zip> --action lookup|received|opened|empty` and `rc-sim generate <out.bin>`. `rc-sim check-salt <dumps>` checks the key-derivation constant in use (saved on the Settings page, else `BAMBU_KDF_SALT`) against saved dumps without printing keys. It needs `RC_TOKEN` (a registered device token); see [Register a scanner](#register-a-scanner). Tag dumps never go in the repo.
+- Real printer check: `rc-printer check [--dump <dump.zip>] [--save captures/<name>.jsonl]`, using the printers saved in the app (or `PRINTERS` from `server/.env`); see [Check a real printer](#check-a-real-printer). Captures stay out of the repo.
 - Home Assistant check: `uv run rc-ha check [--event]`, using the Home Assistant settings the server uses; see [Check against Home Assistant](#check-against-home-assistant). It prints counts and states only.
-- Fake printer: `./fakeprinter/make-cert.sh`, then `docker compose -f fakeprinter/compose.yaml up -d --wait`, then `uv run rc-fakeprinter --serial FAKE01 --report tests/printer/reports/pushall.json` with `RC_ACCESS_CODE=fake-access-code`. Set `RC_FAKE_BROKER=127.0.0.1:8883` and `RC_HA_BROKER=127.0.0.1:11883` to include the printer and Home Assistant broker tests in `uv run pytest`; see [Fake printer](#fake-printer).
+- Fake printer: `./fakeprinter/make-cert.sh`, then `docker compose -f fakeprinter/compose.yaml up -d --wait`, then `rc-fakeprinter --serial FAKE01 --report tests/printer/reports/pushall.json` with `RC_ACCESS_CODE=fake-access-code`. Set `RC_HA_BROKER=127.0.0.1:11883` to include the Home Assistant broker tests in `uv run pytest`; see [Fake printer](#fake-printer).
 
 ## Docker
 
@@ -215,8 +215,8 @@ On the Devices page, registering a scanner or rotating its token also offers a Q
 
 Scanners and the phone app read tags with keys derived from each tag's UID and a published constant. The server keeps the constant (hex) in the **Scanners** group of the Settings page, stored encrypted, with `BAMBU_KDF_SALT` in `.env` as the starting value, and hands it to a device at `GET /api/v1/devices/provisioning` (device token, LAN only). It is not generated: it is the constant documented by the Bambu Research Group's RFID-Tag-Guide, and it is never committed. Save it on the Settings page (or put it in `.env`), then check the one in use against your own dumps, which still hold the real keys:
 
-```powershell
-uv run rc-sim check-salt C:\tag-dumps\*.zip
+```sh
+rc-sim check-salt /tag-dumps/*.zip
 ```
 
 It prints how many of each dump's 16 sector keys the constant reproduces, and nothing else.
@@ -227,19 +227,19 @@ It prints how many of each dump's 16 sector keys the constant reproduces, and no
 
 Scan your own tags from BambuTagScanner exports (the ZIP from its Export button, or the `.bin` inside it). Keep dumps outside the repo: they contain tag UIDs and keys. The simulator drops the sector trailers, which hold the keys, before sending, and masks the tag UID in file names it prints.
 
-```powershell
-uv run rc-sim scan C:\tag-dumps\roll1.zip                      # lookup: what is this spool?
-uv run rc-sim scan C:\tag-dumps\roll1.zip --action received    # New
-uv run rc-sim scan C:\tag-dumps\*.zip --action received        # several at once
-uv run rc-sim scan C:\tag-dumps\roll1.zip --action opened --at 2026-11-01T09:00:00-05:00
+```sh
+rc-sim scan /tag-dumps/roll1.zip                      # lookup: what is this spool?
+rc-sim scan /tag-dumps/roll1.zip --action received    # New
+rc-sim scan /tag-dumps/*.zip --action received        # several at once
+rc-sim scan /tag-dumps/roll1.zip --action opened --at 2026-11-01T09:00:00-05:00
 ```
 
 Without real dumps, generate synthetic tags. A generated file is one spool: scan the same file again to move it through its life.
 
-```powershell
-uv run rc-sim generate black.bin
-uv run rc-sim generate white-matte.bin --color FFFFFFFF --detailed-type "PLA Matte"
-uv run rc-sim scan black.bin --action opened
+```sh
+rc-sim generate black.bin
+rc-sim generate white-matte.bin --color FFFFFFFF --detailed-type "PLA Matte"
+rc-sim scan black.bin --action opened
 ```
 
 Each scan prints the feedback code, product, spool number (or "new spool"), state, the three soft-key choices and the suggested action. Add `--json` for the full server response, or `--event-id <uuid>` to resend the same event and test retries. Actions: `lookup` (default), `received`, `opened`, `empty`.
@@ -371,9 +371,9 @@ Test the printer link without a printer: a Mosquitto broker in Docker stands in 
 docker compose -f fakeprinter/compose.yaml up -d --wait     # TLS on 127.0.0.1:8883, user bblp
 ```
 
-```powershell
-$env:RC_ACCESS_CODE = "fake-access-code"
-uv run rc-fakeprinter --serial FAKE01 --report tests\printer\reports\pushall.json --then tests\printer\reports\remain-delta.json
+```sh
+export RC_ACCESS_CODE=fake-access-code
+rc-fakeprinter --serial FAKE01 --report tests/printer/reports/pushall.json --then tests/printer/reports/remain-delta.json
 ```
 
 It publishes the full report, then each `--then` change every 5 seconds (`--interval`), and answers every `pushall` with the full report until stopped with Ctrl+C. Point the server at it with:
@@ -384,18 +384,18 @@ $env:PRINTERS = '[{"name": "Fake", "host": "127.0.0.1", "serial": "FAKE01", "acc
 
 **Play back a captured print**, to try the Printer page by hand: a `.jsonl` change file holds one report per line, and each line is published in turn. The captured P1S prints take about 100 reports, so a short interval plays one in a couple of minutes. The paused print shows a print job preparing, printing, paused and finished; the stopped one ends failed. Their tray UIDs are redacted, so the AMS shows the slots but tracks no spools.
 
-```powershell
-uv run rc-fakeprinter --serial FAKE01 --report tests\printer\reports\pushall.json --then tests\printer\reports\p1s-print-paused.jsonl --interval 1
+```sh
+rc-fakeprinter --serial FAKE01 --report tests/printer/reports/pushall.json --then tests/printer/reports/p1s-print-paused.jsonl --interval 1
 ```
 
-The integration tests use the same broker: set `RC_FAKE_BROKER=127.0.0.1:8883` before `uv run pytest` to include them (CI does). The broker also listens for plain MQTT on `127.0.0.1:11883` (change it with `FAKE_HA_BROKER_PORT`), standing in for Home Assistant's broker: set `RC_HA_BROKER=127.0.0.1:11883` to include the Home Assistant broker tests. Stop it with `docker compose -f fakeprinter/compose.yaml down`.
+The broker also listens for plain MQTT on `127.0.0.1:11883` (change it with `FAKE_HA_BROKER_PORT`), standing in for Home Assistant's broker: set `RC_HA_BROKER=127.0.0.1:11883` before `uv run pytest` to include the Home Assistant broker tests (CI does). Stop it with `docker compose -f fakeprinter/compose.yaml down`.
 
 ## Check a real printer
 
 `rc-printer check` connects to a printer once and prints what each AMS and AMS HT slot reports. It uses the printers saved in the app (read from the server's database and key, which it does not change), then any in `PRINTERS` not saved yet. It pins the certificate it finds for that connection only. Stop the server first if the printer is near its MQTT connection limit.
 
-```powershell
-uv run rc-printer check --dump C:\tag-dumps\spool.zip --save captures\p1s.jsonl
+```sh
+rc-printer check --dump /tag-dumps/spool.zip --save captures/p1s.jsonl
 ```
 
 - `--dump` (one or more tag dumps) says whether each tag's tray UID or UID is what a slot reports. Tags are labelled by position and product, and no UID is printed.
@@ -404,8 +404,8 @@ uv run rc-printer check --dump C:\tag-dumps\spool.zip --save captures\p1s.jsonl
 
 To capture a print, start the check just before starting the print, and give it longer than the print takes, in seconds:
 
-```powershell
-uv run rc-printer check --seconds 14400 --save captures\p1s-print.jsonl
+```sh
+rc-printer check --seconds 14400 --save captures/p1s-print.jsonl
 ```
 
 It stops listening when the time is up, so a print that runs longer is cut short. Press Ctrl+C to stop it early: what it heard is still printed and saved, so give it plenty of time and stop it once the print has ended. Capture a whole print with a pause in it, and a print stopped at the printer, each to its own file.

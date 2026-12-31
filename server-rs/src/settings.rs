@@ -17,7 +17,7 @@ use crate::spaces::without_spaces;
 use crate::variables::Variables;
 use crate::version::version;
 
-const DATABASE_URL: &str = "sqlite:///./data/rollcall.db";
+pub const DATABASE_URL: &str = "sqlite:///./data/rollcall.db";
 /// The private address ranges.
 const TRUSTED_NETWORKS: &str =
     "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8,::1/128,fc00::/7,fe80::/10";
@@ -143,7 +143,7 @@ fn uvicorns_proxies(setting: Option<String>) -> Vec<Network> {
 }
 
 /// The file in a URL such as `sqlite:////data/rollcall.db`: what follows the third slash.
-fn database_file(url: &str) -> Result<PathBuf, String> {
+pub fn database_file(url: &str) -> Result<PathBuf, String> {
     let file = url
         .strip_prefix("sqlite:///")
         .or(url.strip_prefix("sqlite+pysqlite:///"))

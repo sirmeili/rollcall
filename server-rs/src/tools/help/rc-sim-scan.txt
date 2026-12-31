@@ -1,0 +1,17 @@
+usage: rc-sim scan [-h] [--action {lookup,received,opened,empty}]
+                   [--server SERVER] [--token TOKEN] [--device-id DEVICE_ID]
+                   [--at AT] [--event-id EVENT_ID] [--json]
+                   dumps [dumps ...]
+
+positional arguments:
+  dumps                 .bin images or BambuTagScanner ZIPs
+
+options:
+  -h, --help            show this help message and exit
+  --action {lookup,received,opened,empty}
+  --server SERVER
+  --token TOKEN         or set RC_TOKEN
+  --device-id DEVICE_ID
+  --at AT               scan time, e.g. 2026-11-01T09:00:00+00:00
+  --event-id EVENT_ID   reuse an event ID to test retries
+  --json                print the full server response

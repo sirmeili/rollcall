@@ -16,6 +16,9 @@ RUN cargo install --locked cargo-nextest@0.9.154 \
     && cargo install --locked cargo-deny@0.22.3 \
     && cargo install --locked sqlx-cli@0.9.1 --no-default-features --features sqlite \
     && rm -rf /usr/local/cargo/registry
+# OpenSSL, for the crate that uses it (Cargo.toml).
+RUN apt-get update && apt-get install --yes --no-install-recommends libssl-dev pkg-config \
+    && rm -rf /var/lib/apt/lists/*
 # The tests start the real Python server, which uv installs in /venv.
 COPY --from=uv /uv /usr/local/bin/uv
 RUN uv python install 3.12

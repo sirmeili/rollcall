@@ -1,0 +1,78 @@
+---
+source: tests/rc_printer.rs
+expression: output
+---
+$ rc-printer 
+exit code 2
+--- stdout
+--- stderr
+usage: rc-printer [-h] {check} ...
+rc-printer: error: the following arguments are required: command
+
+$ rc-printer -h
+exit code 0
+--- stdout
+usage: rc-printer [-h] {check} ...
+
+rc-printer check: connect to a real printer once and show what its AMS
+reports.
+
+positional arguments:
+  {check}
+    check     show what the AMS reports
+
+options:
+  -h, --help  show this help message and exit
+--- stderr
+
+$ rc-printer check -h
+exit code 0
+--- stdout
+usage: rc-printer check [-h] [--name NAME] [--dump [DUMP ...]] [--save SAVE]
+                        [--seconds SECONDS]
+
+options:
+  -h, --help         show this help message and exit
+  --name NAME        the printer's name (default: the first)
+  --dump [DUMP ...]  tag dumps to match
+  --save SAVE        write the redacted messages (JSON lines)
+  --seconds SECONDS  how long to listen (Ctrl+C stops it early)
+--- stderr
+
+$ rc-printer chek
+exit code 2
+--- stdout
+--- stderr
+usage: rc-printer [-h] {check} ...
+rc-printer: error: argument command: invalid choice: 'chek' (choose from check)
+
+$ rc-printer check P1S
+exit code 2
+--- stdout
+--- stderr
+usage: rc-printer [-h] {check} ...
+rc-printer: error: unrecognized arguments: P1S
+
+$ rc-printer check --seconds soon
+exit code 2
+--- stdout
+--- stderr
+usage: rc-printer check [-h] [--name NAME] [--dump [DUMP ...]] [--save SAVE]
+                        [--seconds SECONDS]
+rc-printer check: error: argument --seconds: invalid float value: 'soon'
+
+$ rc-printer check --s 1
+exit code 2
+--- stdout
+--- stderr
+usage: rc-printer check [-h] [--name NAME] [--dump [DUMP ...]] [--save SAVE]
+                        [--seconds SECONDS]
+rc-printer check: error: ambiguous option: --s could match --save, --seconds
+
+$ rc-printer check --name
+exit code 2
+--- stdout
+--- stderr
+usage: rc-printer check [-h] [--name NAME] [--dump [DUMP ...]] [--save SAVE]
+                        [--seconds SECONDS]
+rc-printer check: error: argument --name: expected one argument

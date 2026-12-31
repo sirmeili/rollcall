@@ -42,10 +42,12 @@ jobs:
               - "server-rs/migrations/**"
               - "server-rs/src/api_docs/openapi.json"
               - ".github/workflows/ci.yml"
-            # Its tests start the Python server, and check the image's compiler version.
+            # Its tests start the Python server, play back its printer reports, and check the
+            # image's compiler version.
             server-rs:
               - "server-rs/**"
               - "server/src/**"
+              - "server/tests/printer/reports/**"
               - "server/pyproject.toml"
               - "server/uv.lock"
               - "Dockerfile"
@@ -127,14 +129,13 @@ jobs:
         run: uv run ruff check .
       - name: Check formatting
         run: uv run ruff format --check .
-      - name: Start the fake printer's MQTT broker
+      - name: Start the MQTT broker for the Home Assistant tests
         run: |
           sh fakeprinter/make-cert.sh
           docker compose -f fakeprinter/compose.yaml up -d --wait
       - name: Run tests with coverage gate
         run: uv run pytest
         env:
-          RC_FAKE_BROKER: 127.0.0.1:8883
           RC_HA_BROKER: 127.0.0.1:11883
       - name: Audit dependencies
         run: |

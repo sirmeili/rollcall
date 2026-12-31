@@ -1,0 +1,16 @@
+---
+source: tests/rc_printer.rs
+expression: "summary(&ran, &broker)"
+---
+exit code 0
+--- stdout
+P1S: certificate [certificate]..., 3 messages
+AMS 1, slot 1: PLA / PLA Basic / material GFA00 / color 000000FF / remain 80 -> 80%
+    tray_uuid: 32 hex digits; tag_uid: all zeros
+AMS 1, slot 2: empty
+AMS 1, slot 3: PETG / - / material GFG99 / color FF6A13FF / remain -1 -> unknown
+    tray_uuid: all zeros; tag_uid: all zeros
+AMS 1, slot 4: PETG / PETG HF / material GFG02 / color 515151FF / remain 0 -> 0%
+    tray_uuid: 32 hex digits; tag_uid: all zeros
+Saved the redacted messages to out/captures/p1s.jsonl
+--- stderr

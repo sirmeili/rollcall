@@ -1,0 +1,16 @@
+usage: rc-fakeprinter [-h] [--host HOST] [--port PORT] --serial SERIAL
+                      --report REPORT [--then [THEN ...]]
+                      [--interval INTERVAL]
+
+rc-fakeprinter: play a Bambu printer on an MQTT broker, for testing the
+printer link.
+
+options:
+  -h, --help           show this help message and exit
+  --host HOST
+  --port PORT
+  --serial SERIAL
+  --report REPORT      the full report (JSON)
+  --then [THEN ...]    changes to send: JSON files, or .jsonl files of one
+                       report per line
+  --interval INTERVAL  seconds between changes
