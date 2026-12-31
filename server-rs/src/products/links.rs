@@ -5,8 +5,9 @@
 //! code, and the one catalog color that is sold under this code is the product's. If any of these
 //! is missing, or there are two, there is no link: names are never compared.
 //!
-//! The Python server has the same in `services/catalog_links.py`, for what the printers report and
-//! for a new catalog. A change to one is made in both.
+//! The Python server reads the links in `services/catalog_links.py`, and links the products that
+//! its MCP tools and print requests make from the catalog. A change to what both do is made in
+//! both.
 
 use axum::http::StatusCode;
 use sqlx::SqliteConnection;
@@ -98,6 +99,91 @@ pub async fn link_to_tag(change: &mut Change, product: i64) -> Result<(), Failur
     .await?;
     change.stock_changed();
     Ok(())
+}
+
+/// Work out the link of every product again, after a sync changed the catalog. A link made by hand
+/// stays, but one to a color that OFDB merged into another moves to that one.
+///
+/// Every product may have another color now, also one whose link stayed: the color may have left
+/// the catalog.
+pub async fn link_all_again(change: &mut Change) -> Result<(), Failure> {
+    sqlx::query!("UPDATE product SET catalog_auto_uuid = NULL")
+        .execute(&mut **change)
+        .await?;
+    // The rule of `color_of_tag`, for every tag at once.
+    sqlx::query!(
+        "WITH entry AS (
+             SELECT filament_id AS material,
+                    CASE WHEN substr(filament_id, 1, 2) = 'GF' THEN substr(filament_id, 3)
+                         ELSE filament_id END || '-' || color_code AS variant,
+                    min(bambu_code) AS code
+             FROM bambu_color_code GROUP BY filament_id, color_code HAVING count(*) = 1
+         ), coded AS (
+             SELECT variant_uuid, min(article_number) AS code
+             FROM catalog_size WHERE article_number IS NOT NULL
+             GROUP BY variant_uuid HAVING count(DISTINCT article_number) = 1
+         ), color AS (
+             SELECT code, min(variant_uuid) AS uuid FROM coded GROUP BY code HAVING count(*) = 1
+         )
+         UPDATE product SET catalog_auto_uuid = color.uuid
+         FROM entry JOIN color ON color.code = entry.code
+         WHERE product.material_id = entry.material AND product.variant_id = entry.variant
+           AND NOT product.provisional"
+    )
+    .execute(&mut **change)
+    .await?;
+    sqlx::query!(
+        "UPDATE product SET catalog_manual_uuid = merged.uuid
+         FROM (
+             SELECT json_each.value AS old, min(uuid) AS uuid
+             FROM catalog_variant, json_each(moved_from)
+             GROUP BY json_each.value HAVING count(*) = 1
+         ) AS merged
+         WHERE catalog_manual_uuid = merged.old
+           AND NOT EXISTS (SELECT 1 FROM catalog_variant WHERE uuid = merged.old)"
+    )
+    .execute(&mut **change)
+    .await?;
+    // What the color is called now, for when it leaves the catalog.
+    sqlx::query!(
+        "UPDATE product SET catalog_manual_line = line.name, catalog_manual_name = color.name
+         FROM catalog_variant AS color
+         JOIN catalog_filament AS line ON line.uuid = color.filament_uuid
+         WHERE color.uuid = product.catalog_manual_uuid"
+    )
+    .execute(&mut **change)
+    .await?;
+    change.stock_changed();
+    Ok(())
+}
+
+/// A product with its catalog color.
+pub struct Colored {
+    pub id: i64,
+    pub color_rgba: String,
+    pub color: Color,
+}
+
+/// Every product that is linked to a color in the catalog.
+pub async fn linked(database: &mut SqliteConnection) -> Result<Vec<Colored>, Failure> {
+    let products = sqlx::query!(
+        r#"SELECT product.id AS "id!", color_rgba, color.name, line.name AS line
+           FROM product
+           JOIN catalog_variant AS color
+               ON color.uuid = coalesce(catalog_manual_uuid, catalog_auto_uuid)
+           JOIN catalog_filament AS line ON line.uuid = color.filament_uuid"#
+    )
+    .fetch_all(database)
+    .await?;
+    let products = products.into_iter().map(|product| Colored {
+        id: product.id,
+        color_rgba: product.color_rgba,
+        color: Color {
+            name: product.name,
+            line: product.line,
+        },
+    });
+    Ok(products.collect())
 }
 
 /// The product that a catalog color is linked to: the oldest, if tags gave it to several. A color

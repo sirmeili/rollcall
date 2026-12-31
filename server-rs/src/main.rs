@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use rollcall::app::{App, routes};
+use rollcall::catalog::CatalogSchedule;
 use rollcall::clock::SystemClock;
 use rollcall::connections::{Connections, IDLE};
 use rollcall::database::Database;
@@ -85,6 +86,7 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
     let clock = Arc::new(SystemClock::start());
     let app = App::new(Arc::from(socket), settings, database.clone(), web, clock).await?;
     let (mail, push) = (app.mail.clone(), app.push.clone());
+    let catalog = CatalogSchedule::start(&app);
     tokio::select! {
         why = python.keep_running() => {
             eprintln!("rollcall: the Python server can't start: {why}");
@@ -97,6 +99,7 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
 
     eprintln!("rollcall: stopping");
     drop(listener);
+    catalog.stop();
     // Together: the Python server stops once it has answered the requests still open.
     tokio::join!(
         connections.finish(STOP_CONNECTIONS),

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE shopping_list_item SET dismissed_need = NULL\n         WHERE product_id = ? AND dismissed_need IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "4bd1673b48eb1a1f3b3ada01f63870c0738398e4c3e922012362d9e65c585d18"
+}

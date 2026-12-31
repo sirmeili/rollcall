@@ -19,9 +19,9 @@ const LOW_STOCK_FIRST: &str = "low_stock";
 
 #[derive(Serialize)]
 pub struct Summary {
-    product: Product,
-    counts: Counts,
-    low_stock: bool,
+    pub product: Product,
+    pub counts: Counts,
+    pub low_stock: bool,
     /// The one opened first comes first.
     open_spools: Vec<OpenSpool>,
     /// What isn't held of the grams left on sealed and open spools, where those are known.
@@ -29,13 +29,13 @@ pub struct Summary {
     /// An open spool's grams aren't known.
     available_unknown: bool,
     /// Spools ordered, and not here yet.
-    on_order: i64,
+    pub on_order: i64,
 }
 
 #[derive(Default, Serialize)]
-struct Counts {
-    sealed: i64,
-    open: i64,
+pub struct Counts {
+    pub sealed: i64,
+    pub open: i64,
     empty: i64,
     unknown: i64,
 }
@@ -92,7 +92,7 @@ pub async fn get_product(
 }
 
 /// Count each product's spools, in the products' order.
-async fn summaries(
+pub async fn summaries(
     database: &mut SqliteConnection,
     products: Vec<Product>,
 ) -> Result<Vec<Summary>, Failure> {

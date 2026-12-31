@@ -18,34 +18,13 @@ use std::collections::HashMap;
 use sqlx::SqliteConnection;
 
 use super::FILAMENT_CHOICE;
+use super::active::{Choice, Request, active, choices, wanted};
 use crate::answers::Failure;
 use crate::holds;
-use crate::products::links;
 use crate::times::Time;
 
 const QUEUED: &str = "queued";
 const WAITING: &str = "waiting_on_filament";
-
-/// A request that holds filament but isn't printing.
-struct Request {
-    id: i64,
-    status: String,
-    /// It has a print job since it was last sent back to be printed anew.
-    has_print_job: bool,
-}
-
-/// One of the filaments of a request.
-struct Choice {
-    id: i64,
-    request: i64,
-    product: Option<i64>,
-    /// Or a catalog color, held on whichever product is linked to it.
-    color: Option<String>,
-    /// None: it was approved before grams were asked for.
-    grams: Option<i64>,
-    /// What its finished print jobs already used of that.
-    used: i64,
-}
 
 pub async fn stock_changed(database: &mut SqliteConnection, now: Time) -> Result<(), Failure> {
     let requests = active(database).await?;
@@ -53,17 +32,7 @@ pub async fn stock_changed(database: &mut SqliteConnection, now: Time) -> Result
         return Ok(());
     }
     let choices = choices(database).await?;
-    // What each filament still needs, in the order in which they are served.
-    let mut wanted = Vec::new();
-    for request in &requests {
-        let mut own: Vec<&Choice> = choices.iter().filter(|c| c.request == request.id).collect();
-        own.sort_by_key(|choice| choice.id);
-        for choice in own {
-            if let Some(grams) = choice.grams {
-                wanted.push((choice.id, (grams - choice.used).max(0)));
-            }
-        }
-    }
+    let wanted = wanted(&requests, &choices);
     for request in &requests {
         let own = || choices.iter().filter(|choice| choice.request == request.id);
         let is_queued = request.status == QUEUED;
@@ -98,68 +67,12 @@ async fn hold_more(
     if missing == 0 {
         return Ok(true);
     }
-    let product = match (choice.product, &choice.color) {
-        (Some(product), _) => Some(product),
-        (None, Some(color)) => links::product_of(database, color).await?,
-        (None, None) => None,
-    };
-    let Some(product) = product else {
+    let Some(product) = choice.product(database).await? else {
         return Ok(false);
     };
     let kind = FILAMENT_CHOICE;
     let missing = holds::place(database, kind, choice.id, product, missing, now).await?;
     Ok(missing == 0)
-}
-
-/// The requests that hold filament or wait for it, in the order in which they are listed.
-async fn active(database: &mut SqliteConnection) -> Result<Vec<Request>, Failure> {
-    let requests = sqlx::query_as!(
-        Request,
-        r#"SELECT id AS "id!", status, EXISTS (
-               SELECT 1 FROM request_print_job AS job
-               WHERE job.request_id = print_request.id AND job.attempt = 1 + (
-                   SELECT count(*) FROM request_history AS history
-                   WHERE history.request_id = print_request.id
-                     AND kind = 'status_changed' AND from_value = 'failed'
-                     AND to_value IN ('queued', 'waiting_on_filament')
-               )
-           ) AS "has_print_job!: bool"
-           FROM print_request
-           WHERE status IN ('approved', 'waiting_on_filament', 'queued')
-           ORDER BY CASE priority WHEN 'urgent' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
-                    needed_by IS NULL, needed_by, created_at, id"#
-    )
-    .fetch_all(database)
-    .await?;
-    Ok(requests)
-}
-
-/// All of these requests' filaments, in the order in which they were chosen.
-async fn choices(database: &mut SqliteConnection) -> Result<Vec<Choice>, Failure> {
-    let choices = sqlx::query_as!(
-        Choice,
-        r#"SELECT choice.id AS "id!", choice.request_id AS request, product_id AS product,
-                  catalog_uuid AS color, choice.grams, coalesce((
-                      SELECT sum(taken_share.grams)
-                      FROM taken_share
-                      JOIN spool_hold ON spool_hold.id = taken_share.hold_id
-                      JOIN request_print_job AS job ON job.id = taken_share.request_print_job_id
-                      WHERE spool_hold.holder_type = ? AND spool_hold.holder_id = choice.id
-                        AND job.attempt = 1 + (
-                            SELECT count(*) FROM request_history AS history
-                            WHERE history.request_id = job.request_id
-                              AND kind = 'status_changed' AND from_value = 'failed'
-                              AND to_value IN ('queued', 'waiting_on_filament')
-                        )
-                  ), 0) AS "used!: i64"
-           FROM filament_choice AS choice JOIN print_request ON print_request.id = request_id
-           WHERE status IN ('approved', 'waiting_on_filament', 'queued')
-           ORDER BY choice.request_id, choice.position, choice.id"#,
-        FILAMENT_CHOICE
-    )
-    .fetch_all(database)
-    .await?;
-    Ok(choices)
 }
 
 /// An automatic move, which the request's history shows.

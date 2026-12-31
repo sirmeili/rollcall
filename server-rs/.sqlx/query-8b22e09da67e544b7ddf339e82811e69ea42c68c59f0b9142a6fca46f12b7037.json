@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO shopping_list_item (product_id, on_order) VALUES (?1, ?2)\n         ON CONFLICT (product_id) DO UPDATE SET on_order = on_order + ?2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "8b22e09da67e544b7ddf339e82811e69ea42c68c59f0b9142a6fca46f12b7037"
+}

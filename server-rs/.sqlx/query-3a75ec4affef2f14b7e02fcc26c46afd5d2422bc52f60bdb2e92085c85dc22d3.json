@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO shopping_suggestion (product_id, catalog_uuid, spools, suggested_by,\n                                          suggested_by_token_id, suggested_at, status)\n         VALUES (?, ?, ?, ?, ?, ?, 'open')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "3a75ec4affef2f14b7e02fcc26c46afd5d2422bc52f60bdb2e92085c85dc22d3"
+}

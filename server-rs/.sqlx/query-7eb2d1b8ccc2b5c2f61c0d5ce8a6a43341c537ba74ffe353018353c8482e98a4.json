@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE shopping_suggestion SET status = ?, decided_by = ?, decided_by_token_id = ?,\n             decided_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "7eb2d1b8ccc2b5c2f61c0d5ce8a6a43341c537ba74ffe353018353c8482e98a4"
+}

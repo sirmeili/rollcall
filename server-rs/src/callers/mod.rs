@@ -66,6 +66,10 @@ impl Caller {
         }
     }
 
+    pub fn is_editor(&self) -> bool {
+        self.role().is_ok_and(|role| role >= Role::Editor)
+    }
+
     pub fn is_admin(&self) -> bool {
         self.role().is_ok_and(|role| role == Role::Admin)
     }
@@ -97,6 +101,7 @@ impl FromRequestParts<App> for Caller {
 
 /// A caller who may read what a Viewer may, which is every role.
 pub struct Viewer {
+    pub caller: Caller,
     /// For a route that shows some roles more than others.
     pub role: Role,
 }
@@ -106,9 +111,8 @@ impl FromRequestParts<App> for Viewer {
 
     async fn from_request_parts(request: &mut Parts, app: &App) -> Result<Self, Failure> {
         let caller = Caller::from_request_parts(request, app).await?;
-        Ok(Self {
-            role: caller.role()?,
-        })
+        let role = caller.role()?;
+        Ok(Self { caller, role })
     }
 }
 

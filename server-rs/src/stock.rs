@@ -13,6 +13,7 @@ use sqlx::{Sqlite, SqliteConnection, Transaction};
 
 use crate::answers::Failure;
 use crate::app::App;
+use crate::database::Database;
 use crate::print_requests;
 use crate::times::Time;
 
@@ -27,9 +28,14 @@ pub struct Change {
 impl Change {
     /// Waits for its turn to write (`Database::write`).
     pub async fn start(app: &App) -> Result<Self, Failure> {
+        Self::start_at(&app.database, app.now()).await
+    }
+
+    /// The same, for what the server does by itself.
+    pub async fn start_at(database: &Database, now: Time) -> Result<Self, Failure> {
         Ok(Self {
-            database: app.database.write().await?,
-            now: app.now(),
+            database: database.write().await?,
+            now,
             stock_changed: false,
         })
     }

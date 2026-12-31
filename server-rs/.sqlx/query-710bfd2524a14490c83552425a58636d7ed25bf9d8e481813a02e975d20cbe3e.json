@@ -1,0 +1,146 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT suggestion.id AS \"id!\", product_id, catalog_uuid, spools,\n                  username AS \"user?\", machine_token.name AS \"token?\",\n                  suggested_at AS \"at: Time\", color.name AS \"color?\", line.name AS \"line?\",\n                  color_hex AS \"hex?\", extra_hexes AS \"extra_hexes?: String\"\n           FROM shopping_suggestion AS suggestion\n           LEFT JOIN user ON user.id = suggested_by\n           LEFT JOIN machine_token ON machine_token.id = suggested_by_token_id\n           LEFT JOIN catalog_variant AS color ON color.uuid = catalog_uuid\n           LEFT JOIN catalog_filament AS line ON line.uuid = color.filament_uuid\n           WHERE status = 'open' ORDER BY suggested_at, suggestion.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_suggestion",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "product_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_suggestion",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "name": "catalog_uuid",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shopping_suggestion",
+            "name": "catalog_uuid"
+          }
+        }
+      },
+      {
+        "name": "spools",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_suggestion",
+            "name": "spools"
+          }
+        }
+      },
+      {
+        "name": "user?",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "token?",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "machine_token",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "at: Time",
+        "ordinal": 6,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "shopping_suggestion",
+            "name": "suggested_at"
+          }
+        }
+      },
+      {
+        "name": "color?",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "line?",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_filament",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "hex?",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "color_hex"
+          }
+        }
+      },
+      {
+        "name": "extra_hexes?: String",
+        "ordinal": 10,
+        "type_info": "Null",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "extra_hexes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "710bfd2524a14490c83552425a58636d7ed25bf9d8e481813a02e975d20cbe3e"
+}

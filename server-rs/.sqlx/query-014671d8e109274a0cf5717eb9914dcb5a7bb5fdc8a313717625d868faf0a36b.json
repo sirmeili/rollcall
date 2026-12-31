@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO catalog_sync (source, started_at, finished_at, result, reason,\n                                   dataset_version, etag, last_modified)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "014671d8e109274a0cf5717eb9914dcb5a7bb5fdc8a313717625d868faf0a36b"
+}

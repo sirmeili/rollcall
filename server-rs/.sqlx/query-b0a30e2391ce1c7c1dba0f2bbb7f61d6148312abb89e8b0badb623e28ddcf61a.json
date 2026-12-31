@@ -1,0 +1,40 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT variant_uuid AS \"uuid!\", min(filament_weight) AS \"least!: f64\",\n                      max(filament_weight = 1000) AS \"has_kilogram!: bool\"\n               FROM catalog_size GROUP BY variant_uuid",
+  "describe": {
+    "columns": [
+      {
+        "name": "uuid!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_size",
+            "name": "variant_uuid"
+          }
+        }
+      },
+      {
+        "name": "least!: f64",
+        "ordinal": 1,
+        "type_info": "Float",
+        "origin": "Expression"
+      },
+      {
+        "name": "has_kilogram!: bool",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "b0a30e2391ce1c7c1dba0f2bbb7f61d6148312abb89e8b0badb623e28ddcf61a"
+}

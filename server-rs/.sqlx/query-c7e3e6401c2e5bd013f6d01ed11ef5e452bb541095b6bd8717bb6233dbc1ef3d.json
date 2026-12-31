@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO catalog_filament (uuid, brand_uuid, position, name, material, density,\n                 min_print_temperature, max_print_temperature, min_bed_temperature,\n                 max_bed_temperature, moved_from)\n             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 11
+    },
+    "nullable": []
+  },
+  "hash": "c7e3e6401c2e5bd013f6d01ed11ef5e452bb541095b6bd8717bb6233dbc1ef3d"
+}

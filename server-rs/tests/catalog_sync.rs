@@ -12,8 +12,8 @@ use serde_json::{Value, json};
 use support::answer::{Answer, send};
 use support::callers::cookie;
 use support::fake_catalog::{
-    Asked, ETAG, FakeCatalog, LAST_MODIFIED, Reply, changed_export, color_codes, export,
-    export_file, file, gzipped, list_file, size, variant,
+    Asked, ETAG, LAST_MODIFIED, Reply, changed_export, color_codes, export, export_file, file,
+    gzipped, list_file, size, variant,
 };
 use support::shelf::{CATALOG_SYNC, Shelf, refused};
 use support::waiting::wait_until;

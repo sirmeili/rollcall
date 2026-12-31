@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT product_id, dismissed_need AS \"need!\" FROM shopping_list_item\n           WHERE dismissed_need IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "product_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_list_item",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "name": "need!",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_list_item",
+            "name": "dismissed_need"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "8f5e9915e58fe1180c18892059b230a1ff5fd8943955003353d856a8b0e8f671"
+}

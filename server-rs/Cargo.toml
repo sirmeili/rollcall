@@ -93,5 +93,9 @@ opt-level = 3
 [profile.dev.package.blake2]
 opt-level = 3
 
+# And zipping the catalog's largest files.
+[profile.dev.package.zlib-rs]
+opt-level = 3
+
 [profile.release]
 strip = true

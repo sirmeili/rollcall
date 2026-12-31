@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO shopping_history (product_id, action, spools, size_g, on_order, user_id,\n                                       machine_token_id, at)\n         VALUES (?1, ?2, ?3, ?4, coalesce(\n             (SELECT on_order FROM shopping_list_item WHERE product_id = ?1), 0), ?5, ?6, ?7)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "c8c09d0a2d8a2b4c63b4b0c6b67ce63382db92a4db894ce3d1dd26889eabf9f9"
+}

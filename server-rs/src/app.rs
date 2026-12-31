@@ -20,6 +20,7 @@ use crate::api_docs;
 use crate::app_settings::{get_group, reset_setting, save_group};
 use crate::around::around;
 use crate::callers::Admin;
+use crate::catalog::{CatalogSync, get_catalog, get_sync_status, refresh_now};
 use crate::clock::Clock;
 use crate::cooldown::Cooldown;
 use crate::database::Database;
@@ -42,6 +43,10 @@ use crate::review::resolve::{
 use crate::scans::add_scan;
 use crate::sealed::SettingsKey;
 use crate::settings::Settings;
+use crate::shopping_list::{
+    add_by_hand, add_ordered, add_suggestion, bring_back, dismiss, dismiss_suggestion,
+    get_shopping_list, remove_by_hand, set_on_order, set_size, suggest,
+};
 use crate::spools::{act_on_spool, add_spool, get_spool, list_spools, move_spools, update_spool};
 use crate::stats::get_stats;
 use crate::times::Time;
@@ -70,6 +75,7 @@ pub struct App {
     pub push: Arc<PushSender>,
     /// For each phone.
     pub(crate) test_phone_notifications: Arc<Cooldown>,
+    pub(crate) catalog: Arc<CatalogSync>,
 }
 
 impl App {
@@ -96,6 +102,7 @@ impl App {
             test_emails: Arc::new(Cooldown::new(TEST_EMAIL_GAP, clock.clone())),
             push: PushSender::start(keys, database.clone(), settings.clone(), clock.clone())?,
             test_phone_notifications: Arc::new(Cooldown::new(gap, clock.clone())),
+            catalog: CatalogSync::new(database.clone(), settings.clone(), clock.clone())?,
             settings,
             database,
             web: Arc::new(web),
@@ -148,6 +155,12 @@ pub fn routes(app: App) -> Router {
             route_without_get(post(undo_event)),
         )
         .merge(review_routes())
+        .route("/api/v1/catalog", read_only(get(get_catalog)))
+        .route(
+            "/api/v1/catalog/sync",
+            route(get(get_sync_status).post(refresh_now)),
+        )
+        .merge(shopping_list_routes())
         .route("/api/v1/auth/login", route_without_get(post(login)))
         .route("/api/v1/auth/logout", route_without_get(post(logout)))
         .route("/api/v1/auth/me", route(get(get_me).patch(update_me)))
@@ -287,6 +300,51 @@ fn review_routes() -> Router<App> {
         .route(
             "/api/v1/review/duplicates/{duplicate_id}/restore",
             route_without_get(post(restore_duplicate)),
+        )
+}
+
+fn shopping_list_routes() -> Router<App> {
+    Router::new()
+        .route("/api/v1/shopping-list", read_only(get(get_shopping_list)))
+        .route(
+            "/api/v1/shopping-list/hand-reasons",
+            route_without_get(post(add_by_hand)),
+        )
+        .route(
+            "/api/v1/shopping-list/hand-reasons/{reason_id}",
+            route_without_get(delete(remove_by_hand)),
+        )
+        .route(
+            "/api/v1/shopping-list/items/{product_id}/ordered",
+            route_without_get(post(add_ordered)),
+        )
+        .route(
+            "/api/v1/shopping-list/items/{product_id}/on-order",
+            route_without_get(put(set_on_order)),
+        )
+        .route(
+            "/api/v1/shopping-list/items/{product_id}/size",
+            route_without_get(put(set_size)),
+        )
+        .route(
+            "/api/v1/shopping-list/items/{product_id}/dismiss",
+            route_without_get(post(dismiss)),
+        )
+        .route(
+            "/api/v1/shopping-list/items/{product_id}/bring-back",
+            route_without_get(post(bring_back)),
+        )
+        .route(
+            "/api/v1/shopping-list/suggestions",
+            route_without_get(post(suggest)),
+        )
+        .route(
+            "/api/v1/shopping-list/suggestions/{suggestion_id}/add",
+            route_without_get(post(add_suggestion)),
+        )
+        .route(
+            "/api/v1/shopping-list/suggestions/{suggestion_id}/dismiss",
+            route_without_get(post(dismiss_suggestion)),
         )
 }
 

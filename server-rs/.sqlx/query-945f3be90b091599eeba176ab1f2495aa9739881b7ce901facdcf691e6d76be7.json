@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE shopping_list_item SET dismissed_need = NULL\n         WHERE product_id IN (SELECT value FROM json_each(?))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "945f3be90b091599eeba176ab1f2495aa9739881b7ce901facdcf691e6d76be7"
+}

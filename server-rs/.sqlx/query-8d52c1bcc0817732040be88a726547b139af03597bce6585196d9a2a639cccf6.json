@@ -1,0 +1,86 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT reason.id AS \"id!\", product_id, spools, username AS \"user?\",\n                  machine_token.name AS \"token?\", at AS \"at: Time\"\n           FROM shopping_hand_reason AS reason\n           LEFT JOIN user ON user.id = user_id\n           LEFT JOIN machine_token ON machine_token.id = machine_token_id\n           ORDER BY at, reason.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_hand_reason",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "product_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_hand_reason",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "name": "spools",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_hand_reason",
+            "name": "spools"
+          }
+        }
+      },
+      {
+        "name": "user?",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "token?",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "machine_token",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "at: Time",
+        "ordinal": 5,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "shopping_hand_reason",
+            "name": "at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "8d52c1bcc0817732040be88a726547b139af03597bce6585196d9a2a639cccf6"
+}
