@@ -24,6 +24,7 @@ pub mod saved;
 pub mod server;
 pub mod service_account;
 pub mod shelf;
+pub mod terminal;
 pub mod tool;
 pub mod waiting;
 pub mod web_build;

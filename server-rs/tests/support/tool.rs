@@ -148,6 +148,18 @@ pub fn without_profile(command: &mut Command) -> &mut Command {
     command.env("LLVM_PROFILE_FILE", "/dev/null")
 }
 
+/// A link to the program by the tool's name, in `folder`, as in the image: for running it through
+/// another program, which can't choose the name it is run by.
+pub fn linked(name: &str, folder: &Path) -> PathBuf {
+    let links = folder.join(".tools");
+    let link = links.join(name);
+    if !link.exists() {
+        std::fs::create_dir_all(&links).unwrap();
+        std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_rollcall"), &link).unwrap();
+    }
+    link
+}
+
 /// A real report or capture from a printer, with its identifiers replaced.
 pub fn report(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))

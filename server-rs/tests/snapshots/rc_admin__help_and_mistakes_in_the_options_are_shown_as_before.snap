@@ -1,0 +1,246 @@
+---
+source: tests/rc_admin.rs
+expression: output
+---
+$ rc-admin 
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: the following arguments are required: command
+
+$ rc-admin -h
+exit code 0
+--- stdout
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+
+Manage web app accounts.
+
+positional arguments:
+  {create-user,reset-password,backup,restore,reparse-model-files}
+    create-user         create an account
+    reset-password      set a new password and sign the user out everywhere
+    backup              back the database up to BACKUP_DIR now, like the
+                        nightly backup
+    restore             test servers only, never the live server: replace the
+                        database with the newest backup, then remove email,
+                        Home Assistant and printer settings, printers, machine
+                        tokens and push registrations, delete devices with no
+                        history and revoke the rest
+    reparse-model-files
+                        read every request's 3MF again with the current parser
+                        and replace its details
+
+options:
+  -h, --help            show this help message and exit
+--- stderr
+
+$ rc-admin --help
+exit code 0
+--- stdout
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+
+Manage web app accounts.
+
+positional arguments:
+  {create-user,reset-password,backup,restore,reparse-model-files}
+    create-user         create an account
+    reset-password      set a new password and sign the user out everywhere
+    backup              back the database up to BACKUP_DIR now, like the
+                        nightly backup
+    restore             test servers only, never the live server: replace the
+                        database with the newest backup, then remove email,
+                        Home Assistant and printer settings, printers, machine
+                        tokens and push registrations, delete devices with no
+                        history and revoke the rest
+    reparse-model-files
+                        read every request's 3MF again with the current parser
+                        and replace its details
+
+options:
+  -h, --help            show this help message and exit
+--- stderr
+
+$ rc-admin create-user -h
+exit code 0
+--- stdout
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+
+positional arguments:
+  username
+
+options:
+  -h, --help            show this help message and exit
+  --role {viewer,editor,admin}
+  --requester           may also submit print requests
+--- stderr
+
+$ rc-admin reset-password --help
+exit code 0
+--- stdout
+usage: rc-admin reset-password [-h] username
+
+positional arguments:
+  username
+
+options:
+  -h, --help  show this help message and exit
+--- stderr
+
+$ rc-admin backup -h
+exit code 0
+--- stdout
+usage: rc-admin backup [-h]
+
+options:
+  -h, --help  show this help message and exit
+--- stderr
+
+$ rc-admin restore -h
+exit code 0
+--- stdout
+usage: rc-admin restore [-h] --for-test backups_dir
+
+positional arguments:
+  backups_dir  the live backups, read only
+
+options:
+  -h, --help   show this help message and exit
+  --for-test   say this is a test server
+--- stderr
+
+$ rc-admin reparse-model-files -h
+exit code 0
+--- stdout
+usage: rc-admin reparse-model-files [-h]
+
+options:
+  -h, --help  show this help message and exit
+--- stderr
+
+$ rc-admin what
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: argument command: invalid choice: 'what' (choose from create-user, reset-password, backup, restore, reparse-model-files)
+
+$ rc-admin --what backup
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: unrecognized arguments: --what
+
+$ rc-admin backup x
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: unrecognized arguments: x
+
+$ rc-admin create-user
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+rc-admin create-user: error: the following arguments are required: username
+
+$ rc-admin create-user a --role owner
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+rc-admin create-user: error: argument --role: invalid choice: 'owner' (choose from viewer, editor, admin)
+
+$ rc-admin create-user a --role
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+rc-admin create-user: error: argument --role: expected one argument
+
+$ rc-admin create-user a b
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: unrecognized arguments: b
+
+$ rc-admin create-user a --r
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+rc-admin create-user: error: ambiguous option: --r could match --role, --requester
+
+$ rc-admin create-user a --requester=yes
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+rc-admin create-user: error: argument --requester: ignored explicit argument 'yes'
+
+$ rc-admin reset-password
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin reset-password [-h] username
+rc-admin reset-password: error: the following arguments are required: username
+
+$ rc-admin restore
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin restore [-h] --for-test backups_dir
+rc-admin restore: error: the following arguments are required: --for-test, backups_dir
+
+$ rc-admin restore x
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin restore [-h] --for-test backups_dir
+rc-admin restore: error: the following arguments are required: --for-test
+
+$ rc-admin restore --for-test
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin restore [-h] --for-test backups_dir
+rc-admin restore: error: the following arguments are required: backups_dir
+
+$ rc-admin restore --for-test=1 x
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin restore [-h] --for-test backups_dir
+rc-admin restore: error: argument --for-test: ignored explicit argument '1'
+
+$ rc-admin restore x y --for-test
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: unrecognized arguments: y
