@@ -12,7 +12,6 @@ from rollcall.api import (
     collections,
     devices,
     edits,
-    email_settings,
     events,
     print_jobs,
     printers,
@@ -72,9 +71,7 @@ from rollcall.services.backup import BackupScheduler
 from rollcall.services.catalog_schedule import CatalogScheduler
 from rollcall.services.catalog_sync import CatalogSyncer
 from rollcall.services.cooldown import (
-    TEST_EMAIL_GAP,
     TEST_PHONE_NOTIFICATION_GAP,
-    Cooldown,
     Cooldowns,
 )
 from rollcall.services.printers import seed_printers
@@ -208,7 +205,6 @@ def create_app(
     # The front door serves the API docs, for the routes in both processes.
     app = FastAPI(title="RollCall", lifespan=lifespan, openapi_url=None)
     app.state.settings = settings
-    app.state.test_email_cooldown = Cooldown(TEST_EMAIL_GAP)
     app.state.test_phone_notification_cooldowns = Cooldowns(TEST_PHONE_NOTIFICATION_GAP)
     app.state.model_files = ModelFiles(files_dir(settings.database_url))
     # Spool detail names the requests holding a spool through this (ADR-0020).
@@ -237,7 +233,6 @@ def create_app(
         printers,
         events,
         app_settings,
-        email_settings,
         push,
         catalog,
         shopping_list,

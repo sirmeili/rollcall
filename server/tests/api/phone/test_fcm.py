@@ -6,7 +6,7 @@ import json
 import time
 
 import pytest
-from api_helpers import CSRF, admin, signed_in
+from api_helpers import CSRF, save_settings, signed_in
 from fake_push_outbox import (
     FCM,
     FIREBASE,
@@ -24,7 +24,6 @@ from test_photos import jpeg, move, printing, uploaded_photo
 
 from rollcall.domain.enums import Role
 
-SETTINGS = "/api/v1/settings/phone-notifications"
 TITLE = "Lithophane lamp shade"
 SEND_URL = f"{FCM}rollcall-test/messages:send"
 
@@ -33,8 +32,7 @@ SEND_URL = f"{FCM}rollcall-test/messages:send"
 def account(client: TestClient) -> ServiceAccount:
     """Firebase set up on the Settings page."""
     account = service_account()
-    values = {**FIREBASE, "firebase_service_account": account.json}
-    assert client.put(SETTINGS, json={"values": values}, headers=admin()).status_code == 200
+    save_settings(client, {**FIREBASE, "firebase_service_account": account.json})
     return account
 
 

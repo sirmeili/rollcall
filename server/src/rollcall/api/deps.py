@@ -5,7 +5,6 @@ from collections.abc import Callable, Iterable, Iterator
 from fastapi import Request
 from sqlalchemy.orm import Session
 
-from rollcall.mail.sender import MailSender
 from rollcall.notifications.notification import Notification
 from rollcall.notifications.notifier import Notifier
 
@@ -14,11 +13,6 @@ def get_session(request: Request) -> Iterator[Session]:
     """One database session per request; the route commits what it changes."""
     with request.app.state.session_factory() as session:
         yield session
-
-
-def mail_sender(request: Request) -> MailSender:
-    """The app's background mail sender."""
-    return request.app.state.mail
 
 
 def notify_after_commit(

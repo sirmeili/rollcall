@@ -2,6 +2,7 @@
 the front door's private header, and then answers as it does when it listens itself."""
 
 import copy
+from datetime import UTC, datetime, timedelta
 
 import pytest
 import uvicorn
@@ -10,7 +11,8 @@ from starlette.requests import HTTPConnection
 
 from rollcall import front_door, main
 from rollcall.config import Settings
-from rollcall.front_door import HOME_ASSISTANT_PATH, PEER_HEADER, behind_front_door
+from rollcall.front_door import EMAIL_PATH, HOME_ASSISTANT_PATH, PEER_HEADER, behind_front_door
+from rollcall.mail.sender import Failure
 from rollcall.net import client_ip, is_trusted
 
 PROXY = "192.168.1.5"
@@ -187,13 +189,37 @@ def test_the_front_door_is_told_the_state_of_the_home_assistant_links(
         assert _home_assistant(client, {}) == (200, {"mqtt": "off", "events": "ready"})
 
 
+def test_the_front_door_is_told_when_the_last_emails_were_sent(
+    db_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    at = datetime(2026, 11, 1, 9, tzinfo=UTC)
+    app = front_door.create_app()
+    with TestClient(app) as client:
+        assert client.get(EMAIL_PATH).json() == {"last_success": None, "last_failure": None}
+
+        mail = app.rollcall.state.mail
+        mail.last_success = at
+        mail.last_failure = Failure(at + timedelta(microseconds=5), "It closed the connection.")
+        told = client.get(EMAIL_PATH).json()
+
+    assert told == {
+        "last_success": "2026-11-01T09:00:00Z",
+        "last_failure": {
+            "at": "2026-11-01T09:00:00.000005Z",
+            "message": "It closed the connection.",
+        },
+    }
+
+
+@pytest.mark.parametrize("path", [HOME_ASSISTANT_PATH, EMAIL_PATH])
 @pytest.mark.parametrize("peer", [f"{LAN} 1234", ""])
-def test_a_client_is_not_told_the_state_of_the_home_assistant_links(
-    peer: str, db_url: str, monkeypatch: pytest.MonkeyPatch
+def test_a_client_is_not_told_what_the_front_door_is(
+    path: str, peer: str, db_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", db_url)
 
     with TestClient(front_door.create_app()) as client:
-        answer = _home_assistant(client, {PEER_HEADER.decode(): peer})
+        response = client.get(path, headers={PEER_HEADER.decode(): peer})
 
-    assert answer == (404, {"detail": "Not Found"})
+    assert (response.status_code, response.json()) == (404, {"detail": "Not Found"})

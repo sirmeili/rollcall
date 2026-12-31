@@ -45,6 +45,11 @@ def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
+def save_settings(client: TestClient, values: dict[str, str]) -> None:
+    """Save app settings, as the front door does for every group but Home Assistant's."""
+    client.app.state.settings_store.save(values)  # type: ignore[attr-defined]
+
+
 def register(client: TestClient, device_id: str = "scanner-1") -> str:
     response = client.post(
         "/api/v1/devices", json={"id": device_id, "name": "Shelf"}, headers=admin()
