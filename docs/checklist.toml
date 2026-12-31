@@ -400,7 +400,7 @@ web = [
     "lib/components/settings/PhoneNotificationSettings.svelte",
 ]
 # The server's push sender, though it ships in the server image, not the app.
-files = ["server/src/rollcall/push/", "server/src/rollcall/api/push.py"]
+files = ["server/src/rollcall/push/", "server-rs/src/push/"]
 
 [sections.steps]
 43 = "either"
