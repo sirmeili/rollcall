@@ -115,25 +115,8 @@ impl Fields {
         most: usize,
         read: impl Fn(Fields) -> Result<T, Failure>,
     ) -> Result<Vec<T>, Failure> {
-        let items = match self.take(name) {
-            None => return Ok(Vec::new()),
-            Some(Json::List(items)) if items.len() <= most => items,
-            Some(Json::List(items)) => {
-                let message = format!(
-                    "List should have at most {most} items after validation, not {}",
-                    items.len()
-                );
-                self.problem(name, ("too_long", message));
-                return Ok(Vec::new());
-            }
-            Some(_) => {
-                let message = "Input should be a valid list".to_owned();
-                self.problem(name, ("list_type", message));
-                return Ok(Vec::new());
-            }
-        };
         let mut found = Vec::new();
-        for (number, item) in items.into_iter().enumerate() {
+        for (number, item) in self.items(name, most).into_iter().enumerate() {
             let mut place = self.place_of(Place::Name(name));
             place.push(Place::Number(number));
             match read(Fields::of(item, place)) {
@@ -143,6 +126,78 @@ impl Fields {
             }
         }
         Ok(found)
+    }
+
+    /// An object of at most `most` texts. Left out, it is empty.
+    pub fn texts_by_name(&mut self, name: &'static str, most: usize) -> Vec<(String, String)> {
+        let items = match self.take(name) {
+            None => return Vec::new(),
+            Some(Json::Object(items)) if items.len() <= most => items,
+            Some(Json::Object(_)) => {
+                let message = format!(
+                    "Dictionary should have at most {most} items after validation, not more"
+                );
+                self.problem(name, ("too_long", message));
+                return Vec::new();
+            }
+            Some(_) => {
+                let message = "Input should be a valid dictionary".to_owned();
+                self.problem(name, ("dict_type", message));
+                return Vec::new();
+            }
+        };
+        let mut found = Vec::new();
+        for (key, value) in items {
+            if let Some(text) = self.item(name, Place::Sent(key.clone()), value) {
+                found.push((key, text));
+            }
+        }
+        found
+    }
+
+    /// A list of at most `most` texts. Left out, it is empty.
+    pub fn texts(&mut self, name: &'static str, most: usize) -> Vec<String> {
+        let items = self.items(name, most).into_iter().enumerate();
+        items
+            .filter_map(|(number, value)| self.item(name, Place::Number(number), value))
+            .collect()
+    }
+
+    /// The text at `at` in the list or object with this name.
+    fn item(&mut self, name: &'static str, at: Place, value: Json) -> Option<String> {
+        any_text(value)
+            .map_err(|(kind, message)| {
+                let mut place = self.place_of(Place::Name(name));
+                place.push(at);
+                self.problems.push(Problem::new(kind, place, message));
+            })
+            .ok()
+    }
+
+    /// What is in a list. A mistake about the list itself is told, and then nothing is.
+    fn items(&mut self, name: &'static str, most: usize) -> Vec<Json> {
+        match self.take(name) {
+            None => Vec::new(),
+            Some(Json::List(items)) if items.len() <= most => items,
+            Some(Json::List(items)) => {
+                let message = format!(
+                    "List should have at most {most} items after validation, not {}",
+                    items.len()
+                );
+                self.problem(name, ("too_long", message));
+                Vec::new()
+            }
+            Some(_) => {
+                let message = "Input should be a valid list".to_owned();
+                self.problem(name, ("list_type", message));
+                Vec::new()
+            }
+        }
+    }
+
+    /// Something wrong outside the body. Say it before asking for the fields.
+    pub fn add(&mut self, problem: Problem) {
+        self.problems.push(problem);
     }
 
     /// Whether the body has a field, also if it is null. Ask before reading it.

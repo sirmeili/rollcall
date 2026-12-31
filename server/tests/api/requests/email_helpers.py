@@ -3,7 +3,7 @@
 import time
 from email.message import EmailMessage
 
-from api_helpers import admin, choose
+from api_helpers import choose, save_settings
 from fake_outbox import FakeOutbox
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -22,10 +22,7 @@ _MARKER = Email(to="marker@example.invalid", subject="marker", text="marker\n", 
 
 def email_on(client: TestClient, **values: str) -> None:
     """Save the email settings: a host, a from address and the public URL, unless changed."""
-    response = client.put(
-        "/api/v1/settings/email", json={"values": {**SETUP, **values}}, headers=admin()
-    )
-    assert response.status_code == 200, response.text
+    save_settings(client, {**SETUP, **values})
 
 
 def sent(app: FastAPI, outbox: FakeOutbox, timeout: float = 5.0) -> list[EmailMessage]:

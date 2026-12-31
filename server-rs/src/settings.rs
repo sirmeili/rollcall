@@ -8,6 +8,7 @@ use std::path::PathBuf;
 
 use percent_encoding::percent_decode_str;
 
+use crate::app_settings::Starting;
 use crate::fields::yes_or_no;
 use crate::hash::{Hash, hash};
 use crate::networks::Network;
@@ -50,6 +51,8 @@ pub struct Settings {
     pub time_zone: Option<String>,
     pub currency: String,
     pub smtp_host: Option<String>,
+    /// Every setting that can be saved in the app, the four around this one included.
+    pub starting: Starting,
     /// Whether BAMBU_KDF_SALT is set.
     pub has_tag_key_constant: bool,
     /// The folder with the built web app.
@@ -97,6 +100,7 @@ impl Settings {
                 .map(|_| given(variables, "TZ").unwrap_or("UTC".to_owned())),
             currency: variables.get_or("CURRENCY", CURRENCY).trim().to_uppercase(),
             smtp_host: given(variables, "SMTP_HOST"),
+            starting: Starting::read(variables),
             has_tag_key_constant: given(variables, "BAMBU_KDF_SALT").is_some(),
             web_dir: PathBuf::from(variables.get_or("WEB_DIR", WEB_DIR)),
             fcm_url: unless_empty(variables, "TEST_FCM_URL", FCM_URL),

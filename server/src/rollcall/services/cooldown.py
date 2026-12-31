@@ -1,4 +1,4 @@
-"""A cooldown: one attempt per gap, for the whole server or for each of several things.
+"""A cooldown: one attempt per gap, for each of several things.
 
 Kept in memory, like the front door's sign-in throttle; a restart clears it.
 """
@@ -6,8 +6,6 @@ Kept in memory, like the front door's sign-in throttle; a restart clears it.
 import time
 from collections.abc import Callable
 
-# Send test email: one test every 30 seconds, whatever its result.
-TEST_EMAIL_GAP = 30.0
 # A test phone notification: one every 30 seconds for each phone.
 TEST_PHONE_NOTIFICATION_GAP = 30.0
 

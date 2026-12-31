@@ -1,0 +1,36 @@
+---
+source: tests/settings.rs
+expression: answer.json()
+---
+{
+  "group": "catalog",
+  "settings": [
+    {
+      "key": "catalog_sync",
+      "value": "daily",
+      "secret": false,
+      "set": true,
+      "source": "env",
+      "has_env": true,
+      "unreadable": false
+    },
+    {
+      "key": "similarity_cutoff",
+      "value": "10.0",
+      "secret": false,
+      "set": true,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    },
+    {
+      "key": "store_address",
+      "value": "https://us.store.bambulab.com",
+      "secret": false,
+      "set": true,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    }
+  ]
+}

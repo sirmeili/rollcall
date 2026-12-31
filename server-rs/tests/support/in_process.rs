@@ -13,6 +13,7 @@
 
 use std::net::SocketAddr;
 use std::path::Path;
+use std::pin::{Pin, pin};
 use std::sync::{Arc, Mutex};
 
 use axum::Router;
@@ -23,6 +24,7 @@ use rollcall::Peer;
 use rollcall::app::{App, routes};
 use rollcall::clock::Clock;
 use rollcall::database::Database;
+use rollcall::mail::MailSender;
 use rollcall::schema::migrate;
 use rollcall::settings::Settings;
 use rollcall::variables::Variables;
@@ -30,44 +32,71 @@ use rollcall::web_app::WebApp;
 use sqlx::AssertSqlSafe;
 use tempfile::TempDir;
 use time::{Duration, OffsetDateTime};
+use tokio::sync::Notify;
 use tower::ServiceExt;
 
 use super::answer::Answer;
 use super::program::DATABASE;
 
 /// Starts at 2026-11-01 09:00, and moves only when the test says so.
-pub struct TestClock(Mutex<(OffsetDateTime, std::time::Duration)>);
+pub struct TestClock {
+    now: Mutex<(OffsetDateTime, std::time::Duration)>,
+    moved: Notify,
+}
 
 impl TestClock {
     fn start() -> Self {
         let start = OffsetDateTime::from_unix_timestamp(1_793_523_600).unwrap();
-        Self(Mutex::new((start, std::time::Duration::ZERO)))
+        Self {
+            now: Mutex::new((start, std::time::Duration::ZERO)),
+            moved: Notify::new(),
+        }
     }
 
     pub fn pass(&self, time: Duration) {
-        let mut clock = self.0.lock().unwrap();
+        let mut clock = self.now.lock().unwrap();
         clock.0 += time;
         clock.1 += time.unsigned_abs();
+        self.moved.notify_waiters();
     }
 
     /// Someone sets the system's clock.
     pub fn set_ahead(&self, time: Duration) {
-        self.0.lock().unwrap().0 += time;
+        self.now.lock().unwrap().0 += time;
     }
 }
 
 impl Clock for TestClock {
     fn now(&self) -> OffsetDateTime {
-        self.0.lock().unwrap().0
+        self.now.lock().unwrap().0
     }
 
     fn running(&self) -> std::time::Duration {
-        self.0.lock().unwrap().1
+        self.now.lock().unwrap().1
+    }
+
+    fn wait_until(
+        &self,
+        moment: std::time::Duration,
+    ) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
+        Box::pin(async move {
+            loop {
+                let mut moved = pin!(self.moved.notified());
+                // From here on, a move isn't missed.
+                moved.as_mut().enable();
+                if self.running() >= moment {
+                    return;
+                }
+                moved.await;
+            }
+        })
     }
 }
 
 pub struct InProcess {
     pub clock: Arc<TestClock>,
+    /// What sends the server's emails.
+    pub mail: Arc<MailSender>,
     routes: Router,
     database: Database,
     _folder: TempDir,
@@ -75,12 +104,19 @@ pub struct InProcess {
 
 impl InProcess {
     pub async fn start() -> Self {
+        Self::start_with(&[]).await
+    }
+
+    /// With some of the settings in docs/configuration.md.
+    pub async fn start_with(settings: &[(&str, &str)]) -> Self {
         let folder = tempfile::tempdir().unwrap();
         let file = folder.path().join(DATABASE);
         migrate(&file).await.unwrap();
         let database = Database::new(&file);
         let url = format!("sqlite:///{}", file.display());
-        let settings = Settings::read(&Variables::new(&[("DATABASE_URL", &url)], "")).unwrap();
+        let mut variables = settings.to_vec();
+        variables.push(("DATABASE_URL", &url));
+        let settings = Settings::read(&Variables::new(&variables, "")).unwrap();
         let clock = Arc::new(TestClock::start());
         let no_python = Arc::from(Path::new("no-python.sock"));
         let app = App::new(
@@ -90,9 +126,11 @@ impl InProcess {
             WebApp::default(),
             clock.clone(),
         );
+        let app = app.await.unwrap();
         Self {
             clock,
-            routes: routes(app.await.unwrap()),
+            mail: app.mail.clone(),
+            routes: routes(app),
             database,
             _folder: folder,
         }

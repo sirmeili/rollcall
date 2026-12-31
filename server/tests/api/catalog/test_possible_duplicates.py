@@ -5,7 +5,16 @@ the catalog" product of the same filament line with a close color."""
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, listed_spools, scan, shown_products, shown_review, signed_in
+from api_helpers import (
+    CSRF,
+    admin,
+    listed_spools,
+    save_settings,
+    scan,
+    shown_products,
+    shown_review,
+    signed_in,
+)
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import refresh
@@ -125,9 +134,7 @@ def test_every_candidate_within_the_cutoff_is_listed(
 ) -> None:
     black = _from_the_catalog(editor, "var-black")
     jade = _from_the_catalog(editor, "var-jade")
-    assert client.put(
-        "/api/v1/settings/catalog", json={"values": {"similarity_cutoff": "45"}}, headers=admin()
-    ).is_success
+    save_settings(client, {"similarity_cutoff": "45"})
 
     scan(client, token, SyntheticTag(color_rgba="808080FF"), "received")
 

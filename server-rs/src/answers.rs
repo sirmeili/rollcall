@@ -38,6 +38,8 @@ pub enum Failure {
     /// What is wrong with fields of a form that shows a text beside each: their names, and a
     /// sentence.
     InForm(Vec<(&'static str, &'static str)>),
+    /// The same for settings, with the names that the client sent.
+    InSettings(Vec<(String, String)>),
     /// Anything that only one route says.
     Refused(StatusCode, &'static str),
     /// The Python server hasn't started yet, or is down.
@@ -97,6 +99,9 @@ impl IntoResponse for Failure {
                 detail(StatusCode::UNPROCESSABLE_ENTITY, [problem])
             }
             Self::InForm(problems) => detail(StatusCode::UNPROCESSABLE_ENTITY, Form { problems }),
+            Self::InSettings(problems) => {
+                detail(StatusCode::UNPROCESSABLE_ENTITY, Form { problems })
+            }
             Self::Refused(status, why) => detail(status, why),
             Self::NotFound(what) => detail(StatusCode::NOT_FOUND, what),
             Self::Invalid(problems) => detail(StatusCode::UNPROCESSABLE_ENTITY, problems),
@@ -116,16 +121,16 @@ struct Refusal<T> {
 }
 
 #[derive(Serialize)]
-struct Form {
+struct Form<T: Serialize> {
     #[serde(serialize_with = "as_object")]
-    problems: Vec<(&'static str, &'static str)>,
+    problems: Vec<(T, T)>,
 }
 
-fn as_object<S: Serializer>(
-    problems: &[(&'static str, &'static str)],
+fn as_object<T: Serialize, S: Serializer>(
+    problems: &[(T, T)],
     serializer: S,
 ) -> Result<S::Ok, S::Error> {
-    serializer.collect_map(problems.iter().copied())
+    serializer.collect_map(problems.iter().map(|(name, why)| (name, why)))
 }
 
 fn unauthorized(why: &str) -> Response {

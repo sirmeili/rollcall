@@ -23,13 +23,19 @@ const ACCOUNT: &str = "/api/v1/auth/me";
 const ADMIN_TOKEN: &str = "an-admin-token";
 
 /// Every route that is for Admins only.
-const FOR_ADMINS: [(Method, &str); 6] = [
+const FOR_ADMINS: [(Method, &str); 11] = [
     (Method::GET, USERS),
     (Method::POST, USERS),
     (Method::PATCH, "/api/v1/users/99"),
     (Method::GET, TOKENS),
     (Method::POST, TOKENS),
     (Method::DELETE, "/api/v1/tokens/99"),
+    (Method::GET, "/api/v1/settings/email"),
+    (Method::PUT, "/api/v1/settings/email"),
+    (Method::DELETE, "/api/v1/settings/email/smtp_host"),
+    (Method::GET, "/api/v1/settings/email/status"),
+    // Also Home Assistant's, which are still the Python server's.
+    (Method::PUT, "/api/v1/settings/home-assistant"),
 ];
 
 fn with_admin_token() -> Server {
@@ -583,6 +589,10 @@ async fn another_method_is_refused() {
         ("/api/v1/users/1", "PATCH"),
         (TOKENS, "GET POST"),
         ("/api/v1/tokens/1", "DELETE"),
+        ("/api/v1/settings/email", "GET PUT"),
+        ("/api/v1/settings/email/smtp_host", "DELETE"),
+        ("/api/v1/settings/email/status", "GET DELETE"),
+        ("/api/v1/settings/email/test", "POST DELETE"),
     ] {
         for method in &methods {
             if taken.split(' ').any(|taken| taken == method.as_str()) {

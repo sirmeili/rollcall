@@ -73,10 +73,6 @@ ROUTES = [
     ("patch", "/api/v1/printers/99", Role.ADMIN),
     ("delete", "/api/v1/printers/99", Role.ADMIN),
     ("post", "/api/v1/printers/99/test", Role.ADMIN),
-    ("get", "/api/v1/settings/general", Role.ADMIN),
-    ("put", "/api/v1/settings/scanners", Role.ADMIN),
-    ("get", "/api/v1/settings/catalog", Role.ADMIN),
-    ("put", "/api/v1/settings/catalog", Role.ADMIN),
     ("post", "/api/v1/devices/scanner-9/rotate", Role.ADMIN),
     ("get", "/api/v1/devices", Role.ADMIN),
     ("post", "/api/v1/devices", Role.ADMIN),
@@ -86,17 +82,12 @@ ROUTES = [
     ("put", "/api/v1/settings/home-assistant", Role.ADMIN),
     ("delete", "/api/v1/settings/home-assistant/ha_url", Role.ADMIN),
     ("post", "/api/v1/settings/home-assistant/test", Role.ADMIN),
-    ("get", "/api/v1/settings/email", Role.ADMIN),
-    ("put", "/api/v1/settings/email", Role.ADMIN),
-    ("delete", "/api/v1/settings/email/smtp_host", Role.ADMIN),
-    ("get", "/api/v1/settings/email/status", Role.ADMIN),
     ("post", f"/api/v1/events/{uuid4()}/revert", Role.EDITOR),
 ]
 
 
 # Routes only a signed-in user can use, never a token, and the lowest role allowed.
 USER_ROUTES = [
-    ("post", "/api/v1/settings/email/test", Role.ADMIN),
     ("get", "/api/v1/push/config", Role.VIEWER),
     ("put", "/api/v1/push/devices/phone-9", Role.VIEWER),
     ("delete", "/api/v1/push/devices/phone-9", Role.VIEWER),

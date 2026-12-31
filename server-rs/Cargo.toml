@@ -38,7 +38,10 @@ hyper = { version = "1.13.1", features = ["client", "http1", "server"] }
 hyper-util = { version = "0.1.22", features = ["http1", "server-graceful", "tokio"] }
 # Time zones. The image has no zoneinfo files, so the copy inside jiff is used there.
 jiff = { version = "1.1.1", default-features = false, features = ["serde", "std", "tzdb-bundle-always", "tzdb-zoneinfo"] }
-nix = { version = "0.31.4", default-features = false, features = ["process", "signal"] }
+# Only for SMTP: `builder`, which writes messages, needs a crate with another licence.
+# native-tls: as for reqwest.
+lettre = { version = "0.11.26", default-features = false, features = ["smtp-transport", "tokio1", "tokio1-native-tls"] }
+nix = { version = "0.31.4", default-features = false, features = ["hostname", "process", "signal"] }
 openssl = "0.10.82"
 percent-encoding = "2.3.2"
 regex = { version = "1", default-features = false, features = ["std", "unicode-perl"] }

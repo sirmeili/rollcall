@@ -7,9 +7,9 @@ from api_helpers import (
     CSRF,
     INTERNET_CLIENT,
     LAN_CLIENT,
-    admin,
     bearer,
     browser,
+    save_settings,
     signed_in,
 )
 from fake_push_outbox import FIREBASE, FakePushOutbox, service_account, unb64url
@@ -20,8 +20,6 @@ from phone_helpers import CONFIG
 from rollcall.config import Settings
 from rollcall.domain.enums import Role
 from rollcall.main import create_app
-
-SETTINGS = "/api/v1/settings/phone-notifications"
 
 
 def test_a_signed_in_user_gets_the_vapid_public_key(app: FastAPI, client: TestClient) -> None:
@@ -71,8 +69,7 @@ def test_with_firebase_set_up_the_phone_gets_its_client_settings(
     app: FastAPI, client: TestClient
 ) -> None:
     key = service_account().json
-    values = {**FIREBASE, "firebase_service_account": key}
-    assert client.put(SETTINGS, json={"values": values}, headers=admin()).status_code == 200
+    save_settings(client, {**FIREBASE, "firebase_service_account": key})
     user = signed_in(app, Role.VIEWER)
 
     response = user.get(CONFIG)
@@ -89,7 +86,7 @@ def test_with_firebase_set_up_the_phone_gets_its_client_settings(
 def test_firebase_counts_as_set_up_only_with_all_five_settings(
     app: FastAPI, client: TestClient
 ) -> None:
-    client.put(SETTINGS, json={"values": FIREBASE}, headers=admin())
+    save_settings(client, FIREBASE)
     user = signed_in(app, Role.VIEWER)
 
     assert user.get(CONFIG).json()["firebase"] is None

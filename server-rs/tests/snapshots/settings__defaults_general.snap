@@ -1,0 +1,36 @@
+---
+source: tests/settings.rs
+expression: answer.json()
+---
+{
+  "group": "general",
+  "settings": [
+    {
+      "key": "tz",
+      "value": "UTC",
+      "secret": false,
+      "set": true,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    },
+    {
+      "key": "session_days",
+      "value": "30",
+      "secret": false,
+      "set": true,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    },
+    {
+      "key": "currency",
+      "value": "USD",
+      "secret": false,
+      "set": true,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    }
+  ]
+}
