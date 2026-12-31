@@ -21,6 +21,9 @@ use std::thread;
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use mail_parser::{Message, MessageParser};
+use openssl::hash::MessageDigest;
+use openssl::pkey::PKey;
+use openssl::sign::Signer;
 use openssl::ssl::SslAcceptor;
 use tempfile::TempDir;
 
@@ -100,6 +103,10 @@ impl Security {
 
 /// What the mail server says as it refuses. The server must never repeat it.
 pub const REFUSAL: &str = "the mail server's own words";
+
+const CHALLENGE: &str = "<1896.697170952@fake>";
+/// The password of a login that didn't show it.
+pub const SIGNED: &str = "(only signed with)";
 
 /// What every connection is answered with.
 struct Offer {
@@ -340,11 +347,27 @@ fn address(line: &str) -> String {
 }
 
 /// The user name and password: in `AUTH PLAIN <base64>`, after zero bytes, or each asked for
-/// after `AUTH LOGIN`.
+/// after `AUTH LOGIN`. After `AUTH CRAM-MD5` the password only signs a text (RFC 2195), so it is
+/// `SIGNED` if it was the right one.
 fn read_login(line: &str, stream: &mut BufReader<Box<dyn Stream>>) -> io::Result<(String, String)> {
     let decode = |text: &str| String::from_utf8(BASE64_STANDARD.decode(text).unwrap()).unwrap();
     let mut words = line.split(' ').skip(1);
-    if words.next() == Some("PLAIN") {
+    let way = words.next().unwrap();
+    if way == "CRAM-MD5" {
+        say(
+            stream,
+            &format!("334 {}", BASE64_STANDARD.encode(CHALLENGE)),
+        )?;
+        let answer = decode(&next_line(stream)?.unwrap_or_default());
+        let (user, signature) = answer.split_once(' ').unwrap();
+        let key = PKey::hmac(PASSWORD.as_bytes()).unwrap();
+        let mut signer = Signer::new(MessageDigest::md5(), &key).unwrap();
+        let right = signer.sign_oneshot_to_vec(CHALLENGE.as_bytes()).unwrap();
+        let right: String = right.iter().map(|byte| format!("{byte:02x}")).collect();
+        let password = if signature == right { SIGNED } else { "wrong" };
+        return Ok((user.to_owned(), password.to_owned()));
+    }
+    if way == "PLAIN" {
         let text = decode(words.next().unwrap());
         let mut parts = text.split('\0').skip(1).map(str::to_owned);
         return Ok((parts.next().unwrap(), parts.next().unwrap()));

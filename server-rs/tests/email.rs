@@ -7,7 +7,7 @@ use rstest::rstest;
 use serde_json::{Value, json};
 use support::answer::{Answer, send};
 use support::callers::cookie;
-use support::fake_mail::{FakeMail, PASSWORD, REFUSAL, Refuse, Security, USER};
+use support::fake_mail::{FakeMail, PASSWORD, REFUSAL, Refuse, SIGNED, Security, USER};
 use support::program::ADMIN_TOKEN;
 use support::server::Server;
 
@@ -183,6 +183,18 @@ async fn it_logs_in_in_a_way_that_the_mail_server_offers() {
 
     let [email] = mail.wait_for().await;
     assert_eq!(email.login, Some((USER.to_owned(), PASSWORD.to_owned())));
+}
+
+#[tokio::test]
+async fn it_does_not_send_the_password_if_the_mail_server_need_not_see_it() {
+    let mail = FakeMail::start_with(Security::None, "AUTH PLAIN LOGIN CRAM-MD5");
+    let server = Server::start_with(&mail.settings());
+    let boss = boss(&server).await;
+
+    send_test_email(&server, &boss).await;
+
+    let [email] = mail.wait_for().await;
+    assert_eq!(email.login, Some((USER.to_owned(), SIGNED.to_owned())));
 }
 
 #[tokio::test]

@@ -11,5 +11,6 @@ pub mod sign_in;
 mod throttle;
 pub mod users;
 
+pub use email::is_address;
 pub use setup::Setup;
 pub use throttle::Throttle;

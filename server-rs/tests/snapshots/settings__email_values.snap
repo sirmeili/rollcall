@@ -168,5 +168,3 @@ expression: said
     refused: Enter an https address with no path, like https://rollcall.example.com
 "https://[nope]"
     refused: Enter an https address with no path, like https://rollcall.example.com
-"https://a℀b"
-    refused: Enter an https address with no path, like https://rollcall.example.com

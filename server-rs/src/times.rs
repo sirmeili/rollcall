@@ -1,7 +1,6 @@
 //! Times, as the database stores them and as the API writes them.
 
 use jiff::Timestamp;
-use serde::ser::Error;
 use serde::{Serialize, Serializer};
 use time::format_description::BorrowedFormatItem;
 use time::macros::format_description;
@@ -61,6 +60,18 @@ impl Time {
             .expect("a date with a time has every part of the format")
     }
 
+    /// `2026-11-01T09:00:00Z`, or with six decimals unless they are all zero.
+    pub fn shown(self) -> String {
+        let format = if self.0.microsecond() == 0 {
+            SHOWN_WHOLE_SECOND
+        } else {
+            SHOWN
+        };
+        self.0
+            .format(format)
+            .expect("a date with a time has every part of the format")
+    }
+
     /// The text for when a cookie ends, such as `Sun, 01 Nov 2026 09:00:00 GMT`.
     pub fn in_a_cookie(self) -> String {
         self.0
@@ -69,16 +80,8 @@ impl Time {
     }
 }
 
-/// `2026-11-01T09:00:00Z`, or with six decimals unless they are all zero.
 impl Serialize for Time {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let whole_second = self.0.microsecond() == 0;
-        let format = if whole_second {
-            SHOWN_WHOLE_SECOND
-        } else {
-            SHOWN
-        };
-        let text = self.0.format(format).map_err(S::Error::custom)?;
-        serializer.serialize_str(&text)
+        serializer.serialize_str(&self.shown())
     }
 }

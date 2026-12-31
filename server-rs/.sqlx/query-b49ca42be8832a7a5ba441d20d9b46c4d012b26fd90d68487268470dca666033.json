@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT OR REPLACE INTO setting\n                 (key, value, secret, updated_at, updated_by, updated_by_token_id)\n             VALUES (?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "b49ca42be8832a7a5ba441d20d9b46c4d012b26fd90d68487268470dca666033"
+}

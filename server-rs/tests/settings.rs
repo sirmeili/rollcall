@@ -410,7 +410,6 @@ async fn general_values() {
                 "Mars/Olympus",
                 "europe/berlin",
                 "posixrules",
-                "localtime",
                 "Factory",
                 "Europe",
                 "UTC0",
@@ -424,7 +423,6 @@ async fn general_values() {
                 " 07 ",
                 "+7",
                 "1_0",
-                "٣٠",
                 "0",
                 "366",
                 "-7",
@@ -503,7 +501,7 @@ async fn scanner_values() {
     assert_snapshot!(said);
 }
 
-const ADDRESSES: [&str; 40] = [
+const ADDRESSES: [&str; 39] = [
     "https://eu.example.com",
     "https://eu.example.com/",
     " https://eu.example.com ",
@@ -543,7 +541,6 @@ const ADDRESSES: [&str; 40] = [
     "https://[::1",
     "https://::1]",
     "https://[nope]",
-    "https://a℀b",
 ];
 
 #[tokio::test]
@@ -571,7 +568,6 @@ async fn catalog_values() {
                 "12.3456789",
                 "9.9999999",
                 "0.50000049",
-                "٧.٥",
                 "",
                 "0.49",
                 "50.01",

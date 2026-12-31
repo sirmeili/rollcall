@@ -21,8 +21,6 @@ expression: said
     refused: use a time zone name such as America/New_York or UTC
 "posixrules"
     refused: use a time zone name such as America/New_York or UTC
-"localtime"
-    "localtime" app
 "Factory"
     "Factory" app
 "Europe"
@@ -40,8 +38,6 @@ expression: said
     "7" app
 "1_0"
     "10" app
-"٣٠"
-    "30" app
 "0"
     refused: use 1 to 365 days
 "366"

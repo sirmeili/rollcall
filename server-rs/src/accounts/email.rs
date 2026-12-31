@@ -12,12 +12,17 @@ pub fn stored_address(address: Option<&str>) -> Result<Option<String>, Failure> 
     if address.is_empty() {
         return Ok(None);
     }
-    if address.chars().count() > LONGEST || !has_the_form(address) {
+    if !is_address(address) {
         return Err(invalid(
             "use an email address like name@example.com, at most 254 characters",
         ));
     }
     Ok(Some(address.to_owned()))
+}
+
+/// Whether an address could be one that email is sent to.
+pub fn is_address(address: &str) -> bool {
+    address.chars().count() <= LONGEST && has_the_form(address)
 }
 
 /// Something, one `@`, and a domain of at least two parts with a dot between them.
