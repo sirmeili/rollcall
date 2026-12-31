@@ -1,0 +1,262 @@
+---
+source: tests/stats.rs
+expression: answers
+---
+[
+  {
+    "query": "?from=2026-03-01&to=2026-02-28",
+    "answer": {
+      "detail": [
+        {
+          "type": "value_error",
+          "loc": [
+            "query",
+            "from"
+          ],
+          "msg": "The first day must not be after the last."
+        }
+      ]
+    }
+  },
+  {
+    "query": "?from=2016-01-01&to=2026-01-09",
+    "answer": {
+      "detail": [
+        {
+          "type": "value_error",
+          "loc": [
+            "query",
+            "from"
+          ],
+          "msg": "The range can be at most 10 years."
+        }
+      ]
+    }
+  },
+  {
+    "query": "?from=9999-12-31",
+    "answer": {
+      "detail": [
+        {
+          "type": "value_error",
+          "loc": [
+            "query",
+            "from"
+          ],
+          "msg": "The first day must not be after the last."
+        }
+      ]
+    }
+  },
+  {
+    "query": "?group=year",
+    "answer": {
+      "detail": [
+        {
+          "type": "enum",
+          "loc": [
+            "query",
+            "group"
+          ],
+          "msg": "Input should be 'day', 'week' or 'month'"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?group=",
+    "answer": {
+      "detail": [
+        {
+          "type": "enum",
+          "loc": [
+            "query",
+            "group"
+          ],
+          "msg": "Input should be 'day', 'week' or 'month'"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?from=",
+    "answer": {
+      "detail": [
+        {
+          "type": "date_from_datetime_parsing",
+          "loc": [
+            "query",
+            "from"
+          ],
+          "msg": "Input should be a valid date or datetime, input is too short"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?from=yesterday",
+    "answer": {
+      "detail": [
+        {
+          "type": "date_from_datetime_parsing",
+          "loc": [
+            "query",
+            "from"
+          ],
+          "msg": "Input should be a valid date or datetime, input is too short"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?from=2026-02-30",
+    "answer": {
+      "detail": [
+        {
+          "type": "date_from_datetime_parsing",
+          "loc": [
+            "query",
+            "from"
+          ],
+          "msg": "Input should be a valid date or datetime, day value is outside expected range"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?from=2026-13-01",
+    "answer": {
+      "detail": [
+        {
+          "type": "date_from_datetime_parsing",
+          "loc": [
+            "query",
+            "from"
+          ],
+          "msg": "Input should be a valid date or datetime, month value is outside expected range of 1-12"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?from=2026-1-1",
+    "answer": {
+      "detail": [
+        {
+          "type": "date_from_datetime_parsing",
+          "loc": [
+            "query",
+            "from"
+          ],
+          "msg": "Input should be a valid date or datetime, input is too short"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?from=01/02/2026",
+    "answer": {
+      "detail": [
+        {
+          "type": "date_from_datetime_parsing",
+          "loc": [
+            "query",
+            "from"
+          ],
+          "msg": "Input should be a valid date or datetime, invalid character in year"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?from=2026-01-01T12:00",
+    "answer": {
+      "detail": [
+        {
+          "type": "date_from_datetime_inexact",
+          "loc": [
+            "query",
+            "from"
+          ],
+          "msg": "Datetimes provided to dates should have zero time - e.g. be exact dates"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?from=2026-01-01T25:00",
+    "answer": {
+      "detail": [
+        {
+          "type": "date_from_datetime_parsing",
+          "loc": [
+            "query",
+            "from"
+          ],
+          "msg": "Input should be a valid date or datetime, hour value is outside expected range of 0-23"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?from=2026-01-01x",
+    "answer": {
+      "detail": [
+        {
+          "type": "date_from_datetime_parsing",
+          "loc": [
+            "query",
+            "from"
+          ],
+          "msg": "Input should be a valid date or datetime, invalid datetime separator, expected `T`, `t`, `_` or space"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?from=1767225601",
+    "answer": {
+      "detail": [
+        {
+          "type": "date_from_datetime_inexact",
+          "loc": [
+            "query",
+            "from"
+          ],
+          "msg": "Datetimes provided to dates should have zero time - e.g. be exact dates"
+        }
+      ]
+    }
+  },
+  {
+    "query": "?group=Day&to=tomorrow&from=yesterday",
+    "answer": {
+      "detail": [
+        {
+          "type": "date_from_datetime_parsing",
+          "loc": [
+            "query",
+            "from"
+          ],
+          "msg": "Input should be a valid date or datetime, input is too short"
+        },
+        {
+          "type": "date_from_datetime_parsing",
+          "loc": [
+            "query",
+            "to"
+          ],
+          "msg": "Input should be a valid date or datetime, input is too short"
+        },
+        {
+          "type": "enum",
+          "loc": [
+            "query",
+            "group"
+          ],
+          "msg": "Input should be 'day', 'week' or 'month'"
+        }
+      ]
+    }
+  }
+]

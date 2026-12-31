@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::fields::Choice;
 
-/// Each may do what those before it may, and more.
+/// Each may do what those before it may, and more: `role >= Role::Editor`.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, PartialOrd, Serialize, sqlx::Type)]
 #[serde(rename_all = "lowercase")]
 #[sqlx(rename_all = "lowercase")]
@@ -15,10 +15,6 @@ pub enum Role {
 }
 
 impl Role {
-    pub fn allows(self, needed: Self) -> bool {
-        self >= needed
-    }
-
     pub fn name(self) -> &'static str {
         match self {
             Self::Viewer => "viewer",

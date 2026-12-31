@@ -8,7 +8,17 @@ from typing import Any
 
 import httpx
 import pytest
-from api_helpers import BASE_URL, CSRF, INTERNET_CLIENT, admin, listed_spools, scan, signed_in
+from api_helpers import (
+    BASE_URL,
+    CSRF,
+    INTERNET_CLIENT,
+    admin,
+    listed_spools,
+    scan,
+    shown_events,
+    shown_inventory,
+    signed_in,
+)
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import (
@@ -37,9 +47,6 @@ from rollcall.db.catalog_models import (
 from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 from rollcall.services import catalog_export, catalog_sync
-
-INVENTORY = ("/api/v1/products", "/api/v1/events", "/api/v1/inventory")
-
 
 # --- A sync ------------------------------------------------------------------------------
 
@@ -267,8 +274,11 @@ def _without_links(data: Any) -> Any:
 
 
 def _reads(client: TestClient) -> dict[str, Any]:
-    read = {path: client.get(path, headers=admin()).json() for path in INVENTORY}
-    return read | {"spools": listed_spools(client)}
+    return {
+        "events": shown_events(client),
+        "inventory": shown_inventory(client),
+        "spools": listed_spools(client),
+    }
 
 
 def test_a_sync_changes_only_catalog_links_and_names(

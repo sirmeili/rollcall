@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT uid, first_seen_at AS \"first_seen_at: Time\",\n                  decoded_json AS \"decoded_json: String\"\n           FROM tag WHERE spool_id IS NULL AND dismissed_at IS NULL\n           ORDER BY first_seen_at DESC, id",
+  "describe": {
+    "columns": [
+      {
+        "name": "uid",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tag",
+            "name": "uid"
+          }
+        }
+      },
+      {
+        "name": "first_seen_at: Time",
+        "ordinal": 1,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "tag",
+            "name": "first_seen_at"
+          }
+        }
+      },
+      {
+        "name": "decoded_json: String",
+        "ordinal": 2,
+        "type_info": "Null",
+        "origin": {
+          "Table": {
+            "table": "tag",
+            "name": "decoded_json"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "bd925d7d2cb6590149607c71bea4d8109a4de4edf77cbbe7f4788e102253964c"
+}

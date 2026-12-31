@@ -5,7 +5,7 @@ import threading
 from datetime import timedelta
 
 import pytest
-from api_helpers import admin
+from api_helpers import admin, shown_events, shown_inventory, shown_review
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import FakeSource, refresh, status
@@ -76,16 +76,16 @@ def test_an_old_success_is_not_out_of_date_until_a_sync_fails(
 def test_failed_syncs_stay_off_review_and_home_assistant(
     client: TestClient, ofdb: FakeSource
 ) -> None:
-    before = client.get("/api/v1/review", headers=admin()).json()
+    before = shown_review(client)
     ofdb.serve(status(503))
 
     refresh(client)
     refresh(client)
 
-    assert client.get("/api/v1/review", headers=admin()).json() == before
+    assert shown_review(client) == before
     # Home Assistant hears only of events and stock (ADR-0009); a sync writes neither.
-    assert client.get("/api/v1/events", headers=admin()).json()["items"] == []
-    assert client.get("/api/v1/inventory", headers=admin()).json() == []
+    assert shown_events(client) == []
+    assert shown_inventory(client) == []
 
 
 def test_the_scheduled_syncs_run_with_the_server_and_stop_with_it(app: FastAPI) -> None:

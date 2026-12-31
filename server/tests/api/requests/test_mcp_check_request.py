@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, bearer, listed_spools, scan
+from api_helpers import CSRF, bearer, listed_spools, scan, shown_inventory
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import BLACK, REQUESTS, person, stock, submitted
@@ -119,11 +119,7 @@ def test_a_short_choice_gives_its_products_grams_not_yet_held(
 
     assert checked["status"] == "queued"
     assert _numbers(checked) == (300, 100, 200, False, 900)
-    [card] = [
-        c
-        for c in client.get("/api/v1/inventory", headers=bearer(agent)).json()
-        if c["product"]["id"] == pla
-    ]
+    [card] = [c for c in shown_inventory(client) if c["product"]["id"] == pla]
     assert card["available_g"] == 900
 
 

@@ -3,7 +3,7 @@
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, listed_spools, signed_in
+from api_helpers import CSRF, listed_spools, shown_inventory, shown_spool, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -61,7 +61,7 @@ def _price(spool: dict[str, Any]) -> tuple[Any, Any, Any]:
 def test_a_new_product_and_spool_have_no_price(editor: TestClient) -> None:
     product_id = _product(editor)
 
-    spool = editor.get(f"/api/v1/spools/{_spool(editor, product_id)}").json()
+    spool = shown_spool(editor, _spool(editor, product_id))
 
     assert spool["product"]["default_price_minor"] is None
     assert _price(spool) == (None, None, None)
@@ -89,14 +89,14 @@ def test_a_viewer_cant_set_a_default_price(editor: TestClient, viewer: TestClien
     response = _patch_product(viewer, product_id, {"default_price_minor": 2499})
 
     assert response.status_code == 403
-    inventory = viewer.get("/api/v1/inventory").json()
+    inventory = shown_inventory(viewer)
     assert inventory[0]["product"]["default_price_minor"] is None
 
 
 def test_the_inventory_carries_the_default_price(editor: TestClient, viewer: TestClient) -> None:
     _patch_product(editor, _product(editor), {"default_price_minor": 1999})
 
-    inventory = viewer.get("/api/v1/inventory").json()
+    inventory = shown_inventory(viewer)
 
     assert inventory[0]["product"]["default_price_minor"] == 1999
 
@@ -120,7 +120,7 @@ def test_a_spool_without_its_own_price_takes_its_products_default(
     spool_id = _spool(editor, product_id)
     _patch_product(editor, product_id, {"default_price_minor": 1999})
 
-    spool = viewer.get(f"/api/v1/spools/{spool_id}").json()
+    spool = shown_spool(viewer, spool_id)
 
     assert _price(spool) == (None, 1999, "default")
 
@@ -188,7 +188,7 @@ def test_a_viewer_cant_set_a_spool_price(editor: TestClient, viewer: TestClient)
     response = _patch_spool(viewer, spool_id, {"spool_price_minor": 1450})
 
     assert response.status_code == 403
-    assert _price(viewer.get(f"/api/v1/spools/{spool_id}").json()) == (None, None, None)
+    assert _price(shown_spool(viewer, spool_id)) == (None, None, None)
 
 
 @pytest.mark.parametrize("price", list(_BAD_PRICES), ids=str)

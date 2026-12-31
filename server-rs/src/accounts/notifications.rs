@@ -66,8 +66,8 @@ impl Person {
             Kind::LowStock | Kind::NearlyOut | Kind::AlmostGone => true,
             // Someone who is no longer a Requester still hears about their requests (ADR-0017).
             Kind::RequestUpdate | Kind::NewPhoto => self.requester || self.has_requests,
-            Kind::NewRequest | Kind::Suggestion => self.role.allows(Role::Editor),
-            Kind::BackupFailed => self.role.allows(Role::Admin),
+            Kind::NewRequest | Kind::Suggestion => self.role >= Role::Editor,
+            Kind::BackupFailed => self.role >= Role::Admin,
         }
     }
 
@@ -76,7 +76,7 @@ impl Person {
     fn default(&self, kind: Kind, channel: Channel) -> bool {
         match (channel, kind) {
             (Channel::Phone, _) | (_, Kind::RequestUpdate | Kind::NewPhoto) => true,
-            (_, Kind::NewRequest) => self.role.allows(Role::Admin),
+            (_, Kind::NewRequest) => self.role >= Role::Admin,
             _ => false,
         }
     }

@@ -12,15 +12,13 @@
 //! them: the answer names the mistakes in that order.
 
 use axum::http::Uri;
-use percent_encoding::percent_decode_str;
 use serde::de::DeserializeOwned;
 use serde::de::IntoDeserializer;
 use serde::de::value::Error;
 
 use crate::answers::Failure;
 use crate::json::Json;
-use crate::numbers::whole_number;
-use crate::query::{Place, Problem};
+use crate::query::{Place, Problem, number_in_path};
 
 /// What is wrong with a value: the type of mistake, and a sentence.
 type Mistake = (&'static str, String);
@@ -208,17 +206,6 @@ impl Fields {
         place.push(field);
         place
     }
-}
-
-/// The number at the end of the path, for a route that has no body.
-pub fn number_in_path(name: &'static str, uri: &Uri) -> Result<i64, Problem> {
-    let last = uri.path().rsplit('/').next().unwrap_or_default();
-    let text = percent_decode_str(last).decode_utf8_lossy();
-    whole_number(&text).ok_or_else(|| {
-        let place = vec![Place::Name("path"), Place::Name(name)];
-        let message = "Input should be a valid integer, unable to parse string as an integer";
-        Problem::new("int_parsing", place, message.to_owned())
-    })
 }
 
 // --- What a field may hold ---------------------------------------------------------------------

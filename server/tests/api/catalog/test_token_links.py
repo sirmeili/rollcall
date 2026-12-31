@@ -4,7 +4,14 @@ once it is revoked (#341)."""
 from typing import Any
 
 import pytest
-from api_helpers import admin, bearer, make_token, revoke_token, scan
+from api_helpers import (
+    bearer,
+    make_token,
+    revoke_token,
+    scan,
+    shown_product,
+    shown_products,
+)
 from fastapi.testclient import TestClient
 from ofdb_fake import refresh
 from sqlalchemy.orm import Session
@@ -20,13 +27,11 @@ def product_id(client: TestClient, token: str) -> int:
     """A scanned PLA Basic Black, linked from its tag by the sync."""
     scan(client, token, SyntheticTag(variant_id="A00-K0"), "received")
     refresh(client)
-    return client.get("/api/v1/products", headers=admin()).json()[0]["id"]
+    return shown_products(client)[0]["id"]
 
 
 def _read(client: TestClient, product_id: int) -> dict[str, Any]:
-    return client.get(f"/api/v1/products/{product_id}", headers=admin()).json()["product"][
-        "catalog_link"
-    ]
+    return shown_product(client, product_id)["product"]["catalog_link"]
 
 
 def test_a_link_a_token_sets_is_linked_by_the_token(client: TestClient, product_id: int) -> None:

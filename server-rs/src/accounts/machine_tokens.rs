@@ -10,8 +10,9 @@ use sqlx::SqliteConnection;
 use crate::answers::Failure;
 use crate::app::App;
 use crate::callers::{Admin, Role, new_machine_token};
-use crate::fields::{choice, number_in_path, trimmed_text};
+use crate::fields::{choice, trimmed_text};
 use crate::hash::hash;
+use crate::query::id_in_path;
 use crate::sent::Sent;
 use crate::times::Time;
 
@@ -62,7 +63,7 @@ async fn read(
 }
 
 fn no_such_token() -> Failure {
-    Failure::Refused(StatusCode::NOT_FOUND, "no such token")
+    Failure::NotFound("no such token")
 }
 
 pub async fn list_tokens(_: Admin, State(app): State<App>) -> Result<Json<Vec<Token>>, Failure> {
@@ -112,7 +113,7 @@ pub async fn revoke_token(
     State(app): State<App>,
     uri: Uri,
 ) -> Result<StatusCode, Failure> {
-    let id = number_in_path("token_id", &uri).map_err(|problem| Failure::Invalid(vec![problem]))?;
+    let id = id_in_path("token_id", &uri)?;
     let now = app.now().stored();
     let revoked = sqlx::query!(
         "UPDATE machine_token SET revoked_at = coalesce(revoked_at, ?) WHERE id = ?",

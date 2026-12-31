@@ -5,6 +5,8 @@
 
 use sqlx::sqlite::SqliteExecutor;
 
+use crate::settings::Settings;
+
 /// The value that counts, if there is one. `set` is what the environment or `.env` gives. Not
 /// for secrets, which are saved sealed (seal.rs).
 pub async fn text(
@@ -17,4 +19,13 @@ pub async fn text(
         .await?;
     let value = saved.or_else(|| set.map(str::to_owned));
     Ok(value.filter(|value| !value.is_empty()))
+}
+
+/// The name of the time zone whose days count.
+pub async fn time_zone(
+    database: impl SqliteExecutor<'_>,
+    settings: &Settings,
+) -> Result<String, sqlx::Error> {
+    let name = text(database, "tz", settings.time_zone.as_deref()).await?;
+    Ok(name.unwrap_or("UTC".to_owned()))
 }

@@ -77,7 +77,7 @@ async fn only_on_the_lan(State(app): State<App>, request: Request, next: Next) -
     let mut answer = if on_lan {
         next.run(request).await
     } else {
-        let mut answer = Failure::NotFound.into_response();
+        let mut answer = Failure::NotFound("Not Found").into_response();
         add_headers(answer.headers_mut());
         answer
     };

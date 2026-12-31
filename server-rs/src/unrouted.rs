@@ -40,7 +40,7 @@ pub async fn web_app_or_nothing(State(app): State<App>, request: Request) -> Res
             // Without a web app, a path that only has other methods says so.
             return match first_method(&path) {
                 Some(method) if !app.web.is_there() => wrong_method(method),
-                _ => Failure::NotFound.into_response(),
+                _ => Failure::NotFound("Not Found").into_response(),
             };
         }
         return app.web.page(&path, request.headers());
@@ -49,6 +49,6 @@ pub async fn web_app_or_nothing(State(app): State<App>, request: Request) -> Res
         Some(method) => wrong_method(method),
         // Every path has a page.
         None if app.web.is_there() => wrong_method("GET"),
-        None => Failure::NotFound.into_response(),
+        None => Failure::NotFound("Not Found").into_response(),
     }
 }

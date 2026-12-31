@@ -28,6 +28,7 @@ use crate::callers::{Role, check_write_header, start_session};
 use crate::client;
 use crate::clock::Clock;
 use crate::database::Database;
+use crate::dates::is_time_zone;
 use crate::fields::text;
 use crate::forward::Peer;
 use crate::hash::hash;
@@ -36,7 +37,6 @@ use crate::random;
 use crate::seal::Key;
 use crate::sent::{Anyone, Sent};
 use crate::spaces::without_spaces;
-use crate::time_zones::is_time_zone;
 
 /// No I, L, O, U, 0 or 1, so the code is easy to read in a log and type.
 const LETTERS: &[u8] = b"ABCDEFGHJKMNPQRSTVWXYZ23456789";
@@ -133,7 +133,7 @@ fn lan_only(peer: IpAddr, headers: &HeaderMap, app: &App) -> Result<(), Failure>
     if client::is_on_lan(peer, headers, &app.settings) {
         Ok(())
     } else {
-        Err(Failure::Refused(StatusCode::NOT_FOUND, "Not Found"))
+        Err(Failure::NotFound("Not Found"))
     }
 }
 

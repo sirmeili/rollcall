@@ -56,14 +56,17 @@ impl Caller {
     }
 
     /// Being a Requester isn't looked at here: it is no role (ADR-0017).
+    fn role(&self) -> Result<Role, Failure> {
+        match self {
+            Self::User(user) => Ok(user.role),
+            Self::Machine { role, .. } => Ok(*role),
+            Self::AdminToken => Ok(Role::Admin),
+            Self::Scanner => Err(Failure::ScannerMayNot),
+        }
+    }
+
     fn must_be(self, needed: Role) -> Result<Self, Failure> {
-        let role = match &self {
-            Self::User(user) => user.role,
-            Self::Machine { role, .. } => *role,
-            Self::AdminToken => Role::Admin,
-            Self::Scanner => return Err(Failure::ScannerMayNot),
-        };
-        if role.allows(needed) {
+        if self.role()? >= needed {
             Ok(self)
         } else {
             Err(Failure::RoleNeeded(needed))
@@ -88,15 +91,19 @@ impl FromRequestParts<App> for Caller {
 }
 
 /// A caller who may read what a Viewer may, which is every role.
-pub struct Viewer;
+pub struct Viewer {
+    /// For a route that shows some roles more than others.
+    pub role: Role,
+}
 
 impl FromRequestParts<App> for Viewer {
     type Rejection = Failure;
 
     async fn from_request_parts(request: &mut Parts, app: &App) -> Result<Self, Failure> {
         let caller = Caller::from_request_parts(request, app).await?;
-        caller.must_be(Role::Viewer)?;
-        Ok(Self)
+        Ok(Self {
+            role: caller.role()?,
+        })
     }
 }
 

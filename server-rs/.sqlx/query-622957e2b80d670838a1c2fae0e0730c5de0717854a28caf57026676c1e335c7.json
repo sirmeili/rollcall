@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\" FROM spool\n           WHERE state = 'open' AND remaining_pct = 0 AND likely_empty_dismissed_at IS NULL\n           ORDER BY opened_at, id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "622957e2b80d670838a1c2fae0e0730c5de0717854a28caf57026676c1e335c7"
+}

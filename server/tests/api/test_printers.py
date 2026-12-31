@@ -4,7 +4,7 @@ AMS slot on spools, and dismissing "Likely empty" suggestions."""
 from datetime import timedelta
 
 import pytest
-from api_helpers import CSRF, listed_spools, signed_in
+from api_helpers import CSRF, listed_spools, shown_review, shown_spool, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -130,7 +130,7 @@ def test_spools_show_their_ams_slot(admin: TestClient, db: Session) -> None:
         "tray_index": 3,
     }
     spool_id = next(r["id"] for r in rows if r["ams_slot"]["tray_index"] == 0)
-    assert admin.get(f"/api/v1/spools/{spool_id}").json()["ams_slot"]["printer_name"] == "P1S"
+    assert shown_spool(admin, spool_id)["ams_slot"]["printer_name"] == "P1S"
 
 
 def test_an_unloaded_spool_has_no_slot(admin: TestClient, db: Session) -> None:
@@ -147,15 +147,15 @@ def test_dismissing_a_likely_empty_spool_and_bringing_it_back(
     editor: TestClient, db: Session
 ) -> None:
     add_printer(db)
-    [likely] = editor.get("/api/v1/review").json()["likely_empty"]
+    [likely] = shown_review(editor)["likely_empty"]
     path = f"/api/v1/review/spools/{likely['id']}"
 
     assert editor.post(f"{path}/dismiss", headers=CSRF).status_code == 204
-    assert editor.get("/api/v1/review").json()["likely_empty"] == []
+    assert shown_review(editor)["likely_empty"] == []
     assert editor.post(f"{path}/dismiss", headers=CSRF).status_code == 204  # twice is fine
 
     assert editor.post(f"{path}/restore", headers=CSRF).status_code == 204
-    assert len(editor.get("/api/v1/review").json()["likely_empty"]) == 1
+    assert len(shown_review(editor)["likely_empty"]) == 1
     assert editor.post(f"{path}/restore", headers=CSRF).status_code == 409
 
 

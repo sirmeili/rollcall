@@ -184,6 +184,7 @@ mod tests {
         assert!(settings.proxies.rollcall.is_empty());
         assert_eq!(settings.session_days, 30);
         assert!(settings.cookie_secure);
+        assert_eq!(settings.time_zone, None);
         assert_eq!(settings.fcm_url, "https://fcm.googleapis.com");
         assert_eq!(settings.oauth_url, "https://oauth2.googleapis.com/token");
         assert_eq!(settings.version, "dev");

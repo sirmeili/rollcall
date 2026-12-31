@@ -4,7 +4,7 @@ each tool gives the same JSON as the REST read it wraps (ADR-0027)."""
 import json
 
 import pytest
-from api_helpers import bearer, scan
+from api_helpers import scan, shown_inventory
 from fastapi import HTTPException, status
 from fastapi.testclient import TestClient
 from mcp_helpers import call_tool, machine_token, tool_error, tool_names
@@ -66,7 +66,7 @@ def test_stock_lookup_gives_the_inventory_read_of_the_products_matching_every_wo
 ) -> None:
     _stock(client, token, db)
     agent = machine_token(client)
-    inventory = client.get("/api/v1/inventory", headers=bearer(agent)).json()
+    inventory = shown_inventory(client)
 
     found = call_tool(client, agent, "stock_lookup", {"query": query})
 

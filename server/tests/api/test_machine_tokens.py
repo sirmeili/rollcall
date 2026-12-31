@@ -26,6 +26,9 @@ from rollcall.db.types import utcnow
 from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 
+# A route that every role may read.
+A_READ = "/api/v1/shopping-list"
+
 
 @pytest.mark.parametrize(("method", "path", "needed"), ROUTES)
 @pytest.mark.parametrize("role", list(Role))
@@ -44,11 +47,11 @@ def test_a_token_is_limited_to_its_role(
 
 def test_a_revoked_token_is_refused_at_once(client: TestClient) -> None:
     made = make_token(client)
-    assert client.get("/api/v1/inventory", headers=bearer(made["token"])).status_code == 200
+    assert client.get(A_READ, headers=bearer(made["token"])).status_code == 200
 
     revoke_token(client, made["id"])
 
-    assert client.get("/api/v1/inventory", headers=bearer(made["token"])).status_code == 401
+    assert client.get(A_READ, headers=bearer(made["token"])).status_code == 401
 
 
 def test_a_machine_token_from_before_the_rename_still_works(
@@ -58,11 +61,11 @@ def test_a_machine_token_from_before_the_rename_still_works(
     db.add(MachineToken(name="Home Assistant", role=Role.VIEWER, token_hash=hash_token(old_token)))
     db.commit()
 
-    assert client.get("/api/v1/inventory", headers=bearer(old_token)).status_code == 200
+    assert client.get(A_READ, headers=bearer(old_token)).status_code == 200
 
 
 def test_an_unknown_machine_token_is_refused(client: TestClient) -> None:
-    response = client.get("/api/v1/inventory", headers=bearer("rcm_" + "A" * 43))
+    response = client.get(A_READ, headers=bearer("rcm_" + "A" * 43))
 
     assert response.status_code == 401
 
@@ -71,7 +74,7 @@ def test_a_token_is_refused_from_the_internet(app: FastAPI, client: TestClient) 
     made = make_token(client, Role.ADMIN)
     outside = browser(app, INTERNET_CLIENT)
 
-    assert outside.get("/api/v1/inventory", headers=bearer(made["token"])).status_code == 403
+    assert outside.get(A_READ, headers=bearer(made["token"])).status_code == 403
 
 
 def test_a_token_cannot_act_as_a_scanner(client: TestClient) -> None:
@@ -113,13 +116,13 @@ def test_last_use_is_recorded_at_most_once_a_minute(
     start = utcnow()
     monkeypatch.setattr(auth, "utcnow", lambda: start)
 
-    client.get("/api/v1/inventory", headers=headers)
+    client.get(A_READ, headers=headers)
     first = last_use()
     monkeypatch.setattr(auth, "utcnow", lambda: start + timedelta(seconds=30))
-    client.get("/api/v1/inventory", headers=headers)
+    client.get(A_READ, headers=headers)
     same = last_use()
     monkeypatch.setattr(auth, "utcnow", lambda: start + timedelta(minutes=2))
-    client.get("/api/v1/inventory", headers=headers)
+    client.get(A_READ, headers=headers)
     later = last_use()
 
     assert first is not None

@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 import pytest
-from api_helpers import CSRF, listed_spools, scan, signed_in
+from api_helpers import CSRF, listed_spools, scan, shown_spool, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -34,7 +34,7 @@ def test_a_received_scan_sets_net_weight_from_the_tag_and_grams_left_to_it(
 ) -> None:
     spool_id = scan(client, token, SyntheticTag(spool_weight_g=750), "received")["spool"]["id"]
 
-    detail = viewer.get(f"/api/v1/spools/{spool_id}").json()
+    detail = shown_spool(viewer, spool_id)
 
     assert (detail["net_weight_g"], detail["grams_left_g"]) == (750, 750)
 
@@ -119,7 +119,7 @@ def test_scanning_a_placeholders_tag_replaces_the_fallback_with_the_tag_weight(
 
     result = scan(client, token, tag, "received")
 
-    detail = viewer.get(f"/api/v1/spools/{placeholder['id']}").json()
+    detail = shown_spool(viewer, placeholder["id"])
     assert result["spool"]["id"] == placeholder["id"]
     assert (detail["net_weight_g"], detail["grams_left_g"]) == (750, 750)
 
@@ -129,7 +129,7 @@ def test_a_tag_without_a_weight_takes_the_fallback(
 ) -> None:
     spool_id = scan(client, token, SyntheticTag(spool_weight_g=0), "received")["spool"]["id"]
 
-    detail = viewer.get(f"/api/v1/spools/{spool_id}").json()
+    detail = shown_spool(viewer, spool_id)
 
     assert (detail["net_weight_g"], detail["grams_left_g"]) == (1000, 1000)
 
@@ -139,7 +139,7 @@ def test_a_spool_first_scanned_as_opened_is_full(
 ) -> None:
     spool_id = scan(client, token, SyntheticTag(spool_weight_g=750), "opened")["spool"]["id"]
 
-    detail = viewer.get(f"/api/v1/spools/{spool_id}").json()
+    detail = shown_spool(viewer, spool_id)
 
     assert (detail["state"], detail["net_weight_g"], detail["grams_left_g"]) == ("open", 750, 750)
 
@@ -153,7 +153,7 @@ def test_opening_a_received_spool_keeps_its_grams_left(
 
     scan(client, token, tag, "opened")
 
-    detail = admin_user.get(f"/api/v1/spools/{spool_id}").json()
+    detail = shown_spool(admin_user, spool_id)
     assert (detail["state"], detail["grams_left_g"]) == ("open", 600)
 
 
@@ -185,14 +185,14 @@ def test_an_admin_edits_net_weight_and_grams_left(admin_user: TestClient, spool_
 def test_grams_edits_write_no_event_and_leave_nothing_to_undo(
     admin_user: TestClient, spool_id: int
 ) -> None:
-    before = admin_user.get(f"/api/v1/spools/{spool_id}").json()["events"]
+    before = shown_spool(admin_user, spool_id)["events"]
 
     _, detail = _edit(admin_user, spool_id, {"grams_left_g": 300})
 
     assert detail["events"] == before
     undo = admin_user.post(f"/api/v1/events/{before[0]['id']}/revert", headers=CSRF)
     assert undo.status_code == 200
-    assert admin_user.get(f"/api/v1/spools/{spool_id}").json()["grams_left_g"] == 300
+    assert shown_spool(admin_user, spool_id)["grams_left_g"] == 300
 
 
 @pytest.mark.parametrize(
@@ -214,7 +214,7 @@ def test_out_of_range_grams_are_refused_with_a_message(
 
     assert status == 422
     assert answer["detail"]["problems"][field]
-    detail = admin_user.get(f"/api/v1/spools/{spool_id}").json()
+    detail = shown_spool(admin_user, spool_id)
     assert (detail["net_weight_g"], detail["grams_left_g"]) == (1000, 1000)
 
 
@@ -235,7 +235,7 @@ def test_only_admins_edit_grams(
 
     for body in ({"net_weight_g": 500}, {"grams_left_g": 10}):
         assert _edit(user, spool_id, body)[0] == 403, body
-    detail = user.get(f"/api/v1/spools/{spool_id}").json()
+    detail = shown_spool(user, spool_id)
     assert (detail["net_weight_g"], detail["grams_left_g"]) == (1000, 1000)
 
 
@@ -271,7 +271,7 @@ def test_an_ams_report_sets_grams_left_from_the_remaining_pct(
 
     _ams_reports(db, 40)
 
-    detail = viewer.get(f"/api/v1/spools/{spool_id}").json()
+    detail = shown_spool(viewer, spool_id)
     assert (detail["state"], detail["net_weight_g"], detail["grams_left_g"]) == ("open", 750, 300)
 
 
@@ -284,7 +284,7 @@ def test_the_latest_ams_report_wins_over_a_hand_figure(
 
     _ams_reports(db, 20)
 
-    assert admin_user.get(f"/api/v1/spools/{spool_id}").json()["grams_left_g"] == 150
+    assert shown_spool(admin_user, spool_id)["grams_left_g"] == 150
 
 
 def test_a_spool_the_ams_sees_first_takes_the_fallback_net_weight(

@@ -3,9 +3,16 @@
 //! Every value is checked before the request is refused, so the answer names all the mistakes.
 //! It never repeats a value, which may be a secret sent by accident.
 
+use axum::http::Uri;
+use jiff::civil::Date;
+use percent_encoding::percent_decode_str;
 use serde::Serialize;
 
+use crate::answers::Failure;
+use crate::dates::read_date;
 use crate::numbers::whole_number;
+
+const NOT_A_NUMBER: &str = "Input should be a valid integer, unable to parse string as an integer";
 
 /// One mistake, in the form the Python server's FastAPI gives it.
 #[derive(Debug, Serialize)]
@@ -80,6 +87,36 @@ impl Query {
         given
     }
 
+    /// One of `allowed`, or the first of them if it isn't given.
+    pub fn choice(&mut self, name: &'static str, allowed: &[&'static str]) -> &'static str {
+        self.optional_choice(name, allowed).unwrap_or(allowed[0])
+    }
+
+    /// One of `allowed`, which are at least two.
+    pub fn optional_choice(
+        &mut self,
+        name: &'static str,
+        allowed: &[&'static str],
+    ) -> Option<&'static str> {
+        let given = self.last(name)?;
+        let found = allowed.iter().find(|choice| **choice == given).copied();
+        if found.is_none() {
+            let message = format!("Input should be {}", either(allowed));
+            self.problem(name, "enum", message);
+        }
+        found
+    }
+
+    pub fn date(&mut self, name: &'static str) -> Option<Date> {
+        match read_date(&self.last(name)?) {
+            Ok(date) => Some(date),
+            Err(mistake) => {
+                self.problem(name, mistake.kind, mistake.message);
+                None
+            }
+        }
+    }
+
     /// A text of at most `longest` characters.
     pub fn text(&mut self, name: &'static str, longest: usize) -> Option<String> {
         let text = self.last(name)?;
@@ -93,9 +130,7 @@ impl Query {
     pub fn number(&mut self, name: &'static str) -> Option<i64> {
         let number = whole_number(&self.last(name)?);
         if number.is_none() {
-            let message =
-                "Input should be a valid integer, unable to parse string as an integer".to_owned();
-            self.problem(name, "int_parsing", message);
+            self.problem(name, "int_parsing", NOT_A_NUMBER.to_owned());
         }
         number
     }
@@ -121,9 +156,14 @@ impl Query {
         number
     }
 
-    /// The mistakes found, in the order the values were asked for.
-    pub fn problems(self) -> Vec<Problem> {
-        self.problems
+    /// Refuse the request if any value was wrong. The mistakes are in the order the values were
+    /// asked for.
+    pub fn check(self) -> Result<(), Failure> {
+        if self.problems.is_empty() {
+            Ok(())
+        } else {
+            Err(Failure::Invalid(self.problems))
+        }
     }
 
     /// When a name is given more than once, its last value counts.
@@ -132,11 +172,41 @@ impl Query {
         Some(value.clone())
     }
 
-    fn problem(&mut self, name: &'static str, kind: &'static str, message: String) {
+    /// Add a mistake that this module doesn't look for itself.
+    pub fn problem(&mut self, name: &'static str, kind: &'static str, message: String) {
         self.problems.push(Problem {
             kind,
             place: vec![Place::Name("query"), Place::Name(name)],
             message,
         });
+    }
+}
+
+/// The number that a path such as `/api/v1/spools/7` ends with. `name` is what the route calls it.
+pub fn id_in_path(name: &'static str, uri: &Uri) -> Result<i64, Failure> {
+    number_in_path(name, uri).map_err(|problem| Failure::Invalid(vec![problem]))
+}
+
+/// The same, for a route that names every mistake at once.
+pub fn number_in_path(name: &'static str, uri: &Uri) -> Result<i64, Problem> {
+    let last = uri.path().rsplit('/').next().unwrap_or_default();
+    let last = percent_decode_str(last).decode_utf8_lossy();
+    whole_number(&last).ok_or_else(|| {
+        let place = vec![Place::Name("path"), Place::Name(name)];
+        Problem::new("int_parsing", place, NOT_A_NUMBER.to_owned())
+    })
+}
+
+/// Without the spaces around it, and in lower case: how a text is compared.
+pub fn tidy(text: &str) -> String {
+    text.trim().to_lowercase()
+}
+
+/// `'day', 'week' or 'month'`
+fn either(choices: &[&str]) -> String {
+    let quoted: Vec<String> = choices.iter().map(|choice| format!("'{choice}'")).collect();
+    match quoted.split_last() {
+        Some((last, others)) if !others.is_empty() => format!("{} or {last}", others.join(", ")),
+        _ => quoted.concat(),
     }
 }

@@ -4,7 +4,7 @@ use serde_json::json;
 use sqlx::SqliteConnection;
 
 use crate::answers::Failure;
-use crate::query::Query;
+use crate::query::{Query, tidy};
 
 const STATES: [&str; 4] = ["sealed", "open", "empty", "unknown"];
 
@@ -66,11 +66,6 @@ impl Filter {
         .await?;
         Ok(ids)
     }
-}
-
-/// Without the spaces around it, and in lower case.
-fn tidy(text: &str) -> String {
-    text.trim().to_lowercase()
 }
 
 /// A LIKE pattern for `text` anywhere in a column. `%` and `_` in the text are only characters.

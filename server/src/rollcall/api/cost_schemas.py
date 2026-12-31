@@ -1,5 +1,5 @@
-"""Filament cost as the API returns it (#89): on Stats, and on a print request and its print
-jobs (#385)."""
+"""Filament cost as the API returns it (#89), on a print request and its print jobs (#385). The
+stats give it the same way (`server-rs/src/stats/tally.rs`)."""
 
 from pydantic import BaseModel, Field
 

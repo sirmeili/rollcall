@@ -1,10 +1,13 @@
 //! Times, as the database stores them and as the API writes them.
 
+use jiff::Timestamp;
 use serde::ser::Error;
 use serde::{Serialize, Serializer};
 use time::format_description::BorrowedFormatItem;
 use time::macros::format_description;
 use time::{Duration, OffsetDateTime, PrimitiveDateTime};
+
+use crate::answers::Failure;
 
 const STORED: &[BorrowedFormatItem<'_>] =
     format_description!("[year]-[month]-[day] [hour]:[minute]:[second].[subsecond digits:6]");
@@ -29,6 +32,12 @@ impl Time {
         Self(PrimitiveDateTime::new(time.date(), time.time()))
     }
 
+    pub fn at(moment: Timestamp) -> Result<Self, Failure> {
+        let time = OffsetDateTime::from_unix_timestamp_nanos(moment.as_nanosecond())
+            .map_err(|error| Failure::broken("a time", error))?;
+        Ok(Self(PrimitiveDateTime::new(time.date(), time.time())))
+    }
+
     pub fn plus_days(self, days: i64) -> Self {
         Self(self.0 + Duration::days(days))
     }
@@ -36,6 +45,12 @@ impl Time {
     /// How long ago `earlier` was. Negative if it is later.
     pub fn since(self, earlier: Self) -> Duration {
         self.0 - earlier.0
+    }
+
+    /// The same moment, for finding the day it is in some time zone (`dates.rs`).
+    pub fn moment(self) -> Timestamp {
+        Timestamp::from_nanosecond(self.0.assume_utc().unix_timestamp_nanos())
+            .expect("the database's times are in the years 1 to 9999")
     }
 
     /// The text to store. Always with six decimals, as the Python server writes it: SQLite

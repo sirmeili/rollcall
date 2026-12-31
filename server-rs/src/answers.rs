@@ -29,11 +29,11 @@ pub enum Failure {
     NoWriteHeader,
     WrongPassword,
     TooLarge,
-    /// There is nothing at this path.
-    NotFound,
+    /// There is no such thing, or nothing at this path. The text says what.
+    NotFound(&'static str),
     /// The body isn't JSON from this character on.
     NotJson(usize),
-    /// What is wrong with the query's values or the body's fields.
+    /// What is wrong with the values in the URL or the body's fields.
     Invalid(Vec<Problem>),
     /// What is wrong with fields of a form that shows a text beside each: their names, and a
     /// sentence.
@@ -92,7 +92,7 @@ impl IntoResponse for Failure {
             }
             Self::InForm(problems) => detail(StatusCode::UNPROCESSABLE_ENTITY, Form { problems }),
             Self::Refused(status, why) => detail(status, why),
-            Self::NotFound => detail(StatusCode::NOT_FOUND, "Not Found"),
+            Self::NotFound(what) => detail(StatusCode::NOT_FOUND, what),
             Self::Invalid(problems) => detail(StatusCode::UNPROCESSABLE_ENTITY, problems),
             Self::Starting => starting(),
             Self::Broken(reason) => {

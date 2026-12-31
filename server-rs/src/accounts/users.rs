@@ -57,7 +57,7 @@ async fn read_one(database: &mut SqliteConnection, id: i64) -> Result<Json<User>
 }
 
 fn no_such_user() -> Failure {
-    Failure::Refused(StatusCode::NOT_FOUND, "no such user")
+    Failure::NotFound("no such user")
 }
 
 pub async fn list_users(_: Admin, State(app): State<App>) -> Result<Json<Vec<User>>, Failure> {

@@ -1,0 +1,232 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        SELECT\n            event.id AS \"id!\",\n            event.spool_id,\n            product.display_name AS product_name,\n            product.color_rgba,\n            event.type AS kind,\n            event.source,\n            event.occurred_at AS \"occurred_at: Time\",\n            event.recorded_at AS \"recorded_at: Time\",\n            event.flagged AS \"flagged: bool\",\n            event.device_id,\n            device.name AS \"device_name?\",\n            user.username AS \"username?\",\n            machine_token.name AS \"token_name?\",\n            event.payload_json ->> '$.reverts' AS \"reverts?: String\",\n            event.reverted_by,\n            -- Of those in effect, by when they happened.\n            coalesce(event.id = (\n                SELECT id FROM event AS other\n                WHERE other.spool_id = event.spool_id AND other.reverted_by IS NULL\n                  AND other.type IN ('received', 'opened', 'empty')\n                ORDER BY other.occurred_at, other.recorded_at LIMIT 1\n            ), 0) AS \"is_the_spools_first!: bool\",\n            event.reviewed_at AS \"reviewed_at: Time\",\n            reviewer.username AS \"reviewed_by_user?\",\n            reviewer_token.name AS \"reviewed_by_token?\"\n        FROM json_each(?) AS wanted\n        JOIN event ON event.id = wanted.value\n        JOIN spool ON spool.id = event.spool_id\n        JOIN product ON product.id = spool.product_id\n        LEFT JOIN device ON device.id = event.device_id\n        LEFT JOIN user ON user.id = event.user_id\n        LEFT JOIN machine_token ON machine_token.id = event.machine_token_id\n        LEFT JOIN user AS reviewer ON reviewer.id = event.reviewed_by\n        LEFT JOIN machine_token AS reviewer_token\n            ON reviewer_token.id = event.reviewed_by_token_id\n        ORDER BY event.recorded_at DESC, event.id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "spool_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "spool_id"
+          }
+        }
+      },
+      {
+        "name": "product_name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "name": "color_rgba",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "color_rgba"
+          }
+        }
+      },
+      {
+        "name": "kind",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "name": "source",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "source"
+          }
+        }
+      },
+      {
+        "name": "occurred_at: Time",
+        "ordinal": 6,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "occurred_at"
+          }
+        }
+      },
+      {
+        "name": "recorded_at: Time",
+        "ordinal": 7,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "recorded_at"
+          }
+        }
+      },
+      {
+        "name": "flagged: bool",
+        "ordinal": 8,
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "flagged"
+          }
+        }
+      },
+      {
+        "name": "device_id",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "device_id"
+          }
+        }
+      },
+      {
+        "name": "device_name?",
+        "ordinal": 10,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "device",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "username?",
+        "ordinal": 11,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "token_name?",
+        "ordinal": 12,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "machine_token",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "reverts?: String",
+        "ordinal": 13,
+        "type_info": "Null",
+        "origin": "Expression"
+      },
+      {
+        "name": "reverted_by",
+        "ordinal": 14,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "reverted_by"
+          }
+        }
+      },
+      {
+        "name": "is_the_spools_first!: bool",
+        "ordinal": 15,
+        "type_info": "Null",
+        "origin": "Expression"
+      },
+      {
+        "name": "reviewed_at: Time",
+        "ordinal": 16,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "reviewed_at"
+          }
+        }
+      },
+      {
+        "name": "reviewed_by_user?",
+        "ordinal": 17,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "reviewed_by_token?",
+        "ordinal": 18,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "machine_token",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      null,
+      true,
+      null,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "255f9463133a95607fcadae72456778869985aafa0fcdb54d33193e86af69ad6"
+}

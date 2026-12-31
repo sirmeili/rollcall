@@ -67,7 +67,7 @@ pub async fn read(database: &mut SqliteConnection, user_id: i64, app: &App) -> R
         has_requests: user.has_requests,
     };
     let set = &app.settings;
-    let time_zone = saved::text(&mut *database, "tz", set.time_zone.as_deref()).await?;
+    let time_zone = saved::time_zone(&mut *database, set).await?;
     let currency = saved::text(&mut *database, "currency", Some(&set.currency)).await?;
     let smtp_host = saved::text(&mut *database, "smtp_host", set.smtp_host.as_deref()).await?;
     Ok(Me {
@@ -76,7 +76,7 @@ pub async fn read(database: &mut SqliteConnection, user_id: i64, app: &App) -> R
         role: user.role,
         requester: user.requester,
         email: user.email,
-        time_zone: time_zone.unwrap_or("UTC".to_owned()),
+        time_zone,
         currency: currency.unwrap_or("USD".to_owned()),
         has_requests: user.has_requests,
         notifications: settings(database, &person).await?,

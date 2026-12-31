@@ -5,7 +5,7 @@ the catalog" product linked to that color is filled in rather than a new product
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, listed_spools, scan, signed_in
+from api_helpers import CSRF, listed_spools, scan, shown_products, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import refresh
@@ -35,7 +35,7 @@ def _from_the_catalog(editor: TestClient, color: str, spools: int = 1) -> dict[s
 
 
 def _products(client: TestClient) -> list[dict[str, Any]]:
-    return client.get(PRODUCTS, headers=admin()).json()
+    return shown_products(client)
 
 
 def test_the_first_scan_fills_in_the_from_the_catalog_product(
