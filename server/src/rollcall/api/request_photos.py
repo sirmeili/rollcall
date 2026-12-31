@@ -9,6 +9,7 @@ never treats it as anything else.
 """
 
 from typing import Annotated
+from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
@@ -16,7 +17,6 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from starlette.requests import ClientDisconnect
 
-from rollcall.api.request_files import content_disposition
 from rollcall.api.request_schemas import PhotosIn, PhotoUploadOut, RequestOut
 from rollcall.api.request_views import request_out
 from rollcall.api.requests import PhotosCaller, Requests, RequestsCaller
@@ -25,6 +25,12 @@ from rollcall.print_requests.interface import FILE_NAME_MAX
 PHOTO_UPLOAD_PATH = "/requests/photo-uploads"
 
 router = APIRouter(tags=["requests"])
+
+
+def content_disposition(name: str, disposition: str) -> str:
+    """An attachment or inline content named `name`, with an ASCII fallback for older clients."""
+    fallback = "".join(ch if ch.isascii() and ch not in '"\\' else "_" for ch in name)
+    return f"{disposition}; filename=\"{fallback}\"; filename*=UTF-8''{quote(name, safe='')}"
 
 
 @router.post(PHOTO_UPLOAD_PATH, response_model=PhotoUploadOut, status_code=201)

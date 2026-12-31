@@ -5,15 +5,20 @@ use axum::http::header::{
     CONTENT_LENGTH, CONTENT_SECURITY_POLICY, REFERRER_POLICY, SET_COOKIE, X_CONTENT_TYPE_OPTIONS,
     X_FRAME_OPTIONS,
 };
-use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode};
+use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 
 use crate::answers::Failure;
+use crate::body::UploadBody;
 use crate::callers::RenewedCookie;
 
-/// The largest body a request may have, in bytes. The routes that take a file aren't here yet.
+/// The largest body a request may have, in bytes, unless it is a file.
 pub const LARGEST_BODY: usize = 16 * 1024;
+/// The largest model file. Cloudflare lets no more than 100 MB through.
+pub const LARGEST_MODEL_FILE: usize = 95 * 1024 * 1024;
+/// Where a file is sent to, and the largest that may be.
+const FILES: [(&str, usize); 1] = [("/api/v1/requests/uploads", LARGEST_MODEL_FILE)];
 
 pub const POLICY: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; \
      img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; \
@@ -34,6 +39,8 @@ pub async fn around(mut request: Request, next: Next) -> Response {
     request.extensions_mut().insert(renewed.clone());
 
     let mut answer = if is_too_large(&request) {
+        // Dropping this reads the rest, or the client wouldn't see the answer.
+        drop(UploadBody::new(request.into_body()));
         Failure::TooLarge.into_response()
     } else {
         next.run(request).await
@@ -60,12 +67,20 @@ pub fn add_headers(headers: &mut HeaderMap) {
     }
 }
 
+fn largest(request: &Request) -> usize {
+    let file = FILES.iter().find(|(path, _)| *path == request.uri().path());
+    match file {
+        Some((_, largest)) if request.method() == Method::POST => *largest,
+        _ => LARGEST_BODY,
+    }
+}
+
 /// Going by the length the request declares. A body without one is counted as it is read
-/// (sent.rs).
+/// (sent.rs, print_requests/uploading.rs).
 fn is_too_large(request: &Request) -> bool {
     let Some(length) = request.headers().get(CONTENT_LENGTH) else {
         return false;
     };
     let length: Option<usize> = length.to_str().ok().and_then(|text| text.parse().ok());
-    length.is_none_or(|length| length > LARGEST_BODY)
+    length.is_none_or(|length| length > largest(request))
 }

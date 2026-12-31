@@ -60,7 +60,6 @@ def allowed(gate: Gate) -> Callable[..., Principal]:
 
 
 RequestsCaller = Annotated[Principal, Depends(allowed(Gate.OPEN))]
-SubmittingCaller = Annotated[Principal, Depends(allowed(Gate.SUBMIT))]
 PhotosCaller = Annotated[Principal, Depends(allowed(Gate.PHOTOS))]
 PrintingCaller = Annotated[Principal, Depends(allowed(Gate.PRINTING))]
 

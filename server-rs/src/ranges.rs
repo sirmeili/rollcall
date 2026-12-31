@@ -1,5 +1,8 @@
 //! Reading a `Range` header, which asks for parts of a file, such as `bytes=0-99,200-`.
 
+use axum::http::HeaderMap;
+use axum::http::header::{HeaderName, IF_RANGE, RANGE};
+
 use crate::numbers::whole_number;
 
 /// A request for more parts than this gets the whole file.
@@ -15,7 +18,25 @@ pub enum Ranges {
     Mistake(&'static str),
 }
 
-pub fn read(header: &str, size: usize) -> Ranges {
+/// What a request asks for of a file of this size. With the `ETag` and the date of the file that it
+/// has a part of, it gets another part only if the file is still that one.
+pub fn asked_for(request: &HeaderMap, size: usize, tag: &str, last_modified: &str) -> Ranges {
+    let is_same = !request.contains_key(IF_RANGE)
+        || [tag, last_modified].contains(&header(request, &IF_RANGE));
+    if request.contains_key(RANGE) && is_same {
+        read(header(request, &RANGE), size)
+    } else {
+        Ranges::All
+    }
+}
+
+/// A request header's value, or an empty text without one that can be read.
+pub fn header<'a>(request: &'a HeaderMap, name: &HeaderName) -> &'a str {
+    let value = request.get(name).and_then(|value| value.to_str().ok());
+    value.unwrap_or_default()
+}
+
+fn read(header: &str, size: usize) -> Ranges {
     let Some((unit, ranges)) = header.split_once('=') else {
         return Ranges::Mistake("Malformed range header.");
     };

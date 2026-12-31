@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM request_upload WHERE created_at < ? RETURNING stored_name",
+  "describe": {
+    "columns": [
+      {
+        "name": "stored_name",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "request_upload",
+            "name": "stored_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "21ca40db2a511e4e918daa4ea24a35e9246dffce1db42b1cedf52dc7faac7b3d"
+}

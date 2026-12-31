@@ -1,0 +1,30 @@
+---
+source: tests/model_uploads.rs
+expression: said
+---
+nothing
+422 {"detail":{"problems":{"file":"That isn't a 3MF or STL file. Upload a .3mf or .stl model."}}}
+
+a text
+422 {"detail":{"problems":{"file":"That isn't a 3MF or STL file. Upload a .3mf or .stl model."}}}
+
+a zip without a model
+422 {"detail":{"problems":{"file":"That isn't a 3MF or STL file. Upload a .3mf or .stl model."}}}
+
+an empty zip
+422 {"detail":{"problems":{"file":"That isn't a 3MF or STL file. Upload a .3mf or .stl model."}}}
+
+a zip that ends early
+422 {"detail":{"problems":{"file":"That isn't a 3MF or STL file. Upload a .3mf or .stl model."}}}
+
+a zip whose directory is broken
+422 {"detail":{"problems":{"file":"That isn't a 3MF or STL file. Upload a .3mf or .stl model."}}}
+
+a binary STL that ends early
+422 {"detail":{"problems":{"file":"That isn't a 3MF or STL file. Upload a .3mf or .stl model."}}}
+
+a short file
+422 {"detail":{"problems":{"file":"That isn't a 3MF or STL file. Upload a .3mf or .stl model."}}}
+
+a page
+422 {"detail":{"problems":{"file":"That isn't a 3MF or STL file. Upload a .3mf or .stl model."}}}

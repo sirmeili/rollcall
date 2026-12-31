@@ -1,0 +1,27 @@
+---
+source: tests/model_downloads.rs
+expression: "answer.summary().replace(line, \"<line>\")"
+---
+206 --<line>
+Content-Type: application/octet-stream
+Content-Range: bytes 0-9/57
+
+solid cube
+--<line>
+Content-Type: application/octet-stream
+Content-Range: bytes 50-56/57
+
+d cube
+
+--<line>--
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 255
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: multipart/byteranges; boundary=<line>
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1

@@ -1,0 +1,61 @@
+---
+source: tests/model_reading.rs
+expression: details
+---
+{
+  "parser_version": 1,
+  "slicer": {
+    "name": "BambuStudio",
+    "version": "02.09.01.70"
+  },
+  "sliced": true,
+  "plates": [
+    {
+      "number": 1,
+      "seconds": 774,
+      "grams": 4,
+      "objects": [
+        "tile.stl"
+      ]
+    }
+  ],
+  "model_filaments": [
+    {
+      "number": 1,
+      "type": "PLA",
+      "color": "8E9089",
+      "grams": 3,
+      "similar": []
+    },
+    {
+      "number": 2,
+      "type": "PLA",
+      "color": "000000",
+      "grams": 1,
+      "similar": [
+        {
+          "product_id": 1,
+          "name": "Black PLA Basic",
+          "hex": "000000",
+          "material": "PLA",
+          "delta_e": 0.0,
+          "sealed": 1,
+          "open": 1,
+          "different_material": false
+        },
+        {
+          "product_id": 4,
+          "name": "Almost black",
+          "hex": "020202",
+          "material": "PETG",
+          "delta_e": 0.3,
+          "sealed": 1,
+          "open": 0,
+          "different_material": true
+        }
+      ]
+    }
+  ],
+  "parts": [],
+  "warnings": []
+}

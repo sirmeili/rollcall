@@ -10,7 +10,6 @@ from collections.abc import Callable
 from datetime import datetime
 from math import ceil
 from typing import Annotated, Any
-from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, FastAPI, Query, Request
 from sqlalchemy import delete
@@ -19,7 +18,7 @@ from sqlalchemy.orm import Session
 from rollcall.api import request_holds, requests
 from rollcall.api.request_schemas import HoldIn, MoveIn, RequestOut, RequestRowOut
 from rollcall.api.request_views import request_out
-from rollcall.api.requests import PrintingCaller, Requests, RequestsCaller, SubmittingCaller
+from rollcall.api.requests import PrintingCaller, Requests, RequestsCaller
 from rollcall.auth import DbSession, Principal
 from rollcall.db.models import Printer, User
 from rollcall.db.request_models import (
@@ -28,7 +27,6 @@ from rollcall.db.request_models import (
     NextToPrint,
     PrintRequest,
     RequestHistory,
-    RequestUpload,
 )
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import HistoryKind, NotificationKind, RequestStatus
@@ -39,6 +37,7 @@ from rollcall.services import holds
 from rollcall.services.catalog_links import load_index
 
 router = APIRouter(prefix="/api/v1/requests")
+SubmittingCaller = Annotated[Principal, Depends(requests.allowed(Gate.SUBMIT))]
 MovingCaller = Annotated[Principal, Depends(requests.allowed(Gate.MOVE))]
 HoldsCaller = Annotated[Principal, Depends(requests.allowed(Gate.HOLDS))]
 Sent = Annotated[dict[str, Any], Body()]
@@ -134,8 +133,6 @@ def submit(
         created_at=now,
         updated_at=now,
     )
-    if sent.get("upload_id"):
-        _take_file(session, request, UUID(sent["upload_id"]))
     session.add(request)
     session.flush()
     request_collections.place(session, caller, request, sent.get("collection_id"), now)
@@ -162,17 +159,6 @@ def _choice(
         choice.catalog_name = color.name
         choice.catalog_hexes = color.hexes
     return choice
-
-
-def _take_file(session: Session, request: PrintRequest, upload_id: UUID) -> None:
-    upload = session.get_one(RequestUpload, upload_id)
-    request.file_stored_name = upload.stored_name
-    request.file_name = upload.file_name
-    request.file_size = upload.size
-    request.file_sha256 = upload.sha256
-    request.file_kind = upload.kind
-    request.model_details = upload.model_details
-    session.delete(upload)
 
 
 def _new_request(request: PrintRequest) -> Notification:

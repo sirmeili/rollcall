@@ -1,0 +1,318 @@
+---
+source: tests/model_downloads.rs
+expression: said
+---
+[("Range", "bytes=0-4")]
+206 solid
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 5
+content-range: bytes 0-4/57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/octet-stream
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("Range", "bytes=6-")]
+206 cube
+  facet normal 0 0 1
+  endfacet
+endsolid cube
+
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 51
+content-range: bytes 6-56/57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/octet-stream
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("Range", "bytes=-6")]
+206  cube
+
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 6
+content-range: bytes 51-56/57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/octet-stream
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("Range", "bytes=-600")]
+206 solid cube
+  facet normal 0 0 1
+  endfacet
+endsolid cube
+
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 57
+content-range: bytes 0-56/57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/octet-stream
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("Range", "bytes=50-600")]
+206 d cube
+
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 7
+content-range: bytes 50-56/57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/octet-stream
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("Range", " Bytes = 3 - 4 , x")]
+206 id
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 2
+content-range: bytes 3-4/57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/octet-stream
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("Range", "bytes=0-4,5-9")]
+206 solid cube
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 10
+content-range: bytes 0-9/57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/octet-stream
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("Range", "bytes=57-")]
+416 
+content-length: 0
+content-range: bytes */57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("Range", "bytes=0-4,57-")]
+416 
+content-length: 0
+content-range: bytes */57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("Range", "bytes=4-0")]
+400 Range header: start must be less than end
+content-length: 41
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("Range", "bytes=")]
+400 Range header: range must be requested
+content-length: 37
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("Range", "bytes")]
+400 Malformed range header.
+content-length: 23
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("Range", "lines=0-4")]
+400 Only support bytes range
+content-length: 24
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("Range", "bytes=0-4"), ("If-Range", "\"3919687f4388b03b4d7591736e0414b2\"")]
+206 solid
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 5
+content-range: bytes 0-4/57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/octet-stream
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("Range", "bytes=0-4"), ("If-Range", "Sun, 01 Nov 2026 23:59:59 GMT")]
+206 solid
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 5
+content-range: bytes 0-4/57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/octet-stream
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("Range", "bytes=0-4"), ("If-Range", "\"another\"")]
+200 solid cube
+  facet normal 0 0 1
+  endfacet
+endsolid cube
+
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/octet-stream
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("Range", "bytes=0-4"), ("If-Range", "W/\"3919687f4388b03b4d7591736e0414b2\"")]
+200 solid cube
+  facet normal 0 0 1
+  endfacet
+endsolid cube
+
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/octet-stream
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("If-None-Match", "\"3919687f4388b03b4d7591736e0414b2\"")]
+200 solid cube
+  facet normal 0 0 1
+  endfacet
+endsolid cube
+
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/octet-stream
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("If-None-Match", "*")]
+200 solid cube
+  facet normal 0 0 1
+  endfacet
+endsolid cube
+
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/octet-stream
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("If-Modified-Since", "Sun, 01 Nov 2026 23:59:59 GMT")]
+200 solid cube
+  facet normal 0 0 1
+  endfacet
+endsolid cube
+
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/octet-stream
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+[("If-Match", "\"another\"")]
+200 solid cube
+  facet normal 0 0 1
+  endfacet
+endsolid cube
+
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/octet-stream
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
