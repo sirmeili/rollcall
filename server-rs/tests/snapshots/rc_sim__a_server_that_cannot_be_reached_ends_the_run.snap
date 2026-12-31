@@ -1,0 +1,33 @@
+---
+source: tests/rc_sim.rs
+expression: output
+---
+$ --server http://nothing
+exit code 1
+--- stdout
+--- stderr
+a.bin: cannot reach the server: <urlopen error [Errno 111] Connection refused>
+
+$ --server http://nowhere.invalid
+exit code 1
+--- stdout
+--- stderr
+a.bin: cannot reach the server: <urlopen error [Errno -2] Name or service not known>
+
+$ --server file:///etc/passwd
+exit code 1
+--- stdout
+--- stderr
+a.bin: cannot reach the server: the server URL must start with http:// or https://
+
+$ --server ftp://example.com/x
+exit code 1
+--- stdout
+--- stderr
+a.bin: cannot reach the server: the server URL must start with http:// or https://
+
+$ --server localhost:8000
+exit code 1
+--- stdout
+--- stderr
+a.bin: cannot reach the server: the server URL must start with http:// or https://

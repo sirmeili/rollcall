@@ -1,0 +1,12 @@
+usage: rc-sim [-h] {scan,generate,check-salt} ...
+
+RollCall scan simulator
+
+positional arguments:
+  {scan,generate,check-salt}
+    scan                send tag dumps to the server as scans
+    generate            write a synthetic tag image
+    check-salt          check BAMBU_KDF_SALT against the keys in saved dumps
+
+options:
+  -h, --help            show this help message and exit

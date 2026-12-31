@@ -1,0 +1,13 @@
+---
+source: tests/rc_sim.rs
+expression: output
+---
+exit code 1
+--- stdout
+********-PLA_Basic-Black.bin: ok | PLA Basic #000000 | new spool | unknown | keys: received / opened / empty | suggested: received
+good.bin: ok | PLA Basic #000000 | new spool | unknown | keys: received / opened / empty | suggested: received
+--- stderr
+********-broken.bin: must be a 1024-byte tag image
+********_missing.bin: not a file
+: not a file
+********.*: no files match

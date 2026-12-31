@@ -1,0 +1,10 @@
+---
+source: tests/rc_printer.rs
+expression: "summary(&ran, &broker).replace(file, \"[file]\")"
+---
+exit code 0
+--- stdout
+P1S: certificate [certificate]..., 1 messages
+No AMS in the report.
+Saved the redacted messages to [file]
+--- stderr

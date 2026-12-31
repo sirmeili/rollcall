@@ -1,0 +1,17 @@
+usage: rc-sim generate [-h] [--material-id MATERIAL_ID]
+                       [--variant-id VARIANT_ID] [--type FILAMENT_TYPE]
+                       [--detailed-type DETAILED_TYPE] [--color COLOR]
+                       [--force]
+                       output
+
+positional arguments:
+  output
+
+options:
+  -h, --help            show this help message and exit
+  --material-id MATERIAL_ID
+  --variant-id VARIANT_ID
+  --type FILAMENT_TYPE
+  --detailed-type DETAILED_TYPE
+  --color COLOR         RGBA hex
+  --force               overwrite an existing file

@@ -1,6 +1,5 @@
-"""The settings in use, for command-line tools that run beside the server (`rc-ha check`,
-`rc-sim check-salt`, `rc-printer check`): a value saved in the app wins over `.env`, as in
-the server.
+"""The settings in use, for a command-line tool that runs beside the server (`rc-ha check`): a
+value saved in the app wins over `.env`, as in the server.
 
 The server's database and key are only read. Nothing is created or upgraded, and without
 the key, saved secrets count as unreadable.
@@ -44,13 +43,13 @@ def empty_sessions() -> sessionmaker[Session]:
     return create_session_factory(engine)
 
 
-def open_database(settings: Settings, table: str = "setting") -> sessionmaker[Session] | None:
-    """The server's database, if it exists and has `table` (so it is new enough)."""
+def open_database(settings: Settings) -> sessionmaker[Session] | None:
+    """The server's database, if it exists and has saved settings (so it is new enough)."""
     path = database_file(settings.database_url)
     if path is None or not path.exists():
         return None
     engine = create_db_engine(settings.database_url)
-    if not sql_inspect(engine).has_table(table):
+    if not sql_inspect(engine).has_table("setting"):
         return None
     return create_session_factory(engine)
 

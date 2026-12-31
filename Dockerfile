@@ -34,6 +34,8 @@ RUN uv sync --locked --no-dev --no-editable
 # the lint and coverage tools it lists. Debian's release is the final image's, for its glibc.
 # An approved exception: listed in CODING_STANDARDS.md, Approved exceptions.
 FROM rust:1.99.1-slim-trixie@sha256:f6c4a35d21dbb3c89d7a8d056c193e94fc09037f2b58dd858b09c39a47dd02d7 AS front-door
+# OpenSSL's headers. The library itself is in the final image, where Python uses it too.
+RUN apt-get update && apt-get install --yes --no-install-recommends libssl-dev pkg-config
 WORKDIR /src/server-rs
 COPY server-rs/Cargo.toml server-rs/Cargo.lock ./
 # The saved answers about the SQL queries, so that no database is needed here.
@@ -57,6 +59,8 @@ RUN groupadd --system --gid 10001 rollcall \
 COPY --from=server /app/.venv /app/.venv
 COPY --from=web /src/web/build /app/web
 COPY --from=front-door /src/server-rs/target/release/rollcall /usr/local/bin/rollcall
+# The command-line tools are the same program, which finds out from the name what to do.
+RUN for tool in rc-sim rc-fakeprinter rc-printer; do ln -s rollcall "/usr/local/bin/$tool"; done
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     WEB_DIR=/app/web \
