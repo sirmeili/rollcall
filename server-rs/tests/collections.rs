@@ -457,6 +457,37 @@ async fn collections_are_listed_and_filtered() {
     assert_snapshot!(said);
 }
 
+/// Too many labels is the only problem told, even when one of them is too long as well.
+#[tokio::test]
+async fn too_many_labels_is_all_that_is_told() {
+    let desk = queued(1).await;
+    let long = "x".repeat(201);
+    for path in ["", "/totals"] {
+        for at in [0, 20] {
+            let mut labels = vec!["x".to_owned(); 21];
+            labels[at] = long.clone();
+            let query: Vec<String> = labels
+                .iter()
+                .map(|label| format!("label={label}"))
+                .collect();
+            let answer = get(&desk, &desk.rita, &format!("{path}?{}", query.join("&"))).await;
+            assert_eq!(answer.status, 422, "{}", answer.text);
+            let body: Value = serde_json::from_str(&answer.text).unwrap();
+            let told: Vec<(Value, Value)> = body["detail"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|problem| (problem["type"].clone(), problem["loc"].clone()))
+                .collect();
+            assert_eq!(
+                told,
+                [(json!("too_long"), json!(["query", "label"]))],
+                "{path} {at}"
+            );
+        }
+    }
+}
+
 /// Made, renamed, something put in, or a print job in it ended. The newest is first.
 #[tokio::test]
 async fn a_collection_with_news_comes_first() {

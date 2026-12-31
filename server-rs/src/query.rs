@@ -191,6 +191,15 @@ impl Query {
             .filter(|(key, _)| key == name)
             .map(|(_, value)| value.clone())
             .collect();
+        // Too many is the only problem told, as in FastAPI, which stops at the one over.
+        if given.len() > most {
+            let message = format!(
+                "List should have at most {most} items after validation, not {}",
+                given.len()
+            );
+            self.problem(name, "too_long", message);
+            return given;
+        }
         for (number, text) in given.iter().enumerate() {
             if text.chars().count() > longest {
                 let message = format!("String should have at most {longest} characters");
@@ -202,13 +211,6 @@ impl Query {
                 self.problems
                     .push(Problem::new("string_too_long", place, message));
             }
-        }
-        if given.len() > most {
-            let message = format!(
-                "List should have at most {most} items after validation, not {}",
-                given.len()
-            );
-            self.problem(name, "too_long", message);
         }
         given
     }
