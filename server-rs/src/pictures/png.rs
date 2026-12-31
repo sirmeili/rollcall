@@ -5,7 +5,7 @@ use std::io::Cursor;
 use png::{BitDepth, ColorType, Compression, Decoder, Encoder, Filter, Info, Transformations};
 
 use super::held::Held;
-use super::pixels::{Kind, Palette, Pixels};
+use super::pixels::{Kind, Pixels};
 use super::{Mistake, check_size};
 use crate::decoder::from_hex;
 
@@ -45,10 +45,7 @@ pub fn read(file: &[u8]) -> Result<(Pixels, Held), Mistake> {
             // A number without a color is black.
             let most = data.iter().max().map_or(0, |most| usize::from(*most) + 1);
             colors.resize(colors.len().max(most * 3), 0);
-            Kind::Palette(Palette {
-                colors,
-                alphas: info.trns.as_deref().unwrap_or_default().to_vec(),
-            })
+            Kind::Palette(colors)
         }
     };
     let pixels = Pixels {
@@ -100,7 +97,11 @@ fn in_exif_text(info: &Info) -> Option<Held> {
         packed.get_text().ok()?
     } else {
         let texts = &info.uncompressed_latin1_text;
-        texts.iter().find(|text| text.keyword == KEYWORD)?.text.clone()
+        texts
+            .iter()
+            .find(|text| text.keyword == KEYWORD)?
+            .text
+            .clone()
     };
     let data: String = text.lines().skip(3).map(str::trim).collect();
     Held::in_exif(&from_hex(&data).ok()?)
@@ -112,21 +113,19 @@ pub fn write(pixels: &Pixels) -> Result<Vec<u8>, Mistake> {
     let mut encoder = Encoder::new(&mut file, pixels.width, pixels.height);
     encoder.set_depth(BitDepth::Eight);
     encoder.set_compression(Compression::Balanced);
-    encoder.set_color(match &pixels.kind {
+    let color = match &pixels.kind {
         Kind::Grey => ColorType::Grayscale,
         Kind::GreyAlpha => ColorType::GrayscaleAlpha,
         Kind::Rgb => ColorType::Rgb,
         Kind::Rgba => ColorType::Rgba,
-        Kind::Palette(palette) => {
-            encoder.set_palette(&palette.colors);
-            if !palette.alphas.is_empty() {
-                encoder.set_trns(&palette.alphas);
-            }
+        Kind::Palette(colors) => {
+            encoder.set_palette(colors);
             // The other filters are for shades that are close to each other.
             encoder.set_filter(Filter::NoFilter);
             ColorType::Indexed
         }
-    });
+    };
+    encoder.set_color(color);
     let mut writer = encoder.write_header().map_err(not_written)?;
     writer.write_image_data(&pixels.data).map_err(not_written)?;
     writer.finish().map_err(not_written)?;

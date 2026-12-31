@@ -113,7 +113,7 @@ pub async fn add_photos(
 
 /// `DELETE /api/v1/requests/{id}/photos/{photo}`
 pub async fn remove_photo(
-    ChangesPhotos { caller, user }: ChangesPhotos,
+    ChangesPhotos { caller, .. }: ChangesPhotos,
     State(app): State<App>,
     uri: Uri,
 ) -> Answer {

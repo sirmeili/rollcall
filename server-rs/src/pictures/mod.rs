@@ -13,7 +13,6 @@ mod png;
 use image::DynamicImage;
 use image::imageops::FilterType;
 
-use held::Held;
 use pixels::Pixels;
 
 /// A small file can say that it is a huge picture, so this is checked before its pixels are read.

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO request_photo (id, stored_name, email_stored_name, uploaded_by, uploaded_at,\n                                    file_name)\n         VALUES (?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "7bc3de5f96c76ae611094db204b294937dd789cb2ae8aa88c1026d82ef9d5e4b"
+}

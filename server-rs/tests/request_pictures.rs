@@ -108,6 +108,22 @@ async fn each_kind_of_jpeg_and_png_is_taken() {
     }
 }
 
+/// Unlike the Python server, which failed on the first, and showed the second as mostly white in
+/// the email.
+#[tokio::test]
+async fn two_pictures_in_a_jpeg_and_deep_shades_of_grey_are_taken() {
+    let desk = Desk::new().await;
+    for (name, format, colors) in [
+        ("two-pictures.jpg", Jpeg, [RED, GREEN, BLUE, WHITE]),
+        ("deep-grey.png", Png, GREYS),
+    ] {
+        let [full, email] = kept(&desk, of_file(name)).await;
+        assert_eq!(full.format, format, "{name}");
+        full.assert_shows(colors);
+        email.assert_shows(colors);
+    }
+}
+
 /// What can be seen through stays so, and is laid over white in the email.
 #[tokio::test]
 async fn a_png_that_is_see_through_stays_so() {
@@ -115,18 +131,14 @@ async fn a_png_that_is_see_through_stays_so() {
     let clear = see_through_png([0, 0, 0, 0]);
     let half = see_through_png([100, 20, 0, 128]);
     let grey = GREYS.map(|[grey, ..]| [grey, grey, grey, 255]);
-    let palette = [RED, GREEN, BLUE, WHITE].map(|[red, green, blue]| [red, green, blue, 255]);
-    let palette_full = {
-        let mut colors = palette;
-        colors[2][3] = 128;
-        colors
-    };
-    let palette_email = [RED, GREEN, [142, 152, 227], WHITE];
+    // Except with a palette, though this one has a color that is half see-through.
+    let palette = [RED, GREEN, BLUE, WHITE];
+    let opaque = palette.map(|[red, green, blue]| [red, green, blue, 255]);
     for (content, in_full, in_email) in [
         (clear, [[0, 0, 0, 0]; 4], [[255; 3]; 4]),
         (half, [[100, 20, 0, 128]; 4], [[177, 137, 127]; 4]),
         (of_file("grey-alpha.png"), grey, GREYS),
-        (of_file("palette.png"), palette_full, palette_email),
+        (of_file("palette.png"), opaque, palette),
     ] {
         let [full, email] = kept(&desk, content).await;
         full.assert_is(in_full);

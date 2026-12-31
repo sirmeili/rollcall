@@ -113,7 +113,10 @@ mod tests {
     #[test]
     fn exif_says_it_in_either_byte_order() {
         assert_eq!(Held::in_exif(&exif(3, [0, 6, 0, 0])), Some(Held::Left));
-        assert_eq!(Held::in_exif(&exif(4, [0, 0, 0, 3])), Some(Held::UpsideDown));
+        assert_eq!(
+            Held::in_exif(&exif(4, [0, 0, 0, 3])),
+            Some(Held::UpsideDown)
+        );
         let little = b"Exif\0\0II\x2a\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x08\0\0\0";
         assert_eq!(Held::in_exif(little), Some(Held::Right));
         // A number that means nothing.

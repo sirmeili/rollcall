@@ -14,14 +14,17 @@ pub fn clean(name: &str, otherwise: &str) -> String {
     // What Python doesn't print: control characters, and every space but the plain one.
     static UNSEEN: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"[\p{C}\p{Z}--\x20]").expect("it is always the same"));
-    static UNSAFE: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"[^\p{L}\p{N}_ .()+,=@-]").expect("it is always the same")
-    });
+    static UNSAFE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"[^\p{L}\p{N}_ .()+,=@-]").expect("it is always the same"));
     let base = name.rsplit(['/', '\\']).next().unwrap_or_default();
     let base: String = base.nfc().collect();
     let seen = UNSEEN.replace_all(&base, "");
     let safe = UNSAFE.replace_all(&seen, "_");
-    let kept: String = safe.trim_matches([' ', '.']).chars().take(LONGEST_NAME).collect();
+    let kept: String = safe
+        .trim_matches([' ', '.'])
+        .chars()
+        .take(LONGEST_NAME)
+        .collect();
     if kept.is_empty() {
         otherwise.to_owned()
     } else {

@@ -37,11 +37,7 @@ pub async fn around(request: Request, next: Next) -> Response {
 
 /// The same for a route that takes a file of at most `largest` bytes. If the answer comes before
 /// all of it was read, the client is still sending, and gets to read the answer (body.rs).
-pub async fn around_upload(
-    State(largest): State<usize>,
-    request: Request,
-    next: Next,
-) -> Response {
+pub async fn around_upload(State(largest): State<usize>, request: Request, next: Next) -> Response {
     let request = request.map(|body| Body::new(UploadBody::new(body)));
     around_with(largest, request, next).await
 }

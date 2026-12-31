@@ -34,9 +34,9 @@ use crate::health::get_health;
 use crate::inventory::{get_inventory, get_product};
 use crate::mail::{MailSender, get_status, send_test_email};
 use crate::print_requests::{
-    LARGEST_PHOTO, add_photos, get_photo, remove_photo, upload_photo,
-    add_hold, change_hold, change_priority, count_requests, edit, get_request, list_requests,
-    mark_next_to_print, move_request, remove_hold, set_grams, set_job_count, submit,
+    LARGEST_PHOTO, add_hold, add_photos, change_hold, change_priority, count_requests, edit,
+    get_photo, get_request, list_requests, mark_next_to_print, move_request, remove_hold,
+    remove_photo, set_grams, set_job_count, submit, upload_photo,
 };
 use crate::products::{add_product, list_products, update_product};
 use crate::push::{PushSender, VapidKeys, get_config, register, remove, send_test};

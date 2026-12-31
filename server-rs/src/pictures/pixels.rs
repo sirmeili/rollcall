@@ -17,15 +17,9 @@ pub enum Kind {
     GreyAlpha,
     Rgb,
     Rgba,
-    /// The number of one of these colors.
-    Palette(Palette),
-}
-
-pub struct Palette {
-    /// Three bytes for each.
-    pub colors: Vec<u8>,
-    /// How opaque each is. Those it leaves out are wholly so.
-    pub alphas: Vec<u8>,
+    /// The number of one of these colors, which have three bytes each. A palette can also say how
+    /// opaque each color is, but that isn't kept.
+    Palette(Vec<u8>),
 }
 
 impl Kind {
@@ -87,15 +81,15 @@ impl Pixels {
             Kind::Rgba => {
                 self.each(|pixel| [0, 1, 2].map(|color| over_white(pixel[color], pixel[3])))
             }
-            Kind::Palette(palette) => {
-                // Worked out once for each color. A number without a color is black.
-                let mut colors = [[0; 3]; 256];
-                let known = palette.colors.as_chunks::<3>().0;
-                for (number, (shown, color)) in colors.iter_mut().zip(known).enumerate() {
-                    let alpha = palette.alphas.get(number).copied().unwrap_or(255);
-                    *shown = color.map(|color| over_white(color, alpha));
-                }
-                self.each(|pixel| colors[usize::from(pixel[0])])
+            Kind::Palette(colors) => {
+                let colors = colors.as_chunks::<3>().0;
+                // A number without a color is black.
+                self.each(|pixel| {
+                    colors
+                        .get(usize::from(pixel[0]))
+                        .copied()
+                        .unwrap_or_default()
+                })
             }
         };
         Self {
