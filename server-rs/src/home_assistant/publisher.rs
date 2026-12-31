@@ -167,17 +167,18 @@ impl Link {
                         session.publish_and_wait(&topic, &payload, true).await?;
                     }
                     published = current;
+                    // Only a look that read the database knows what is still published. The
+                    // stale ones wait for the next that does.
+                    for topic in std::mem::take(&mut stale) {
+                        if published.iter().all(|(current, _)| *current != topic) {
+                            session.publish_and_wait(&topic, "", true).await?;
+                        }
+                    }
                 }
                 Err(failure) => {
                     eprintln!(
                         "rollcall: Home Assistant MQTT: could not read the database: {failure:?}"
                     );
-                }
-            }
-            let stale_now = std::mem::take(&mut stale);
-            for topic in stale_now {
-                if published.iter().all(|(current, _)| *current != topic) {
-                    session.publish_and_wait(&topic, "", true).await?;
                 }
             }
             resend = self.wait(&mut session, &mut stale).await?;

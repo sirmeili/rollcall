@@ -190,3 +190,49 @@ async fn a_broker_that_refuses_is_tried_again_after_longer_and_longer() {
     app.home_assistant().stop().await;
     assert_eq!(status(&app)["mqtt"], "off");
 }
+
+/// Retained messages are cleared only after a look that read the database: one that could not
+/// read it knows nothing of what is still published, and clearing would remove every entity from
+/// Home Assistant.
+#[tokio::test]
+async fn a_look_that_can_t_read_the_database_clears_nothing() {
+    let broker = FakeHaBroker::start();
+    let current = ["rollcall/status", "rollcall/totals"];
+    let old = "homeassistant/sensor/rollcall/product_1_sealed/config";
+    for topic in current.into_iter().chain([old]) {
+        broker.publish(topic, "{}", true);
+    }
+    let settings = broker.settings();
+    let app = InProcess::start_with(&borrowed(&settings)).await;
+    app.sql("ALTER TABLE spool RENAME TO hidden").await;
+    app.start_home_assistant().await;
+    let cleared = || {
+        let sent = broker.sent();
+        let empty = sent.iter().filter(|it| it.payload.is_empty());
+        empty.map(|it| it.topic.clone()).collect::<Vec<_>>()
+    };
+
+    wait_until("the first look", || {
+        broker.connected() == 1 && app.clock.waiting() == WAITING
+    })
+    .await;
+    for _ in 0..2 {
+        tokio::time::sleep(A_MOMENT).await;
+        app.clock.pass(Duration::seconds(5));
+        tokio::time::sleep(A_MOMENT).await;
+        wait_until("the next look", || app.clock.waiting() == WAITING).await;
+    }
+    assert_eq!(cleared(), Vec::<String>::new());
+
+    app.sql("ALTER TABLE hidden RENAME TO spool").await;
+    app.clock.pass(Duration::seconds(5));
+    wait_until("the old entity cleared", || {
+        !broker.retained().contains_key(old)
+    })
+    .await;
+    assert_eq!(cleared(), [old]);
+    for topic in current {
+        assert_ne!(broker.retained()[topic], "", "{topic}");
+    }
+    app.home_assistant().stop().await;
+}
