@@ -1,0 +1,12 @@
+---
+source: tests/home_assistant_settings.rs
+expression: said
+---
+a wrong password: {"mqtt":"refused","events":"ok"}
+a bad user name: {"mqtt":"refused","events":"ok"}
+another refusal: {"mqtt":"error","events":"ok"}
+nothing there: {"mqtt":"unreachable","events":"ok"}
+a wrong token: {"mqtt":"ok","events":"refused"}
+no Home Assistant there: {"mqtt":"ok","events":"unreachable"}
+an error: {"mqtt":"ok","events":"error"}
+a redirect: {"mqtt":"ok","events":"error"}

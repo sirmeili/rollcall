@@ -1,0 +1,51 @@
+---
+source: tests/home_assistant.rs
+expression: shown
+---
+[
+  {
+    "type": "rollcall_spool_received",
+    "data": {
+      "event_id": "event_id",
+      "spool_id": 1,
+      "product_id": 1,
+      "product": "PLA Basic #FF8000",
+      "filament_type": "PLA",
+      "color": "#FF8000",
+      "state": "state",
+      "source": "scanner",
+      "flagged": false,
+      "occurred_at": "occurred_at"
+    }
+  },
+  {
+    "type": "rollcall_spool_opened",
+    "data": {
+      "event_id": "event_id",
+      "spool_id": 1,
+      "product_id": 1,
+      "product": "PLA Basic #FF8000",
+      "filament_type": "PLA",
+      "color": "#FF8000",
+      "state": "state",
+      "source": "ui",
+      "flagged": false,
+      "occurred_at": "occurred_at"
+    }
+  },
+  {
+    "type": "rollcall_spool_emptied",
+    "data": {
+      "event_id": "event_id",
+      "spool_id": 1,
+      "product_id": 1,
+      "product": "PLA Basic #FF8000",
+      "filament_type": "PLA",
+      "color": "#FF8000",
+      "state": "state",
+      "source": "ui",
+      "flagged": false,
+      "occurred_at": "occurred_at"
+    }
+  }
+]

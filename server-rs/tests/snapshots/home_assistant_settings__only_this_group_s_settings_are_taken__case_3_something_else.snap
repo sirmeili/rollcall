@@ -1,0 +1,5 @@
+---
+source: tests/home_assistant_settings.rs
+expression: refused.text
+---
+{"detail":[{"type":"extra_forbidden","loc":["body","extra"],"msg":"Extra inputs are not permitted"}]}

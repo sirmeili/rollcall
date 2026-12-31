@@ -1,0 +1,5 @@
+---
+source: tests/home_assistant_settings.rs
+expression: refused.text
+---
+{"detail":{"problems":{"ha_url":"HA_URL needs a host, such as http://homeassistant.local:8123"}}}

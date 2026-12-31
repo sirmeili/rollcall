@@ -1,0 +1,63 @@
+---
+source: tests/home_assistant_settings.rs
+expression: answer.json()
+---
+{
+  "group": "home-assistant",
+  "settings": [
+    {
+      "key": "mqtt_url",
+      "value": null,
+      "secret": false,
+      "set": false,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    },
+    {
+      "key": "mqtt_user",
+      "value": null,
+      "secret": false,
+      "set": false,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    },
+    {
+      "key": "mqtt_password",
+      "value": null,
+      "secret": true,
+      "set": false,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    },
+    {
+      "key": "ha_discovery_prefix",
+      "value": "homeassistant",
+      "secret": false,
+      "set": true,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    },
+    {
+      "key": "ha_url",
+      "value": null,
+      "secret": false,
+      "set": false,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    },
+    {
+      "key": "ha_token",
+      "value": null,
+      "secret": true,
+      "set": false,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    }
+  ]
+}
