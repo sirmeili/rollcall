@@ -1,0 +1,179 @@
+Run against Python, before anything was ported. a_change_is_saved_while_the_python_server_is_down needs Rust to answer: Python can't while it is down.
+info: experimental features enabled: setup-scripts
+   Compiling rollcall v0.1.0 (/repo/server-rs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.94s
+────────────
+ Nextest run ID 429413b6-2d2d-4d18-b54e-b56830f391ce with nextest profile: default
+    Starting 146 tests across 10 binaries
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [   5.584s] python-server: sh tests/prepare-python-server.sh
+        PASS [   6.760s] (  1/146) rollcall::both_servers both_save_the_last_use_as_one
+        PASS [   7.428s] (  2/146) rollcall::both_servers both_know_a_machine_token_until_it_is_revoked
+        PASS [   8.194s] (  3/146) rollcall::duplicates a_decision_that_can_t_be_made_is_refused
+        PASS [   8.547s] (  4/146) rollcall::duplicates a_merge_keeps_the_higher_of_what_both_have
+        PASS [   9.694s] (  5/146) rollcall::both_servers both_know_a_session_until_it_ends
+        PASS [   9.853s] (  6/146) rollcall::both_servers sign_ins_wait_for_their_turn_to_write
+        PASS [  12.938s] (  7/146) rollcall::both_servers both_write_at_the_same_time
+        PASS [   7.320s] (  8/146) rollcall::duplicates a_merge_records_which_token_made_it
+        PASS [   7.757s] (  9/146) rollcall::duplicates a_possible_duplicate_is_kept_separate_and_brought_back
+        PASS [   7.014s] ( 10/146) rollcall::duplicates a_product_is_named_after_its_new_catalog_color
+        PASS [   6.897s] ( 11/146) rollcall::duplicates a_scan_fills_in_no_other_product
+        PASS [  15.874s] ( 12/146) rollcall::both_servers rc_admin_makes_users_who_can_sign_in
+        PASS [   6.558s] ( 13/146) rollcall::duplicates a_scan_fills_in_the_product_made_for_its_color
+        PASS [   6.865s] ( 14/146) rollcall::duplicates a_scan_leaves_a_color_that_is_linked_already
+        PASS [   6.504s] ( 15/146) rollcall::duplicates a_scan_links_a_new_product_to_its_catalog_color
+        PASS [   7.026s] ( 16/146) rollcall::duplicates a_scan_that_could_be_a_catalog_product_asks_in_review
+        PASS [   6.832s] ( 17/146) rollcall::duplicates a_scan_that_is_something_else_does_not_ask
+        PASS [   6.643s] ( 18/146) rollcall::product_edits a_link_by_hand_records_which_token_made_it
+        PASS [   7.365s] ( 19/146) rollcall::duplicates how_close_a_color_must_be_is_a_setting
+        PASS [   7.524s] ( 20/146) rollcall::duplicates the_same_product_is_merged
+        PASS [   6.974s] ( 21/146) rollcall::product_edits a_product_is_linked_to_a_catalog_color_by_hand
+        PASS [   6.742s] ( 22/146) rollcall::product_edits a_product_made_by_hand_waits_for_its_tag
+        PASS [   6.217s] ( 23/146) rollcall::product_edits a_product_whose_color_the_catalog_dropped_is_not_linked
+        PASS [   6.464s] ( 24/146) rollcall::product_edits only_what_is_sent_of_a_product_changes
+        PASS [   6.007s] ( 25/146) rollcall::product_edits what_is_wrong_with_a_new_product_is_told
+        PASS [   5.568s] ( 26/146) rollcall::reaction a_change_that_is_not_of_stock_does_not_set_it_off
+        PASS [   6.108s] ( 27/146) rollcall::reaction a_merge_sets_it_off
+        PASS [   6.240s] ( 28/146) rollcall::reaction a_received_spool_queues_the_request_that_waits_for_it
+        PASS [   7.278s] ( 29/146) rollcall::reaction a_request_with_several_filaments_waits_for_all_of_them
+        PASS [   9.558s] ( 30/146) rollcall::reaction a_scan_sent_again_does_not_set_it_off_again
+        PASS [   9.472s] ( 31/146) rollcall::reaction an_over_held_spool_s_grams_go_to_the_first_in_order
+        PASS [  11.461s] ( 32/146) rollcall::reaction holds_use_up_what_is_open_first
+        PASS [  11.182s] ( 33/146) rollcall::reaction new_stock_goes_to_the_requests_in_order
+        PASS [  11.159s] ( 34/146) rollcall::reaction only_requests_that_wait_with_grams_are_tried
+        PASS [   9.750s] ( 35/146) rollcall::reaction undoing_a_received_lets_go_of_its_holds
+        PASS [  17.701s] ( 36/146) rollcall::reaction a_spool_that_is_gone_lets_go_of_its_holds
+        PASS [   8.038s] ( 37/146) rollcall::review_writes a_dismissed_spool_can_be_dismissed_whatever_it_is_now
+        PASS [  23.977s] ( 38/146) rollcall::reaction a_request_between_its_print_jobs_can_go_back_to_waiting
+        PASS [   7.366s] ( 39/146) rollcall::review_writes a_flagged_event_is_accepted_and_brought_back
+        PASS [   7.321s] ( 40/146) rollcall::review_writes a_likely_empty_spool_is_dismissed_and_brought_back
+        PASS [   5.939s] ( 41/146) rollcall::review_writes a_spool_accepted_as_new_does_not_arrive_twice
+        PASS [   5.548s] ( 42/146) rollcall::review_writes an_accept_as_new_that_is_wrong_changes_nothing
+        PASS [   5.915s] ( 43/146) rollcall::review_writes a_spool_the_ams_saw_first_is_accepted_as_new
+        PASS [   5.844s] ( 44/146) rollcall::review_writes an_unidentified_tag_is_dismissed_and_brought_back
+        PASS [   5.374s] ( 45/146) rollcall::scans a_failed_read_does_not_erase_a_known_tag
+        PASS [   5.647s] ( 46/146) rollcall::review_writes undoing_an_accept_as_new_undoes_only_the_received
+        PASS [   5.962s] ( 47/146) rollcall::review_writes only_flagged_events_in_effect_are_accepted_or_brought_back
+        PASS [   5.732s] ( 48/146) rollcall::scans a_first_scan_links_to_the_oldest_spool_added_by_hand
+        PASS [   5.055s] ( 49/146) rollcall::scans a_large_scan_is_refused
+        PASS [   5.622s] ( 50/146) rollcall::scans a_lookup_gives_the_product_s_default_price
+        PASS [   5.845s] ( 51/146) rollcall::scans a_lookup_of_an_unknown_tag_offers_new_and_writes_nothing
+        PASS [   5.509s] ( 52/146) rollcall::scans a_new_spool_is_as_full_as_its_tag_says::case_2_first_scanned_as_opened
+        PASS [   5.542s] ( 53/146) rollcall::scans a_new_spool_is_as_full_as_its_tag_says::case_1_received
+        PASS [   5.833s] ( 54/146) rollcall::scans a_lookup_shows_a_known_spool_s_state_and_menu
+        PASS [   5.671s] ( 55/146) rollcall::scans a_new_spool_is_as_full_as_its_tag_says::case_3_first_scanned_as_empty
+        PASS [   4.877s] ( 56/146) rollcall::scans a_new_spool_is_as_full_as_its_tag_says::case_4_a_tag_without_a_weight
+        PASS [   5.470s] ( 57/146) rollcall::scans a_phone_s_scans_follow_its_user_s_role
+        PASS [   4.998s] ( 58/146) rollcall::scans a_price_is_the_spool_s_if_the_scan_receives_it::case_1
+        PASS [   5.012s] ( 59/146) rollcall::scans a_price_is_the_spool_s_if_the_scan_receives_it::case_3
+        PASS [   5.100s] ( 60/146) rollcall::scans a_price_is_the_spool_s_if_the_scan_receives_it::case_2
+        PASS [   5.263s] ( 61/146) rollcall::scans a_price_is_the_spool_s_if_the_scan_receives_it::case_4
+        PASS [   5.394s] ( 62/146) rollcall::scans a_price_is_the_spool_s_if_the_scan_receives_it::case_5
+        PASS [   5.517s] ( 63/146) rollcall::scans a_price_is_the_spool_s_if_the_scan_receives_it::case_6
+        PASS [  39.270s] ( 64/146) rollcall::reaction every_change_that_adds_stock_sets_it_off
+        PASS [   5.145s] ( 65/146) rollcall::scans a_queued_scan_takes_its_true_place
+        PASS [   5.440s] ( 66/146) rollcall::scans a_product_made_by_hand_is_filled_in_by_its_first_tag
+        PASS [   5.102s] ( 67/146) rollcall::scans a_scan_s_time_is_the_server_s_unless_it_is_given
+        PASS [   5.775s] ( 68/146) rollcall::scans a_scan_sent_again_changes_nothing_and_gets_the_first_answer
+        PASS [   5.685s] ( 69/146) rollcall::scans a_scan_sent_several_times_at_once_counts_once
+        PASS [   5.243s] ( 70/146) rollcall::scans a_scan_updates_the_device
+        PASS [   5.188s] ( 71/146) rollcall::scans a_scan_without_a_price_or_that_receives_nothing_sets_none
+        PASS [   4.848s] ( 72/146) rollcall::scans a_scanner_names_itself
+        PASS [   5.024s] ( 73/146) rollcall::scans a_spool_added_by_hand_keeps_its_price
+        PASS [   5.118s] ( 74/146) rollcall::scans a_spool_first_scanned_as_empty_does_not_arrive
+        PASS [   5.001s] ( 75/146) rollcall::scans a_spool_moves_to_its_tag_s_product_and_the_empty_one_goes
+        PASS [   4.805s] ( 76/146) rollcall::scans a_tag_that_could_be_either_of_two_products_makes_a_new_one
+        PASS [   4.926s] ( 77/146) rollcall::scans a_spool_the_ams_saw_first_keeps_its_product_which_the_tag_fills_in
+        PASS [   5.323s] ( 78/146) rollcall::scans a_spool_s_whole_life_is_stored
+        PASS [   4.588s] ( 79/146) rollcall::scans an_action_on_an_unknown_spool_makes_it::case_1_implied_received
+        PASS [   4.850s] ( 80/146) rollcall::scans an_action_on_an_unknown_spool_makes_it::case_2_out_of_order
+        PASS [   4.750s] ( 81/146) rollcall::scans an_action_that_does_not_fit_is_kept_and_said::case_1
+        PASS [   4.707s] ( 82/146) rollcall::scans an_action_that_does_not_fit_is_kept_and_said::case_2
+        PASS [   4.818s] ( 83/146) rollcall::scans an_action_that_does_not_fit_is_kept_and_said::case_3
+        PASS [   4.631s] ( 84/146) rollcall::scans an_action_that_does_not_fit_is_kept_and_said::case_4
+        PASS [   4.861s] ( 85/146) rollcall::scans an_action_that_does_not_fit_is_kept_and_said::case_5
+        PASS [   5.056s] ( 86/146) rollcall::scans an_event_id_that_something_else_has_is_refused
+        PASS [   5.196s] ( 87/146) rollcall::scans an_event_is_always_recorded_after_the_one_before
+        PASS [   4.875s] ( 88/146) rollcall::scans an_unidentified_tag_becomes_a_spool_s_once_it_is_read
+        PASS [   5.483s] ( 89/146) rollcall::scans an_unreadable_tag_is_kept_by_its_uid
+        PASS [   5.729s] ( 90/146) rollcall::scans an_id_and_a_time_can_be_written_in_several_ways
+        PASS [   4.689s] ( 91/146) rollcall::scans another_roll_of_a_product_from_the_ams_fills_it_in
+        PASS [   4.775s] ( 92/146) rollcall::scans either_tag_of_a_spool_finds_it
+        PASS [   5.404s] ( 93/146) rollcall::scans each_spool_that_arrives_takes_one_off_on_order
+        PASS [   4.865s] ( 94/146) rollcall::scans nothing_from_a_tag_is_logged
+        PASS [   4.911s] ( 95/146) rollcall::scans only_scanners_may_scan
+        PASS [   5.022s] ( 96/146) rollcall::scans opening_a_received_spool_keeps_its_grams_left
+        PASS [   5.315s] ( 97/146) rollcall::scans received_makes_the_product_the_spool_and_the_tag
+        PASS [   5.151s] ( 98/146) rollcall::scans scanning_a_spool_added_by_hand_replaces_the_assumed_weight
+        PASS [   9.415s] ( 99/146) rollcall::scans blocks_and_a_uid_in_lower_case_are_the_same
+        PASS [   4.971s] (100/146) rollcall::scans scans_of_the_same_moment_keep_their_order
+        PASS [   4.807s] (101/146) rollcall::scans two_products_from_the_ams_that_match_are_both_left
+        PASS [   4.819s] (102/146) rollcall::scans two_rolls_of_one_product_are_two_spools
+        PASS [   5.859s] (103/146) rollcall::scans what_is_wrong_with_a_scan_is_told
+        PASS [   4.947s] (104/146) rollcall::spool_edits a_spool_added_by_hand_is_assumed_to_be_full::case_1_no_color
+        PASS [   5.371s] (105/146) rollcall::spool_edits a_size_s_weight_is_rounded_as_python_does
+        PASS [   4.969s] (106/146) rollcall::spool_edits a_spool_added_by_hand_is_assumed_to_be_full::case_2_two_weights
+        PASS [   5.058s] (107/146) rollcall::spool_edits a_spool_added_by_hand_is_assumed_to_be_full::case_3_one_weight
+        PASS [   4.774s] (108/146) rollcall::spool_edits a_spool_added_by_hand_is_assumed_to_be_full::case_4_a_color_that_moved
+        PASS [   5.588s] (109/146) rollcall::spool_edits a_spool_added_by_hand_is_received
+        PASS [   4.949s] (110/146) rollcall::spool_edits a_spool_added_by_hand_keeps_its_place_and_notes_when_it_is_scanned
+        PASS [   4.881s] (111/146) rollcall::spool_edits a_spool_reopened_by_hand_is_not_flagged
+        PASS [   5.063s] (112/146) rollcall::spool_edits a_spool_s_own_price_wins_over_its_product_s
+        PASS [   5.420s] (113/146) rollcall::spool_edits an_action_by_hand_follows_the_state_rules
+        PASS [   5.155s] (114/146) rollcall::spool_edits an_action_records_who_did_it
+        PASS [   5.712s] (115/146) rollcall::spool_edits an_admin_edits_net_weight_and_grams_left
+        PASS [   5.293s] (116/146) rollcall::spool_edits an_edit_answers_with_the_spool_as_it_is_read
+        PASS [   5.088s] (117/146) rollcall::spool_edits grams_of_a_spool_without_a_net_weight
+        PASS [   5.016s] (118/146) rollcall::spool_edits only_admins_edit_grams
+        PASS [   5.768s] (119/146) rollcall::spool_edits only_what_is_sent_changes
+        PASS [   5.848s] (120/146) rollcall::spool_edits several_spools_move_at_once_or_not_at_all
+        PASS [   5.528s] (121/146) rollcall::spool_edits what_is_wrong_with_an_action_is_told
+        PASS [   5.623s] (122/146) rollcall::spool_edits what_is_wrong_with_an_edit_is_told
+        FAIL [   4.775s] (123/146) rollcall::stock_news a_change_is_saved_while_the_python_server_is_down
+  stdout ───
+
+    running 1 test
+    test a_change_is_saved_while_the_python_server_is_down ... FAILED
+
+    failures:
+
+    failures:
+        a_change_is_saved_while_the_python_server_is_down
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 4.75s
+
+  stderr ───
+
+    thread 'a_change_is_saved_while_the_python_server_is_down' (4390) panicked at tests/support/shelf.rs:86:9:
+    assertion `left == right` failed: {"detail":"RollCall is starting or restarting. Try again in a moment."}
+      left: 502
+     right: 200
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [   4.953s] (124/146) rollcall::undo a_scan_sent_again_after_its_undo_gets_its_answer
+        PASS [   4.835s] (125/146) rollcall::undo an_event_s_id_is_read_as_a_scan_s_is
+        PASS [   4.196s] (126/146) rollcall::writing a_body_must_be_an_object
+        PASS [   5.092s] (127/146) rollcall::undo an_undo_makes_the_spool_what_it_was
+        PASS [   4.950s] (128/146) rollcall::undo an_undo_needs_an_editor_or_a_scanner
+        PASS [   5.084s] (129/146) rollcall::undo an_undo_records_who_did_it
+        PASS [   4.941s] (130/146) rollcall::undo an_undo_that_can_t_be_is_refused
+        PASS [   4.392s] (131/146) rollcall::writing a_body_must_be_json
+        PASS [   4.243s] (132/146) rollcall::writing a_body_must_say_that_it_is_json
+        PASS [   4.043s] (133/146) rollcall::writing a_broken_body_is_refused_first
+        PASS [   4.109s] (134/146) rollcall::writing a_body_that_is_not_text_is_refused
+        PASS [   4.344s] (135/146) rollcall::writing a_field_s_text_and_the_last_of_two_values_count
+        PASS [   4.250s] (136/146) rollcall::writing a_path_with_a_slash_at_the_end_is_another_path
+        PASS [   4.497s] (137/146) rollcall::writing a_large_body_is_refused
+        PASS [   5.137s] (138/146) rollcall::writing a_session_s_write_needs_the_header
+        PASS [   5.377s] (139/146) rollcall::writing a_write_renews_the_session
+        PASS [   6.339s] (140/146) rollcall::writing a_yes_or_no_can_be_written_in_several_ways
+        PASS [  19.541s] (141/146) rollcall::stock_news a_change_is_told_to_home_assistant_and_by_email
+        PASS [   9.595s] (142/146) rollcall::writing a_route_refuses_everyone_whose_role_is_too_low
+        PASS [   6.482s] (143/146) rollcall::writing every_problem_in_a_list_is_told
+        PASS [   6.669s] (144/146) rollcall::writing another_method_is_refused
+        PASS [   6.617s] (145/146) rollcall::writing every_problem_with_the_fields_is_told
+        PASS [   6.285s] (146/146) rollcall::writing the_number_in_a_path_can_be_written_in_several_ways
+────────────
+     Summary [ 127.108s] 146 tests run: 145 passed, 1 failed, 0 skipped
+        FAIL [   4.775s] (123/146) rollcall::stock_news a_change_is_saved_while_the_python_server_is_down
+error: test run failed

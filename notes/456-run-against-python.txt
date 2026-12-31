@@ -1,0 +1,383 @@
+info: experimental features enabled: setup-scripts
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling libc v0.2.192
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling rand_core v0.10.1
+   Compiling getrandom v0.4.4
+   Compiling subtle v2.6.1
+   Compiling futures-core v0.3.34
+   Compiling pin-project-lite v0.2.19
+   Compiling memchr v2.8.4
+   Compiling cmov v0.5.4
+   Compiling bytes v1.12.2
+   Compiling ctutils v0.4.9
+   Compiling stable_deref_trait v1.2.1
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling autocfg v1.5.2
+   Compiling find-msvc-tools v0.1.18
+   Compiling shlex v2.0.1
+   Compiling cc v1.15.0
+   Compiling pkg-config v0.3.34
+   Compiling vcpkg v0.2.15
+   Compiling const-oid v0.10.3
+   Compiling utf_types v1.0.0
+   Compiling writeable v0.6.4
+   Compiling litemap v0.8.3
+   Compiling utf8_iter v1.1.0
+   Compiling cpufeatures v0.3.2
+   Compiling icu_normalizer_data v2.4.0
+   Compiling futures-io v0.3.34
+   Compiling slab v0.4.12
+   Compiling icu_properties_data v2.4.0
+   Compiling futures-task v0.3.34
+   Compiling errno v0.3.15
+   Compiling num-traits v0.2.19
+   Compiling signal-hook-registry v1.4.9
+   Compiling socket2 v0.6.7
+   Compiling mio v1.2.6
+   Compiling futures-sink v0.3.34
+   Compiling scopeguard v1.2.0
+   Compiling smallvec v1.16.7
+   Compiling lock_api v0.4.14
+   Compiling percent-encoding v2.3.2
+   Compiling itoa v1.0.19
+   Compiling log v0.4.35
+   Compiling base64ct v1.8.3
+   Compiling serde v1.0.230
+   Compiling bitflags v2.13.2
+   Compiling parking_lot_core v0.9.12
+   Compiling serde_core v1.0.230
+   Compiling equivalent v1.0.3
+   Compiling cpubits v0.1.1
+   Compiling form_urlencoded v1.2.3
+   Compiling openssl-sys v0.9.119
+   Compiling futures-util v0.3.34
+   Compiling hashbrown v0.17.2
+   Compiling synstructure v0.14.0
+   Compiling tracing-core v0.1.37
+   Compiling foldhash v0.2.0
+   Compiling indexmap v2.15.0
+   Compiling crossbeam-utils v0.8.23
+   Compiling zeroize_derive v1.5.0
+   Compiling http v1.6.0
+   Compiling spin v0.9.9
+   Compiling hybrid-array v0.4.16
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling zeroize v1.9.2
+   Compiling tokio-macros v2.7.2
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.3
+   Compiling serde_derive v1.0.230
+   Compiling tracing-attributes v0.1.32
+   Compiling zerofrom v0.1.8
+   Compiling thiserror-impl v2.0.21
+   Compiling tokio v1.54.2
+   Compiling yoke v0.8.4
+   Compiling digest v0.11.3
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tracing v0.1.45
+   Compiling num-conv v0.2.2
+   Compiling zmij v1.0.23
+   Compiling allocator-api2 v0.2.22
+   Compiling time-core v0.1.9
+   Compiling http-body v1.1.0
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling hashbrown v0.16.1
+   Compiling time-macros v0.2.32
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling pem-rfc7468 v1.0.0
+   Compiling icu_provider v2.4.0
+   Compiling foreign-types-shared v0.1.1
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling deranged v0.5.9
+   Compiling openssl v0.10.83
+   Compiling parking v2.2.1
+   Compiling powerfmt v0.2.1
+   Compiling crc-catalog v2.5.0
+   Compiling crc v3.4.0
+   Compiling event-listener v5.4.2
+   Compiling foreign-types v0.3.2
+   Compiling der v0.8.3
+   Compiling crossbeam-queue v0.3.14
+   Compiling hashlink v0.11.1
+   Compiling hmac v0.13.0
+   Compiling crypto-bigint v0.7.12
+   Compiling idna_adapter v1.2.2
+   Compiling time v0.3.55
+   Compiling idna v1.1.0
+   Compiling openssl-macros v0.1.2
+   Compiling libsqlite3-sys v0.40.0
+   Compiling sync_wrapper v1.0.3
+   Compiling tower-service v0.3.3
+   Compiling thiserror v2.0.21
+   Compiling base64 v0.22.1
+   Compiling httparse v1.10.1
+   Compiling regex-syntax v0.8.12
+   Compiling parking_lot v0.12.5
+   Compiling url v2.5.9
+   Compiling futures-channel v0.3.34
+   Compiling try-lock v0.2.5
+   Compiling simd-adler32 v0.3.10
+   Compiling native-tls v0.2.18
+   Compiling heck v0.5.0
+   Compiling rustversion v1.0.23
+   Compiling want v0.3.2
+   Compiling either v1.19.0
+   Compiling sha2 v0.11.3
+   Compiling futures-intrusive v0.5.0
+   Compiling tokio-stream v0.1.19
+   Compiling spki v0.8.1
+   Compiling inout v0.2.6
+   Compiling ff v0.14.0
+   Compiling atomic-waker v1.1.2
+   Compiling serde_json v1.0.157
+   Compiling base64 v0.23.1
+   Compiling adler2 v2.0.1
+   Compiling tower-layer v0.3.3
+   Compiling openssl-probe v0.2.2
+   Compiling httpdate v1.0.4
+   Compiling crc32fast v1.5.6
+   Compiling hyper v1.13.1
+   Compiling sqlx-core v0.9.1
+   Compiling atoi v2.0.0
+   Compiling futures-executor v0.3.34
+   Compiling hkdf v0.13.0
+   Compiling http-body-util v0.1.5
+   Compiling flume v0.12.0
+   Compiling ipnet v2.12.3
+   Compiling rustix v1.1.7
+   Compiling tokio-native-tls v0.3.1
+   Compiling constant_time_eq v0.6.2
+   Compiling hyper-util v0.1.22
+   Compiling tower v0.5.3
+   Compiling miniz_oxide v0.9.1
+   Compiling group v0.14.0
+   Compiling cipher v0.5.3
+   Compiling pkcs8 v0.11.0
+   Compiling universal-hash v0.6.1
+   Compiling sqlx-sqlite v0.9.1
+   Compiling semver v1.0.28
+   Compiling dotenvy v0.15.7
+   Compiling base16ct v1.0.0
+   Compiling zlib-rs v0.6.10
+   Compiling hex v0.4.3
+   Compiling linux-raw-sys v0.12.1
+   Compiling lexical-util v1.0.7
+   Compiling cfg_aliases v0.2.2
+   Compiling lexical-parse-integer v1.0.6
+   Compiling sec1 v0.8.1
+   Compiling nix v0.31.4
+   Compiling rustc_version v0.4.1
+   Compiling polyval v0.7.3
+   Compiling strum_macros v0.28.0
+   Compiling flate2 v1.1.11
+   Compiling sqlx-macros-core v0.9.1
+   Compiling phc v0.6.1
+   Compiling aho-corasick v1.1.5
+   Compiling mime v0.3.18
+   Compiling glob v0.3.4
+   Compiling pxfm v0.2.5
+   Compiling zune-core v0.5.6
+   Compiling fastrand v2.5.0
+   Compiling tokio-openssl v0.6.5
+   Compiling once_cell v1.21.4
+   Compiling zune-jpeg v0.5.19
+   Compiling tempfile v3.27.0
+   Compiling regex-automata v0.4.19
+   Compiling moxcms v0.8.2
+   Compiling sqlx-macros v0.9.1
+   Compiling axum-core v0.5.6
+   Compiling password-hash v0.6.1
+   Compiling strum v0.28.0
+   Compiling rstest_macros v0.29.1
+   Compiling ghash v0.6.0
+   Compiling lexical-parse-float v1.0.6
+   Compiling elliptic-curve v0.14.3
+   Compiling ctr v0.10.1
+   Compiling aes v0.9.4
+   Compiling hyper-tls v0.6.0
+   Compiling tower-http v0.6.11
+   Compiling miniz_oxide v0.8.9
+   Compiling primefield v0.14.0
+   Compiling aead v0.6.1
+   Compiling fdeflate v0.3.7
+   Compiling tokio-util v0.7.20
+   Compiling signature v3.0.0
+   Compiling blake2 v0.11.0
+   Compiling rustls-pki-types v1.16.0
+   Compiling flume v0.11.1
+   Compiling serde_path_to_error v0.1.20
+   Compiling async-trait v0.1.89
+   Compiling nom v8.0.0
+   Compiling encodify v1.0.3
+   Compiling fixedbitset v0.5.9
+   Compiling jiff-tzdb v1.0.0
+   Compiling byteorder-lite v0.1.0
+   Compiling tinyvec v1.13.3
+   Compiling bytemuck v1.25.2
+   Compiling arrayvec v0.7.9
+   Compiling typed-path v0.13.0
+   Compiling email_address v0.2.10
+   Compiling rollcall v0.1.0 (/repo/server-rs)
+   Compiling jiff-core v1.1.1
+   Compiling matchit v0.8.4
+   Compiling lettre v0.11.26
+   Compiling unicode-normalization v0.1.26
+   Compiling axum v0.8.9
+   Compiling zip v9.10.1
+   Compiling jiff v1.1.1
+   Compiling speedate v0.18.0
+   Compiling image v0.25.10
+   Compiling rumqttc v0.25.1
+   Compiling regex v1.13.2
+   Compiling argon2 v0.6.0
+   Compiling reqwest v0.13.5
+   Compiling png v0.18.1
+   Compiling wnaf v0.14.1
+   Compiling aes-gcm v0.11.1
+   Compiling sqlx v0.9.1
+   Compiling rfc6979 v0.6.0
+   Compiling uuid v1.23.4
+   Compiling jpeg-decoder v0.3.2
+   Compiling relative-path v1.9.3
+   Compiling simdutf8 v0.1.5
+   Compiling ecdsa v0.17.1
+   Compiling primeorder v0.14.0
+   Compiling pkcs1 v0.8.0
+   Compiling crypto-primes v0.7.2
+   Compiling hashify v0.3.2
+   Compiling chacha20 v0.10.2
+   Compiling rand v0.10.5
+   Compiling rand_xorshift v0.5.0
+   Compiling core_detect v1.0.0
+   Compiling unarray v0.1.4
+   Compiling similar v2.7.0
+   Compiling mail-parser v1.0.6
+   Compiling rsa v0.10.0
+   Compiling proptest v1.12.0
+   Compiling insta v1.49.0
+   Compiling rstest v0.29.1
+   Compiling p256 v0.14.0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 26s
+────────────
+ Nextest run ID ddd267b9-ecfa-445e-858f-715a852e62ca with nextest profile: default
+    Starting 42 tests across 4 binaries
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [  19.186s] python-server: sh tests/prepare-python-server.sh
+        PASS [  13.034s] ( 1/42) rollcall::request_access a_former_requester_keeps_their_requests
+        PASS [  13.092s] ( 2/42) rollcall::request_access a_write_needs_the_web_apps_header
+        PASS [  14.124s] ( 3/42) rollcall::request_access nobody_learns_of_a_request_they_may_not_see
+        PASS [  14.869s] ( 4/42) rollcall::request_notifications a_new_photo_is_told_with_the_photo
+        PASS [  15.835s] ( 5/42) rollcall::request_access each_route_is_for_some_callers
+        PASS [  16.580s] ( 6/42) rollcall::request_access the_answer_says_what_the_caller_may_do
+        PASS [  10.307s] ( 7/42) rollcall::request_notifications a_new_request_is_told_to_those_who_decide
+        PASS [   9.318s] ( 8/42) rollcall::request_notifications an_automatic_move_to_done_is_told
+        PASS [  12.310s] ( 9/42) rollcall::request_notifications a_requester_is_told_what_became_of_their_request
+        PASS [  10.213s] (10/42) rollcall::request_notifications only_a_new_request_is_told
+        PASS [  13.051s] (11/42) rollcall::request_notifications not_every_new_photo_is_told
+        PASS [  11.521s] (12/42) rollcall::request_notifications only_the_requester_is_told
+        PASS [  10.473s] (13/42) rollcall::request_notifications what_a_token_does_is_told_too
+        PASS [  11.033s] (14/42) rollcall::request_notifications what_happens_to_the_filament_is_not_told
+        PASS [  13.687s] (15/42) rollcall::request_notifications the_email_about_a_finished_print_shows_its_photos
+        PASS [  14.935s] (16/42) rollcall::request_notifications phones_are_told_the_same
+        PASS [  12.343s] (17/42) rollcall::request_photos a_part_of_a_photo_can_be_asked_for
+        PASS [  13.004s] (18/42) rollcall::request_photos a_body_that_isn_t_right_is_told_as_fastapi_does
+        PASS [   8.403s] (19/42) rollcall::request_photos a_photo_is_removed
+        PASS [   8.737s] (20/42) rollcall::request_photos a_photo_is_not_removed_from_another_request_or_later
+        PASS [  11.378s] (21/42) rollcall::request_photos a_photo_is_added_to_a_request_that_is_done
+        PASS [  10.078s] (22/42) rollcall::request_photos a_photo_is_shown_as_an_image
+        PASS [   9.594s] (23/42) rollcall::request_photos a_photo_whose_file_has_gone_is_not_found
+        PASS [  10.536s] (24/42) rollcall::request_photos an_upload_gets_a_clean_name
+        PASS [  11.005s] (25/42) rollcall::request_photos a_request_has_up_to_four_photos
+        PASS [   9.172s] (26/42) rollcall::request_photos an_upload_that_nobody_saves_goes_after_a_day
+        FAIL [  12.856s] (27/42) rollcall::request_photos an_upload_is_saved_or_cleaned_up_never_both
+  stdout ───
+
+    running 1 test
+    test an_upload_is_saved_or_cleaned_up_never_both ... FAILED
+
+    failures:
+
+    failures:
+        an_upload_is_saved_or_cleaned_up_never_both
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 12.78s
+
+  stderr ───
+
+    thread 'an_upload_is_saved_or_cleaned_up_never_both' (11929) panicked at tests/request_photos.rs:589:5:
+    assertion `left == right` failed: [200, 201, 201, 201, 201, 500, 500, 500, 500, 500, 500, 500]
+      left: (1, 12)
+     right: (8, 12)
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [  12.798s] (28/42) rollcall::request_photos an_upload_that_is_saved_during_the_clean_up_keeps_its_files
+  stdout ───
+
+    running 1 test
+    test an_upload_that_is_saved_during_the_clean_up_keeps_its_files ... FAILED
+
+    failures:
+
+    failures:
+        an_upload_that_is_saved_during_the_clean_up_keeps_its_files
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 12.77s
+
+  stderr ───
+
+    thread 'an_upload_that_is_saved_during_the_clean_up_keeps_its_files' (11972) panicked at tests/request_photos.rs:559:5:
+    assertion `left == right` failed
+      left: 2
+     right: 4
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [  20.917s] (29/42) rollcall::request_photos a_photo_over_20_mb_is_refused
+        PASS [   9.014s] (30/42) rollcall::request_photos only_an_upload_may_be_large
+        PASS [   9.359s] (31/42) rollcall::request_photos only_one_s_own_upload_is_added
+        PASS [  10.934s] (32/42) rollcall::request_photos other_methods_of_the_upload_s_path_are_a_request_s
+        PASS [  12.634s] (33/42) rollcall::request_photos photos_can_be_uploaded_together
+        PASS [   8.873s] (34/42) rollcall::request_pictures a_photo_over_40_megapixels_is_refused::case_1_one_pixel_row_too_many
+        PASS [  16.673s] (35/42) rollcall::request_pictures a_large_photo_is_smaller_in_emails
+        PASS [   9.087s] (36/42) rollcall::request_pictures a_photo_over_40_megapixels_is_refused::case_2_a_png_that_says_so
+        PASS [  18.577s] (37/42) rollcall::request_pictures a_photo_is_turned_as_the_camera_was_held_and_loses_its_metadata
+        FAIL [  12.244s] (38/42) rollcall::request_pictures a_png_that_is_see_through_stays_so
+  stdout ───
+
+    running 1 test
+    test a_png_that_is_see_through_stays_so ... FAILED
+
+    failures:
+
+    failures:
+        a_png_that_is_see_through_stays_so
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 12.22s
+
+  stderr ───
+
+    thread 'a_png_that_is_see_through_stays_so' (12533) panicked at tests/support/pictures.rs:285:9:
+    [[200, 30, 30, 255], [30, 180, 40, 255], [30, 50, 200, 255], [240, 240, 240, 255]] isn't [[200, 30, 30, 255], [30, 180, 40, 255], [30, 50, 200, 128], [240, 240, 240, 255]]
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [  19.901s] (39/42) rollcall::request_pictures a_photo_of_40_megapixels_is_taken
+        PASS [   9.921s] (40/42) rollcall::request_pictures the_way_the_camera_was_held_can_be_in_a_text
+        PASS [  13.615s] (41/42) rollcall::request_pictures each_kind_of_jpeg_and_png_is_taken
+        PASS [   9.910s] (42/42) rollcall::request_pictures what_is_not_a_photo_is_refused
+────────────
+     Summary [ 108.928s] 42 tests run: 39 passed, 3 failed, 0 skipped
+        FAIL [  12.856s] (27/42) rollcall::request_photos an_upload_is_saved_or_cleaned_up_never_both
+        FAIL [  12.798s] (28/42) rollcall::request_photos an_upload_that_is_saved_during_the_clean_up_keeps_its_files
+        FAIL [  12.244s] (38/42) rollcall::request_pictures a_png_that_is_see_through_stays_so
+error: test run failed

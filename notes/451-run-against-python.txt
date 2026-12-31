@@ -1,0 +1,143 @@
+info: experimental features enabled: setup-scripts
+   Compiling rollcall v0.1.0 (/repo/server-rs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.67s
+────────────
+ Nextest run ID eb241353-ffc2-4304-b803-43509863b882 with nextest profile: default
+    Starting 86 tests across 7 binaries
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [  15.608s] python-server: sh tests/prepare-python-server.sh
+        PASS [  11.083s] ( 1/86) rollcall::account a_session_under_the_old_cookie_name_is_signed_out
+        PASS [  11.284s] ( 2/86) rollcall::account a_user_chooses_what_to_be_told_on_each_channel
+        PASS [  11.514s] ( 3/86) rollcall::account an_address_needs_one_at_sign_and_a_dot_in_the_domain
+        PASS [  11.556s] ( 4/86) rollcall::account a_kind_outside_the_role_is_refused_and_nothing_changes
+        PASS [  12.466s] ( 5/86) rollcall::account a_choice_is_kept_while_the_role_may_not_make_it
+        PASS [  12.671s] ( 6/86) rollcall::account a_password_may_have_any_characters
+        PASS [  13.923s] ( 7/86) rollcall::account a_user_sets_and_clears_their_own_address
+        PASS [  16.759s] ( 8/86) rollcall::account changing_the_password_ends_the_user_s_other_sessions
+        PASS [   9.051s] ( 9/86) rollcall::account it_shows_the_server_s_time_zone_currency_and_whether_it_sends_email
+        PASS [   9.409s] (10/86) rollcall::account it_is_for_signed_in_users_only
+        PASS [  10.007s] (11/86) rollcall::account it_shows_the_user_and_what_their_role_may_be_told::case_1_a_viewer
+        PASS [   9.604s] (12/86) rollcall::account it_shows_the_user_and_what_their_role_may_be_told::case_2_a_requester
+        PASS [  11.260s] (13/86) rollcall::account changing_the_password_needs_the_current_one_and_a_good_new_one
+        PASS [   9.738s] (14/86) rollcall::account it_shows_the_user_and_what_their_role_may_be_told::case_3_an_editor
+        PASS [   9.372s] (15/86) rollcall::account it_shows_the_user_and_what_their_role_may_be_told::case_4_an_admin_who_is_a_requester
+        PASS [   8.018s] (16/86) rollcall::account it_shows_whether_the_user_has_a_phone_that_gets_notifications
+        PASS [   8.000s] (17/86) rollcall::account it_shows_whether_the_user_has_made_a_request
+        PASS [   8.309s] (18/86) rollcall::both_servers both_know_a_machine_token_until_it_is_revoked
+        PASS [   8.342s] (19/86) rollcall::both_servers both_save_the_last_use_as_one
+        PASS [  10.082s] (20/86) rollcall::account wrong_current_passwords_are_throttled
+        PASS [   9.624s] (21/86) rollcall::both_servers both_know_a_session_until_it_ends
+        PASS [  10.157s] (22/86) rollcall::both_servers both_write_at_the_same_time
+        PASS [   8.532s] (23/86) rollcall::first_start an_admin_made_another_way_closes_it_and_a_viewer_does_not
+        PASS [   9.026s] (24/86) rollcall::first_start blank_starter_settings_are_left_unset
+        PASS [   8.114s] (25/86) rollcall::first_start it_is_hidden_from_the_internet
+        PASS [   9.308s] (26/86) rollcall::first_start every_problem_is_told_at_once_without_repeating_a_value
+        PASS [   8.565s] (27/86) rollcall::first_start it_needs_the_write_header
+        PASS [   9.830s] (28/86) rollcall::first_start setup_is_finished_once
+        PASS [  11.984s] (29/86) rollcall::first_start it_makes_the_admin_signs_them_in_and_closes
+        PASS [  21.336s] (30/86) rollcall::both_servers rc_admin_makes_users_who_can_sign_in
+        PASS [   9.826s] (31/86) rollcall::first_start starter_settings_are_needed_only_while_nothing_set_them
+        PASS [  11.237s] (32/86) rollcall::first_start starter_settings_that_are_set_are_left_alone
+        PASS [  10.704s] (33/86) rollcall::first_start the_code_may_be_typed_in_lower_case_with_spaces_or_no_dashes
+        PASS [  10.111s] (34/86) rollcall::first_start the_log_shows_a_code_that_is_easy_to_read_and_type
+        PASS [  10.155s] (35/86) rollcall::first_start the_tag_key_constant_is_stored_sealed::case_1_the_key_file
+        PASS [   9.976s] (36/86) rollcall::first_start the_tag_key_constant_is_stored_sealed::case_2_the_setting
+        PASS [  10.424s] (37/86) rollcall::first_start wrong_codes_are_refused_and_throttled
+        PASS [  27.168s] (38/86) rollcall::first_start each_start_makes_a_new_code_until_an_admin_exists
+        PASS [   9.732s] (39/86) rollcall::machine_tokens a_new_token_is_shown_once_and_stored_hashed
+        PASS [   9.535s] (40/86) rollcall::machine_tokens a_revoked_token_is_refused_at_once
+        PASS [  10.439s] (41/86) rollcall::machine_tokens an_unknown_token_is_not_found
+        PASS [   8.208s] (42/86) rollcall::sign_in a_forwarded_address_leaves_uvicorn_s_rule_for_https
+        PASS [  10.508s] (43/86) rollcall::machine_tokens the_list_names_who_made_each_token_and_shows_those_in_use_first
+        PASS [   8.693s] (44/86) rollcall::sign_in a_password_hashed_with_older_settings_is_hashed_again::case_1_weaker
+        PASS [   8.573s] (45/86) rollcall::sign_in a_password_hashed_with_older_settings_is_hashed_again::case_2_shorter
+        PASS [   8.224s] (46/86) rollcall::sign_in a_refusal_for_https_does_not_count_as_a_wrong_password
+        PASS [  10.227s] (47/86) rollcall::sign_in a_wrong_password_and_an_unknown_or_disabled_user_look_the_same
+        PASS [  11.794s] (48/86) rollcall::sign_in every_sign_in_starts_a_session_of_its_own
+        PASS [  12.146s] (49/86) rollcall::sign_in it_needs_https::case_3_another_proxy
+        PASS [  14.039s] (50/86) rollcall::sign_in five_wrong_passwords_block_a_username
+        PASS [  14.358s] (51/86) rollcall::sign_in it_needs_https::case_2_a_proxy
+        PASS [  15.255s] (52/86) rollcall::sign_in it_needs_https::case_4_cookies_that_are_not_secure
+        PASS [  17.641s] (53/86) rollcall::sign_in it_needs_https::case_1_not_set
+        PASS [  18.237s] (54/86) rollcall::sign_in it_starts_a_session_and_returns_the_user
+        PASS [  17.957s] (55/86) rollcall::sign_in it_works_from_the_internet_but_not_from_another_site
+        PASS [  15.901s] (56/86) rollcall::sign_in signing_out_ends_this_session_only
+        PASS [  16.982s] (57/86) rollcall::sign_in signing_out_is_not_undone_by_a_renewal
+        PASS [  19.591s] (58/86) rollcall::sign_in signing_out_needs_the_write_header
+        PASS [  25.137s] (59/86) rollcall::sign_in signing_in_clears_the_username_s_count
+        PASS [  20.919s] (60/86) rollcall::users a_change_is_made_whole_or_not_at_all
+        PASS [  17.918s] (61/86) rollcall::users a_requester_may_have_any_role
+        PASS [  22.842s] (62/86) rollcall::users a_new_user_must_follow_the_rules
+        PASS [  28.410s] (63/86) rollcall::sign_in twenty_wrong_passwords_block_an_address
+        PASS [  18.729s] (64/86) rollcall::users a_username_is_taken_in_any_case
+        PASS [  20.453s] (65/86) rollcall::users an_admin_adds_and_lists_users
+        PASS [  18.987s] (66/86) rollcall::users an_unknown_user_is_not_found
+        PASS [  20.256s] (67/86) rollcall::users an_admin_changes_only_what_is_given
+        PASS [  17.878s] (68/86) rollcall::users the_last_active_admin_stays
+        PASS [  24.393s] (69/86) rollcall::users disabling_a_user_signs_them_out_everywhere
+        PASS [  17.631s] (70/86) rollcall::writing a_body_must_be_an_object
+        PASS [  20.143s] (71/86) rollcall::writing a_body_must_be_json
+        PASS [  16.694s] (72/86) rollcall::writing a_body_must_say_that_it_is_json
+        PASS [  26.566s] (73/86) rollcall::users resetting_a_password_signs_the_user_out_everywhere
+        PASS [  15.499s] (74/86) rollcall::writing a_body_that_is_not_text_is_refused
+        PASS [  16.355s] (75/86) rollcall::writing a_broken_body_is_refused_first
+        PASS [  11.248s] (76/86) rollcall::writing a_field_s_text_and_the_last_of_two_values_count
+        PASS [  12.769s] (77/86) rollcall::writing a_path_with_a_slash_at_the_end_is_another_path
+        PASS [  16.774s] (78/86) rollcall::writing a_large_body_is_refused
+        PASS [  12.350s] (79/86) rollcall::writing a_write_renews_the_session
+        PASS [  13.445s] (80/86) rollcall::writing a_yes_or_no_can_be_written_in_several_ways
+        PASS [  15.344s] (81/86) rollcall::writing a_session_s_write_needs_the_header
+        PASS [  14.510s] (82/86) rollcall::writing an_admin_s_route_refuses_everyone_else
+        PASS [  17.224s] (83/86) rollcall::writing another_method_is_refused
+        PASS [  15.873s] (84/86) rollcall::writing every_problem_in_a_list_is_told
+        PASS [  14.995s] (85/86) rollcall::writing every_problem_with_the_fields_is_told
+        PASS [  13.534s] (86/86) rollcall::writing the_number_in_a_path_can_be_written_in_several_ways
+────────────
+     Summary [ 170.527s] 86 tests run: 86 passed, 0 skipped
+
+== Again, with the tests added since (sign_in, account and both_servers of 11fc99d0), against the servers of e736063d ==
+  SETUP PASS [  21.038s] python-server: sh tests/prepare-python-server.sh
+        PASS [   7.713s] ( 1/43) rollcall::account a_session_under_the_old_cookie_name_is_signed_out
+        PASS [   7.747s] ( 2/43) rollcall::account a_choice_is_kept_while_the_role_may_not_make_it
+        PASS [   7.836s] ( 3/43) rollcall::account a_kind_outside_the_role_is_refused_and_nothing_changes
+        PASS [   7.863s] ( 4/43) rollcall::account a_user_chooses_what_to_be_told_on_each_channel
+        PASS [   7.886s] ( 5/43) rollcall::account an_address_needs_one_at_sign_and_a_dot_in_the_domain
+        PASS [   8.164s] ( 6/43) rollcall::account a_user_sets_and_clears_their_own_address
+        PASS [   8.926s] ( 7/43) rollcall::account a_password_may_have_any_characters
+        PASS [   9.915s] ( 8/43) rollcall::account changing_the_password_ends_the_user_s_other_sessions
+        PASS [   7.951s] ( 9/43) rollcall::account it_is_for_signed_in_users_only
+        PASS [   7.873s] (10/43) rollcall::account it_shows_the_user_and_what_their_role_may_be_told::case_1_a_viewer
+        PASS [   8.029s] (11/43) rollcall::account it_shows_the_server_s_time_zone_currency_and_whether_it_sends_email
+        PASS [   8.158s] (12/43) rollcall::account it_shows_the_user_and_what_their_role_may_be_told::case_2_a_requester
+        PASS [   8.077s] (13/43) rollcall::account it_shows_the_user_and_what_their_role_may_be_told::case_3_an_editor
+        PASS [   7.706s] (14/43) rollcall::account it_shows_the_user_and_what_their_role_may_be_told::case_4_an_admin_who_is_a_requester
+        PASS [   9.011s] (15/43) rollcall::account changing_the_password_needs_the_current_one_and_a_good_new_one
+        PASS [   7.692s] (16/43) rollcall::account it_shows_whether_the_user_has_a_phone_that_gets_notifications
+        PASS [   8.160s] (17/43) rollcall::account it_shows_whether_the_user_has_made_a_request
+        PASS [   8.108s] (18/43) rollcall::both_servers both_know_a_machine_token_until_it_is_revoked
+        PASS [   8.234s] (19/43) rollcall::both_servers both_save_the_last_use_as_one
+        PASS [   9.271s] (20/43) rollcall::account wrong_current_passwords_are_throttled
+        PASS [   9.808s] (21/43) rollcall::both_servers both_know_a_session_until_it_ends
+        PASS [  11.460s] (22/43) rollcall::both_servers both_write_at_the_same_time
+        PASS [  11.254s] (23/43) rollcall::both_servers sign_ins_wait_for_their_turn_to_write
+        PASS [   8.694s] (24/43) rollcall::sign_in a_forwarded_address_leaves_uvicorn_s_rule_for_https
+        PASS [   9.050s] (25/43) rollcall::sign_in a_password_hashed_with_older_settings_is_hashed_again::case_1_weaker
+        PASS [   9.283s] (26/43) rollcall::sign_in a_password_hashed_with_older_settings_is_hashed_again::case_2_shorter
+        PASS [   9.204s] (27/43) rollcall::sign_in a_refusal_for_https_does_not_count_as_a_wrong_password
+        PASS [   9.950s] (28/43) rollcall::sign_in a_wrong_password_and_an_unknown_or_disabled_user_look_the_same
+        PASS [  19.786s] (29/43) rollcall::both_servers rc_admin_makes_users_who_can_sign_in
+        PASS [   9.528s] (30/43) rollcall::sign_in every_sign_in_starts_a_session_of_its_own
+        PASS [  12.035s] (31/43) rollcall::sign_in five_wrong_passwords_block_a_username
+        PASS [  11.393s] (32/43) rollcall::sign_in it_lasts_as_long_as_the_saved_setting_says
+        PASS [  11.144s] (33/43) rollcall::sign_in it_needs_https::case_3_another_proxy
+        PASS [  12.681s] (34/43) rollcall::sign_in it_needs_https::case_1_not_set
+        PASS [  12.253s] (35/43) rollcall::sign_in it_needs_https::case_2_a_proxy
+        PASS [  11.867s] (36/43) rollcall::sign_in it_needs_https::case_4_cookies_that_are_not_secure
+        PASS [  11.735s] (37/43) rollcall::sign_in it_starts_a_session_and_returns_the_user
+        PASS [  12.157s] (38/43) rollcall::sign_in it_works_from_the_internet_but_not_from_another_site
+        PASS [  13.178s] (39/43) rollcall::sign_in signing_in_clears_the_username_s_count
+        PASS [   8.851s] (40/43) rollcall::sign_in signing_out_is_not_undone_by_a_renewal
+        PASS [  10.733s] (41/43) rollcall::sign_in signing_out_ends_this_session_only
+        PASS [   9.120s] (42/43) rollcall::sign_in signing_out_needs_the_write_header
+        PASS [  13.896s] (43/43) rollcall::sign_in twenty_wrong_passwords_block_an_address
+     Summary [  80.970s] 43 tests run: 43 passed, 0 skipped

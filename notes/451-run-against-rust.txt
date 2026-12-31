@@ -1,0 +1,246 @@
+info: experimental features enabled: setup-scripts
+   Compiling rollcall v0.1.0 (/repo/server-rs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.10s
+────────────
+ Nextest run ID 598b8470-802a-40ee-b081-c68abfb58cd7 with nextest profile: default
+    Starting 236 tests across 19 binaries
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [   9.702s] python-server: sh tests/prepare-python-server.sh
+        PASS [   0.008s] (  1/236) rollcall backoff::tests::quick_crashes_wait_longer_each_time_up_to_half_a_minute
+        PASS [   0.009s] (  2/236) rollcall networks::tests::a_network_holds_the_addresses_that_start_like_it
+        PASS [   0.009s] (  3/236) rollcall networks::tests::an_exact_network_starts_at_its_address
+        PASS [   0.011s] (  4/236) rollcall backoff::tests::a_crash_after_a_steady_minute_starts_over
+        PASS [   0.011s] (  5/236) rollcall json::tests::values_of_every_kind_are_read
+        PASS [   0.013s] (  6/236) rollcall json::tests::what_nobody_means_is_refused
+        PASS [   0.007s] (  7/236) rollcall networks::tests::anything_else_is_not_a_network
+        PASS [   0.007s] (  8/236) rollcall numbers::tests::a_number_can_be_written_in_several_ways
+        PASS [   0.007s] (  9/236) rollcall numbers::tests::anything_else_is_not_a_number
+        PASS [   0.009s] ( 10/236) rollcall options::tests::a_mistake_is_refused
+        PASS [   0.009s] ( 11/236) rollcall options::tests::it_can_be_told_to_only_migrate
+        PASS [   0.007s] ( 12/236) rollcall options::tests::the_address_and_the_command_can_be_given
+        PASS [   0.007s] ( 13/236) rollcall options::tests::with_no_arguments_the_python_server_is_served_on_the_images_port
+        PASS [   0.008s] ( 14/236) rollcall settings::tests::a_test_can_replace_googles_addresses
+        PASS [   0.010s] ( 15/236) rollcall settings::tests::a_mistake_is_refused
+        PASS [   0.009s] ( 16/236) rollcall settings::tests::nothing_has_to_be_set
+        PASS [   0.007s] ( 17/236) rollcall settings::tests::the_database_is_a_file
+        PASS [   0.008s] ( 18/236) rollcall variables::tests::a_file_is_read_as_python_dotenv_reads_it
+        PASS [   0.008s] ( 19/236) rollcall variables::tests::the_environment_wins_and_names_may_be_in_any_case
+        PASS [   4.489s] ( 20/236) rollcall::account a_session_under_the_old_cookie_name_is_signed_out
+        PASS [   4.602s] ( 21/236) rollcall::account a_choice_is_kept_while_the_role_may_not_make_it
+        PASS [   4.626s] ( 22/236) rollcall::account a_kind_outside_the_role_is_refused_and_nothing_changes
+        PASS [   4.639s] ( 23/236) rollcall::account a_user_chooses_what_to_be_told_on_each_channel
+        PASS [   4.738s] ( 24/236) rollcall::account a_user_sets_and_clears_their_own_address
+        PASS [   6.024s] ( 25/236) rollcall::account a_password_may_have_any_characters
+        PASS [   5.061s] ( 26/236) rollcall::account an_address_needs_one_at_sign_and_a_dot_in_the_domain
+        PASS [   5.094s] ( 27/236) rollcall::account it_is_for_signed_in_users_only
+        PASS [   5.125s] ( 28/236) rollcall::account it_shows_the_server_s_time_zone_currency_and_whether_it_sends_email
+        PASS [   5.205s] ( 29/236) rollcall::account it_shows_the_user_and_what_their_role_may_be_told::case_1_a_viewer
+        PASS [   6.841s] ( 30/236) rollcall::account changing_the_password_needs_the_current_one_and_a_good_new_one
+        PASS [   7.760s] ( 31/236) rollcall::account changing_the_password_ends_the_user_s_other_sessions
+        PASS [   5.334s] ( 32/236) rollcall::account it_shows_the_user_and_what_their_role_may_be_told::case_2_a_requester
+        PASS [   5.457s] ( 33/236) rollcall::account it_shows_the_user_and_what_their_role_may_be_told::case_3_an_editor
+        PASS [   5.439s] ( 34/236) rollcall::account it_shows_the_user_and_what_their_role_may_be_told::case_4_an_admin_who_is_a_requester
+        PASS [   5.323s] ( 35/236) rollcall::account it_shows_whether_the_user_has_a_phone_that_gets_notifications
+        PASS [   5.212s] ( 36/236) rollcall::account it_shows_whether_the_user_has_made_a_request
+        PASS [   7.177s] ( 37/236) rollcall::account wrong_current_passwords_are_throttled
+        PASS [   4.951s] ( 38/236) rollcall::both_servers both_know_a_machine_token_until_it_is_revoked
+        PASS [   5.068s] ( 39/236) rollcall::both_servers both_save_the_last_use_as_one
+        PASS [   6.803s] ( 40/236) rollcall::both_servers both_know_a_session_until_it_ends
+        PASS [   6.748s] ( 41/236) rollcall::both_servers both_write_at_the_same_time
+        PASS [   5.600s] ( 42/236) rollcall::email a_test_email_goes_to_the_signed_in_admin
+        PASS [   5.372s] ( 43/236) rollcall::email a_test_email_that_is_refused_says_why::case_1
+        PASS [   5.077s] ( 44/236) rollcall::email a_test_email_that_is_refused_says_why::case_2
+        PASS [   8.013s] ( 45/236) rollcall::both_servers sign_ins_wait_for_their_turn_to_write
+        PASS [   5.111s] ( 46/236) rollcall::email a_test_email_that_is_refused_says_why::case_3
+        PASS [  12.369s] ( 47/236) rollcall::both_servers rc_admin_makes_users_who_can_sign_in
+        PASS [   4.741s] ( 48/236) rollcall::email a_test_email_that_is_refused_says_why::case_4
+        PASS [   4.879s] ( 49/236) rollcall::email a_test_email_that_is_refused_says_why::case_5
+        PASS [   5.841s] ( 50/236) rollcall::first_start an_admin_made_another_way_closes_it_and_a_viewer_does_not
+        PASS [   6.042s] ( 51/236) rollcall::first_start blank_starter_settings_are_left_unset
+        PASS [   6.312s] ( 52/236) rollcall::first_start every_problem_is_told_at_once_without_repeating_a_value
+        PASS [   5.890s] ( 53/236) rollcall::first_start it_is_hidden_from_the_internet
+        PASS [   6.608s] ( 54/236) rollcall::first_start it_makes_the_admin_signs_them_in_and_closes
+        PASS [   5.388s] ( 55/236) rollcall::first_start it_needs_the_write_header
+        PASS [   5.594s] ( 56/236) rollcall::first_start setup_is_finished_once
+        PASS [   5.045s] ( 57/236) rollcall::first_start starter_settings_are_needed_only_while_nothing_set_them
+        PASS [   5.158s] ( 58/236) rollcall::first_start starter_settings_that_are_set_are_left_alone
+        PASS [   5.162s] ( 59/236) rollcall::first_start the_code_may_be_typed_in_lower_case_with_spaces_or_no_dashes
+        PASS [   0.130s] ( 60/236) rollcall::forwarding a_client_cannot_choose_the_address_the_python_server_sees
+        PASS [   0.130s] ( 61/236) rollcall::forwarding a_request_arrives_as_the_client_sent_it
+        PASS [   0.105s] ( 62/236) rollcall::forwarding a_request_with_two_lengths_is_forwarded_with_one
+        PASS [   0.108s] ( 63/236) rollcall::forwarding an_answer_arrives_as_the_python_server_sent_it
+        PASS [   0.187s] ( 64/236) rollcall::forwarding an_answer_before_the_end_of_an_upload_reaches_the_client
+        PASS [   0.099s] ( 65/236) rollcall::forwarding an_answer_is_passed_on_as_it_arrives
+        PASS [   4.937s] ( 66/236) rollcall::first_start the_log_shows_a_code_that_is_easy_to_read_and_type
+        PASS [   0.085s] ( 67/236) rollcall::forwarding an_answer_the_python_server_never_finishes_is_not_passed_off_as_whole
+        PASS [   0.111s] ( 68/236) rollcall::forwarding an_answer_with_no_body_is_passed_on
+        PASS [   0.108s] ( 69/236) rollcall::forwarding an_upload_is_passed_on_as_it_arrives
+        PASS [   0.100s] ( 70/236) rollcall::forwarding headers_about_one_connection_are_not_passed_on
+        PASS [   0.096s] ( 71/236) rollcall::forwarding the_proxys_headers_are_passed_on_even_if_connection_names_them
+        PASS [   0.082s] ( 72/236) rollcall::forwarding the_python_server_sees_a_client_leave_before_its_answer
+        PASS [   0.080s] ( 73/236) rollcall::forwarding the_python_server_sees_a_client_leave_during_its_answer
+        PASS [   0.094s] ( 74/236) rollcall::forwarding without_an_answer_from_the_python_server_the_client_is_told_to_try_again
+        PASS [   0.815s] ( 75/236) rollcall::forwarding an_idle_connection_is_closed
+        PASS [  15.992s] ( 76/236) rollcall::first_start each_start_makes_a_new_code_until_an_admin_exists
+        PASS [   5.355s] ( 77/236) rollcall::first_start the_tag_key_constant_is_stored_sealed::case_1_the_key_file
+        PASS [   5.334s] ( 78/236) rollcall::first_start the_tag_key_constant_is_stored_sealed::case_2_the_setting
+        PASS [   5.251s] ( 79/236) rollcall::first_start wrong_codes_are_refused_and_throttled
+        PASS [   5.723s] ( 80/236) rollcall::health a_client_cannot_ask_the_python_server_what_the_front_door_asks
+        PASS [   5.459s] ( 81/236) rollcall::health it_can_only_be_read_with_get
+        PASS [   5.796s] ( 82/236) rollcall::health it_answers_anyone
+        PASS [   5.402s] ( 83/236) rollcall::health it_gives_the_state_of_the_home_assistant_links
+        PASS [   5.251s] ( 84/236) rollcall::health it_gives_the_version_the_image_was_built_with::case_1_a_release
+        PASS [   5.233s] ( 85/236) rollcall::health it_gives_the_version_the_image_was_built_with::case_2_a_release_candidate
+        PASS [   5.287s] ( 86/236) rollcall::health it_gives_the_version_the_image_was_built_with::case_3_a_build_with_only_a_commit
+        PASS [   5.206s] ( 87/236) rollcall::health it_gives_the_version_the_image_was_built_with::case_4_a_build_with_neither
+        PASS [   5.361s] ( 88/236) rollcall::machine_tokens a_new_token_is_shown_once_and_stored_hashed
+        PASS [   5.244s] ( 89/236) rollcall::machine_tokens a_revoked_token_is_refused_at_once
+        PASS [   8.316s] ( 90/236) rollcall::health it_is_unhealthy_while_the_python_server_does_not_answer
+        PASS [   4.846s] ( 91/236) rollcall::machine_tokens an_unknown_token_is_not_found
+        PASS [   4.864s] ( 92/236) rollcall::machine_tokens the_list_names_who_made_each_token_and_shows_those_in_use_first
+        PASS [  10.819s] ( 93/236) rollcall::health it_is_unhealthy_while_the_python_server_is_down
+        PASS [   5.138s] ( 94/236) rollcall::phone_notifications a_gone_endpoint_is_dropped::status_1_404
+        PASS [   5.211s] ( 95/236) rollcall::phone_notifications a_gone_endpoint_is_dropped::status_2_410
+        PASS [   5.117s] ( 96/236) rollcall::phone_notifications a_push_service_that_fails_is_named_and_the_endpoint_kept::case_1
+        PASS [   5.379s] ( 97/236) rollcall::phone_notifications a_push_service_that_fails_is_named_and_the_endpoint_kept::case_2
+        PASS [   5.796s] ( 98/236) rollcall::phone_notifications a_web_push_is_encrypted_for_the_phone_and_signed_by_the_server
+        PASS [   6.921s] ( 99/236) rollcall::phone_notifications an_fcm_message_is_sent_with_a_token_that_the_service_account_signed_for
+        PASS [   0.184s] (100/236) rollcall::program a_mistake_in_how_it_is_run_is_reported
+        PASS [   8.032s] (101/236) rollcall::phone_notifications no_access_token_means_no_fcm_message::case_1
+        PASS [   7.135s] (102/236) rollcall::phone_notifications no_access_token_means_no_fcm_message::case_2
+        PASS [   0.341s] (103/236) rollcall::program a_server_that_ends_before_it_is_ready_is_a_failure
+        PASS [   5.960s] (104/236) rollcall::program a_client_from_outside_cannot_pass_for_one_on_the_lan
+        PASS [   5.522s] (105/236) rollcall::program a_client_on_the_lan_is_trusted
+        PASS [   4.537s] (106/236) rollcall::program a_setting_the_python_server_refuses_ends_the_program
+        PASS [   0.080s] (107/236) rollcall::program it_answers_its_own_routes_before_the_python_server_is_ready
+        PASS [   0.090s] (108/236) rollcall::program only_this_user_can_reach_the_socket
+        PASS [   4.231s] (109/236) rollcall::program a_trusted_proxy_says_who_its_client_is
+        PASS [   8.161s] (110/236) rollcall::program a_server_that_will_not_stop_is_killed_before_docker_would
+        PASS [  10.220s] (111/236) rollcall::program a_server_that_dies_is_started_again
+        PASS [   9.245s] (112/236) rollcall::program a_stop_signal_stops_both_processes_in_order
+        PASS [  20.588s] (113/236) rollcall::phone_notifications a_push_service_that_fails_is_named_and_the_endpoint_kept::case_3
+        PASS [   5.366s] (114/236) rollcall::program the_real_server_answers_through_the_front_door
+        PASS [   5.284s] (115/236) rollcall::reading a_proxy_s_word_for_the_client_s_address_counts::case_1_not_set
+        PASS [   5.463s] (116/236) rollcall::reading a_proxy_s_word_for_the_client_s_address_counts::case_2_a_chain_of_proxies
+        PASS [   5.475s] (117/236) rollcall::reading a_proxy_s_word_for_the_client_s_address_counts::case_3_an_address_inside_a_network
+        PASS [   5.788s] (118/236) rollcall::reading a_proxy_s_word_for_the_client_s_address_counts::case_4_no_proxy
+        PASS [   5.731s] (119/236) rollcall::reading a_proxy_s_word_for_the_client_s_address_counts::case_5_another_proxy
+        PASS [   5.837s] (120/236) rollcall::reading a_scanner_is_told_that_it_may_not_read
+        PASS [   5.679s] (121/236) rollcall::reading a_session_in_use_is_renewed::case_1_the_default
+        PASS [   5.590s] (122/236) rollcall::reading a_session_in_use_is_renewed::case_2_the_setting
+        PASS [   5.623s] (123/236) rollcall::reading a_session_in_use_is_renewed::case_3_saved_in_the_app
+        PASS [   5.103s] (124/236) rollcall::reading a_session_in_use_is_renewed::case_4_cleared_in_the_app
+        PASS [   5.053s] (125/236) rollcall::reading a_session_s_last_use_is_saved_every_5_minutes
+        PASS [   5.309s] (126/236) rollcall::reading a_session_that_has_ended_is_deleted
+        PASS [   5.381s] (127/236) rollcall::reading a_signed_in_user_of_any_role_reads
+        PASS [   5.152s] (128/236) rollcall::reading a_token_is_refused_from_outside_the_lan
+        PASS [   5.098s] (129/236) rollcall::reading a_token_of_any_role_reads
+        PASS [   5.072s] (130/236) rollcall::reading a_token_s_last_use_is_saved_once_a_minute
+        PASS [   5.274s] (131/236) rollcall::reading a_token_that_is_not_accepted_is_like_no_token
+        PASS [   5.037s] (132/236) rollcall::reading settings_are_read_from_a_file_too
+        PASS [   4.964s] (133/236) rollcall::reading the_last_of_several_forwarded_headers_counts::case_1_not_set
+        PASS [   6.093s] (134/236) rollcall::reading the_last_of_several_forwarded_headers_counts::case_2_set
+        PASS [   6.320s] (135/236) rollcall::reading the_trusted_networks_are_the_lan::case_1_one_address
+        PASS [   7.245s] (136/236) rollcall::reading the_trusted_networks_are_the_lan::case_2_among_others
+        PASS [   7.284s] (137/236) rollcall::reading the_trusted_networks_are_the_lan::case_4_none
+        PASS [   7.806s] (138/236) rollcall::reading the_trusted_networks_are_the_lan::case_3_a_netmask
+        PASS [   0.906s] (139/236) rollcall::schema a_1_4_0_database_is_taken_over_with_every_value_as_it_was
+        PASS [   0.319s] (140/236) rollcall::schema a_database_by_another_name_moves_nothing
+        PASS [   0.609s] (141/236) rollcall::schema a_change_that_was_cut_short_is_undone_first
+        PASS [   0.069s] (142/236) rollcall::schema a_file_that_cannot_be_a_database_ends_the_program
+        PASS [   0.070s] (143/236) rollcall::schema a_move_that_fails_opens_no_new_database
+        PASS [   0.377s] (144/236) rollcall::schema a_database_by_the_old_name_is_moved
+        PASS [   0.255s] (145/236) rollcall::schema a_database_from_a_newer_release_is_refused
+        PASS [   0.219s] (146/236) rollcall::schema a_move_that_was_cut_short_is_finished
+        PASS [   0.130s] (147/236) rollcall::schema a_refused_database_keeps_the_changes_not_yet_in_its_main_file
+        PASS [   0.034s] (148/236) rollcall::schema an_address_in_use_is_found_before_the_database_is_touched
+        PASS [   0.075s] (149/236) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_1_an_earlier_release::file_1_DATABASE
+        PASS [   0.079s] (150/236) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_1_an_earlier_release::file_2_OLD_NAME
+        PASS [   0.369s] (151/236) rollcall::schema a_new_install_has_the_schema_of_1_4_0
+        PASS [   0.124s] (152/236) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_2_an_unknown_revision::file_1_DATABASE
+        PASS [   0.120s] (153/236) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_2_an_unknown_revision::file_2_OLD_NAME
+        PASS [   0.155s] (154/236) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_3_two_revisions::file_1_DATABASE
+        PASS [   0.164s] (155/236) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_3_two_revisions::file_2_OLD_NAME
+        PASS [   0.155s] (156/236) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_4_no_revision::file_1_DATABASE
+        PASS [   0.125s] (157/236) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_4_no_revision::file_2_OLD_NAME
+        PASS [   0.133s] (158/236) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_5_another_programs_database::file_1_DATABASE
+        PASS [   0.126s] (159/236) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_5_another_programs_database::file_2_OLD_NAME
+        PASS [   8.274s] (160/236) rollcall::reading the_trusted_networks_are_the_lan::case_5_another
+        PASS [   0.795s] (161/236) rollcall::schema changes_not_yet_in_the_main_file_are_taken_over
+        PASS [   8.834s] (162/236) rollcall::reading without_an_admin_token_none_is_accepted::case_1_not_set
+        PASS [   0.323s] (163/236) rollcall::schema it_carries_on_after_making_only_sqlxs_table::case_1_a_new_install
+        PASS [   8.895s] (164/236) rollcall::reading without_an_admin_token_none_is_accepted::case_2_empty
+        PASS [   0.285s] (165/236) rollcall::schema it_carries_on_after_making_only_sqlxs_table::case_2_a_1_4_0_database
+        PASS [   0.235s] (166/236) rollcall::schema the_database_is_ready_before_the_python_server_starts
+        PASS [   0.323s] (167/236) rollcall::schema with_both_names_the_new_one_is_used
+        PASS [   9.042s] (168/236) rollcall::schema both_servers_read_a_1_4_0_database
+        PASS [  10.862s] (169/236) rollcall::schema it_can_be_killed_at_any_time::case_2_a_1_4_0_database
+        PASS [   7.892s] (170/236) rollcall::sign_in a_forwarded_address_leaves_uvicorn_s_rule_for_https
+        PASS [   8.808s] (171/236) rollcall::sign_in a_password_hashed_with_older_settings_is_hashed_again::case_1_weaker
+        PASS [   8.914s] (172/236) rollcall::sign_in a_password_hashed_with_older_settings_is_hashed_again::case_2_shorter
+        PASS [  17.866s] (173/236) rollcall::schema it_can_be_killed_at_any_time::case_3_a_1_4_0_database_by_its_old_name
+        PASS [   7.755s] (174/236) rollcall::sign_in a_refusal_for_https_does_not_count_as_a_wrong_password
+        PASS [   8.851s] (175/236) rollcall::sign_in every_sign_in_starts_a_session_of_its_own
+        PASS [  10.480s] (176/236) rollcall::sign_in a_wrong_password_and_an_unknown_or_disabled_user_look_the_same
+        PASS [   8.471s] (177/236) rollcall::sign_in it_lasts_as_long_as_the_saved_setting_says
+        PASS [  11.702s] (178/236) rollcall::sign_in five_wrong_passwords_block_a_username
+        PASS [  11.111s] (179/236) rollcall::sign_in it_needs_https::case_1_not_set
+        PASS [   9.183s] (180/236) rollcall::sign_in it_needs_https::case_2_a_proxy
+        PASS [   8.775s] (181/236) rollcall::sign_in it_needs_https::case_3_another_proxy
+        PASS [  32.551s] (182/236) rollcall::schema it_can_be_killed_at_any_time::case_1_a_new_install
+        PASS [   7.727s] (183/236) rollcall::sign_in it_needs_https::case_4_cookies_that_are_not_secure
+        PASS [   8.250s] (184/236) rollcall::sign_in it_starts_a_session_and_returns_the_user
+        PASS [   8.667s] (185/236) rollcall::sign_in it_works_from_the_internet_but_not_from_another_site
+        PASS [   7.381s] (186/236) rollcall::sign_in signing_out_is_not_undone_by_a_renewal
+        PASS [   9.358s] (187/236) rollcall::sign_in signing_out_ends_this_session_only
+        PASS [   7.997s] (188/236) rollcall::sign_in signing_out_needs_the_write_header
+        PASS [  12.531s] (189/236) rollcall::sign_in signing_in_clears_the_username_s_count
+        PASS [   8.431s] (190/236) rollcall::spool_list a_large_body_is_refused
+        PASS [   8.425s] (191/236) rollcall::spool_list it_can_only_be_read_with_get
+        PASS [   8.900s] (192/236) rollcall::spool_list it_finds_spools_by_each_filter
+        PASS [   8.737s] (193/236) rollcall::spool_list it_is_empty_without_spools
+        PASS [   8.995s] (194/236) rollcall::spool_list it_is_given_a_page_at_a_time
+        PASS [   8.418s] (195/236) rollcall::spool_list it_is_still_read_while_the_python_server_restarts
+        PASS [  19.094s] (196/236) rollcall::sign_in twenty_wrong_passwords_block_an_address
+        PASS [   0.807s] (197/236) rollcall::time_passing a_session_in_use_is_renewed_when_half_its_time_is_gone
+        PASS [   9.711s] (198/236) rollcall::spool_list it_is_written_as_compact_json
+        PASS [   0.746s] (199/236) rollcall::time_passing a_session_lasts_until_just_before_its_end
+        PASS [   0.728s] (200/236) rollcall::time_passing a_session_s_last_use_is_saved_every_5_minutes
+        PASS [   8.737s] (201/236) rollcall::spool_list it_says_what_is_wrong_with_each_value_without_repeating_it
+        PASS [   0.664s] (202/236) rollcall::time_passing a_session_that_is_not_used_ends_after_30_days
+        PASS [   0.719s] (203/236) rollcall::time_passing a_token_s_times_are_shown_and_its_last_use_is_saved_every_minute
+        PASS [   0.065s] (204/236) rollcall::toolchain the_images_are_built_with_the_pinned_compiler
+        PASS [   0.707s] (205/236) rollcall::time_passing signing_out_ends_the_cookie_now
+        PASS [   4.447s] (206/236) rollcall::time_passing a_blocked_username_can_sign_in_again_after_15_minutes
+        PASS [   8.695s] (207/236) rollcall::spool_list it_shows_each_spool_with_its_product_price_and_slot
+        PASS [   2.326s] (208/236) rollcall::time_passing what_happens_to_a_user_has_the_time_it_happened
+        PASS [   9.713s] (209/236) rollcall::spool_list the_routes_beside_it_still_answer
+        PASS [   9.712s] (210/236) rollcall::users a_username_is_taken_in_any_case
+        PASS [  10.885s] (211/236) rollcall::users a_change_is_made_whole_or_not_at_all
+        PASS [  10.763s] (212/236) rollcall::users a_requester_may_have_any_role
+        PASS [  10.043s] (213/236) rollcall::users an_admin_adds_and_lists_users
+        PASS [  11.866s] (214/236) rollcall::users a_new_user_must_follow_the_rules
+        PASS [   8.559s] (215/236) rollcall::users an_admin_changes_only_what_is_given
+        PASS [   8.483s] (216/236) rollcall::users an_unknown_user_is_not_found
+        PASS [   7.822s] (217/236) rollcall::writing a_body_must_be_an_object
+        PASS [   8.720s] (218/236) rollcall::users the_last_active_admin_stays
+        PASS [  10.689s] (219/236) rollcall::users disabling_a_user_signs_them_out_everywhere
+        PASS [  10.610s] (220/236) rollcall::users resetting_a_password_signs_the_user_out_everywhere
+        PASS [   9.899s] (221/236) rollcall::users two_admins_can_not_demote_each_other_at_once
+        PASS [   8.370s] (222/236) rollcall::writing a_body_must_be_json
+        PASS [   8.058s] (223/236) rollcall::writing a_body_must_say_that_it_is_json
+        PASS [   8.023s] (224/236) rollcall::writing a_body_that_is_not_text_is_refused
+        PASS [   7.954s] (225/236) rollcall::writing a_broken_body_is_refused_first
+        PASS [   8.462s] (226/236) rollcall::writing a_field_s_text_and_the_last_of_two_values_count
+        PASS [   8.487s] (227/236) rollcall::writing a_large_body_is_refused
+        PASS [  10.873s] (228/236) rollcall::writing a_path_with_a_slash_at_the_end_is_another_path
+        PASS [  10.971s] (229/236) rollcall::writing a_write_renews_the_session
+        PASS [  12.715s] (230/236) rollcall::writing a_session_s_write_needs_the_header
+        PASS [  10.596s] (231/236) rollcall::writing an_admin_s_route_refuses_everyone_else
+        PASS [  11.287s] (232/236) rollcall::writing another_method_is_refused
+        PASS [  12.496s] (233/236) rollcall::writing a_yes_or_no_can_be_written_in_several_ways
+        PASS [  12.298s] (234/236) rollcall::writing every_problem_in_a_list_is_told
+        PASS [  12.643s] (235/236) rollcall::writing the_number_in_a_path_can_be_written_in_several_ways
+        PASS [  14.272s] (236/236) rollcall::writing every_problem_with_the_fields_is_told
+────────────
+     Summary [ 228.951s] 236 tests run: 236 passed, 0 skipped

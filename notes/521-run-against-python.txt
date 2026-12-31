@@ -1,0 +1,32 @@
+info: experimental features enabled: setup-scripts
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 07s
+────────────
+ Nextest run ID effe9409-575d-4009-98e8-714229221068 with nextest profile: default
+    Starting 36 tests across 3 binaries
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [  35.364s] python-server: sh tests/prepare-python-server.sh
+        FAIL [  12.855s] (12/36) rollcall::unknown_paths a_route_is_found_however_its_path_is_coded
+  stdout ───
+
+    running 1 test
+    test a_route_is_found_however_its_path_is_coded ... FAILED
+
+    failures:
+
+    failures:
+        a_route_is_found_however_its_path_is_coded
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 12.83s
+
+  stderr ───
+
+    thread 'a_route_is_found_however_its_path_is_coded' (2557) panicked at tests/unknown_paths.rs:84:5:
+    assertion `left == right` failed
+      left: 404
+     right: 200
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [  82.839s] 36 tests run: 35 passed, 1 failed, 0 skipped
+        FAIL [  12.855s] (12/36) rollcall::unknown_paths a_route_is_found_however_its_path_is_coded
+error: test run failed

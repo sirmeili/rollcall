@@ -1,0 +1,110 @@
+commit d723ccc21c3b087bcbeeb695566c95c4e172b584, Python answers every request route
+info: experimental features enabled: setup-scripts
+   Compiling rollcall v0.1.0 (/repo/server-rs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.35s
+────────────
+ Nextest run ID 051a6ca8-bda5-42fe-afc0-1646187e4a4f with nextest profile: default
+    Starting 74 tests across 8 binaries
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [   6.129s] python-server: sh tests/prepare-python-server.sh
+        PASS [   4.433s] ( 1/74) rollcall::request_access a_write_needs_the_web_apps_header
+        PASS [   4.598s] ( 2/74) rollcall::request_access a_former_requester_keeps_their_requests
+        PASS [   5.363s] ( 3/74) rollcall::next_to_print a_mark_can_be_refused
+        PASS [   5.614s] ( 4/74) rollcall::next_to_print a_request_is_marked_only_when_it_is_ready
+        PASS [   5.816s] ( 5/74) rollcall::next_to_print the_job_count_is_set_while_a_request_is_printed
+        PASS [   5.882s] ( 6/74) rollcall::next_to_print a_request_is_marked_on_a_printer
+        PASS [   7.346s] ( 7/74) rollcall::request_access each_route_is_for_some_callers
+        PASS [   6.158s] ( 8/74) rollcall::request_access nobody_learns_of_a_request_they_may_not_see
+        PASS [   5.489s] ( 9/74) rollcall::request_detail a_collection_of_somebody_else_can_t_be_opened
+        PASS [   5.544s] (10/74) rollcall::request_detail a_cost_needs_a_print_job_that_ended
+        PASS [   5.805s] (11/74) rollcall::request_detail each_kind_of_filament_is_shown
+        PASS [   6.369s] (12/74) rollcall::request_detail a_missing_filament_says_where_it_is_on_the_shopping_list
+        PASS [   7.927s] (13/74) rollcall::request_access the_answer_says_what_the_caller_may_do
+        PASS [   8.402s] (14/74) rollcall::request_detail grams_are_for_editors
+        PASS [   5.349s] (15/74) rollcall::request_detail the_history_names_who_did_what
+        PASS [  15.962s] (16/74) rollcall::next_to_print a_job_count_that_is_reached_moves_the_request_to_done
+        PASS [   5.299s] (17/74) rollcall::request_detail the_jobs_of_an_empty_spool_share_what_it_held
+        PASS [   5.205s] (18/74) rollcall::request_detail the_model_s_details_come_with_similar_filaments
+        PASS [   5.163s] (19/74) rollcall::request_detail the_photos_are_in_the_order_they_were_uploaded
+        PASS [   5.553s] (20/74) rollcall::request_detail the_print_jobs_are_shown_attempt_by_attempt
+        PASS [   5.513s] (21/74) rollcall::request_holds a_body_that_isn_t_right_is_told_as_fastapi_does
+        PASS [   5.215s] (22/74) rollcall::request_holds a_change_queues_a_request_only_when_it_is_covered
+        PASS [   5.046s] (23/74) rollcall::request_holds a_large_spool_says_how_much_it_has
+        PASS [   5.375s] (24/74) rollcall::request_holds a_hold_is_changed_and_removed
+        PASS [   5.433s] (25/74) rollcall::request_holds a_filament_gets_new_grams
+        PASS [   5.707s] (26/74) rollcall::request_holds a_spool_is_held_by_hand
+        PASS [   5.699s] (27/74) rollcall::request_holds filament_that_a_change_frees_goes_to_another_request
+        PASS [   6.926s] (28/74) rollcall::request_holds what_can_t_be_held_is_refused
+        PASS [   7.650s] (29/74) rollcall::request_holds holds_change_only_before_printing
+        PASS [   4.855s] (30/74) rollcall::request_list the_active_tab_is_in_the_order_of_urgency
+        PASS [   5.388s] (31/74) rollcall::request_list a_row_shows_how_far_the_print_jobs_are
+        PASS [   4.979s] (32/74) rollcall::request_list the_closed_tab_is_in_the_order_of_the_last_moves
+        PASS [   5.274s] (33/74) rollcall::request_list a_row_shows_the_request
+        PASS [   4.676s] (34/74) rollcall::request_list the_submitted_requests_are_counted
+        PASS [   7.217s] (35/74) rollcall::request_list the_list_can_be_filtered
+        PASS [   5.240s] (36/74) rollcall::request_moves a_body_that_isn_t_right_is_told_as_fastapi_does
+        PASS [   4.868s] (37/74) rollcall::request_moves a_color_that_has_left_the_catalog_is_only_short
+        PASS [   4.919s] (38/74) rollcall::request_moves a_move_from_an_old_status_is_refused
+        FAIL [   5.010s] (39/74) rollcall::request_moves a_move_is_made_once
+  stdout ───
+
+    running 1 test
+    test a_move_is_made_once ... FAILED
+
+    failures:
+
+    failures:
+        a_move_is_made_once
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 5.00s
+
+  stderr ───
+
+    thread 'a_move_is_made_once' (3436) panicked at tests/request_moves.rs:149:5:
+    assertion `left == right` failed
+      left: [200, 200, 200, 200]
+     right: [200, 409, 409, 409]
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [   5.874s] (40/74) rollcall::request_moves a_failed_request_is_printed_again
+        PASS [   5.109s] (41/74) rollcall::request_moves a_second_request_gets_what_is_left
+        PASS [   5.476s] (42/74) rollcall::request_moves a_token_approves_under_its_name
+        PASS [   5.282s] (43/74) rollcall::request_moves approving_holds_the_filament_and_queues_the_request
+        PASS [   6.033s] (44/74) rollcall::request_moves approving_needs_the_grams_of_each_filament
+        PASS [   5.464s] (45/74) rollcall::request_moves approving_without_enough_filament_waits_for_it
+        PASS [   5.479s] (46/74) rollcall::request_moves filament_that_is_let_go_goes_to_a_request_that_waits
+        PASS [   5.294s] (47/74) rollcall::request_moves photos_are_saved_with_the_move_to_done
+        PASS [   5.924s] (48/74) rollcall::request_moves photos_can_be_refused
+        PASS [   6.095s] (49/74) rollcall::request_moves some_moves_need_a_reason
+        PASS [  15.242s] (50/74) rollcall::request_moves a_request_that_is_over_lets_go_of_its_filament
+        PASS [   5.039s] (51/74) rollcall::request_notifications an_automatic_move_to_done_is_told
+        PASS [   5.794s] (52/74) rollcall::request_notifications a_new_request_is_told_to_those_who_decide
+        PASS [   5.884s] (53/74) rollcall::request_notifications only_a_new_request_is_told
+        PASS [   6.710s] (54/74) rollcall::request_notifications a_requester_is_told_what_became_of_their_request
+        PASS [   5.890s] (55/74) rollcall::request_notifications only_the_requester_is_told
+        PASS [   6.157s] (56/74) rollcall::request_notifications phones_are_told_the_same
+        PASS [   5.922s] (57/74) rollcall::request_notifications the_email_about_a_finished_print_shows_its_photos
+        PASS [   5.854s] (58/74) rollcall::request_notifications what_a_token_does_is_told_too
+        PASS [   6.704s] (59/74) rollcall::request_notifications what_happens_to_the_filament_is_not_told
+        PASS [   6.390s] (60/74) rollcall::request_submitting a_day_can_be_a_number_or_a_time_at_midnight
+        PASS [   6.374s] (61/74) rollcall::request_submitting a_field_that_isn_t_right_is_told_as_fastapi_does
+        PASS [   6.101s] (62/74) rollcall::request_submitting a_filament_chosen_before_isn_t_checked_again
+        PASS [   5.302s] (63/74) rollcall::request_submitting a_full_request_is_stored_whole
+        PASS [   5.160s] (64/74) rollcall::request_submitting a_link_only_has_to_be_of_the_web
+        PASS [   5.257s] (65/74) rollcall::request_submitting a_missing_file_is_no_model
+        PASS [   5.721s] (66/74) rollcall::request_submitting a_model_file_can_be_replaced_and_removed
+        PASS [   5.257s] (67/74) rollcall::request_submitting a_small_request_has_the_usual_values
+        PASS [   5.238s] (68/74) rollcall::request_submitting an_edit_can_be_refused
+        PASS [   5.694s] (69/74) rollcall::request_submitting an_edit_records_what_it_changed
+        PASS [   4.576s] (70/74) rollcall::request_submitting an_edit_without_a_change_stores_nothing
+        PASS [   4.534s] (71/74) rollcall::request_submitting an_editor_changes_the_priority_of_an_open_request
+        PASS [   4.050s] (72/74) rollcall::request_submitting what_breaks_the_rules_is_told_field_by_field
+        PASS [  23.618s] (73/74) rollcall::request_moves the_pipeline_says_who_makes_which_move
+        PASS [   6.984s] (74/74) rollcall::request_submitting today_is_a_day_in_the_servers_time_zone
+────────────
+     Summary [  66.112s] 74 tests run: 73 passed, 1 failed, 0 skipped
+        FAIL [   5.010s] (39/74) rollcall::request_moves a_move_is_made_once
+error: test run failed
+
+The one failure is expected: a_move_is_made_once sends the same Approve four times at once. Python
+answers all four with 200; the Rust server makes the move once and answers the others 409.

@@ -1,0 +1,298 @@
+5600 writes compared, 0 differ; with new moves 81 with new holds 128
+235 PATCH /products/N 200
+34 PATCH /products/N 403
+16 PATCH /products/N 404
+76 PATCH /products/N 422
+83 PATCH /spools 200
+16 PATCH /spools 403
+8 PATCH /spools 404
+188 PATCH /spools/N 200
+135 PATCH /spools/N 403
+23 PATCH /spools/N 404
+82 PATCH /spools/N 422
+294 POST /events/N/revert 200
+162 POST /events/N/revert 403
+94 POST /events/N/revert 409
+84 POST /products 201
+7 POST /products 403
+23 POST /products 422
+30 POST /review/duplicates/N/keep-separate 204
+4 POST /review/duplicates/N/keep-separate 403
+6 POST /review/duplicates/N/keep-separate 404
+2 POST /review/duplicates/N/keep-separate 409
+4 POST /review/duplicates/N/restore 204
+8 POST /review/duplicates/N/restore 404
+23 POST /review/duplicates/N/restore 409
+16 POST /review/duplicates/N/same-product 204
+11 POST /review/duplicates/N/same-product 403
+7 POST /review/duplicates/N/same-product 404
+52 POST /review/duplicates/N/same-product 409
+59 POST /review/events/N/accept 200
+23 POST /review/events/N/accept 403
+81 POST /review/events/N/accept 409
+22 POST /review/events/N/accept-as-new 200
+14 POST /review/events/N/accept-as-new 403
+112 POST /review/events/N/accept-as-new 409
+68 POST /review/events/N/unaccept 200
+16 POST /review/events/N/unaccept 403
+89 POST /review/events/N/unaccept 409
+12 POST /review/spools/N/dismiss 204
+13 POST /review/spools/N/dismiss 403
+41 POST /review/spools/N/dismiss 409
+10 POST /review/spools/N/restore 204
+7 POST /review/spools/N/restore 403
+1 POST /review/spools/N/restore 404
+44 POST /review/spools/N/restore 409
+7 POST /review/tags/N/dismiss 204
+6 POST /review/tags/N/dismiss 403
+18 POST /review/tags/N/dismiss 404
+15 POST /review/tags/N/dismiss 409
+4 POST /review/tags/N/restore 204
+7 POST /review/tags/N/restore 403
+22 POST /review/tags/N/restore 404
+23 POST /review/tags/N/restore 409
+324 POST /scans empty 200
+75 POST /scans empty 403
+3 POST /scans empty 409
+1 POST /scans empty 500
+405 POST /scans lookup 200
+31 POST /scans lookup 403
+674 POST /scans opened 200
+151 POST /scans opened 403
+13 POST /scans opened 409
+6 POST /scans opened 500
+693 POST /scans received 200
+128 POST /scans received 403
+9 POST /scans received 409
+1 POST /scans received 500
+176 POST /spools 201
+26 POST /spools 403
+6 POST /spools 404
+5 POST /spools 422
+345 POST /spools/N/events 200
+50 POST /spools/N/events 403
+32 POST /spools/N/events 404
+9 POST /spools/N/events 422
+5600 writes compared, 0 differ; with new moves 86 with new holds 147
+220 PATCH /products/N 200
+36 PATCH /products/N 403
+9 PATCH /products/N 404
+93 PATCH /products/N 422
+74 PATCH /spools 200
+7 PATCH /spools 403
+3 PATCH /spools 404
+166 PATCH /spools/N 200
+137 PATCH /spools/N 403
+19 PATCH /spools/N 404
+76 PATCH /spools/N 422
+299 POST /events/N/revert 200
+150 POST /events/N/revert 403
+100 POST /events/N/revert 409
+76 POST /products 201
+7 POST /products 403
+17 POST /products 422
+23 POST /review/duplicates/N/keep-separate 204
+1 POST /review/duplicates/N/keep-separate 403
+5 POST /review/duplicates/N/keep-separate 404
+5 POST /review/duplicates/N/restore 204
+5 POST /review/duplicates/N/restore 403
+4 POST /review/duplicates/N/restore 404
+27 POST /review/duplicates/N/restore 409
+10 POST /review/duplicates/N/same-product 204
+8 POST /review/duplicates/N/same-product 403
+13 POST /review/duplicates/N/same-product 404
+64 POST /review/duplicates/N/same-product 409
+64 POST /review/events/N/accept 200
+20 POST /review/events/N/accept 403
+91 POST /review/events/N/accept 409
+17 POST /review/events/N/accept-as-new 200
+17 POST /review/events/N/accept-as-new 403
+137 POST /review/events/N/accept-as-new 409
+56 POST /review/events/N/unaccept 200
+23 POST /review/events/N/unaccept 403
+86 POST /review/events/N/unaccept 409
+16 POST /review/spools/N/dismiss 204
+11 POST /review/spools/N/dismiss 403
+31 POST /review/spools/N/dismiss 409
+10 POST /review/spools/N/restore 204
+6 POST /review/spools/N/restore 403
+1 POST /review/spools/N/restore 404
+36 POST /review/spools/N/restore 409
+3 POST /review/tags/N/dismiss 204
+8 POST /review/tags/N/dismiss 403
+28 POST /review/tags/N/dismiss 404
+15 POST /review/tags/N/dismiss 409
+9 POST /review/tags/N/restore 204
+5 POST /review/tags/N/restore 403
+19 POST /review/tags/N/restore 404
+14 POST /review/tags/N/restore 409
+332 POST /scans empty 200
+70 POST /scans empty 403
+3 POST /scans empty 409
+3 POST /scans empty 500
+409 POST /scans lookup 200
+23 POST /scans lookup 403
+689 POST /scans opened 200
+152 POST /scans opened 403
+15 POST /scans opened 409
+11 POST /scans opened 500
+719 POST /scans received 200
+121 POST /scans received 403
+12 POST /scans received 409
+6 POST /scans received 500
+192 POST /spools 201
+25 POST /spools 403
+9 POST /spools 404
+6 POST /spools 422
+349 POST /spools/N/events 200
+30 POST /spools/N/events 403
+33 POST /spools/N/events 404
+14 POST /spools/N/events 422
+5600 writes compared, 0 differ; with new moves 91 with new holds 136
+213 PATCH /products/N 200
+35 PATCH /products/N 403
+16 PATCH /products/N 404
+89 PATCH /products/N 422
+105 PATCH /spools 200
+14 PATCH /spools 403
+6 PATCH /spools 404
+168 PATCH /spools/N 200
+112 PATCH /spools/N 403
+25 PATCH /spools/N 404
+64 PATCH /spools/N 422
+322 POST /events/N/revert 200
+162 POST /events/N/revert 403
+117 POST /events/N/revert 409
+83 POST /products 201
+19 POST /products 403
+29 POST /products 422
+26 POST /review/duplicates/N/keep-separate 204
+2 POST /review/duplicates/N/keep-separate 403
+4 POST /review/duplicates/N/keep-separate 404
+6 POST /review/duplicates/N/restore 204
+4 POST /review/duplicates/N/restore 403
+6 POST /review/duplicates/N/restore 404
+15 POST /review/duplicates/N/restore 409
+12 POST /review/duplicates/N/same-product 204
+10 POST /review/duplicates/N/same-product 403
+10 POST /review/duplicates/N/same-product 404
+76 POST /review/duplicates/N/same-product 409
+52 POST /review/events/N/accept 200
+11 POST /review/events/N/accept 403
+95 POST /review/events/N/accept 409
+20 POST /review/events/N/accept-as-new 200
+15 POST /review/events/N/accept-as-new 403
+129 POST /review/events/N/accept-as-new 409
+57 POST /review/events/N/unaccept 200
+18 POST /review/events/N/unaccept 403
+88 POST /review/events/N/unaccept 409
+14 POST /review/spools/N/dismiss 204
+5 POST /review/spools/N/dismiss 403
+43 POST /review/spools/N/dismiss 409
+8 POST /review/spools/N/restore 204
+6 POST /review/spools/N/restore 403
+40 POST /review/spools/N/restore 409
+9 POST /review/tags/N/dismiss 204
+6 POST /review/tags/N/dismiss 403
+21 POST /review/tags/N/dismiss 404
+16 POST /review/tags/N/dismiss 409
+7 POST /review/tags/N/restore 204
+5 POST /review/tags/N/restore 403
+23 POST /review/tags/N/restore 404
+18 POST /review/tags/N/restore 409
+338 POST /scans empty 200
+61 POST /scans empty 403
+9 POST /scans empty 409
+5 POST /scans empty 500
+415 POST /scans lookup 200
+36 POST /scans lookup 403
+686 POST /scans opened 200
+129 POST /scans opened 403
+6 POST /scans opened 409
+5 POST /scans opened 500
+654 POST /scans received 200
+152 POST /scans received 403
+13 POST /scans received 409
+5 POST /scans received 500
+187 POST /spools 201
+16 POST /spools 403
+7 POST /spools 404
+4 POST /spools 422
+320 POST /spools/N/events 200
+48 POST /spools/N/events 403
+35 POST /spools/N/events 404
+13 POST /spools/N/events 422
+5600 writes compared, 0 differ; with new moves 81 with new holds 132
+207 PATCH /products/N 200
+34 PATCH /products/N 403
+15 PATCH /products/N 404
+76 PATCH /products/N 422
+107 PATCH /spools 200
+10 PATCH /spools 403
+9 PATCH /spools 404
+159 PATCH /spools/N 200
+138 PATCH /spools/N 403
+25 PATCH /spools/N 404
+68 PATCH /spools/N 422
+304 POST /events/N/revert 200
+176 POST /events/N/revert 403
+95 POST /events/N/revert 409
+70 POST /products 201
+15 POST /products 403
+23 POST /products 422
+21 POST /review/duplicates/N/keep-separate 204
+3 POST /review/duplicates/N/keep-separate 403
+6 POST /review/duplicates/N/keep-separate 404
+5 POST /review/duplicates/N/restore 204
+4 POST /review/duplicates/N/restore 403
+3 POST /review/duplicates/N/restore 404
+23 POST /review/duplicates/N/restore 409
+12 POST /review/duplicates/N/same-product 204
+18 POST /review/duplicates/N/same-product 403
+7 POST /review/duplicates/N/same-product 404
+54 POST /review/duplicates/N/same-product 409
+48 POST /review/events/N/accept 200
+14 POST /review/events/N/accept 403
+90 POST /review/events/N/accept 409
+20 POST /review/events/N/accept-as-new 200
+23 POST /review/events/N/accept-as-new 403
+120 POST /review/events/N/accept-as-new 409
+54 POST /review/events/N/unaccept 200
+16 POST /review/events/N/unaccept 403
+82 POST /review/events/N/unaccept 409
+9 POST /review/spools/N/dismiss 204
+3 POST /review/spools/N/dismiss 403
+39 POST /review/spools/N/dismiss 409
+7 POST /review/spools/N/restore 204
+4 POST /review/spools/N/restore 403
+40 POST /review/spools/N/restore 409
+4 POST /review/tags/N/dismiss 204
+4 POST /review/tags/N/dismiss 403
+19 POST /review/tags/N/dismiss 404
+20 POST /review/tags/N/dismiss 409
+4 POST /review/tags/N/restore 204
+12 POST /review/tags/N/restore 403
+26 POST /review/tags/N/restore 404
+41 POST /review/tags/N/restore 409
+347 POST /scans empty 200
+70 POST /scans empty 403
+5 POST /scans empty 409
+3 POST /scans empty 500
+369 POST /scans lookup 200
+16 POST /scans lookup 403
+706 POST /scans opened 200
+134 POST /scans opened 403
+13 POST /scans opened 409
+8 POST /scans opened 500
+716 POST /scans received 200
+159 POST /scans received 403
+17 POST /scans received 409
+6 POST /scans received 500
+172 POST /spools 201
+21 POST /spools 403
+13 POST /spools 404
+14 POST /spools 422
+320 POST /spools/N/events 200
+49 POST /spools/N/events 403
+42 POST /spools/N/events 404
+14 POST /spools/N/events 422

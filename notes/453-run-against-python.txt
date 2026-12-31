@@ -1,0 +1,157 @@
+Black-box tests of #453 with the PYTHON server answering the slice's routes (73d49066: no change in server-rs/src), snapshots locked (INSTA_UPDATE=no). Python takes the addresses of the two files from TEST_OFDB_URL and TEST_BAMBUSTUDIO_URL.
+command: cargo nextest run --locked --no-fail-fast --test catalog --test catalog_links --test catalog_schedule --test catalog_sync --test shopping_list --test suggestions --test both_servers --test stock_news --test program --test forwarding --test writing --test schema
+The one failure, the_program_has_one_schedule, looks for a log line of the start that only the Rust server writes (Python logs it at a level that is not shown). The other tests of tests/catalog_schedule.rs call the Rust code with a test clock; their examples are those of server/tests/services/test_catalog_schedule.py.
+  SETUP PASS [   6.451s] python-server: sh tests/prepare-python-server.sh
+        PASS [   6.021s] (  1/151) rollcall::both_servers both_know_a_machine_token_until_it_is_revoked
+        PASS [   6.032s] (  2/151) rollcall::both_servers python_uses_the_settings_that_are_saved
+        PASS [   6.110s] (  3/151) rollcall::both_servers both_save_the_last_use_as_one
+        PASS [   6.289s] (  4/151) rollcall::both_servers a_phone_gets_the_settings_that_are_saved
+        PASS [   6.613s] (  5/151) rollcall::both_servers both_send_email_with_the_saved_settings
+        PASS [   6.721s] (  6/151) rollcall::both_servers both_send_phone_notifications_with_one_key
+        PASS [   7.534s] (  7/151) rollcall::both_servers both_know_a_session_until_it_ends
+        PASS [   9.199s] (  8/151) rollcall::both_servers both_write_at_the_same_time
+        PASS [   4.878s] (  9/151) rollcall::both_servers saving_home_assistant_s_settings_starts_its_links_again
+        PASS [   5.010s] ( 10/151) rollcall::catalog a_link_to_a_color_that_is_gone_counts_nowhere
+        PASS [   6.000s] ( 11/151) rollcall::catalog a_color_shows_the_products_linked_to_it
+        PASS [   5.018s] ( 12/151) rollcall::catalog before_the_first_sync_it_is_empty
+        PASS [   5.984s] ( 13/151) rollcall::catalog a_color_shows_what_looks_like_it
+        PASS [   7.893s] ( 14/151) rollcall::both_servers sign_ins_wait_for_their_turn_to_write
+        PASS [   5.036s] ( 15/151) rollcall::catalog it_can_be_out_of_date
+        PASS [   4.800s] ( 16/151) rollcall::catalog it_lists_the_lines_with_their_colors
+        PASS [   4.720s] ( 17/151) rollcall::catalog the_settings_are_used_at_once
+        PASS [  11.054s] ( 18/151) rollcall::both_servers rc_admin_makes_users_who_can_sign_in
+        PASS [   8.258s] ( 19/151) rollcall::catalog differences_are_rounded_after_they_are_compared
+        PASS [   5.843s] ( 20/151) rollcall::catalog_links a_link_needs_one_entry_and_one_color
+        PASS [   4.742s] ( 21/151) rollcall::catalog_links a_long_name_is_cut
+        PASS [   5.095s] ( 22/151) rollcall::catalog_links a_product_with_its_default_name_is_renamed
+        PASS [   5.136s] ( 23/151) rollcall::catalog_links a_sync_lets_waiting_requests_hold_what_it_linked
+        PASS [   5.033s] ( 24/151) rollcall::catalog_links links_are_worked_out_whatever_became_of_the_files
+        PASS [   5.440s] ( 25/151) rollcall::catalog_links a_sync_links_products_by_their_tags
+        PASS [   5.632s] ( 26/151) rollcall::catalog_links only_a_new_link_renames_a_product
+        PASS [   5.284s] ( 27/151) rollcall::catalog_sync a_changed_file_replaces_the_copy
+        PASS [   4.669s] ( 28/151) rollcall::catalog_sync a_copy_that_can_t_be_stored_is_a_failure
+        PASS [   4.545s] ( 29/151) rollcall::catalog_sync a_file_that_has_not_changed_is_kept
+        PASS [   6.149s] ( 30/151) rollcall::catalog_sync a_failed_download_keeps_the_copy
+        PASS [   4.877s] ( 31/151) rollcall::catalog_sync a_file_that_moved_is_followed
+        PASS [   4.516s] ( 32/151) rollcall::catalog_sync a_second_sync_does_not_start_while_one_runs
+        PASS [   7.850s] ( 33/151) rollcall::catalog_sync a_list_that_makes_no_sense_is_refused
+        PASS [   4.563s] ( 34/151) rollcall::catalog_sync a_sync_goes_on_when_its_admin_leaves
+        PASS [   4.446s] ( 35/151) rollcall::catalog_sync before_any_sync_there_is_nothing_to_say
+        PASS [   6.610s] ( 36/151) rollcall::catalog_sync an_export_that_makes_no_sense_is_refused
+        PASS [   5.050s] ( 37/151) rollcall::catalog_sync an_export_that_repeats_itself_is_refused
+        PASS [   4.097s] ( 38/151) rollcall::catalog_sync not_modified_without_a_copy_is_a_failure
+        PASS [   4.180s] ( 39/151) rollcall::catalog_sync the_first_sync_asks_for_the_whole_files
+        PASS [   0.160s] ( 40/151) rollcall::forwarding a_client_cannot_choose_the_address_the_python_server_sees
+        PASS [   4.595s] ( 41/151) rollcall::catalog_sync both_files_are_stored
+        PASS [   0.168s] ( 42/151) rollcall::forwarding a_request_arrives_as_the_client_sent_it
+        PASS [   0.185s] ( 43/151) rollcall::forwarding a_request_with_two_lengths_is_forwarded_with_one
+        PASS [   0.180s] ( 44/151) rollcall::forwarding an_answer_arrives_as_the_python_server_sent_it
+        PASS [   0.191s] ( 45/151) rollcall::forwarding an_answer_is_passed_on_as_it_arrives
+        PASS [   0.209s] ( 46/151) rollcall::forwarding an_answer_before_the_end_of_an_upload_reaches_the_client
+        PASS [   0.165s] ( 47/151) rollcall::forwarding an_answer_with_no_body_is_passed_on
+        PASS [   0.181s] ( 48/151) rollcall::forwarding an_answer_the_python_server_never_finishes_is_not_passed_off_as_whole
+        PASS [   0.267s] ( 49/151) rollcall::forwarding an_upload_is_passed_on_as_it_arrives
+        PASS [   0.195s] ( 50/151) rollcall::forwarding headers_about_one_connection_are_not_passed_on
+        PASS [   0.220s] ( 51/151) rollcall::forwarding the_proxys_headers_are_passed_on_even_if_connection_names_them
+        PASS [   0.180s] ( 52/151) rollcall::forwarding the_python_server_sees_a_client_leave_before_its_answer
+        PASS [   0.955s] ( 53/151) rollcall::forwarding an_idle_connection_is_closed
+        PASS [   0.240s] ( 54/151) rollcall::forwarding the_python_server_sees_a_client_leave_during_its_answer
+        PASS [   0.226s] ( 55/151) rollcall::forwarding without_an_answer_from_the_python_server_the_client_is_told_to_try_again
+        PASS [  31.914s] ( 56/151) rollcall::catalog_links a_link_by_hand_is_kept
+        PASS [   0.327s] ( 57/151) rollcall::program a_mistake_in_how_it_is_run_is_reported
+        PASS [   5.411s] ( 58/151) rollcall::catalog_sync the_headers_that_are_kept
+        PASS [   0.544s] ( 59/151) rollcall::program a_server_that_ends_before_it_is_ready_is_a_failure
+        PASS [   3.803s] ( 60/151) rollcall::program a_client_from_outside_cannot_pass_for_one_on_the_lan
+        PASS [   3.760s] ( 61/151) rollcall::program a_client_on_the_lan_is_trusted
+        PASS [   0.115s] ( 62/151) rollcall::program a_settings_key_that_is_none_ends_the_program
+        PASS [  21.761s] ( 63/151) rollcall::catalog_sync an_export_s_fields_are_checked
+        PASS [   3.209s] ( 64/151) rollcall::program a_setting_the_python_server_refuses_ends_the_program
+        PASS [   0.139s] ( 65/151) rollcall::program it_answers_its_own_routes_before_the_python_server_is_ready
+        PASS [   0.173s] ( 66/151) rollcall::program only_this_user_can_reach_the_socket
+        PASS [   7.512s] ( 67/151) rollcall::program a_server_that_dies_is_started_again
+        PASS [   0.440s] ( 68/151) rollcall::schema a_1_4_0_database_is_taken_over_with_every_value_as_it_was
+        PASS [   0.306s] ( 69/151) rollcall::schema a_change_that_was_cut_short_is_undone_first
+        PASS [   3.421s] ( 70/151) rollcall::program a_trusted_proxy_says_who_its_client_is
+        PASS [   0.176s] ( 71/151) rollcall::schema a_database_by_another_name_moves_nothing
+        PASS [   0.203s] ( 72/151) rollcall::schema a_database_by_the_old_name_is_moved
+        PASS [   0.121s] ( 73/151) rollcall::schema a_database_from_a_newer_release_is_refused
+        PASS [   0.048s] ( 74/151) rollcall::schema a_file_that_cannot_be_a_database_ends_the_program
+        PASS [   0.091s] ( 75/151) rollcall::schema a_move_that_fails_opens_no_new_database
+        PASS [   0.138s] ( 76/151) rollcall::schema a_move_that_was_cut_short_is_finished
+        PASS [   0.168s] ( 77/151) rollcall::schema a_new_install_has_the_schema_of_1_4_0
+        PASS [   6.615s] ( 78/151) rollcall::program a_stop_signal_stops_both_processes_in_order
+        PASS [   0.145s] ( 79/151) rollcall::schema a_refused_database_keeps_the_changes_not_yet_in_its_main_file
+        PASS [   0.022s] ( 80/151) rollcall::schema an_address_in_use_is_found_before_the_database_is_touched
+        PASS [   3.433s] ( 81/151) rollcall::program the_real_server_answers_through_the_front_door
+        PASS [   0.084s] ( 82/151) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_1_an_earlier_release::file_1_DATABASE
+        PASS [   0.080s] ( 83/151) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_1_an_earlier_release::file_2_OLD_NAME
+        PASS [   0.121s] ( 84/151) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_2_an_unknown_revision::file_1_DATABASE
+        PASS [   0.117s] ( 85/151) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_2_an_unknown_revision::file_2_OLD_NAME
+        PASS [   0.125s] ( 86/151) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_3_two_revisions::file_1_DATABASE
+        PASS [   0.121s] ( 87/151) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_3_two_revisions::file_2_OLD_NAME
+        PASS [   0.133s] ( 88/151) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_4_no_revision::file_1_DATABASE
+        PASS [   0.124s] ( 89/151) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_4_no_revision::file_2_OLD_NAME
+        PASS [   0.112s] ( 90/151) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_5_another_programs_database::file_1_DATABASE
+        PASS [   0.106s] ( 91/151) rollcall::schema any_other_database_is_refused_and_left_as_it_is::case_5_another_programs_database::file_2_OLD_NAME
+        PASS [   0.346s] ( 92/151) rollcall::schema changes_not_yet_in_the_main_file_are_taken_over
+        PASS [   8.190s] ( 93/151) rollcall::program a_server_that_will_not_stop_is_killed_before_docker_would
+        PASS [   3.636s] ( 94/151) rollcall::schema a_password_that_1_4_0_sealed_is_still_used
+        PASS [   3.875s] ( 95/151) rollcall::schema a_push_key_that_1_4_0_made_still_signs
+        PASS [   0.290s] ( 96/151) rollcall::schema it_carries_on_after_making_only_sqlxs_table::case_1_a_new_install
+        PASS [   0.321s] ( 97/151) rollcall::schema it_carries_on_after_making_only_sqlxs_table::case_2_a_1_4_0_database
+        PASS [   0.324s] ( 98/151) rollcall::schema the_database_is_ready_before_the_python_server_starts
+        PASS [   4.111s] ( 99/151) rollcall::schema both_servers_read_a_1_4_0_database
+        PASS [   0.197s] (100/151) rollcall::schema the_push_key_is_made_before_the_python_server_starts
+        PASS [   0.335s] (101/151) rollcall::schema with_both_names_the_new_one_is_used
+        PASS [   5.293s] (102/151) rollcall::shopping_list a_catalog_color_is_added_by_hand
+        PASS [   8.880s] (103/151) rollcall::schema it_can_be_killed_at_any_time::case_2_a_1_4_0_database
+        PASS [   5.530s] (104/151) rollcall::shopping_list a_change_that_makes_no_sense_is_refused
+        PASS [  11.296s] (105/151) rollcall::schema it_can_be_killed_at_any_time::case_3_a_1_4_0_database_by_its_old_name
+        PASS [  13.696s] (106/151) rollcall::schema it_can_be_killed_at_any_time::case_1_a_new_install
+        PASS [   4.639s] (107/151) rollcall::shopping_list a_dismissed_item_is_hidden_until_it_needs_more
+        PASS [   4.692s] (108/151) rollcall::shopping_list a_dismissal_ends_when_nothing_is_needed
+        PASS [   4.248s] (109/151) rollcall::shopping_list a_new_list_is_empty
+        PASS [   4.352s] (110/151) rollcall::shopping_list an_item_has_its_product_reasons_and_history
+        PASS [   4.205s] (111/151) rollcall::shopping_list it_says_who_changed_something
+        PASS [   4.260s] (112/151) rollcall::shopping_list requests_that_are_short_of_filament_are_reasons
+        PASS [   4.422s] (113/151) rollcall::shopping_list low_products_are_listed_by_line_and_name
+        PASS [   4.631s] (114/151) rollcall::shopping_list an_item_s_size
+        PASS [   4.022s] (115/151) rollcall::shopping_list what_a_request_holds_is_not_bought
+        PASS [   4.149s] (116/151) rollcall::shopping_list spools_are_added_and_removed_by_hand
+        PASS [   4.197s] (117/151) rollcall::shopping_list what_is_on_order_is_not_bought_again
+        PASS [   4.385s] (118/151) rollcall::shopping_list who_sees_which_request_it_is
+        PASS [   8.049s] (119/151) rollcall::stock_news a_change_is_saved_while_the_python_server_is_down
+        PASS [   4.115s] (120/151) rollcall::suggestions a_suggestion_is_added
+        PASS [   4.103s] (121/151) rollcall::suggestions a_suggestion_is_dismissed
+        FAIL [  64.270s] (122/151) rollcall::catalog_schedule the_program_has_one_schedule
+        PASS [   7.399s] (123/151) rollcall::suggestions a_mail_server_that_is_off_or_refuses_stops_nothing
+        PASS [   4.156s] (124/151) rollcall::suggestions a_token_suggests_and_decides
+        PASS [   4.257s] (125/151) rollcall::suggestions a_viewer_suggests_a_product_or_a_color
+        PASS [   4.145s] (126/151) rollcall::suggestions an_editor_is_emailed_about_a_suggestion
+        PASS [   5.749s] (127/151) rollcall::suggestions an_editor_s_phones_are_notified
+        PASS [   4.211s] (128/151) rollcall::suggestions an_email_has_no_link_without_the_public_url
+        PASS [   4.191s] (129/151) rollcall::suggestions suggestions_wait_the_oldest_first
+        PASS [   4.325s] (130/151) rollcall::suggestions what_can_t_be_suggested_or_decided_is_refused
+        PASS [   4.892s] (131/151) rollcall::suggestions who_is_emailed
+        PASS [  64.028s] (132/151) rollcall::catalog_sync a_source_that_says_nothing_is_given_up_on
+        PASS [   3.661s] (133/151) rollcall::writing a_body_must_be_an_object
+        PASS [   4.784s] (134/151) rollcall::suggestions who_may_read_the_list_and_suggest
+        PASS [   4.200s] (135/151) rollcall::writing a_body_must_be_json
+        PASS [   3.942s] (136/151) rollcall::writing a_body_must_say_that_it_is_json
+        PASS [   3.840s] (137/151) rollcall::writing a_body_that_is_not_text_is_refused
+        PASS [   3.916s] (138/151) rollcall::writing a_broken_body_is_refused_first
+        PASS [  18.315s] (139/151) rollcall::stock_news a_change_is_told_to_home_assistant_and_by_email
+        PASS [   4.340s] (140/151) rollcall::writing a_field_s_text_and_the_last_of_two_values_count
+        PASS [   4.544s] (141/151) rollcall::writing a_large_body_is_refused
+        PASS [   4.366s] (142/151) rollcall::writing a_path_with_a_slash_at_the_end_is_another_path
+        PASS [   4.405s] (143/151) rollcall::writing a_write_renews_the_session
+        PASS [   5.119s] (144/151) rollcall::writing a_session_s_write_needs_the_header
+        PASS [   5.384s] (145/151) rollcall::writing a_yes_or_no_can_be_written_in_several_ways
+        PASS [   5.256s] (146/151) rollcall::writing another_method_is_refused
+        PASS [   4.394s] (147/151) rollcall::writing every_problem_in_a_list_is_told
+        PASS [   4.172s] (148/151) rollcall::writing every_problem_with_the_fields_is_told
+        PASS [   8.597s] (149/151) rollcall::writing a_route_refuses_everyone_whose_role_is_too_low
+        PASS [   3.626s] (150/151) rollcall::writing the_number_in_a_path_can_be_written_in_several_ways
+        PASS [ 108.762s] (151/151) rollcall::catalog_sync a_file_that_is_too_large_is_refused
+     Summary [ 137.685s] 151 tests run: 150 passed (2 slow), 1 failed, 0 skipped
+        FAIL [  64.270s] (122/151) rollcall::catalog_schedule the_program_has_one_schedule

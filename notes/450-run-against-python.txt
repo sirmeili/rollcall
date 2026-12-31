@@ -1,0 +1,54 @@
+commit 15e239f7fe5787ebb0545e151b3fec186603deb6, Python answering every route of the slice
+  SETUP PASS [  15.144s] python-server: sh tests/prepare-python-server.sh
+        PASS [   9.784s] ( 1/51) rollcall::activity a_spool_is_likely_empty_while_open_at_0_percent_and_not_dismissed
+        PASS [   9.883s] ( 2/51) rollcall::activity events_are_found_by_spool_and_source_a_page_at_a_time
+        PASS [  10.142s] ( 3/51) rollcall::activity each_is_for_viewers_and_only_read_with_get::case_2_review
+        PASS [  10.603s] ( 4/51) rollcall::activity events_say_what_is_wrong_with_each_value
+        PASS [  10.697s] ( 5/51) rollcall::activity accept_as_new_is_offered_only_for_the_spool_s_first_event
+        PASS [  10.707s] ( 6/51) rollcall::activity events_are_shown_with_who_made_undid_and_reviewed_them
+        PASS [  10.841s] ( 7/51) rollcall::activity each_is_for_viewers_and_only_read_with_get::case_1_events
+        PASS [  11.620s] ( 8/51) rollcall::activity an_event_is_written_as_compact_json
+        PASS [  12.766s] ( 9/51) rollcall::stats a_day_starts_at_midnight_there::case_3_kathmandu
+        PASS [  13.620s] (10/51) rollcall::activity review_lists_what_needs_a_person
+        PASS [  13.413s] (11/51) rollcall::stats a_job_is_its_requester_s_or_its_collection_s_owner_s_or_the_person_s_set_by_hand
+        PASS [  13.678s] (12/51) rollcall::stats a_day_starts_at_midnight_there::case_2_santiago
+        PASS [  15.379s] (13/51) rollcall::activity what_is_resolved_leaves_review_and_what_is_brought_back_returns
+        PASS [  16.569s] (14/51) rollcall::activity review_is_empty_without_anything_to_review
+        PASS [  15.952s] (15/51) rollcall::stats a_day_starts_at_midnight_there::case_1_new_york
+        PASS [  18.245s] (16/51) rollcall::stats an_empty_spool_s_jobs_add_up_to_what_it_held
+        PASS [  12.461s] (17/51) rollcall::stats days_are_those_of_the_time_zone::case_3_empty
+        PASS [  13.254s] (18/51) rollcall::stats days_are_those_of_the_time_zone::case_1_the_default
+        PASS [  13.155s] (19/51) rollcall::stats days_are_those_of_the_time_zone::case_4_saved_in_the_app
+        PASS [  12.120s] (20/51) rollcall::stats days_are_those_of_the_time_zone::case_5_cleared_in_the_app
+        PASS [  15.681s] (21/51) rollcall::stats days_are_those_of_the_time_zone::case_2_the_setting
+        PASS [  13.035s] (22/51) rollcall::stats each_product_has_the_median_days_its_spools_were_open
+        PASS [  13.046s] (23/51) rollcall::stats every_period_that_the_range_touches_is_listed
+        PASS [  13.888s] (24/51) rollcall::stats everyone_but_a_scanner_reads_the_stats
+        PASS [  11.466s] (25/51) rollcall::stats the_spools_open_now_are_listed_oldest_first_whatever_the_range
+        PASS [  11.641s] (26/51) rollcall::stats the_range_is_12_months_up_to_today_unless_it_is_given
+        PASS [  12.959s] (27/51) rollcall::stats grams_cost_what_their_spool_s_price_makes_a_gram
+        PASS [  15.309s] (28/51) rollcall::stats it_says_what_is_wrong_with_the_range
+        PASS [  12.999s] (29/51) rollcall::stats the_stats_are_empty_without_spools
+        PASS [  12.986s] (30/51) rollcall::stats the_stats_show_use_cost_and_open_spools::case_1_months
+        PASS [  15.254s] (31/51) rollcall::stats the_stats_show_use_cost_and_open_spools::case_2_weeks
+        PASS [  15.045s] (32/51) rollcall::stats undoing_an_empty_undoes_what_it_did_to_the_stats
+        PASS [  12.736s] (33/51) rollcall::stock a_product_is_shown_as_in_the_inventory
+        PASS [  12.814s] (34/51) rollcall::stock a_spool_is_over_held_beyond_its_grams_left_but_not_by_a_request_that_is_printing
+        PASS [  11.017s] (35/51) rollcall::stock available_grams_leave_out_what_is_held_and_spools_with_unknown_grams
+        PASS [  13.780s] (36/51) rollcall::stock a_spool_is_written_as_compact_json
+        PASS [  16.154s] (37/51) rollcall::stock a_spool_is_shown_with_its_tags_events_and_grams_held
+        PASS [  12.336s] (38/51) rollcall::stock each_is_for_viewers_and_only_read_with_get::case_1_inventory
+        PASS [  16.200s] (39/51) rollcall::stock an_id_that_is_unknown_or_not_a_number_is_refused
+        PASS [  10.507s] (40/51) rollcall::stock each_is_for_viewers_and_only_read_with_get::case_2_products
+        PASS [  12.126s] (41/51) rollcall::stock each_is_for_viewers_and_only_read_with_get::case_4_spool
+        PASS [  13.197s] (42/51) rollcall::stock each_is_for_viewers_and_only_read_with_get::case_3_product
+        PASS [  11.487s] (43/51) rollcall::stock open_spools_are_listed_oldest_first_and_nearly_out_by_the_product_s_cutoff
+        PASS [  14.182s] (44/51) rollcall::stock low_stock_is_sealed_spools_at_or_below_the_threshold
+        PASS [  13.036s] (45/51) rollcall::stock only_editors_and_admins_see_which_requests_hold_a_spool
+        PASS [  12.270s] (46/51) rollcall::stock the_inventory_is_filtered_by_type_and_sorted
+        PASS [  13.541s] (47/51) rollcall::stock the_inventory_shows_each_product_with_its_counts_open_spools_and_grams
+        PASS [  14.493s] (48/51) rollcall::stock the_inventory_says_what_is_wrong_with_each_value
+        PASS [  12.065s] (49/51) rollcall::stock the_products_are_listed_by_name
+        PASS [  11.788s] (50/51) rollcall::stock the_routes_beside_them_still_answer
+        PASS [  10.317s] (51/51) rollcall::stock there_is_nothing_to_show_without_products
+     Summary [ 102.781s] 51 tests run: 51 passed, 0 skipped

@@ -1,0 +1,117 @@
+The tools' tests against the Python commands, on commit 7977aaf7347aabdc907cb69313ec4ff99ad0501a (a git archive of it), 2026-12-30.
+One test timed out waiting 10 s for Python to start on a busy PC; its rerun alone is at the end.
+
+commands: /venv/bin/rc-sim /venv/bin/rc-fakeprinter /venv/bin/rc-printer 
+#!/venv/bin/python
+info: experimental features enabled: setup-scripts
+   Compiling rollcall v0.1.0 (/tmp/evidence/server-rs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 54.56s
+────────────
+ Nextest run ID 56bbbdd9-e7bb-4da2-b745-5a2fe4a767a1 with nextest profile: default
+    Starting 52 tests across 4 binaries
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [   0.138s] python-server: sh tests/prepare-python-server.sh
+        PASS [   1.612s] ( 1/52) rollcall::rc_fakeprinter it_ends_when_the_broker_does
+        PASS [   1.748s] ( 2/52) rollcall::rc_fakeprinter it_answers_each_pushall_and_nothing_else
+        PASS [   2.227s] ( 3/52) rollcall::rc_fakeprinter a_wrong_access_code_is_reported_and_not_shown
+        PASS [   2.405s] ( 4/52) rollcall::rc_fakeprinter a_broker_that_cannot_be_reached_is_reported
+        PASS [   2.428s] ( 5/52) rollcall::rc_fakeprinter it_plays_back_a_captured_print
+        PASS [   4.273s] ( 6/52) rollcall::rc_fakeprinter files_that_cannot_be_read_are_refused_before_connecting
+        PASS [   2.670s] ( 7/52) rollcall::rc_fakeprinter it_needs_an_access_code
+        PASS [   2.358s] ( 8/52) rollcall::rc_fakeprinter it_publishes_its_report_then_each_change
+        PASS [   9.001s] ( 9/52) rollcall::rc_fakeprinter help_and_mistakes_in_the_options_are_shown_as_before
+        PASS [  11.596s] (10/52) rollcall::rc_printer a_capture_is_saved_without_what_identifies_anything
+        FAIL [  10.474s] (11/52) rollcall::rc_printer a_connection_that_ends_early_is_reported
+  stdout ───
+
+    running 1 test
+    test a_connection_that_ends_early_is_reported ... FAILED
+
+    failures:
+
+    failures:
+        a_connection_that_ends_early_is_reported
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 10.36s
+
+  stderr ───
+
+    thread 'a_connection_that_ends_early_is_reported' (10749) panicked at tests/support/waiting.rs:17:5:
+    waited too long for the messages
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [  19.144s] (12/52) rollcall::printer_link a_new_printer_is_pinned_and_its_ams_is_read
+        PASS [  19.992s] (13/52) rollcall::printer_link a_printer_with_another_certificate_never_gets_the_access_code
+        PASS [   7.127s] (14/52) rollcall::rc_printer it_says_which_tags_are_in_the_slots
+        PASS [  17.823s] (15/52) rollcall::rc_printer each_capture_has_its_own_stand_ins
+        PASS [   3.833s] (16/52) rollcall::rc_sim a_bambutagscanner_export_is_read_without_its_key_files
+        PASS [   7.342s] (17/52) rollcall::rc_printer it_shows_what_a_real_printer_reported
+        PASS [  22.940s] (18/52) rollcall::rc_printer a_printer_that_cannot_be_used_is_reported
+        PASS [   7.139s] (19/52) rollcall::rc_printer what_was_heard_before_ctrl_c_is_kept
+        PASS [   3.588s] (20/52) rollcall::rc_sim a_scan_has_the_options_that_were_given
+        PASS [   3.356s] (21/52) rollcall::rc_sim a_scan_has_the_tag_without_its_keys
+        PASS [   5.407s] (22/52) rollcall::rc_sim a_scan_is_not_sent_somewhere_else::case_1
+        PASS [   5.948s] (23/52) rollcall::rc_sim a_scan_is_not_sent_somewhere_else::case_2
+        PASS [  33.584s] (24/52) rollcall::rc_printer it_finds_the_printers_saved_in_the_app
+        PASS [  33.279s] (25/52) rollcall::rc_printer it_needs_a_printer_and_readable_dumps
+        PASS [  29.462s] (26/52) rollcall::rc_printer unusable_printers_are_refused_without_their_access_code
+        PASS [  24.432s] (27/52) rollcall::rc_sim a_refusal_is_reported
+        PASS [  24.196s] (28/52) rollcall::rc_sim a_scan_can_be_sent_again
+        PASS [  10.824s] (29/52) rollcall::rc_sim a_wrong_salt_and_unreadable_dumps_are_reported
+        PASS [   4.424s] (30/52) rollcall::rc_sim any_answer_is_reported::case_1_text
+        PASS [   4.544s] (31/52) rollcall::rc_sim any_answer_is_reported::case_2_nothing
+        PASS [   4.725s] (32/52) rollcall::rc_sim any_answer_is_reported::case_3_text_as_ok
+        PASS [   3.807s] (33/52) rollcall::rc_sim any_answer_is_reported::case_5_a_detail
+        PASS [   4.696s] (34/52) rollcall::rc_sim any_answer_is_reported::case_4_no_detail
+        PASS [  22.431s] (35/52) rollcall::rc_sim a_server_that_cannot_be_reached_ends_the_run
+        PASS [  13.606s] (36/52) rollcall::rc_sim an_unusable_salt_is_refused
+        PASS [  57.092s] (37/52) rollcall::rc_printer help_and_mistakes_in_the_options_are_shown_as_before
+        PASS [   7.434s] (38/52) rollcall::rc_sim dumps_that_cannot_be_used_are_refused
+        PASS [  12.130s] (39/52) rollcall::rc_sim check_salt_needs_a_salt
+        PASS [   9.547s] (40/52) rollcall::rc_sim generate_overwrites_only_with_force
+        PASS [   9.733s] (41/52) rollcall::rc_sim generate_writes_a_tag_with_the_chosen_product
+        PASS [  33.136s] (42/52) rollcall::rc_sim a_spool_goes_through_its_life
+        PASS [   5.399s] (43/52) rollcall::rc_sim the_right_salt_is_confirmed
+        PASS [  17.773s] (44/52) rollcall::rc_sim generate_refuses_values_that_do_not_fit
+        PASS [  17.444s] (45/52) rollcall::rc_sim several_dumps_are_sent_in_order
+        PASS [  25.007s] (46/52) rollcall::rc_sim nothing_is_sent_without_what_is_needed
+        PASS [  17.028s] (47/52) rollcall::rc_sim the_whole_answer_can_be_shown
+        PASS [  22.078s] (48/52) rollcall::rc_sim the_salt_saved_in_the_app_wins
+        PASS [  16.966s] (49/52) rollcall::rc_sim unusable_files_are_reported_without_their_uid
+        PASS [  15.315s] (50/52) rollcall::rc_sim wildcards_are_expanded_in_order_of_name
+        SLOW [> 60.000s] (─────) rollcall::rc_sim help_and_mistakes_in_the_options_are_shown_as_before
+        SLOW [> 60.000s] (─────) rollcall::rc_sim the_time_is_sent_with_its_zone
+        PASS [  79.658s] (51/52) rollcall::rc_sim the_time_is_sent_with_its_zone
+        PASS [  88.159s] (52/52) rollcall::rc_sim help_and_mistakes_in_the_options_are_shown_as_before
+────────────
+     Summary [ 149.318s] 52 tests run: 51 passed (2 slow), 1 failed, 0 skipped
+        FAIL [  10.474s] (11/52) rollcall::rc_printer a_connection_that_ends_early_is_reported
+error: test run failed
+
+--- rerun of the failed test alone
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [   0.620s] python-server: sh tests/prepare-python-server.sh
+        PASS [   6.819s] (1/1) rollcall::rc_printer a_connection_that_ends_early_is_reported
+────────────
+     Summary [   7.442s] 1 test run: 1 passed, 10 skipped
+
+--- rc_fakeprinter.rs again, after one test was made to wait for the broker (its order of events was a race)
+info: experimental features enabled: setup-scripts
+   Compiling rollcall v0.1.0 (/tmp/evidence/server-rs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 33.36s
+────────────
+ Nextest run ID f118bb6e-f0f1-40e0-ae5b-a4ab0ed91bd0 with nextest profile: default
+    Starting 9 tests across 1 binary
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [   0.287s] python-server: sh tests/prepare-python-server.sh
+        PASS [   1.356s] (1/9) rollcall::rc_fakeprinter it_ends_when_the_broker_does
+        PASS [   1.567s] (2/9) rollcall::rc_fakeprinter it_answers_each_pushall_and_nothing_else
+        PASS [   2.259s] (3/9) rollcall::rc_fakeprinter it_plays_back_a_captured_print
+        PASS [   2.353s] (4/9) rollcall::rc_fakeprinter it_needs_an_access_code
+        PASS [   2.523s] (5/9) rollcall::rc_fakeprinter a_broker_that_cannot_be_reached_is_reported
+        PASS [   2.683s] (6/9) rollcall::rc_fakeprinter a_wrong_access_code_is_reported_and_not_shown
+        PASS [   2.213s] (7/9) rollcall::rc_fakeprinter it_publishes_its_report_then_each_change
+        PASS [   4.641s] (8/9) rollcall::rc_fakeprinter files_that_cannot_be_read_are_refused_before_connecting
+        PASS [   6.295s] (9/9) rollcall::rc_fakeprinter help_and_mistakes_in_the_options_are_shown_as_before
+────────────
+     Summary [   6.589s] 9 tests run: 9 passed, 0 skipped

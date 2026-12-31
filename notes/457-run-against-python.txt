@@ -1,0 +1,85 @@
+commit bee279012b260c813ac071514652dbfc6585002c, Python answers every print-jobs, collections and request collection route
+info: experimental features enabled: setup-scripts
+   Compiling rollcall v0.1.0 (/repo/server-rs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.46s
+────────────
+ Nextest run ID 23d07feb-783b-4abf-9b6f-05da865cac2e with nextest profile: default
+    Starting 52 tests across 3 binaries
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [   7.400s] python-server: sh tests/prepare-python-server.sh
+        PASS [   5.108s] ( 1/52) rollcall::collections a_collection_can_belong_to_nobody
+        PASS [   5.406s] ( 2/52) rollcall::collections a_collection_gets_labels
+        PASS [   5.420s] ( 3/52) rollcall::collections a_collection_is_made_and_changed
+        PASS [   5.481s] ( 4/52) rollcall::collections a_collection_gets_another_owner
+        PASS [   5.741s] ( 5/52) rollcall::collections a_collection_is_deleted
+        PASS [   6.767s] ( 6/52) rollcall::collections a_collection_shows_what_is_in_it
+        PASS [   5.117s] ( 7/52) rollcall::collections a_name_is_taken_once
+        PASS [   5.544s] ( 8/52) rollcall::collections a_label_is_written_as_on_the_other_collections
+        PASS [   5.630s] ( 9/52) rollcall::collections a_name_has_rules
+        PASS [   5.975s] (10/52) rollcall::collections a_print_job_can_be_refused
+        PASS [   6.649s] (11/52) rollcall::collections a_collection_with_news_comes_first
+        PASS [   6.029s] (12/52) rollcall::collections a_print_job_is_put_in_and_taken_out
+        PASS [   5.895s] (13/52) rollcall::collections a_request_is_put_in_moved_and_taken_out
+        PASS [   6.090s] (14/52) rollcall::collections collections_are_listed_and_filtered
+        PASS [   5.691s] (15/52) rollcall::collections labels_are_offered_while_typing
+        PASS [   6.729s] (16/52) rollcall::collections collections_are_for_people
+        PASS [   5.307s] (17/52) rollcall::collections nobody_learns_of_a_collection_they_may_not_see
+        PASS [   6.541s] (18/52) rollcall::collections collections_have_totals
+        PASS [   5.630s] (19/52) rollcall::print_job_fixes a_hold_without_a_share_gets_one
+        FAIL [   4.879s] (20/52) rollcall::print_job_fixes a_print_job_is_linked_once
+  stdout ───
+
+    running 1 test
+    test a_print_job_is_linked_once ... FAILED
+
+    failures:
+
+    failures:
+        a_print_job_is_linked_once
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 4.87s
+
+  stderr ───
+
+    thread 'a_print_job_is_linked_once' (17143) panicked at tests/print_job_fixes.rs:200:5:
+    assertion `left == right` failed
+      left: [200, 500, 500, 500, 500]
+     right: [200, 409, 409, 409, 409]
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [   5.162s] (21/52) rollcall::print_job_fixes a_print_job_is_linked_to_a_request
+        PASS [   5.492s] (22/52) rollcall::print_job_fixes a_print_job_is_linked_only_to_a_request_that_is_ready_to_print
+        PASS [   5.099s] (23/52) rollcall::print_job_fixes a_result_that_belongs_to_no_request_is_corrected_alone
+        PASS [   4.956s] (24/52) rollcall::print_job_fixes a_spool_that_was_in_two_slots_is_corrected_in_the_first
+        PASS [  10.339s] (25/52) rollcall::print_job_fixes a_request_keeps_its_place_between_print_jobs
+        PASS [   5.083s] (26/52) rollcall::print_job_fixes an_unlinked_print_job_is_told_with_the_request
+        PASS [   5.881s] (27/52) rollcall::print_job_fixes correcting_can_be_refused
+        PASS [   6.137s] (28/52) rollcall::print_job_fixes correcting_while_another_job_runs
+        PASS [  22.227s] (29/52) rollcall::print_job_fixes a_request_between_print_jobs_may_have_to_wait
+        PASS [   6.614s] (30/52) rollcall::print_job_fixes each_finished_print_job_takes_its_share_of_the_holds
+        PASS [   6.229s] (31/52) rollcall::print_job_fixes grams_set_by_hand_stay
+        PASS [   5.508s] (32/52) rollcall::print_job_fixes linking_can_be_refused
+        PASS [   5.070s] (33/52) rollcall::print_job_fixes linking_takes_a_print_job_out_of_its_collection
+        PASS [   5.347s] (34/52) rollcall::print_job_fixes only_editors_who_signed_in_fix_print_jobs
+        PASS [   5.984s] (35/52) rollcall::print_job_fixes only_the_current_attempt_can_be_fixed
+        PASS [   5.649s] (36/52) rollcall::print_job_fixes setting_grams_can_be_refused
+        PASS [   6.788s] (37/52) rollcall::print_job_fixes other_requests_react_to_what_a_print_job_took
+        PASS [  41.878s] (38/52) rollcall::print_job_fixes a_linked_print_job_has_an_estimate_for_each_spool
+        PASS [  32.128s] (39/52) rollcall::print_job_fixes correcting_a_result_counts_the_request_again
+        PASS [   6.444s] (40/52) rollcall::print_job_fixes the_grams_left_stay_within_the_spool
+        PASS [  46.322s] (41/52) rollcall::print_job_fixes a_linked_print_job_counts_by_how_it_ended
+        PASS [   6.250s] (42/52) rollcall::print_job_fixes unlinking_can_be_refused
+        PASS [  10.873s] (43/52) rollcall::print_job_fixes the_requester_is_told_when_it_starts_and_when_it_is_done
+        PASS [   5.879s] (44/52) rollcall::print_job_list a_person_can_be_refused
+        PASS [   5.351s] (45/52) rollcall::print_job_list a_print_job_gets_a_person
+        PASS [   5.633s] (46/52) rollcall::print_job_list a_request_is_shown_with_how_far_it_is_now
+        PASS [   5.670s] (47/52) rollcall::print_job_list print_jobs_are_for_editors
+        PASS [   5.506s] (48/52) rollcall::print_job_list the_newest_print_jobs_come_first
+        PASS [   4.948s] (49/52) rollcall::print_job_list the_people_to_choose_from_are_listed
+        PASS [   5.425s] (50/52) rollcall::print_job_list the_print_jobs_are_listed
+        PASS [  24.239s] (51/52) rollcall::print_job_fixes unlinking_gives_back_what_a_print_job_took
+        PASS [  29.714s] (52/52) rollcall::print_job_fixes what_was_taken_is_given_back_whatever_became_of_the_holds
+────────────
+     Summary [  97.798s] 52 tests run: 51 passed, 1 failed, 0 skipped
+        FAIL [   4.879s] (20/52) rollcall::print_job_fixes a_print_job_is_linked_once
+error: test run failed

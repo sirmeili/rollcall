@@ -1,0 +1,555 @@
+diff --git a/server-rs/src/holds.rs b/server-rs/src/holds.rs
+index eda679c5..c16661f3 100644
+--- a/server-rs/src/holds.rs
++++ b/server-rs/src/holds.rs
+@@ -159,6 +159,19 @@ pub async fn add(
+     Ok(())
+ }
+ 
++/// Add grams to a hold, or take off so many, which it has.
++pub async fn add_to(change: &mut Change, hold: i64, grams: i64) -> Result<(), Failure> {
++    sqlx::query!(
++        "UPDATE spool_hold SET grams = grams + ? WHERE id = ?",
++        grams,
++        hold
++    )
++    .execute(&mut **change)
++    .await?;
++    change.stock_changed();
++    Ok(())
++}
++
+ /// What can still be held of one spool. The outer None: it isn't in stock. The inner one: nobody
+ /// knows how much is left, and nothing is held.
+ pub async fn available_on(
+diff --git a/server-rs/src/lib.rs b/server-rs/src/lib.rs
+index 33b1baa8..e2118c4b 100644
+--- a/server-rs/src/lib.rs
++++ b/server-rs/src/lib.rs
+@@ -43,6 +43,7 @@ pub mod options;
+ mod pages;
+ mod passwords;
+ mod paths;
++mod print_jobs;
+ mod print_requests;
+ pub mod printer;
+ mod products;
+diff --git a/server-rs/src/print_requests/active.rs b/server-rs/src/print_requests/active.rs
+index 1d68103a..3925949e 100644
+--- a/server-rs/src/print_requests/active.rs
++++ b/server-rs/src/print_requests/active.rs
+@@ -64,8 +64,12 @@ pub fn wanted(requests: &[Request], choices: &[Choice]) -> Vec<(i64, i64)> {
+     wanted
+ }
+ 
+-/// The requests that hold filament or wait for it, in the order in which they are listed.
+-pub async fn active(database: &mut SqliteConnection) -> Result<Vec<Request>, Failure> {
++/// The requests that hold filament or wait for it, in the order in which they are listed. The
++/// request `also` is there in any status.
++pub async fn active(
++    database: &mut SqliteConnection,
++    also: Option<i64>,
++) -> Result<Vec<Request>, Failure> {
+     let requests = sqlx::query_as!(
+         Request,
+         r#"SELECT id AS "id!", title, requester_id AS requester,
+@@ -79,9 +83,10 @@ pub async fn active(database: &mut SqliteConnection) -> Result<Vec<Request>, Fai
+                )
+            ) AS "has_print_job!: bool"
+            FROM print_request
+-           WHERE status IN ('approved', 'waiting_on_filament', 'queued')
++           WHERE status IN ('approved', 'waiting_on_filament', 'queued') OR id = ?
+            ORDER BY CASE priority WHEN 'urgent' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
+-                    needed_by IS NULL, needed_by, created_at, id"#
++                    needed_by IS NULL, needed_by, created_at, id"#,
++        also
+     )
+     .fetch_all(database)
+     .await?;
+@@ -89,7 +94,10 @@ pub async fn active(database: &mut SqliteConnection) -> Result<Vec<Request>, Fai
+ }
+ 
+ /// All of these requests' filaments, in the order in which they were chosen.
+-pub async fn choices(database: &mut SqliteConnection) -> Result<Vec<Choice>, Failure> {
++pub async fn choices(
++    database: &mut SqliteConnection,
++    also: Option<i64>,
++) -> Result<Vec<Choice>, Failure> {
+     let choices = sqlx::query_as!(
+         Choice,
+         r#"SELECT choice.id AS "id!", choice.request_id AS request, product_id AS product,
+@@ -107,9 +115,10 @@ pub async fn choices(database: &mut SqliteConnection) -> Result<Vec<Choice>, Fai
+                         )
+                   ), 0) AS "used!: i64"
+            FROM filament_choice AS choice JOIN print_request ON print_request.id = request_id
+-           WHERE status IN ('approved', 'waiting_on_filament', 'queued')
++           WHERE status IN ('approved', 'waiting_on_filament', 'queued') OR request_id = ?
+            ORDER BY choice.request_id, choice.position, choice.id"#,
+-        FILAMENT_CHOICE
++        FILAMENT_CHOICE,
++        also
+     )
+     .fetch_all(database)
+     .await?;
+diff --git a/server-rs/src/print_requests/history.rs b/server-rs/src/print_requests/history.rs
+index f8af7ad7..249b4aed 100644
+--- a/server-rs/src/print_requests/history.rs
++++ b/server-rs/src/print_requests/history.rs
+@@ -9,7 +9,6 @@ use crate::callers::Caller;
+ use crate::made_by::made_by;
+ use crate::times::Time;
+ 
+-/// The kinds that this server writes. The Python server's routes still write some more.
+ #[derive(Clone, Copy, sqlx::Type)]
+ #[sqlx(rename_all = "snake_case")]
+ pub enum Kind {
+@@ -24,6 +23,10 @@ pub enum Kind {
+     /// Another request was marked on that printer instead.
+     Unmarked,
+     JobCountChanged,
++    /// `to` is the ID of the print job.
++    JobLinked,
++    JobUnlinked,
++    ResultCorrected,
+     CollectionAdded,
+     CollectionMoved,
+     CollectionRemoved,
+@@ -55,6 +58,8 @@ pub struct Entry {
+     pub note: Option<String>,
+     /// The server did it by itself.
+     pub automatic: bool,
++    /// The printer whose print job it is about, or made the server do it.
++    pub printer: Option<String>,
+     /// The names of collections as they were then.
+     pub from_collection: Option<String>,
+     pub to_collection: Option<String>,
+@@ -72,8 +77,8 @@ pub async fn add(
+     sqlx::query!(
+         "INSERT INTO request_history (request_id, kind, user_id, machine_token_id, at, fields,
+                                       from_value, to_value, note, from_collection, to_collection,
+-                                      automatic)
+-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
++                                      automatic, printer_name)
++         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+         request,
+         kind,
+         who.user,
+@@ -85,7 +90,8 @@ pub async fn add(
+         entry.note,
+         entry.from_collection,
+         entry.to_collection,
+-        entry.automatic
++        entry.automatic,
++        entry.printer
+     )
+     .execute(database)
+     .await?;
+diff --git a/server-rs/src/print_requests/moves.rs b/server-rs/src/print_requests/moves.rs
+index cff61121..012e6ff2 100644
+--- a/server-rs/src/print_requests/moves.rs
++++ b/server-rs/src/print_requests/moves.rs
+@@ -66,7 +66,7 @@ pub async fn move_request(
+             give_products(&mut change, &choices, &caller).await?;
+             let next = hold(&mut change, &choices, &grams).await?;
+             let now = change.now;
+-            move_on(&mut change, id, Status::Approved, next, now).await?;
++            move_on(&mut change, id, Status::Approved, next, now, None).await?;
+             then = Some(next);
+         }
+         // It is printed again. This is one move, whichever of the two statuses it goes to.
+diff --git a/server-rs/src/print_requests/needs.rs b/server-rs/src/print_requests/needs.rs
+index de2f2db6..74571b47 100644
+--- a/server-rs/src/print_requests/needs.rs
++++ b/server-rs/src/print_requests/needs.rs
+@@ -25,8 +25,8 @@ pub struct Short {
+ pub async fn short_by_choice(
+     database: &mut SqliteConnection,
+ ) -> Result<HashMap<i64, i64>, Failure> {
+-    let requests = active(database).await?;
+-    let choices = choices(database).await?;
++    let requests = active(database, None).await?;
++    let choices = choices(database, None).await?;
+     let wanted = wanted(&requests, &choices);
+     holds::short(database, FILAMENT_CHOICE, &wanted).await
+ }
+@@ -38,11 +38,11 @@ pub async fn short_of_products(
+     database: &mut SqliteConnection,
+     caller: &Caller,
+ ) -> Result<HashMap<i64, Vec<Short>>, Failure> {
+-    let requests = active(database).await?;
++    let requests = active(database, None).await?;
+     if requests.is_empty() {
+         return Ok(HashMap::new());
+     }
+-    let choices = choices(database).await?;
++    let choices = choices(database, None).await?;
+     let short = short_by_choice(database).await?;
+     let mut by_product: HashMap<i64, Vec<Short>> = HashMap::new();
+     for request in requests {
+diff --git a/server-rs/src/print_requests/notices.rs b/server-rs/src/print_requests/notices.rs
+index 42295c6b..40f9a168 100644
+--- a/server-rs/src/print_requests/notices.rs
++++ b/server-rs/src/print_requests/notices.rs
+@@ -55,6 +55,24 @@ pub struct Moved {
+     pub photos: Vec<Photo>,
+ }
+ 
++impl Moved {
++    /// A move that the server made, and that the requester is told of.
++    pub fn by_itself(to: Status) -> Self {
++        Self {
++            the_move: Move {
++                to,
++                reason_required: false,
++                photos: false,
++                tells: true,
++            },
++            then: None,
++            note: String::new(),
++            by: None,
++            photos: Vec::new(),
++        }
++    }
++}
++
+ /// Tell the requester, if this is a move that they are told of.
+ pub async fn moved(app: &App, request: &PrintRequest, moved: &Moved) {
+     let to = moved.the_move.to;
+diff --git a/server-rs/src/print_requests/pipeline.rs b/server-rs/src/print_requests/pipeline.rs
+index 144a9aa8..420a28ad 100644
+--- a/server-rs/src/print_requests/pipeline.rs
++++ b/server-rs/src/print_requests/pipeline.rs
+@@ -226,23 +226,30 @@ pub async fn record(
+     end(change, request.id, to).await
+ }
+ 
+-/// Move a request to Done, because its print jobs are.
+-pub async fn move_to_done(change: &mut Change, request: &PrintRequest) -> Result<(), Failure> {
++/// Move a request to Done, because its print jobs are. `printer` is as in `move_on`.
++pub async fn move_to_done(
++    change: &mut Change,
++    request: &PrintRequest,
++    printer: Option<&str>,
++) -> Result<(), Failure> {
+     let now = change.now;
+-    move_on(change, request.id, request.status, Done, now).await?;
++    move_on(change, request.id, request.status, Done, now, printer).await?;
+     end(change, request.id, Done).await
+ }
+ 
+-/// Move a request without anyone asking for it, to a status in which it isn't over.
++/// Move a request without anyone asking for it, to a status in which it isn't over. `printer` is
++/// the name of the one whose print job is the reason, if a printer reported that.
+ pub async fn move_on(
+     database: &mut SqliteConnection,
+     request: i64,
+     from: Status,
+     to: Status,
+     now: Time,
++    printer: Option<&str>,
+ ) -> Result<(), Failure> {
+     let entry = Entry {
+         automatic: true,
++        printer: printer.map(str::to_owned),
+         ..between(from, to)
+     };
+     let who = Who::default();
+diff --git a/server-rs/src/print_requests/print_jobs.rs b/server-rs/src/print_requests/print_jobs.rs
+index 97ec0253..a602b4e7 100644
+--- a/server-rs/src/print_requests/print_jobs.rs
++++ b/server-rs/src/print_requests/print_jobs.rs
+@@ -3,11 +3,11 @@
+ use std::collections::HashMap;
+ 
+ use serde::Serialize;
+-use serde_json::json;
+ use sqlx::SqliteConnection;
+ 
+ use super::request::PrintRequest;
+ use crate::answers::Failure;
++use crate::print_jobs::{SpoolUse, spools_used};
+ use crate::stats::{Cost, Tally, job_costs};
+ use crate::times::Time;
+ 
+@@ -63,28 +63,11 @@ struct Job {
+     /// Somebody corrected the result.
+     result_corrected: bool,
+     /// What it used of each spool. None for a caller who doesn't run the printing.
+-    usage: Option<Vec<Usage>>,
++    usage: Option<Vec<SpoolUse>>,
+     /// None: it is still running.
+     filament_cost: Option<Cost>,
+ }
+ 
+-#[derive(Serialize)]
+-struct Usage {
+-    spool_id: i64,
+-    product_name: String,
+-    color_rgba: String,
+-    /// The figure that counts. None: there is none.
+-    used_g: Option<i64>,
+-    /// Which one that is: admin, estimate, ams or unknown.
+-    source: &'static str,
+-    /// As it was measured, so it can be negative.
+-    ams_g: Option<i64>,
+-    estimate_g: Option<i64>,
+-    /// Who set it by hand.
+-    corrected_by: Option<String>,
+-    corrected_at: Option<Time>,
+-}
+-
+ /// The jobs of every attempt, the current one first, and what they cost together. That is None
+ /// until one has ended.
+ pub async fn read(
+@@ -105,7 +88,7 @@ pub async fn read(
+     let ids: Vec<i64> = rows.iter().map(|row| row.id).collect();
+     let costs = job_costs(database, &ids).await?;
+     let mut usage = if sees_usage {
+-        usage(database, &ids).await?
++        spools_used(database, &ids).await?
+     } else {
+         HashMap::new()
+     };
+@@ -139,47 +122,3 @@ pub async fn read(
+     }
+     Ok((attempts, total.map(|total| total.cost())))
+ }
+-
+-/// What each job used, slot by slot.
+-async fn usage(
+-    database: &mut SqliteConnection,
+-    jobs: &[i64],
+-) -> Result<HashMap<i64, Vec<Usage>>, Failure> {
+-    let jobs = json!(jobs).to_string();
+-    let rows = sqlx::query!(
+-        r#"SELECT print_job_id, spool_id AS "spool_id!", display_name, color_rgba, ams_g,
+-                  estimate_g, admin_g, username AS "corrected_by?",
+-                  admin_at AS "corrected_at: Time"
+-           FROM print_job_slot AS slot
+-           JOIN spool ON spool.id = spool_id
+-           JOIN product ON product.id = product_id
+-           LEFT JOIN user ON user.id = admin_by_id
+-           WHERE print_job_id IN (SELECT value FROM json_each(?))
+-           ORDER BY slot.ams_index, slot.tray_index"#,
+-        jobs
+-    )
+-    .fetch_all(database)
+-    .await?;
+-    let mut usage: HashMap<i64, Vec<Usage>> = HashMap::new();
+-    for row in rows {
+-        let (used_g, source) = match (row.admin_g, row.estimate_g, row.ams_g) {
+-            (Some(grams), _, _) => (Some(grams), "admin"),
+-            (_, Some(grams), _) => (Some(grams), "estimate"),
+-            // The AMS only knows whole percents, so it can seem that less than nothing was used.
+-            (_, _, Some(grams)) => (Some(grams.max(0)), "ams"),
+-            _ => (None, "unknown"),
+-        };
+-        usage.entry(row.print_job_id).or_default().push(Usage {
+-            spool_id: row.spool_id,
+-            product_name: row.display_name,
+-            color_rgba: row.color_rgba,
+-            used_g,
+-            source,
+-            ams_g: row.ams_g,
+-            estimate_g: row.estimate_g,
+-            corrected_by: row.corrected_by,
+-            corrected_at: row.corrected_at,
+-        });
+-    }
+-    Ok(usage)
+-}
+diff --git a/server-rs/src/print_requests/printing.rs b/server-rs/src/print_requests/printing.rs
+index 57e2a95b..8f14b30f 100644
+--- a/server-rs/src/print_requests/printing.rs
++++ b/server-rs/src/print_requests/printing.rs
+@@ -2,23 +2,23 @@
+ //! and how many print jobs it takes.
+ //!
+ //! The next print job that starts on a marked printer is the request's. When as many of its jobs
+-//! have finished as the job count says, the request is Done. The Python server does that, when it
+-//! hears from the printer (`print_requests/printing.py`).
++//! have finished as the job count says, the request is Done (`settle.rs`). The Python server does
++//! that when it hears from the printer (`print_requests/printing.py`).
+ //!
+-//! Each finished job uses up a share of what is held: the grams of each hold, over the jobs that
+-//! are still to print. The shares are set again with the job count.
++//! Each finished job uses up a share of what is held (`shares.rs`). The shares are set again with
++//! the job count.
+ 
+ use axum::extract::State;
+ use axum::http::Uri;
+ 
+-use super::FILAMENT_CHOICE;
+ use super::detail::{Answer, answer, is_markable};
+ use super::gates::{RunsPrinting, forbidden};
+ use super::history::{self, Entry, Kind, Who};
+ use super::notices::{self, Moved};
+-use super::pipeline::{Move, check_seen, move_to_done};
++use super::pipeline::{check_seen, move_to_done};
+ use super::print_jobs::progress;
+ use super::request::{PrintRequest, touch};
++use super::shares;
+ use super::status::Status;
+ use crate::answers::Failure;
+ use crate::app::App;
+@@ -105,7 +105,7 @@ pub async fn mark_next_to_print(
+         touch(&mut change, id, now).await?;
+     }
+     store_count(&mut change, &request, job_count, who).await?;
+-    set_shares(&mut change, id, job_count - finished).await?;
++    shares::set(&mut change, id, job_count - finished).await?;
+     answer(change.finish().await?, &app, settings, &caller, id).await
+ }
+ 
+@@ -141,26 +141,15 @@ pub async fn set_job_count(
+     let is_done = count <= finished;
+     store_count(&mut change, &request, count.max(finished), Who::of(&caller)).await?;
+     if is_done {
+-        move_to_done(&mut change, &request).await?;
++        move_to_done(&mut change, &request, None).await?;
+     } else {
+-        set_shares(&mut change, id, count - finished).await?;
++        shares::set(&mut change, id, count - finished).await?;
+     }
+ 
+     let shown = answer(change.finish().await?, &app, settings, &caller, id).await?;
+     if is_done {
+-        let moved = Moved {
+-            the_move: Move {
+-                to: Status::Done,
+-                reason_required: false,
+-                photos: false,
+-                tells: true,
+-            },
+-            then: None,
+-            note: String::new(),
+-            // The server moved it, so also a requester who changed the count is told.
+-            by: None,
+-            photos: Vec::new(),
+-        };
++        // Also a requester who changed the count is told.
++        let moved = Moved::by_itself(Status::Done);
+         notices::moved(&app, &request, &moved).await;
+     }
+     Ok(shown)
+@@ -205,20 +194,3 @@ async fn store_count(
+     .await?;
+     touch(change, request.id, now).await
+ }
+-
+-/// Set what each job that is still to print will take of each hold, rounded up.
+-async fn set_shares(change: &mut Change, request: i64, jobs_left: i64) -> Result<(), Failure> {
+-    sqlx::query!(
+-        "INSERT INTO hold_share (hold_id, grams)
+-         SELECT spool_hold.id, (spool_hold.grams + ?1 - 1) / ?1
+-         FROM spool_hold JOIN filament_choice AS choice ON choice.id = holder_id
+-         WHERE holder_type = ?2 AND request_id = ?3 AND released_at IS NULL
+-         ON CONFLICT (hold_id) DO UPDATE SET grams = excluded.grams",
+-        jobs_left,
+-        FILAMENT_CHOICE,
+-        request
+-    )
+-    .execute(&mut **change)
+-    .await?;
+-    Ok(())
+-}
+diff --git a/server-rs/src/print_requests/reaction.rs b/server-rs/src/print_requests/reaction.rs
+index 12642a57..daf683c0 100644
+--- a/server-rs/src/print_requests/reaction.rs
++++ b/server-rs/src/print_requests/reaction.rs
+@@ -46,18 +46,18 @@ pub async fn check(
+     request: i64,
+     now: Time,
+ ) -> Result<(), Failure> {
+-    let requests = active(database).await?;
++    let requests = active(database, None).await?;
+     let Some(request) = requests.iter().find(|it| it.id == request) else {
+         return Ok(());
+     };
+     if request.status == Status::Queued {
+         return Ok(());
+     }
+-    let choices = choices(database).await?;
++    let choices = choices(database, None).await?;
+     let short = short_by_choice(database).await?;
+     let mut own = choices.iter().filter(|choice| choice.request == request.id);
+     if own.all(|choice| choice.grams.is_some() && short.get(&choice.id) == Some(&0)) {
+-        move_on(database, request.id, request.status, Status::Queued, now).await?;
++        move_on(database, request.id, request.status, Status::Queued, now, None).await?;
+     }
+     Ok(())
+ }
+@@ -67,11 +67,11 @@ async fn react(
+     now: Time,
+     only_checked: Option<i64>,
+ ) -> Result<(), Failure> {
+-    let requests = active(database).await?;
++    let requests = active(database, None).await?;
+     if requests.is_empty() {
+         return Ok(());
+     }
+-    let choices = choices(database).await?;
++    let choices = choices(database, None).await?;
+     let wanted = wanted(&requests, &choices);
+     for request in &requests {
+         if only_checked == Some(request.id) {
+@@ -86,21 +86,53 @@ async fn react(
+         if !is_queued && own().any(|choice| choice.grams.is_none()) {
+             continue;
+         }
+-        let short = holds::short(database, FILAMENT_CHOICE, &wanted).await?;
+-        let mut covered = true;
+-        for choice in own() {
+-            covered &= hold_more(database, choice, &short, now).await?;
+-        }
++        let own: Vec<&Choice> = own().collect();
++        let covered = hold_all(database, &own, &wanted, now).await?;
+         let to = match (is_queued, covered) {
+             (false, true) => Status::Queued,
+             (true, false) => Status::WaitingOnFilament,
+             _ => continue,
+         };
+-        move_on(database, request.id, request.status, to, now).await?;
++        move_on(database, request.id, request.status, to, now, None).await?;
+     }
+     Ok(())
+ }
+ 
++/// Where a request goes that has no print job running: it is queued if it holds all it still needs,
++/// or can hold it now.
++pub async fn between_jobs(
++    database: &mut SqliteConnection,
++    request: i64,
++    now: Time,
++) -> Result<Status, Failure> {
++    let requests = active(database, Some(request)).await?;
++    let choices = choices(database, Some(request)).await?;
++    let own = choices.iter().filter(|choice| choice.request == request);
++    let own: Vec<&Choice> = own.collect();
++    let wanted = wanted(&requests, &choices);
++    let covered = hold_all(database, &own, &wanted, now).await?;
++    Ok(if covered {
++        Status::Queued
++    } else {
++        Status::WaitingOnFilament
++    })
++}
++
++/// Hold what these filaments of one request are short of. Whether they have all they need then.
++async fn hold_all(
++    database: &mut SqliteConnection,
++    own: &[&Choice],
++    wanted: &[(i64, i64)],
++    now: Time,
++) -> Result<bool, Failure> {
++    let short = holds::short(database, FILAMENT_CHOICE, wanted).await?;
++    let mut covered = true;
++    for choice in own {
++        covered &= hold_more(database, choice, &short, now).await?;
++    }
++    Ok(covered)
++}
++
+ /// Hold what a filament is short of. Whether it has all it needs then.
+ async fn hold_more(
+     database: &mut SqliteConnection,

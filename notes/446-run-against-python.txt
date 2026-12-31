@@ -1,0 +1,79 @@
+commit bcfa6c6dd1fc4de25f891eac6b5eb7c7fae1530a
+  SETUP PASS [   7.459s] python-server: sh tests/prepare-python-server.sh
+        PASS [   0.006s] ( 1/76) rollcall options::tests::a_mistake_is_refused
+        PASS [   0.007s] ( 2/76) rollcall options::tests::with_no_arguments_the_python_server_is_served_on_the_images_port
+        PASS [   0.007s] ( 3/76) rollcall backoff::tests::quick_crashes_wait_longer_each_time_up_to_half_a_minute
+        PASS [   0.008s] ( 4/76) rollcall options::tests::the_address_and_the_command_can_be_given
+        PASS [   0.009s] ( 5/76) rollcall::forwarding a_request_arrives_as_the_client_sent_it
+        PASS [   0.009s] ( 6/76) rollcall::forwarding a_request_with_two_lengths_is_forwarded_with_one
+        PASS [   0.009s] ( 7/76) rollcall::forwarding an_answer_arrives_as_the_python_server_sent_it
+        PASS [   0.010s] ( 8/76) rollcall::forwarding an_answer_with_no_body_is_passed_on
+        PASS [   0.012s] ( 9/76) rollcall::forwarding an_answer_the_python_server_never_finishes_is_not_passed_off_as_whole
+        PASS [   0.012s] (10/76) rollcall::forwarding an_answer_is_passed_on_as_it_arrives
+        PASS [   0.013s] (11/76) rollcall::forwarding a_client_cannot_choose_the_address_the_python_server_sees
+        PASS [   0.007s] (12/76) rollcall::forwarding headers_about_one_connection_are_not_passed_on
+        PASS [   0.006s] (13/76) rollcall::forwarding the_python_server_sees_a_client_leave_before_its_answer
+        PASS [   0.007s] (14/76) rollcall::forwarding the_proxys_headers_are_passed_on_even_if_connection_names_them
+        PASS [   0.010s] (15/76) rollcall::forwarding an_upload_is_passed_on_as_it_arrives
+        PASS [   0.007s] (16/76) rollcall::forwarding without_an_answer_from_the_python_server_the_client_is_told_to_try_again
+        PASS [   0.007s] (17/76) rollcall::forwarding the_python_server_sees_a_client_leave_during_its_answer
+        PASS [   0.032s] (18/76) rollcall backoff::tests::a_crash_after_a_steady_minute_starts_over
+        PASS [   0.045s] (19/76) rollcall::forwarding an_answer_before_the_end_of_an_upload_reaches_the_client
+        PASS [   0.070s] (20/76) rollcall::program a_mistake_in_how_it_is_run_is_reported
+        PASS [   0.071s] (21/76) rollcall::program a_server_that_ends_before_it_is_ready_is_a_failure
+        PASS [   0.714s] (22/76) rollcall::forwarding an_idle_connection_is_closed
+        PASS [   3.247s] (23/76) rollcall::health it_gives_the_state_of_the_home_assistant_links
+        PASS [   3.265s] (24/76) rollcall::health it_gives_the_version_the_image_was_built_with::case_1_a_release
+        PASS [   0.028s] (25/76) rollcall::program only_this_user_can_reach_the_socket
+        PASS [   3.296s] (26/76) rollcall::health it_gives_the_version_the_image_was_built_with::case_2_a_release_candidate
+        PASS [   3.296s] (27/76) rollcall::health it_gives_the_version_the_image_was_built_with::case_3_a_build_with_only_a_commit
+        PASS [   3.321s] (28/76) rollcall::health it_gives_the_version_the_image_was_built_with::case_4_a_build_with_neither
+        PASS [   3.396s] (29/76) rollcall::program a_database_the_server_refuses_ends_the_program
+        PASS [   3.466s] (30/76) rollcall::health it_can_only_be_read_with_get
+        PASS [   3.603s] (31/76) rollcall::health it_answers_anyone
+        PASS [   5.194s] (32/76) rollcall::program a_client_from_outside_cannot_pass_for_one_on_the_lan
+        PASS [   5.314s] (33/76) rollcall::program a_client_on_the_lan_is_trusted
+        PASS [   8.047s] (34/76) rollcall::program a_server_that_will_not_stop_is_killed_before_docker_would
+        PASS [   6.662s] (35/76) rollcall::reading a_proxy_s_word_for_the_client_s_address_counts::case_1_not_set
+        PASS [   6.683s] (36/76) rollcall::reading a_proxy_s_word_for_the_client_s_address_counts::case_3_an_address_inside_a_network
+        PASS [   6.762s] (37/76) rollcall::reading a_proxy_s_word_for_the_client_s_address_counts::case_2_a_chain_of_proxies
+        PASS [   6.723s] (38/76) rollcall::reading a_proxy_s_word_for_the_client_s_address_counts::case_4_no_proxy
+        PASS [   6.788s] (39/76) rollcall::reading a_proxy_s_word_for_the_client_s_address_counts::case_5_another_proxy
+        PASS [   7.468s] (40/76) rollcall::reading a_scanner_is_told_that_it_may_not_read
+        PASS [  12.118s] (41/76) rollcall::health it_is_unhealthy_while_the_python_server_is_down
+        PASS [   9.417s] (42/76) rollcall::program a_trusted_proxy_says_who_its_client_is
+        PASS [   9.625s] (43/76) rollcall::program the_real_server_answers_through_the_front_door
+        PASS [   8.128s] (44/76) rollcall::reading a_session_in_use_is_renewed::case_1_the_default
+        PASS [   8.233s] (45/76) rollcall::reading a_session_in_use_is_renewed::case_2_the_setting
+        PASS [  13.751s] (46/76) rollcall::program a_server_that_dies_is_started_again
+        PASS [   8.015s] (47/76) rollcall::reading a_session_in_use_is_renewed::case_3_saved_in_the_app
+        PASS [  17.047s] (48/76) rollcall::program a_stop_signal_stops_both_processes_in_order
+        PASS [   8.035s] (49/76) rollcall::reading a_session_in_use_is_renewed::case_4_cleared_in_the_app
+        PASS [   8.296s] (50/76) rollcall::reading a_session_that_has_ended_is_deleted
+        PASS [   8.491s] (51/76) rollcall::reading a_session_s_last_use_is_saved_every_5_minutes
+        PASS [   8.618s] (52/76) rollcall::reading a_signed_in_user_of_any_role_reads
+        PASS [   8.631s] (53/76) rollcall::reading a_token_is_refused_from_outside_the_lan
+        PASS [   8.605s] (54/76) rollcall::reading a_token_of_any_role_reads
+        PASS [   8.437s] (55/76) rollcall::reading a_token_s_last_use_is_saved_once_a_minute
+        PASS [   8.068s] (56/76) rollcall::reading settings_are_read_from_a_file_too
+        PASS [   8.521s] (57/76) rollcall::reading a_token_that_is_not_accepted_is_like_no_token
+        PASS [   8.259s] (58/76) rollcall::reading the_last_of_several_forwarded_headers_counts::case_1_not_set
+        PASS [   8.432s] (59/76) rollcall::reading the_last_of_several_forwarded_headers_counts::case_2_set
+        PASS [   8.307s] (60/76) rollcall::reading the_trusted_networks_are_the_lan::case_1_one_address
+        PASS [   8.142s] (61/76) rollcall::reading the_trusted_networks_are_the_lan::case_2_among_others
+        PASS [   7.627s] (62/76) rollcall::reading the_trusted_networks_are_the_lan::case_3_a_netmask
+        PASS [   0.037s] (63/76) rollcall::toolchain the_images_are_built_with_the_pinned_compiler
+        PASS [   7.654s] (64/76) rollcall::reading the_trusted_networks_are_the_lan::case_4_none
+        PASS [   7.617s] (65/76) rollcall::reading without_an_admin_token_none_is_accepted::case_1_not_set
+        PASS [   7.911s] (66/76) rollcall::reading the_trusted_networks_are_the_lan::case_5_another
+        PASS [   7.752s] (67/76) rollcall::reading without_an_admin_token_none_is_accepted::case_2_empty
+        PASS [   8.119s] (68/76) rollcall::spool_list a_large_body_is_refused
+        PASS [   7.988s] (69/76) rollcall::spool_list it_can_only_be_read_with_get
+        PASS [   6.851s] (70/76) rollcall::spool_list it_is_empty_without_spools
+        PASS [   7.864s] (71/76) rollcall::spool_list it_finds_spools_by_each_filter
+        PASS [   6.855s] (72/76) rollcall::spool_list it_is_written_as_compact_json
+        PASS [   6.619s] (73/76) rollcall::spool_list it_says_what_is_wrong_with_each_value_without_repeating_it
+        PASS [   7.450s] (74/76) rollcall::spool_list it_is_given_a_page_at_a_time
+        PASS [   6.686s] (75/76) rollcall::spool_list it_shows_each_spool_with_its_product_price_and_slot
+        PASS [   5.302s] (76/76) rollcall::spool_list the_routes_beside_it_still_answer
+     Summary [  37.141s] 76 tests run: 76 passed, 0 skipped
