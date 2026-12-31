@@ -1075,7 +1075,9 @@ async fn the_poll_looks_every_5_seconds() {
     let watch = Watch::new().await;
     watch.person("sam", "viewer", &["low_stock"]).await;
     watch.product(7, "Black PLA Basic", 1, 0).await;
-    let others = watch.app.clock.waiting();
+    // The hourly sweep of the phones that fail waits on the clock too, from when the server
+    // starts: counting it before it does made this wait for one wait too few.
+    let others = 1;
     let polling = watch.app.database_poll().start();
     wait_until("the first poll", || watch.app.clock.waiting() == others + 1).await;
 
