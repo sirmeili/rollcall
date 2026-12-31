@@ -1,7 +1,7 @@
 """Security suite for print requests (see docs/testing.md): every route refuses no
 credentials, scanners and machine tokens below its role; uploads stop at 95 MB without the
-whole body being read, on their route only (20 MB for photos); a model file is never served
-as something a browser would run, and a photo only as an image; holds are changed only by an
+whole body being read, on their route only; a model file is never served
+as something a browser would run; holds are changed only by an
 Editor or Admin, signed in or by machine token; a request's grams, holds and available
 grams, and the requests holding a spool, are shown only to Editors and Admins; a hostile or
 unreadable 3MF never refuses or errors its upload, no path from inside its zip reaches the
@@ -17,7 +17,6 @@ from typing import Any
 import pytest
 from api_helpers import (
     CSRF,
-    PHOTO_UPLOADS,
     UPLOADS,
     bearer,
     change_user,
@@ -27,12 +26,10 @@ from api_helpers import (
 from api_helpers import REQUEST_ROUTES as ROUTES
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from PIL import Image
-from request_helpers import REQUESTS, approve, move, person, stock, submitted
+from request_helpers import REQUESTS, approve, person, stock, submitted
 
 from rollcall.domain.enums import Role
 from rollcall.print_requests.files import MAX_MODEL_BYTES, ModelFiles
-from rollcall.print_requests.photos import MAX_PHOTO_BYTES
 
 
 def _call(client: TestClient, method: str, path: str, headers: dict[str, str] | None = None) -> Any:
@@ -311,69 +308,3 @@ def test_model_details_are_shown_only_to_those_who_see_the_request(
 @pytest.fixture
 def token(client: TestClient) -> str:
     return register(client)
-
-
-# --- Photos --------------------------------------------------------------------------------
-
-
-def _photo_upload(user: TestClient, content: Any, **headers: str) -> Any:
-    return user.post(
-        PHOTO_UPLOADS,
-        params={"name": "big.jpg"},
-        content=content,
-        headers={**CSRF, "Content-Type": "application/octet-stream", **headers},
-    )
-
-
-def test_a_photo_upload_declared_over_20_mb_is_refused_before_it_is_read(
-    app: FastAPI, client: TestClient
-) -> None:
-    frank = person(app, "frank", Role.ADMIN)
-    body = CountingBody(MAX_PHOTO_BYTES + 1)
-
-    response = _photo_upload(frank, body, **{"Content-Length": str(MAX_PHOTO_BYTES + 1)})
-
-    assert response.status_code == 413
-    assert body.sent < body.total
-
-
-def test_a_streamed_photo_upload_over_20_mb_is_cut_off_and_not_kept(
-    app: FastAPI, client: TestClient, files_dir: Path
-) -> None:
-    frank = person(app, "frank", Role.ADMIN)
-
-    response = _photo_upload(frank, iter(CountingBody(MAX_PHOTO_BYTES + 3 * 1024 * 1024)))
-
-    assert response.status_code == 413
-    assert not files_dir.exists() or list(files_dir.iterdir()) == []
-
-
-def test_a_photo_is_served_as_an_image_and_never_sniffed(app: FastAPI, client: TestClient) -> None:
-    sam = person(app, "sam")
-    frank = person(app, "frank", Role.ADMIN)
-    request_id = submitted(sam)["id"]
-    # Approve lands on Waiting on Filament with nothing in stock.
-    for at, to in [
-        ("submitted", "approved"),
-        ("waiting_on_filament", "queued"),
-        ("queued", "printing"),
-    ]:
-        move(frank, request_id, at, to)
-    buffer = io.BytesIO()
-    Image.new("RGB", (8, 8)).save(buffer, "JPEG")
-    photo = _photo_upload(frank, buffer.getvalue()).json()
-    frank.post(
-        f"{REQUESTS}/{request_id}/moves",
-        json={"from_status": "printing", "to_status": "done", "photo_ids": [photo["id"]]},
-        headers=CSRF,
-    )
-
-    response = sam.get(f"{REQUESTS}/{request_id}/photos/{photo['id']}")
-
-    assert response.status_code == 200
-    assert response.headers["content-type"] == "image/jpeg"
-    assert response.headers["x-content-type-options"] == "nosniff"
-    assert response.headers["content-disposition"].startswith("inline;")
-    # Another user's request reads as not found, photos included.
-    maya = person(app, "maya")
-    assert maya.get(f"{REQUESTS}/{request_id}/photos/{photo['id']}").status_code == 404

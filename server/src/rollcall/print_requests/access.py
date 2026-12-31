@@ -17,9 +17,10 @@ from rollcall.auth import Principal
 from rollcall.db.models import User
 from rollcall.db.request_models import Collection, PrintRequest
 from rollcall.domain.enums import RequestStatus, Role
-from rollcall.print_requests.photos import PHOTO_STATUSES
 from rollcall.print_requests.pipeline import HOLDING, Mover
 
+# While a request is in one of these, Editors and Admins add and remove its photos.
+PHOTO_STATUSES = frozenset({RequestStatus.DONE, RequestStatus.PICKED_UP})
 # Where an Editor changes a request's holds: once it is in the printing stage. While it is
 # Approved, holds are part of the Admin's decision to print it.
 EDITOR_HOLDING = (RequestStatus.WAITING_ON_FILAMENT, RequestStatus.QUEUED)

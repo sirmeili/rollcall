@@ -3,14 +3,13 @@ happened, labelled details, a link to the page it is about (built from PUBLIC_UR
 the footer saying where to change notification settings. Each goes to a person told by email
 who has an address."""
 
-from collections.abc import Iterable, Sequence
-from email.utils import make_msgid
+from collections.abc import Iterable
 from html import escape
 
 from sqlalchemy.orm import Session
 
 from rollcall.domain.enums import Channel
-from rollcall.mail.message import Email, InlineImage
+from rollcall.mail.message import Email
 from rollcall.notifications.notification import Notification
 
 FOOTER = "You can change these on your Account page."
@@ -35,7 +34,6 @@ def emails(
             details=n.details,
             link=link(public_url, n.path),
             link_text=n.link_text,
-            photos=n.email_photos,
         )
         for n in notifications
         for user in n.told(session, Channel.EMAIL)
@@ -51,10 +49,8 @@ def compose(
     details: Iterable[tuple[str, str]] = (),
     link: str | None,
     link_text: str,
-    photos: Sequence[bytes] = (),
 ) -> Email:
-    """The sentence, the labelled details, the link and the footer, as text and HTML, with
-    the photos shown inline in the HTML after the details."""
+    """The sentence, the labelled details, the link and the footer, as text and HTML."""
     details = list(details)
     text = [sentence]
     html = [f"<p>{escape(sentence)}</p>"]
@@ -62,12 +58,6 @@ def compose(
         text.append("\n".join(f"{label}: {value}" for label, value in details))
         lines = (f"<strong>{escape(label)}:</strong> {escape(value)}" for label, value in details)
         html.append(f"<p>{'<br>'.join(lines)}</p>")
-    images = tuple(InlineImage(make_msgid("photo")[1:-1], photo) for photo in photos)
-    for number, image in enumerate(images, 1):
-        html.append(
-            f'<p><img src="cid:{escape(image.content_id)}" alt="Photo {number} of your print"'
-            ' style="max-width: 100%; height: auto;"></p>'
-        )
     if link is not None:
         text.append(f"{link_text}: {link}")
         html.append(f'<p><a href="{escape(link)}">{escape(link_text)}</a></p>')
@@ -78,5 +68,4 @@ def compose(
         subject=subject,
         text="\n\n".join(text) + "\n",
         html=f"<!doctype html><html><body>{''.join(html)}</body></html>",
-        images=images,
     )

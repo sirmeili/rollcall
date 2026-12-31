@@ -21,10 +21,9 @@ from fake_push_outbox import FakePushOutbox, vapid_claims
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from phone_helpers import pushed, register_phone, to, users_phone
-from request_helpers import person, submitted
+from request_helpers import move, person, printing, submitted
 from sqlalchemy import select
 from stock_helpers import add_product, add_spool, change_product, set_on_order
-from test_photos import add_photos, jpeg, move, printing, uploaded_photo
 
 from rollcall.config import Settings
 from rollcall.db.models import Printer, Spool
@@ -35,7 +34,6 @@ from rollcall.notifications.notification import Notification
 from rollcall.printer.report import TrayReport
 from rollcall.services.ams import ingest
 
-API = "/api/v1"
 TITLE = "Lithophane lamp shade"
 
 
@@ -138,7 +136,7 @@ def test_phones_hear_whether_or_not_email_is_set_up(
     ]
 
 
-def test_a_requester_hears_of_their_request_moving_and_new_photos(
+def test_a_requester_hears_of_their_request_moving(
     app: FastAPI, client: TestClient, pushes: FakePushOutbox
 ) -> None:
     sam = person(app, "sam")
@@ -148,8 +146,6 @@ def test_a_requester_hears_of_their_request_moving_and_new_photos(
     pushed(app, pushes)
 
     assert move(frank, request_id, "printing", "done").status_code == 200
-    photo_id = uploaded_photo(frank, jpeg((60, 40)))
-    assert add_photos(frank, request_id, photo_id).status_code == 200
 
     path = f"/requests/{request_id}"
     assert to(phone, pushed(app, pushes)) == [
@@ -159,68 +155,7 @@ def test_a_requester_hears_of_their_request_moving_and_new_photos(
             "text": 'Your print "Lithophane lamp shade" is done.',
             "path": path,
         },
-        {
-            "kind": "new_photo",
-            "title": "New photo of your print: Lithophane lamp shade",
-            "text": 'A new photo of your print "Lithophane lamp shade" was added.',
-            "path": path,
-            "photo": f"{API}/requests/{request_id}/photos/{photo_id}",
-        },
     ]
-
-
-def test_done_and_new_photo_name_the_first_photo_for_the_phone_to_show(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox
-) -> None:
-    sam = person(app, "sam")
-    phone = users_phone(sam)
-    frank = person(app, "frank", Role.ADMIN, requester=False)
-    request_id = printing(sam, frank)
-    pushed(app, pushes)
-    first, second = uploaded_photo(frank, jpeg((60, 40))), uploaded_photo(frank, jpeg())
-
-    assert move(frank, request_id, "printing", "done", photo_ids=[first, second]).status_code == 200
-    third, fourth = uploaded_photo(frank, jpeg()), uploaded_photo(frank, jpeg())
-    assert add_photos(frank, request_id, third, fourth).status_code == 200
-
-    done, new_photo = to(phone, pushed(app, pushes))
-    photos = f"{API}/requests/{request_id}/photos"
-    assert (done["kind"], done["photo"]) == ("request_update", f"{photos}/{first}")
-    assert (new_photo["kind"], new_photo["photo"]) == ("new_photo", f"{photos}/{third}")
-
-
-def test_only_someone_who_may_see_the_request_downloads_the_named_photo(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox
-) -> None:
-    sam = person(app, "sam")
-    phone = users_phone(sam)
-    frank = person(app, "frank", Role.ADMIN, requester=False)
-    request_id = printing(sam, frank)
-    pushed(app, pushes)
-    photo_id = uploaded_photo(frank, jpeg())
-    assert move(frank, request_id, "printing", "done", photo_ids=[photo_id]).status_code == 200
-
-    [done] = to(phone, pushed(app, pushes))
-    maya = person(app, "maya")
-
-    assert sam.get(done["photo"]).headers["Content-Type"] == "image/jpeg"
-    assert maya.get(done["photo"]).status_code == 404
-
-
-def test_a_move_other_than_done_with_photos_names_no_photo(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox
-) -> None:
-    sam = person(app, "sam")
-    phone = users_phone(sam)
-    frank = person(app, "frank", Role.ADMIN, requester=False)
-    request_id = printing(sam, frank)
-    pushed(app, pushes)
-
-    assert move(frank, request_id, "printing", "failed", note="Spaghetti").status_code == 200
-
-    [failed] = to(phone, pushed(app, pushes))
-    assert failed["kind"] == "request_update"
-    assert "photo" not in failed
 
 
 def _product(client: TestClient, name: str, sealed: int, threshold: int = 0) -> int:

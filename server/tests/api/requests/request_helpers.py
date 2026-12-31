@@ -124,6 +124,17 @@ def move(
     return user.post(f"{REQUESTS}/{request_id}/moves", json=body, headers=CSRF)
 
 
+def printing(sam: TestClient, frank: TestClient) -> int:
+    """A request of sam's, moved on to Printing."""
+    request_id = submitted(sam)["id"]
+    at = "submitted"
+    for to_status in ("approved", "queued", "printing"):
+        response = move(frank, request_id, at, to_status)
+        assert response.status_code == 200
+        at = response.json()["status"]
+    return request_id
+
+
 def put_in(user: TestClient, request_id: int, status: str) -> None:
     """Put the request in `status` straight, as for Approved, which a request now passes
     through within Approve."""

@@ -10,7 +10,6 @@ from rollcall.app_settings.store import SettingsStore
 from rollcall.db.types import utcnow
 from rollcall.notifications.notifier import Notifier
 from rollcall.print_requests.files import ModelFiles
-from rollcall.print_requests.photos import Photos
 
 
 class Clock:
@@ -31,7 +30,5 @@ class Clock:
 class Parts:
     notifier: Notifier
     model_files: ModelFiles
-    # Photos of finished prints, kept beside the model files.
-    photos: Photos
     settings: SettingsStore
     clock: Clock
