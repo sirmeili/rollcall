@@ -117,6 +117,36 @@ fn help_and_mistakes_in_the_options_are_shown_as_before() {
     assert_eq!(shortened.code, 1, "{shortened:?}");
 }
 
+/// An `mqtts://` broker is checked with TLS, and must have a certificate that is trusted.
+#[test]
+fn a_broker_with_tls_must_be_trusted() {
+    let home = FakeHomeAssistant::start();
+    let (url, certificate) = home.broker.with_tls();
+    let folder = tempfile::tempdir().unwrap();
+    let trusted = folder.path().join("trusted.pem");
+    fs::write(&trusted, certificate).unwrap();
+    let mut settings = home.broker.settings();
+    settings[0].1 = url;
+    let check = |more: &[(&'static str, String)]| {
+        let mut settings = settings.clone();
+        settings.extend_from_slice(more);
+        let ran = rc_ha(&folder, &settings, &["check", "--seconds", "0.3"]).run();
+        let broker = ran.stdout.lines().find(|it| it.starts_with("Broker:"));
+        broker.unwrap_or_default().to_owned()
+    };
+
+    let not_trusted = check(&[]);
+    let trusted = check(&[("SSL_CERT_FILE", trusted.display().to_string())]);
+
+    assert_eq!(not_trusted, "Broker: unreachable  <-- problem");
+    assert_eq!(trusted, "Broker: connected");
+    let clients = home.broker.clients();
+    let [client] = &clients[..] else {
+        panic!("{clients:?}")
+    };
+    assert_eq!(client.user.as_deref(), Some(BROKER_USER));
+}
+
 /// As before, a wait too long to count is no limit at all.
 #[rstest]
 #[case::infinite("inf")]

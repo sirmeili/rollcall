@@ -9,12 +9,13 @@
 //! let [event] = home.api.wait_for_events().await;
 //! ```
 //!
-//! The broker speaks MQTT 3.1.1 without encryption, with one user. It keeps retained messages,
+//! The broker speaks MQTT 3.1.1 without encryption, or with it through `with_tls`, with one user. It keeps retained messages,
 //! passes each message on to everyone who subscribed to a matching filter, and sends a client's
 //! will when its connection ends without a goodbye. Both run on their own threads until the
 //! test's process ends.
 
 use std::collections::{BTreeMap, VecDeque};
+use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::thread;
 
@@ -24,6 +25,7 @@ use axum::extract::State;
 use axum::http::{HeaderMap, Method, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use bytes::BytesMut;
+use openssl::ssl::Ssl;
 use rumqttc::mqttbytes::v4::{
     ConnAck, ConnectReturnCode, Packet, PubAck, Publish, SubAck, SubscribeReasonCode,
 };
@@ -33,7 +35,9 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::runtime;
 use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
+use tokio_openssl::SslStream;
 
+use super::certificate::own_certificate;
 use super::waiting::wait_until;
 
 pub const BROKER_USER: &str = "ha-user";
@@ -174,6 +178,39 @@ impl FakeHaBroker {
 
     pub fn url(&self) -> String {
         format!("mqtt://127.0.0.1:{}", self.port)
+    }
+
+    /// An `mqtts://` address that leads here, with a certificate the broker made for itself,
+    /// and that certificate in PEM.
+    pub fn with_tls(&self) -> (String, Vec<u8>) {
+        let (certificate, acceptor) = own_certificate();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let url = format!(
+            "mqtts://127.0.0.1:{}",
+            listener.local_addr().unwrap().port()
+        );
+        let port = self.port;
+        thread::spawn(move || {
+            let runtime = runtime::Builder::new_current_thread().enable_all().build();
+            runtime.unwrap().block_on(async {
+                let listener = TcpListener::from_std(listener).unwrap();
+                loop {
+                    let (stream, _) = listener.accept().await.unwrap();
+                    let ssl = Ssl::new(acceptor.context()).unwrap();
+                    let mut outside = SslStream::new(ssl, stream).unwrap();
+                    tokio::spawn(async move {
+                        // A client that doesn't trust the certificate goes here.
+                        if Pin::new(&mut outside).accept().await.is_err() {
+                            return;
+                        }
+                        let mut inside = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+                        let _ = tokio::io::copy_bidirectional(&mut outside, &mut inside).await;
+                    });
+                }
+            });
+        });
+        (url, certificate.to_pem().unwrap())
     }
 
     pub fn settings(&self) -> Vec<(&'static str, String)> {
