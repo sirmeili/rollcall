@@ -3,12 +3,12 @@
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin, scan, shown_products, signed_in
+from api_helpers import CSRF, admin, shown_products, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from ofdb_fake import refresh
+from stock_helpers import Roll, add_product, add_spool, scan
 
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 
 CATALOG = "/api/v1/catalog"
@@ -31,7 +31,7 @@ def matches(client: TestClient, name: str) -> list[tuple[str, str, float, int, i
 def stock(client: TestClient, token: str, rgba: str, material: str, *actions: str) -> None:
     """One spool of a product, scanned through `actions` (received, opened, empty)."""
     # A product is its material ID, variant ID and color, so each material gets its own IDs.
-    tag = SyntheticTag(
+    tag = Roll(
         color_rgba=rgba,
         filament_type=material,
         detailed_filament_type=material,
@@ -87,12 +87,7 @@ def test_a_product_with_only_empty_spools_is_not_similar_in_stock(
 def test_a_provisional_product_counts_with_the_color_it_was_entered_with(
     client: TestClient, shelf: None
 ) -> None:
-    product = client.post(
-        "/api/v1/products",
-        json={"display_name": "Mystery white", "filament_type": "pla", "color_rgba": "FEFEFEFF"},
-        headers=admin(),
-    ).json()
-    client.post("/api/v1/spools", json={"product_id": product["id"]}, headers=admin())
+    add_spool(client, add_product(client, "Mystery white", "FEFEFEFF", "pla"))
 
     ((hex_, material, delta_e, sealed, open_, different),) = matches(client, "Jade White")
 
@@ -103,16 +98,11 @@ def test_a_provisional_product_counts_with_the_color_it_was_entered_with(
 
 
 def test_the_material_is_compared_ignoring_spaces(client: TestClient, shelf: None) -> None:
-    product = client.post(
-        "/api/v1/products",
-        json={"display_name": "Spaced white", "filament_type": " P LA ", "color_rgba": "FEFEFEFF"},
-        headers=admin(),
-    ).json()
-    client.post("/api/v1/spools", json={"product_id": product["id"]}, headers=admin())
+    add_spool(client, add_product(client, "Spaced white", "FEFEFEFF", "P LA"))
 
     ((_, material, _, _, _, different),) = matches(client, "Jade White")
 
-    assert material == product["filament_type"]
+    assert material == "P LA"
     assert different is False
 
 

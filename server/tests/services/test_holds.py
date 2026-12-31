@@ -184,61 +184,6 @@ def test_a_product_with_no_spools_has_none_available(session: Session, black: Pr
     }
 
 
-def test_a_spools_holders_and_their_grams(session: Session, black: Product) -> None:
-    opened = spool(session, black, SpoolState.OPEN, 500)
-    holds.place(session, FIRST, black.id, 100, NOW)
-    holds.place(session, SECOND, black.id, 150, NOW)
-    holds.place(session, FIRST, black.id, 50, NOW)
-
-    assert holds.holders_on(session, opened) == {FIRST: 150, SECOND: 150}
-    assert holds.spool_grams(session, opened) == holds.SpoolGrams(
-        held=300, available=200, over_held=False
-    )
-
-
-def test_a_spool_held_beyond_its_grams_left_is_over_held_with_none_available(
-    session: Session, black: Product
-) -> None:
-    opened = spool(session, black, SpoolState.OPEN, 500)
-    holds.place(session, FIRST, black.id, 400, NOW)
-    holds.place(session, SECOND, black.id, 100, NOW)
-    opened.grams_left_g = 300
-    session.flush()
-
-    assert holds.spool_grams(session, opened) == holds.SpoolGrams(
-        held=500, available=0, over_held=True
-    )
-
-
-def test_ignored_holders_do_not_count_toward_over_held(session: Session, black: Product) -> None:
-    opened = spool(session, black, SpoolState.OPEN, 500)
-    holds.place(session, FIRST, black.id, 400, NOW)
-    holds.place(session, SECOND, black.id, 100, NOW)
-    opened.grams_left_g = 300
-    session.flush()
-
-    assert holds.spool_grams(session, opened, ignore={FIRST}) == holds.SpoolGrams(
-        held=500, available=0, over_held=False
-    )
-
-
-def test_a_held_spool_with_unknown_grams_has_none_available_and_is_not_over_held(
-    session: Session, black: Product
-) -> None:
-    opened = spool(session, black, SpoolState.OPEN, 500)
-    holds.place(session, FIRST, black.id, 200, NOW)
-    opened.grams_left_g = None
-    session.flush()
-
-    assert holds.spool_grams(session, opened) == holds.SpoolGrams(
-        held=200, available=0, over_held=False
-    )
-    unheld = spool(session, black, SpoolState.OPEN, None)
-    assert holds.spool_grams(session, unheld) == holds.SpoolGrams(
-        held=0, available=None, over_held=False
-    )
-
-
 def test_releasing_keeps_the_holds_with_when_and_why_and_makes_their_grams_available(
     session: Session, black: Product
 ) -> None:

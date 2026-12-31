@@ -11,7 +11,6 @@ from api_helpers import (
     browser,
     make_token,
     revoke_token,
-    scan_body,
 )
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -23,7 +22,6 @@ from rollcall import auth
 from rollcall.auth import hash_token
 from rollcall.db.models import MachineToken
 from rollcall.db.types import utcnow
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 
 # A route that every role may read.
@@ -81,8 +79,6 @@ def test_a_token_cannot_act_as_a_scanner(client: TestClient) -> None:
     made = make_token(client, Role.ADMIN)
     headers = bearer(made["token"])
 
-    body = scan_body(SyntheticTag(), "lookup")
-    assert client.post("/api/v1/scans", json=body, headers=headers).status_code == 403
     heartbeat = {"fw_version": "1.0", "queue_length": 0}
     assert (
         client.post("/api/v1/devices/heartbeat", json=heartbeat, headers=headers).status_code == 403

@@ -6,7 +6,7 @@ This is the one place holds are placed and read. A holder is named only by its t
 - A spool's grams count only while it is Sealed or Open; an Empty or Unknown spool has none.
 - Available grams are grams left less active holds, never below 0, and unknown when grams
   left is unknown and nothing is held. A spool is over-held when its holds exceed its grams
-  left; the caller names holders that don't count toward that.
+  left.
 - Holding by hand takes a given spool of any product.
 - Placing holds for a product takes Open spools with known grams first, least grams left
   first, then Sealed ones, least first. It splits across spools and keeps a partial cover.
@@ -22,6 +22,9 @@ This is the one place holds are placed and read. A holder is named only by its t
   `spool_gone`. A release is a stock change (ADR-0020).
 
 Callers own the transaction: nothing here commits.
+
+The Rust front door has the same rules in `server-rs/src/holds.rs`. A change to one is
+made in both.
 """
 
 from collections import defaultdict
@@ -117,45 +120,14 @@ def product_grams(session: Session, product_ids: Collection[int]) -> dict[int, P
     return {i: ProductGrams(available[i], i in unknown) for i in product_ids}
 
 
-@dataclass(frozen=True)
-class SpoolGrams:
-    """A spool's active held grams, its available grams (None when unknown), and whether
-    its holds, less any ignored, exceed its grams left."""
-
-    held: int
-    available: int | None
-    over_held: bool
-
-
 def _active_on(session: Session, spool: Spool) -> list[SpoolHold]:
-    """The spool's holds not yet released, oldest first."""
-    query = (
-        select(SpoolHold)
-        .where(SpoolHold.spool_id == spool.id, SpoolHold.released_at.is_(None))
-        .order_by(SpoolHold.id)
-    )
-    return list(session.scalars(query))
-
-
-def holders_on(session: Session, spool: Spool) -> dict[Holder, int]:
-    """Each holder's active held grams on the spool, by first hold."""
-    found: dict[Holder, int] = defaultdict(int)
-    for hold in _active_on(session, spool):
-        found[Holder(hold.holder_type, hold.holder_id)] += hold.grams
-    return dict(found)
-
-
-def spool_grams(session: Session, spool: Spool, ignore: Collection[Holder] = ()) -> SpoolGrams:
-    """The spool's held and available grams. Holders in `ignore` still hold grams but don't
-    count toward over-held (the caller decides which: Inventory doesn't know what they are)."""
-    holders = holders_on(session, spool)
-    held = sum(holders.values())
-    left = _grams_left(spool)
-    counted = sum(grams for holder, grams in holders.items() if holder not in ignore)
-    return SpoolGrams(
-        held=held,
-        available=_available(spool, held),
-        over_held=left is not None and counted > left,
+    """The spool's active holds, oldest first."""
+    return list(
+        session.scalars(
+            select(SpoolHold)
+            .where(SpoolHold.spool_id == spool.id, SpoolHold.released_at.is_(None))
+            .order_by(SpoolHold.id)
+        )
     )
 
 

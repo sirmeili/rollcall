@@ -8,6 +8,9 @@ left go to the requests in the same order (`filament.short`).
 
 **Between print jobs** (#354), a choice wants its grams less what the current attempt's
 finished print jobs took off its holds (`shares`).
+
+The Rust front door has the same in `server-rs/src/print_requests/reaction.rs`, for
+the changes to stock that it makes. A change to one is made in both.
 """
 
 from datetime import datetime

@@ -7,46 +7,29 @@ import pytest
 from api_helpers import (
     bearer,
     make_token,
-    revoke_token,
-    scan,
     shown_product,
     shown_products,
 )
 from fastapi.testclient import TestClient
 from ofdb_fake import refresh
 from sqlalchemy.orm import Session
+from stock_helpers import Roll, scan
 
 from rollcall.db.models import Product
 from rollcall.db.types import utcnow
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 
 
 @pytest.fixture
 def product_id(client: TestClient, token: str) -> int:
     """A scanned PLA Basic Black, linked from its tag by the sync."""
-    scan(client, token, SyntheticTag(variant_id="A00-K0"), "received")
+    scan(client, token, Roll(variant_id="A00-K0"), "received")
     refresh(client)
     return shown_products(client)[0]["id"]
 
 
 def _read(client: TestClient, product_id: int) -> dict[str, Any]:
     return shown_product(client, product_id)["product"]["catalog_link"]
-
-
-def test_a_link_a_token_sets_is_linked_by_the_token(client: TestClient, product_id: int) -> None:
-    ha = make_token(client, Role.EDITOR, name="Kitchen HA")
-
-    response = client.patch(
-        f"/api/v1/products/{product_id}",
-        json={"catalog_color": "var-jade"},
-        headers=bearer(ha["token"]),
-    )
-
-    assert response.status_code == 200, response.text
-    assert response.json()["catalog_link"]["linked_by"] == "Kitchen HA"
-    revoke_token(client, ha["id"])
-    assert _read(client, product_id)["linked_by"] == "Kitchen HA"
 
 
 def test_a_from_the_catalog_product_a_token_adds_is_linked_by_the_token(

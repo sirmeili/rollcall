@@ -110,10 +110,6 @@ def _newest_first(query: Select[tuple[Event]]) -> Select[tuple[Event]]:
     return query.order_by(Event.recorded_at.desc(), Event.id)
 
 
-def spool_events(session: Session, spool: Spool) -> list[Event]:
-    return list(session.scalars(_newest_first(_event_query().where(Event.spool_id == spool.id))))
-
-
 def flagged_events(session: Session) -> list[Event]:
     """Flagged events still in effect and not yet accepted. Undoing or accepting a flagged
     event takes it out of Review."""

@@ -7,12 +7,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, bearer, listed_spools, scan, shown_inventory
+from api_helpers import CSRF, bearer, listed_spools, shown_inventory
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import BLACK, REQUESTS, person, stock, submitted
+from stock_helpers import Roll, scan
 
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 
 # The MCP tests' helpers: machine tokens and tool calls over HTTP.
@@ -139,7 +139,7 @@ def test_a_catalog_color_choice_is_checked_on_the_product_linked_to_it(
     client: TestClient, token: str, sam: TestClient, frank: TestClient, agent: str
 ) -> None:
     # This tag's ID links to Black in the catalog.
-    linked = scan(client, token, SyntheticTag(variant_id="A00-K0"), "received")["product"]["id"]
+    linked = scan(client, token, Roll(variant_id="A00-K0"), "received")["product"]["id"]
     read = _approved(sam, frank, {"catalog_color": BLACK}, 1200)
 
     checked = _check(client, agent, read["id"])

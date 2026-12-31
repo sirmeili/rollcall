@@ -2,14 +2,13 @@
 hand reason, the item's history, and the "From the catalog" product on Products."""
 
 import pytest
-from api_helpers import CSRF, scan, shown_products, signed_in
+from api_helpers import CSRF, shown_products, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from test_shopping_list import JADE, LIST, _jade_white_in_the_catalog
 
 from rollcall.db.models import Product
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 
 HAND = f"{LIST}/hand-reasons"
@@ -139,19 +138,3 @@ def test_a_bad_addition_is_refused(
 
     assert editor.post(HAND, json=body, headers=CSRF).status_code == status
     assert _items(editor.get(LIST).json()) == []
-
-
-def test_a_from_the_catalog_product_stops_being_one_once_a_tag_fills_it_in(
-    client: TestClient, token: str, editor: TestClient, db: Session
-) -> None:
-    _jade_white_in_the_catalog(db)
-    body = editor.post(HAND, json={"catalog_color": JADE, "spools": 1}, headers=CSRF).json()
-    made = body["lines"][0]["items"][0]["product"]["id"]
-    # A spool of it added by hand, then its tag scanned: the scan fills the product in.
-    assert editor.post("/api/v1/spools", json={"product_id": made}, headers=CSRF).is_success
-
-    scan(client, token, SyntheticTag(color_rgba="F5F5F0FF"), "opened")
-
-    [listed] = [p for p in shown_products(editor) if p["id"] == made]
-    assert (listed["provisional"], listed["from_catalog"]) == (False, False)
-    assert listed["catalog_link"]["how"] == "hand"

@@ -11,6 +11,7 @@ from email_helpers import email_on, notify, sent
 from fake_outbox import FakeOutbox, html_of, text_of
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from stock_helpers import act, add_product, add_spool, change_product
 
 from rollcall.config import Settings
 from rollcall.db.types import utcnow
@@ -30,41 +31,22 @@ def _person(app: FastAPI, username: str, role: Role = Role.VIEWER) -> TestClient
 
 def _product(client: TestClient, name: str, sealed: int, threshold: int = 0) -> int:
     """A product with `sealed` Sealed spools and a low stock threshold; its ID."""
-    body = {
-        "display_name": name,
-        "filament_type": "PLA",
-        "color_rgba": "000000FF",
-        "low_stock_threshold": threshold,
-    }
-    response = client.post(f"{API}/products", json=body, headers=admin())
-    assert response.status_code == 201, response.text
-    product_id = response.json()["id"]
+    product_id = add_product(client, name, "000000FF", low_stock_threshold=threshold)
     _sealed(client, product_id, sealed)
     return product_id
 
 
 def _sealed(client: TestClient, product_id: int, count: int = 1) -> list[int]:
     """`count` more Sealed spools of the product; their IDs."""
-    ids = []
-    for _ in range(count):
-        added = client.post(f"{API}/spools", json={"product_id": product_id}, headers=admin())
-        assert added.status_code == 201, added.text
-        ids.append(added.json()["id"])
-    return ids
+    return [add_spool(client, product_id) for _ in range(count)]
 
 
 def _open(client: TestClient, spool_id: int) -> None:
-    response = client.post(
-        f"{API}/spools/{spool_id}/events", json={"action": "opened"}, headers=admin()
-    )
-    assert response.status_code == 200, response.text
+    act(client, spool_id, "opened")
 
 
 def _threshold(client: TestClient, product_id: int, value: int) -> None:
-    response = client.patch(
-        f"{API}/products/{product_id}", json={"low_stock_threshold": value}, headers=admin()
-    )
-    assert response.status_code == 200, response.text
+    change_product(client, product_id, low_stock_threshold=value)
 
 
 def _on_order(client: TestClient, product_id: int, spools: int) -> None:

@@ -2,15 +2,13 @@
 history they write, and spools arriving from a scan or by hand taking one off."""
 
 import pytest
-from api_helpers import CSRF, admin, scan, signed_in
+from api_helpers import CSRF, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from test_shopping_list import LIST
 from test_shopping_list_by_hand import _black, _items
 
-from rollcall.db.models import Product
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 
 HAND = f"{LIST}/hand-reasons"
@@ -106,31 +104,3 @@ def test_an_unknown_product_is_not_found(editor: TestClient, path, method: str, 
     response = getattr(editor, method)(path(999), json=body, headers=CSRF)
 
     assert response.status_code == 404
-
-
-def test_a_scanned_spool_takes_one_off_and_undoing_it_gives_it_back(
-    editor: TestClient, client: TestClient, token: str, db: Session
-) -> None:
-    scan(client, token, SyntheticTag(), "received")
-    [black] = db.query(Product).all()
-    editor.post(ordered_path(black.id), json={"spools": 2}, headers=CSRF)
-
-    arrived = scan(client, token, SyntheticTag(), "received")
-    assert _only(editor.get(LIST).json())["on_order"] == 1
-
-    client.post(f"/api/v1/events/{arrived['event_id']}/revert", headers=admin())
-    assert _only(editor.get(LIST).json())["on_order"] == 2
-
-
-def test_a_placeholder_added_by_hand_takes_one_off(editor: TestClient, db: Session) -> None:
-    black = _black(db)
-    editor.post(ordered_path(black.id), json={"spools": 2}, headers=CSRF)
-
-    response = editor.post(
-        "/api/v1/spools",
-        json={"product_id": black.id},
-        headers=CSRF,
-    )
-
-    assert response.status_code == 201, response.text
-    assert _only(editor.get(LIST).json())["on_order"] == 1

@@ -9,12 +9,13 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from api_helpers import CSRF, admin
+from api_helpers import CSRF
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from printing_helpers import link, queued, read
 from request_helpers import REQUESTS, person, stock
 from sqlalchemy import select
+from stock_helpers import act, change_product
 
 from rollcall.db.models import Spool
 from rollcall.db.print_job_models import PrintJob, PrintJobSlot
@@ -49,10 +50,7 @@ def spool_of(app: FastAPI, product_id: int) -> int:
 
 
 def default_price(frank: TestClient, product_id: int, minor: int) -> None:
-    response = frank.patch(
-        f"/api/v1/products/{product_id}", json={"default_price_minor": minor}, headers=CSRF
-    )
-    assert response.status_code == 200, response.text
+    change_product(frank, product_id, default_price_minor=minor)
 
 
 def printed(
@@ -170,13 +168,8 @@ def test_a_cost_stops_being_provisional_once_every_spool_it_used_is_empty(
     linked(frank, request_id, job)
     used(frank, job, spool, 1000)
 
-    emptied = frank.post(
-        f"/api/v1/spools/{spool}/events",
-        json={"action": "empty", "occurred_at": ENDED.isoformat()},
-        headers=admin(),
-    )
+    act(frank, spool, "empty", ENDED)
 
-    assert emptied.status_code == 200, emptied.text
     shown = read(frank, request_id)
     assert job_costs(shown) == {job: cost(2000, provisional=False)}
     assert shown["filament_cost"] == cost(2000, provisional=False)

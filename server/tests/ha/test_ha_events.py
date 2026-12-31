@@ -8,6 +8,7 @@ from ha_helpers import add_product, add_spools
 from pydantic import SecretStr
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session, sessionmaker
+from stock_by_hand import undo
 
 from rollcall.db.engine import create_session_factory
 from rollcall.db.models import Printer, Product, Spool
@@ -24,7 +25,7 @@ from rollcall.ha.rest import HaRest, HaRestError, Problem
 from rollcall.poll import Poll
 from rollcall.printer.report import TrayReport
 from rollcall.services.ams import ingest
-from rollcall.services.events import append_event, revert_event
+from rollcall.services.events import append_event
 
 TOKEN = SecretStr("ha-long-lived-token")
 T0 = datetime(2026, 11, 6, 12, 0, tzinfo=UTC)
@@ -106,7 +107,7 @@ def test_skips_an_event_undone_before_it_was_fired(sessions: sessionmaker[Sessio
         product = add_product(session)
         feed = EventFeed(started_at=T0 - timedelta(days=1))
         spool = record(session, product, EventType.RECEIVED)
-        revert_event(session, spool.events[0], EventSource.UI, T0)
+        undo(session, spool.events[0], T0)
         session.commit()
 
         assert feed.poll(session, datetime.now(UTC)) == []

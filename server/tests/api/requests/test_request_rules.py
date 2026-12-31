@@ -7,7 +7,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
-from api_helpers import CSRF, admin, scan, signed_in
+from api_helpers import CSRF, admin, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import (
@@ -22,8 +22,8 @@ from request_helpers import (
     submit,
     submitted,
 )
+from stock_helpers import Roll, scan
 
-from rollcall.decoder.synthetic import SyntheticTag
 from rollcall.domain.enums import Role
 from rollcall.print_requests.interface import Clock
 
@@ -200,7 +200,7 @@ def test_the_detail_carries_the_store_for_find_in_store(sam: TestClient) -> None
 def test_a_choice_keeps_its_product_after_its_spools_are_empty(
     sam: TestClient, client: TestClient, token: str
 ) -> None:
-    tag = SyntheticTag(color_rgba="C12E1FFF", material_id="GFRED", variant_id="RED-C1")
+    tag = Roll(color_rgba="C12E1FFF", material_id="GFRED", variant_id="RED-C1")
     product = scan(client, token, tag, "received")["product"]["id"]
     created = submitted(sam, choices=[{"product_id": product}])
     scan(client, token, tag, "opened")
