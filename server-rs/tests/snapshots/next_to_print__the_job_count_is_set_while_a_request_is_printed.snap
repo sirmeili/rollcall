@@ -1,0 +1,51 @@
+---
+source: tests/next_to_print.rs
+expression: said
+---
+4
+  queued, 4 jobs, marks [], shares 1: 75, 2: 26
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by -: "approved" -> "queued"
+    job_count_changed by editor: "1" -> "4"
+4
+  queued, 4 jobs, marks [], shares 1: 75, 2: 26
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by -: "approved" -> "queued"
+    job_count_changed by editor: "1" -> "4"
+1000
+  queued, 1000 jobs, marks [], shares 1: 1, 2: 1
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by -: "approved" -> "queued"
+    job_count_changed by editor: "1" -> "4"
+    job_count_changed by editor: "4" -> "1000"
+0
+422 {"detail":{"problems":{"job_count":"The job count must be 1 to 1,000."}}}
+
+1001
+422 {"detail":{"problems":{"job_count":"The job count must be 1 to 1,000."}}}
+
+10001
+422 {"detail":[{"type":"less_than_equal","loc":["body","job_count"],"msg":"Input should be less than or equal to 10000"}]}
+
+3, one finished
+  queued, 3 jobs, marks [], shares 1: 150, 2: 51
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by -: "approved" -> "queued"
+    job_count_changed by editor: "1" -> "4"
+    job_count_changed by editor: "4" -> "1000"
+    job_count_changed by editor: "1000" -> "3"
+submitted: 403 The job count can be changed only while a request is being printed.
+approved: 403 The job count can be changed only while a request is being printed.
+waiting_on_filament: 200 
+queued: 200 
+printing: 200 
+done: 403 The job count can be changed only while a request is being printed.
+picked_up: 403 The job count can be changed only while a request is being printed.
+rejected: 403 The job count can be changed only while a request is being printed.
+cancelled: 403 The job count can be changed only while a request is being printed.
+failed: 403 The job count can be changed only while a request is being printed.
+stale
+409 {"detail":"This request has changed. Reload to see it."}
+
+{"from_status":"x","job_count":null}
+422 {"detail":[{"type":"int_parsing","loc":["path","request_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"enum","loc":["body","from_status"],"msg":"Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"},{"type":"int_type","loc":["body","job_count"],"msg":"Input should be a valid integer"}]}

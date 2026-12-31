@@ -1,0 +1,239 @@
+---
+source: tests/request_detail.rs
+expression: "[jobs(&desk.editor).await, jobs(&desk.rita).await]"
+---
+[
+  [
+    2,
+    3,
+    {
+      "finished": 1,
+      "failed": 0,
+      "job_count": 3
+    },
+    {
+      "known_minor": 44,
+      "unpriced_grams": 25,
+      "provisional": true
+    },
+    [
+      {
+        "attempt": 2,
+        "jobs": [
+          {
+            "id": 4,
+            "name": "Plate 4",
+            "printer_name": "P1S",
+            "started_at": "2026-11-05T08:00:00Z",
+            "ended_at": "2026-11-05T10:00:00Z",
+            "result": "end_not_seen",
+            "result_corrected": false,
+            "usage": [],
+            "filament_cost": {
+              "known_minor": 0,
+              "unpriced_grams": 0,
+              "provisional": false
+            }
+          },
+          {
+            "id": 3,
+            "name": "Plate 3",
+            "printer_name": "P1S",
+            "started_at": "2026-11-05T08:00:00Z",
+            "ended_at": null,
+            "result": null,
+            "result_corrected": false,
+            "usage": [
+              {
+                "spool_id": 2,
+                "product_name": "Black PLA Basic",
+                "color_rgba": "000000FF",
+                "used_g": 50,
+                "source": "ams",
+                "ams_g": 50,
+                "estimate_g": null,
+                "corrected_by": null,
+                "corrected_at": null
+              }
+            ],
+            "filament_cost": null
+          },
+          {
+            "id": 2,
+            "name": "Plate 2",
+            "printer_name": "P1S",
+            "started_at": "2026-11-05T08:00:00Z",
+            "ended_at": "2026-11-05T10:00:00Z",
+            "result": "finished",
+            "result_corrected": true,
+            "usage": [
+              {
+                "spool_id": 2,
+                "product_name": "Black PLA Basic",
+                "color_rgba": "000000FF",
+                "used_g": 7,
+                "source": "admin",
+                "ams_g": 15,
+                "estimate_g": 12,
+                "corrected_by": "admin",
+                "corrected_at": "2026-11-06T08:00:00Z"
+              },
+              {
+                "spool_id": 1,
+                "product_name": "Black PLA Basic",
+                "color_rgba": "000000FF",
+                "used_g": 15,
+                "source": "ams",
+                "ams_g": 15,
+                "estimate_g": null,
+                "corrected_by": null,
+                "corrected_at": null
+              },
+              {
+                "spool_id": 3,
+                "product_name": "Shop red",
+                "color_rgba": "c12e1fff",
+                "used_g": null,
+                "source": "unknown",
+                "ams_g": null,
+                "estimate_g": null,
+                "corrected_by": null,
+                "corrected_at": null
+              }
+            ],
+            "filament_cost": {
+              "known_minor": 44,
+              "unpriced_grams": 0,
+              "provisional": true
+            }
+          }
+        ]
+      },
+      {
+        "attempt": 1,
+        "jobs": [
+          {
+            "id": 1,
+            "name": "Plate 1",
+            "printer_name": "P1S",
+            "started_at": "2026-11-05T08:00:00Z",
+            "ended_at": "2026-11-05T10:00:00Z",
+            "result": "failed",
+            "result_corrected": false,
+            "usage": [
+              {
+                "spool_id": 1,
+                "product_name": "Black PLA Basic",
+                "color_rgba": "000000FF",
+                "used_g": 0,
+                "source": "ams",
+                "ams_g": -3,
+                "estimate_g": null,
+                "corrected_by": null,
+                "corrected_at": null
+              },
+              {
+                "spool_id": 3,
+                "product_name": "Shop red",
+                "color_rgba": "c12e1fff",
+                "used_g": 25,
+                "source": "estimate",
+                "ams_g": null,
+                "estimate_g": 25,
+                "corrected_by": null,
+                "corrected_at": null
+              }
+            ],
+            "filament_cost": {
+              "known_minor": 0,
+              "unpriced_grams": 25,
+              "provisional": true
+            }
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    2,
+    3,
+    {
+      "finished": 1,
+      "failed": 0,
+      "job_count": 3
+    },
+    {
+      "known_minor": 44,
+      "unpriced_grams": 25,
+      "provisional": true
+    },
+    [
+      {
+        "attempt": 2,
+        "jobs": [
+          {
+            "id": 4,
+            "name": "Plate 4",
+            "printer_name": "P1S",
+            "started_at": "2026-11-05T08:00:00Z",
+            "ended_at": "2026-11-05T10:00:00Z",
+            "result": "end_not_seen",
+            "result_corrected": false,
+            "usage": null,
+            "filament_cost": {
+              "known_minor": 0,
+              "unpriced_grams": 0,
+              "provisional": false
+            }
+          },
+          {
+            "id": 3,
+            "name": "Plate 3",
+            "printer_name": "P1S",
+            "started_at": "2026-11-05T08:00:00Z",
+            "ended_at": null,
+            "result": null,
+            "result_corrected": false,
+            "usage": null,
+            "filament_cost": null
+          },
+          {
+            "id": 2,
+            "name": "Plate 2",
+            "printer_name": "P1S",
+            "started_at": "2026-11-05T08:00:00Z",
+            "ended_at": "2026-11-05T10:00:00Z",
+            "result": "finished",
+            "result_corrected": true,
+            "usage": null,
+            "filament_cost": {
+              "known_minor": 44,
+              "unpriced_grams": 0,
+              "provisional": true
+            }
+          }
+        ]
+      },
+      {
+        "attempt": 1,
+        "jobs": [
+          {
+            "id": 1,
+            "name": "Plate 1",
+            "printer_name": "P1S",
+            "started_at": "2026-11-05T08:00:00Z",
+            "ended_at": "2026-11-05T10:00:00Z",
+            "result": "failed",
+            "result_corrected": false,
+            "usage": null,
+            "filament_cost": {
+              "known_minor": 0,
+              "unpriced_grams": 25,
+              "provisional": true
+            }
+          }
+        ]
+      }
+    ]
+  ]
+]

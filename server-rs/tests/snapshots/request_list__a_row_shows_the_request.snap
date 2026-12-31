@@ -1,0 +1,111 @@
+---
+source: tests/request_list.rs
+expression: "rows.json_without(&[\"created_at\"])"
+---
+[
+  {
+    "id": 1,
+    "title": "Whole",
+    "quantity": 2,
+    "needed_by": "2199-01-05",
+    "priority": "urgent",
+    "status": "submitted",
+    "requester": {
+      "id": 3,
+      "username": "rita"
+    },
+    "model": "link",
+    "choices": [
+      {
+        "name": "Shop red",
+        "hexes": [
+          "C12E1F"
+        ]
+      },
+      {
+        "name": "Arctic Whisper PLA Basic",
+        "hexes": [
+          "9CDBD9",
+          "FFFFFF"
+        ]
+      },
+      {
+        "name": "Cream PETG HF",
+        "hexes": [
+          "F3E0B8"
+        ]
+      }
+    ],
+    "created_at": "<created_at>",
+    "progress": null
+  },
+  {
+    "id": 2,
+    "title": "A file",
+    "quantity": 1,
+    "needed_by": null,
+    "priority": "normal",
+    "status": "submitted",
+    "requester": {
+      "id": 3,
+      "username": "rita"
+    },
+    "model": "file",
+    "choices": [
+      {
+        "name": "Black PLA Basic",
+        "hexes": [
+          "000000"
+        ]
+      }
+    ],
+    "created_at": "<created_at>",
+    "progress": null
+  },
+  {
+    "id": 3,
+    "title": "Both",
+    "quantity": 1,
+    "needed_by": null,
+    "priority": "normal",
+    "status": "submitted",
+    "requester": {
+      "id": 3,
+      "username": "rita"
+    },
+    "model": "both",
+    "choices": [
+      {
+        "name": "Black PLA Basic",
+        "hexes": [
+          "000000"
+        ]
+      }
+    ],
+    "created_at": "<created_at>",
+    "progress": null
+  },
+  {
+    "id": 4,
+    "title": "Only notes",
+    "quantity": 1,
+    "needed_by": null,
+    "priority": "normal",
+    "status": "submitted",
+    "requester": {
+      "id": 3,
+      "username": "rita"
+    },
+    "model": "notes",
+    "choices": [
+      {
+        "name": "Black PLA Basic",
+        "hexes": [
+          "000000"
+        ]
+      }
+    ],
+    "created_at": "<created_at>",
+    "progress": null
+  }
+]

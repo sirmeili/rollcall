@@ -1,0 +1,31 @@
+---
+source: tests/next_to_print.rs
+expression: said
+---
+printing, 2
+  done, 2 jobs, marks [], shares 1: 60, 2: 21
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by -: "approved" -> "queued"
+    job_count_changed by editor: "1" -> "5"
+    next_to_print by editor: null -> "P1S"
+    job_count_changed by editor: "5" -> "2"
+    status_changed by -: "printing" -> "done"
+    1: 1 300 g done, 1: 2 101 g done
+queued, 1
+  done, 2 jobs, marks [], shares 1: 60, 2: 21
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by -: "approved" -> "queued"
+    job_count_changed by editor: "1" -> "5"
+    next_to_print by editor: null -> "P1S"
+    job_count_changed by editor: "5" -> "2"
+    status_changed by -: "queued" -> "done"
+    1: 1 300 g done, 1: 2 101 g done
+waiting_on_filament, 2
+  done, 2 jobs, marks [], shares 1: 60, 2: 21
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by -: "approved" -> "queued"
+    job_count_changed by editor: "1" -> "5"
+    next_to_print by editor: null -> "P1S"
+    job_count_changed by editor: "5" -> "2"
+    status_changed by -: "waiting_on_filament" -> "done"
+    1: 1 300 g done, 1: 2 101 g done

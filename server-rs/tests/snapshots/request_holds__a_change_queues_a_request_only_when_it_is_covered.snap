@@ -1,0 +1,7 @@
+---
+source: tests/request_holds.rs
+expression: "format!(\"{one}\\n{both}\\n{}\", desk.holds().await)"
+---
+approved; 100 g, short 0, available 1200; null g, short null, available 500; holds_changed by admin, submitted by rita
+queued; 100 g, short 0, available 1200; 100 g, short 0, available 400; status_changed by -, holds_changed by admin
+1: 1 100 g, 2: 5 100 g

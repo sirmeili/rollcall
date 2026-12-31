@@ -1,0 +1,45 @@
+---
+source: tests/request_submitting.rs
+expression: said
+---
+{}
+422 {"detail":[{"type":"missing","loc":["body","title"],"msg":"Field required"},{"type":"missing","loc":["body","choices"],"msg":"Field required"}]}
+
+[]
+422 {"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from"}]}
+
+{"title":null,"notes":null,"quantity":null,"needed_by":1.5,"priority":null,"link":5,"choices":null,"upload_id":5,"collection_id":"x","more":1,"remove_file":true}
+422 {"detail":[{"type":"string_type","loc":["body","title"],"msg":"Input should be a valid string"},{"type":"string_type","loc":["body","notes"],"msg":"Input should be a valid string"},{"type":"int_type","loc":["body","quantity"],"msg":"Input should be a valid integer"},{"type":"date_from_datetime_inexact","loc":["body","needed_by"],"msg":"Datetimes provided to dates should have zero time - e.g. be exact dates"},{"type":"enum","loc":["body","priority"],"msg":"Input should be 'urgent', 'normal' or 'no_rush'"},{"type":"string_type","loc":["body","link"],"msg":"Input should be a valid string"},{"type":"list_type","loc":["body","choices"],"msg":"Input should be a valid list"},{"type":"uuid_type","loc":["body","upload_id"],"msg":"UUID input should be a string, bytes or UUID object"},{"type":"int_parsing","loc":["body","collection_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"extra_forbidden","loc":["body","more"],"msg":"Extra inputs are not permitted"},{"type":"extra_forbidden","loc":["body","remove_file"],"msg":"Extra inputs are not permitted"}]}
+
+(long)
+422 {"detail":[{"type":"string_too_long","loc":["body","title"],"msg":"String should have at most 120 characters"},{"type":"string_too_long","loc":["body","notes"],"msg":"String should have at most 2000 characters"},{"type":"int_parsing","loc":["body","quantity"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"date_from_datetime_parsing","loc":["body","needed_by"],"msg":"Input should be a valid date or datetime, input is too short"},{"type":"enum","loc":["body","priority"],"msg":"Input should be 'urgent', 'normal' or 'no_rush'"},{"type":"string_too_long","loc":["body","link"],"msg":"String should have at most 2000 characters"},{"type":"list_type","loc":["body","choices"],"msg":"Input should be a valid list"},{"type":"uuid_parsing","loc":["body","upload_id"],"msg":"Input should be a valid UUID, invalid character: found `x` at 0"},{"type":"int_from_float","loc":["body","collection_id"],"msg":"Input should be a valid integer, got a number with a fractional part"}]}
+
+(long)
+422 {"detail":[{"type":"too_long","loc":["body","choices"],"msg":"List should have at most 20 items after validation, not 21"}]}
+
+(long)
+422 {"detail":[{"type":"model_attributes_type","loc":["body","choices",0],"msg":"Input should be a valid dictionary or object to extract fields from"},{"type":"model_attributes_type","loc":["body","choices",1],"msg":"Input should be a valid dictionary or object to extract fields from"},{"type":"value_error","loc":["body","choices",2],"msg":"Value error, give a product_id or a catalog_color, not both"},{"type":"value_error","loc":["body","choices",3],"msg":"Value error, give a product_id or a catalog_color, not both"},{"type":"int_parsing","loc":["body","choices",4,"product_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"string_too_long","loc":["body","choices",5,"catalog_color"],"msg":"String should have at most 36 characters"},{"type":"string_too_long","loc":["body","choices",5,"note"],"msg":"String should have at most 80 characters"},{"type":"string_type","loc":["body","choices",6,"note"],"msg":"Input should be a valid string"},{"type":"int_parsing","loc":["body","choices",6,"model_filament"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"extra_forbidden","loc":["body","choices",6,"more"],"msg":"Extra inputs are not permitted"},{"type":"string_type","loc":["body","choices",7,"note"],"msg":"Input should be a valid string"},{"type":"extra_forbidden","loc":["body","choices",8,"more"],"msg":"Extra inputs are not permitted"}]}
+
+{"title":"Lamp","notes":"Look in my folder","choices":[{"product_id":1}],"needed_by":true}
+422 {"detail":[{"type":"date_type","loc":["body","needed_by"],"msg":"Input should be a valid date"}]}
+
+{"title":"Lamp","notes":"Look in my folder","choices":[{"product_id":1}],"needed_by":[]}
+422 {"detail":[{"type":"date_type","loc":["body","needed_by"],"msg":"Input should be a valid date"}]}
+
+{"title":"Lamp","notes":"Look in my folder","choices":[{"product_id":1}],"needed_by":"2026-13-01"}
+422 {"detail":[{"type":"date_from_datetime_parsing","loc":["body","needed_by"],"msg":"Input should be a valid date or datetime, month value is outside expected range of 1-12"}]}
+
+{"title":"Lamp","notes":"Look in my folder","choices":[{"product_id":1}],"needed_by":"2026-01-01T10:00:00"}
+422 {"detail":[{"type":"date_from_datetime_inexact","loc":["body","needed_by"],"msg":"Datetimes provided to dates should have zero time - e.g. be exact dates"}]}
+
+{"title":"Lamp","notes":"Look in my folder","choices":[{"product_id":1}],"needed_by":1793523600}
+422 {"detail":[{"type":"date_from_datetime_inexact","loc":["body","needed_by"],"msg":"Datetimes provided to dates should have zero time - e.g. be exact dates"}]}
+
+{"title":"Lamp","notes":"Look in my folder","choices":[{"product_id":1}],"needed_by":1e+300}
+422 {"detail":[{"type":"date_from_datetime_parsing","loc":["body","needed_by"],"msg":"Input should be a valid date or datetime, dates after 9999 are not supported as unix timestamps"}]}
+
+{"title":"Lamp","notes":"Look in my folder","choices":[{"product_id":1}],"needed_by":-1e+300}
+422 {"detail":[{"type":"date_from_datetime_parsing","loc":["body","needed_by"],"msg":"Input should be a valid date or datetime, dates before 0000 are not supported as unix timestamps"}]}
+
+{"title":"Lamp","notes":"Look in my folder","choices":[{"product_id":1}],"needed_by":"0000-01-01"}
+422 {"detail":[{"type":"date_parsing","loc":["body","needed_by"],"msg":"Input should be a valid date in the format YYYY-MM-DD, year 0 is out of range"}]}

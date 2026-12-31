@@ -1,0 +1,57 @@
+---
+source: tests/request_holds.rs
+expression: said
+---
+PUT /1/choices/1/grams {"from_status":"waiting_on_filament","grams":0}
+422 {"detail":{"problems":{"grams":"Grams must be 1 to 100,000."}}}
+
+PUT /1/choices/1/grams {"from_status":"waiting_on_filament","grams":100001}
+422 {"detail":{"problems":{"grams":"Grams must be 1 to 100,000."}}}
+
+PUT /1/choices/2/grams {"from_status":"waiting_on_filament","grams":0}
+404 {"detail":"no such filament choice"}
+
+POST /1/choices/1/holds {"from_status":"waiting_on_filament","spool_id":5,"grams":0}
+422 {"detail":{"problems":{"grams":"Grams must be 1 to 100,000."}}}
+
+POST /1/choices/1/holds {"from_status":"waiting_on_filament","spool_id":99,"grams":0}
+422 {"detail":{"problems":{"grams":"Grams must be 1 to 100,000."}}}
+
+POST /1/choices/1/holds {"from_status":"waiting_on_filament","spool_id":99,"grams":5}
+422 {"detail":{"problems":{"spool_id":"Choose a Sealed or Open spool."}}}
+
+POST /1/choices/1/holds {"from_status":"waiting_on_filament","spool_id":4,"grams":5}
+422 {"detail":{"problems":{"spool_id":"Choose a Sealed or Open spool."}}}
+
+POST /1/choices/1/holds {"from_status":"waiting_on_filament","spool_id":5,"grams":491}
+422 {"detail":{"problems":{"grams":"This spool has about 490 g available."}}}
+
+POST /1/choices/1/holds {"from_status":"waiting_on_filament","spool_id":1,"grams":1}
+422 {"detail":{"problems":{"grams":"This spool has about 0 g available."}}}
+
+POST /1/choices/2/holds {"from_status":"waiting_on_filament","spool_id":99,"grams":0}
+404 {"detail":"no such filament choice"}
+
+PUT /1/holds/2 {"from_status":"waiting_on_filament","spool_id":2,"grams":1001}
+422 {"detail":{"problems":{"grams":"This spool has about 1,000 g available."}}}
+
+PUT /1/holds/90 {"from_status":"waiting_on_filament","spool_id":5,"grams":0}
+409 {"detail":"This request has changed. Reload to see it."}
+
+PUT /1/holds/91 {"from_status":"waiting_on_filament","spool_id":5,"grams":5}
+404 {"detail":"no such hold"}
+
+PUT /1/holds/92 {"from_status":"waiting_on_filament","spool_id":5,"grams":5}
+404 {"detail":"no such hold"}
+
+PUT /1/holds/99 {"from_status":"waiting_on_filament","spool_id":5,"grams":5}
+404 {"detail":"no such hold"}
+
+DELETE /1/holds/90?from_status=waiting_on_filament {}
+409 {"detail":"This request has changed. Reload to see it."}
+
+DELETE /1/holds/91?from_status=waiting_on_filament {}
+404 {"detail":"no such hold"}
+
+DELETE /1/holds/1?from_status=queued {}
+409 {"detail":"This request has changed. Reload to see it."}

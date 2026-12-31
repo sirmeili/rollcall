@@ -1,0 +1,114 @@
+---
+source: tests/request_detail.rs
+expression: said
+---
+submitted rita
+  held null, grams null, short_g null, available_g null, holds null, shopping null
+  held null, grams null, short_g null, available_g null, holds null, shopping null
+  held null, grams null, short_g null, available_g null, holds null, shopping null
+  held null, grams null, short_g null, available_g null, holds null, shopping null
+  held null, grams null, short_g null, available_g null, holds null, shopping null
+submitted editor
+  held null, grams null, short_g null, available_g 1300, holds [], shopping null
+  held null, grams null, short_g null, available_g 0, holds [], shopping null
+  held null, grams null, short_g null, available_g 500, holds [], shopping null
+  held null, grams null, short_g null, available_g 1300, holds [], shopping null
+  held null, grams null, short_g null, available_g 0, holds [], shopping null
+submitted admin
+  suggested_grams 120, held null, grams null, short_g null, available_g 1300, holds [], shopping null
+  suggested_grams null, held null, grams null, short_g null, available_g 0, holds [], shopping null
+  suggested_grams null, held null, grams null, short_g null, available_g 500, holds [], shopping null
+  suggested_grams null, held null, grams null, short_g null, available_g 1300, holds [], shopping null
+  suggested_grams null, held null, grams null, short_g null, available_g 0, holds [], shopping null
+submitted a token
+  held null, grams null, short_g null, available_g 1300, holds [], shopping null
+submitted ADMIN_TOKEN
+  suggested_grams 120, held null, grams null, short_g null, available_g 1300, holds [], shopping null
+waiting_on_filament rita
+  held true, grams null, short_g null, available_g null, holds null, shopping null
+  held false, grams null, short_g null, available_g null, holds null, shopping {"stage":"on_list","product_id":2,"on_order":0,"need":1}
+  held true, grams null, short_g null, available_g null, holds null, shopping null
+  held false, grams null, short_g null, available_g null, holds null, shopping {"stage":"on_list","product_id":1,"on_order":0,"need":1}
+  held false, grams null, short_g null, available_g null, holds null, shopping {"stage":"on_list","product_id":5,"on_order":0,"need":1}
+waiting_on_filament editor
+  held true, grams 600, short_g 0, available_g 0, holds [{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":300}], shopping null
+  held false, grams 50, short_g 50, available_g 0, holds [], shopping {"stage":"on_list","product_id":2,"on_order":0,"need":1}
+  held true, grams 100, short_g 0, available_g 400, holds [{"id":3,"spool_id":5,"product_id":4,"product_name":"Almost black","grams":100}], shopping null
+  held false, grams 900, short_g 200, available_g 0, holds [{"id":4,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":700}], shopping {"stage":"on_list","product_id":1,"on_order":0,"need":1}
+  held false, grams 5, short_g 5, available_g 0, holds [], shopping {"stage":"on_list","product_id":5,"on_order":0,"need":1}
+waiting_on_filament admin
+  suggested_grams 120, held true, grams 600, short_g 0, available_g 0, holds [{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":300}], shopping null
+  suggested_grams null, held false, grams 50, short_g 50, available_g 0, holds [], shopping {"stage":"on_list","product_id":2,"on_order":0,"need":1}
+  suggested_grams null, held true, grams 100, short_g 0, available_g 400, holds [{"id":3,"spool_id":5,"product_id":4,"product_name":"Almost black","grams":100}], shopping null
+  suggested_grams null, held false, grams 900, short_g 200, available_g 0, holds [{"id":4,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":700}], shopping {"stage":"on_list","product_id":1,"on_order":0,"need":1}
+  suggested_grams null, held false, grams 5, short_g 5, available_g 0, holds [], shopping {"stage":"on_list","product_id":5,"on_order":0,"need":1}
+waiting_on_filament a token
+  held true, grams 600, short_g 0, available_g 0, holds [{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":300}], shopping null
+waiting_on_filament ADMIN_TOKEN
+  suggested_grams 120, held true, grams 600, short_g 0, available_g 0, holds [{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":300}], shopping null
+approved rita
+  held true, grams null, short_g null, available_g null, holds null, shopping null
+  held false, grams null, short_g null, available_g null, holds null, shopping {"stage":"on_list","product_id":2,"on_order":0,"need":1}
+  held true, grams null, short_g null, available_g null, holds null, shopping null
+  held false, grams null, short_g null, available_g null, holds null, shopping {"stage":"on_list","product_id":1,"on_order":0,"need":1}
+  held false, grams null, short_g null, available_g null, holds null, shopping {"stage":"on_list","product_id":5,"on_order":0,"need":1}
+approved editor
+  held true, grams 600, short_g 0, available_g 0, holds [{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":300}], shopping null
+  held false, grams 50, short_g 50, available_g 0, holds [], shopping {"stage":"on_list","product_id":2,"on_order":0,"need":1}
+  held true, grams 100, short_g 0, available_g 400, holds [{"id":3,"spool_id":5,"product_id":4,"product_name":"Almost black","grams":100}], shopping null
+  held false, grams 900, short_g 200, available_g 0, holds [{"id":4,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":700}], shopping {"stage":"on_list","product_id":1,"on_order":0,"need":1}
+  held false, grams 5, short_g 5, available_g 0, holds [], shopping {"stage":"on_list","product_id":5,"on_order":0,"need":1}
+approved admin
+  suggested_grams 120, held true, grams 600, short_g 0, available_g 0, holds [{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":300}], shopping null
+  suggested_grams null, held false, grams 50, short_g 50, available_g 0, holds [], shopping {"stage":"on_list","product_id":2,"on_order":0,"need":1}
+  suggested_grams null, held true, grams 100, short_g 0, available_g 400, holds [{"id":3,"spool_id":5,"product_id":4,"product_name":"Almost black","grams":100}], shopping null
+  suggested_grams null, held false, grams 900, short_g 200, available_g 0, holds [{"id":4,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":700}], shopping {"stage":"on_list","product_id":1,"on_order":0,"need":1}
+  suggested_grams null, held false, grams 5, short_g 5, available_g 0, holds [], shopping {"stage":"on_list","product_id":5,"on_order":0,"need":1}
+approved a token
+  held true, grams 600, short_g 0, available_g 0, holds [{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":300}], shopping null
+approved ADMIN_TOKEN
+  suggested_grams 120, held true, grams 600, short_g 0, available_g 0, holds [{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":300}], shopping null
+queued rita
+  held true, grams null, short_g null, available_g null, holds null, shopping null
+  held true, grams null, short_g null, available_g null, holds null, shopping {"stage":"on_list","product_id":2,"on_order":0,"need":1}
+  held true, grams null, short_g null, available_g null, holds null, shopping null
+  held true, grams null, short_g null, available_g null, holds null, shopping {"stage":"on_list","product_id":1,"on_order":0,"need":1}
+  held true, grams null, short_g null, available_g null, holds null, shopping {"stage":"on_list","product_id":5,"on_order":0,"need":1}
+queued editor
+  held true, grams 600, short_g 0, available_g 0, holds [{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":300}], shopping null
+  held false, grams 50, short_g 50, available_g 0, holds [], shopping {"stage":"on_list","product_id":2,"on_order":0,"need":1}
+  held true, grams 100, short_g 0, available_g 400, holds [{"id":3,"spool_id":5,"product_id":4,"product_name":"Almost black","grams":100}], shopping null
+  held false, grams 900, short_g 200, available_g 0, holds [{"id":4,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":700}], shopping {"stage":"on_list","product_id":1,"on_order":0,"need":1}
+  held false, grams 5, short_g 5, available_g 0, holds [], shopping {"stage":"on_list","product_id":5,"on_order":0,"need":1}
+queued admin
+  suggested_grams 120, held true, grams 600, short_g 0, available_g 0, holds [{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":300}], shopping null
+  suggested_grams null, held false, grams 50, short_g 50, available_g 0, holds [], shopping {"stage":"on_list","product_id":2,"on_order":0,"need":1}
+  suggested_grams null, held true, grams 100, short_g 0, available_g 400, holds [{"id":3,"spool_id":5,"product_id":4,"product_name":"Almost black","grams":100}], shopping null
+  suggested_grams null, held false, grams 900, short_g 200, available_g 0, holds [{"id":4,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":700}], shopping {"stage":"on_list","product_id":1,"on_order":0,"need":1}
+  suggested_grams null, held false, grams 5, short_g 5, available_g 0, holds [], shopping {"stage":"on_list","product_id":5,"on_order":0,"need":1}
+queued a token
+  held true, grams 600, short_g 0, available_g 0, holds [{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":300}], shopping null
+queued ADMIN_TOKEN
+  suggested_grams 120, held true, grams 600, short_g 0, available_g 0, holds [{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":300}], shopping null
+printing rita
+  held null, grams null, short_g null, available_g null, holds null, shopping null
+  held null, grams null, short_g null, available_g null, holds null, shopping null
+  held null, grams null, short_g null, available_g null, holds null, shopping null
+  held null, grams null, short_g null, available_g null, holds null, shopping null
+  held null, grams null, short_g null, available_g null, holds null, shopping null
+printing editor
+  held null, grams 600, short_g null, available_g 0, holds [{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":300}], shopping null
+  held null, grams 50, short_g null, available_g 0, holds [], shopping null
+  held null, grams 100, short_g null, available_g 400, holds [{"id":3,"spool_id":5,"product_id":4,"product_name":"Almost black","grams":100}], shopping null
+  held null, grams 900, short_g null, available_g 0, holds [{"id":4,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":700}], shopping null
+  held null, grams 5, short_g null, available_g 0, holds [], shopping null
+printing admin
+  suggested_grams 120, held null, grams 600, short_g null, available_g 0, holds [{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":300}], shopping null
+  suggested_grams null, held null, grams 50, short_g null, available_g 0, holds [], shopping null
+  suggested_grams null, held null, grams 100, short_g null, available_g 400, holds [{"id":3,"spool_id":5,"product_id":4,"product_name":"Almost black","grams":100}], shopping null
+  suggested_grams null, held null, grams 900, short_g null, available_g 0, holds [{"id":4,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":700}], shopping null
+  suggested_grams null, held null, grams 5, short_g null, available_g 0, holds [], shopping null
+printing a token
+  held null, grams 600, short_g null, available_g 0, holds [{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":300}], shopping null
+printing ADMIN_TOKEN
+  suggested_grams 120, held null, grams 600, short_g null, available_g 0, holds [{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":300}], shopping null

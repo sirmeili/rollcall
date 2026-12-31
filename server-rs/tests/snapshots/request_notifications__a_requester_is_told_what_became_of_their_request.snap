@@ -1,0 +1,136 @@
+---
+source: tests/request_notifications.rs
+expression: said
+---
+# submitted -> approved
+to rita@example.com
+Your print request was approved: Tom & Jerry's lamp
+---
+Your print request "Tom & Jerry's
+	lamp" was approved. It's queued.
+
+Open the request: https://rollcall.example.com/requests/1
+
+You can change these on your Account page.
+---
+<!doctype html><html><body><p>Your print request &quot;Tom &amp; Jerry&#x27;s
+	lamp&quot; was approved. It&#x27;s queued.</p><p><a href="https://rollcall.example.com/requests/1">Open the request</a></p><p>You can change these on your Account page.</p></body></html>
+
+
+# submitted -> approved
+to rita@example.com
+Your print request was approved: Tom & Jerry's lamp
+---
+Your print request "Tom & Jerry's
+	lamp" was approved. It's waiting on filament.
+
+Note: Soon,
+I hope
+
+Open the request: https://rollcall.example.com/requests/1
+
+You can change these on your Account page.
+---
+<!doctype html><html><body><p>Your print request &quot;Tom &amp; Jerry&#x27;s
+	lamp&quot; was approved. It&#x27;s waiting on filament.</p><p><strong>Note:</strong> Soon,
+I hope</p><p><a href="https://rollcall.example.com/requests/1">Open the request</a></p><p>You can change these on your Account page.</p></body></html>
+
+
+# submitted -> rejected
+to rita@example.com
+Your print request was rejected: Tom & Jerry's lamp
+---
+Your print request "Tom & Jerry's
+	lamp" was rejected.
+
+Reason: Too <big>
+
+Open the request: https://rollcall.example.com/requests/1
+
+You can change these on your Account page.
+---
+<!doctype html><html><body><p>Your print request &quot;Tom &amp; Jerry&#x27;s
+	lamp&quot; was rejected.</p><p><strong>Reason:</strong> Too &lt;big&gt;</p><p><a href="https://rollcall.example.com/requests/1">Open the request</a></p><p>You can change these on your Account page.</p></body></html>
+
+
+# approved -> queued
+# approved -> waiting_on_filament
+to rita@example.com
+Your print request is waiting on filament: Tom & Jerry's lamp
+---
+Your print request "Tom & Jerry's
+	lamp" is waiting on filament.
+
+Open the request: https://rollcall.example.com/requests/1
+
+You can change these on your Account page.
+---
+<!doctype html><html><body><p>Your print request &quot;Tom &amp; Jerry&#x27;s
+	lamp&quot; is waiting on filament.</p><p><a href="https://rollcall.example.com/requests/1">Open the request</a></p><p>You can change these on your Account page.</p></body></html>
+
+
+# waiting_on_filament -> queued
+# queued -> printing
+to rita@example.com
+Your print request is printing: Tom & Jerry's lamp
+---
+Your print request "Tom & Jerry's
+	lamp" is printing.
+
+Open the request: https://rollcall.example.com/requests/1
+
+You can change these on your Account page.
+---
+<!doctype html><html><body><p>Your print request &quot;Tom &amp; Jerry&#x27;s
+	lamp&quot; is printing.</p><p><a href="https://rollcall.example.com/requests/1">Open the request</a></p><p>You can change these on your Account page.</p></body></html>
+
+
+# printing -> done
+to rita@example.com
+Your print is done: Tom & Jerry's lamp
+---
+Your print "Tom & Jerry's
+	lamp" is done.
+
+Note: On the shelf
+
+Open the request: https://rollcall.example.com/requests/1
+
+You can change these on your Account page.
+---
+<!doctype html><html><body><p>Your print &quot;Tom &amp; Jerry&#x27;s
+	lamp&quot; is done.</p><p><strong>Note:</strong> On the shelf</p><p><a href="https://rollcall.example.com/requests/1">Open the request</a></p><p>You can change these on your Account page.</p></body></html>
+
+
+# printing -> failed
+to rita@example.com
+Your print failed: Tom & Jerry's lamp
+---
+Your print "Tom & Jerry's
+	lamp" failed.
+
+Open the request: https://rollcall.example.com/requests/1
+
+You can change these on your Account page.
+---
+<!doctype html><html><body><p>Your print &quot;Tom &amp; Jerry&#x27;s
+	lamp&quot; failed.</p><p><a href="https://rollcall.example.com/requests/1">Open the request</a></p><p>You can change these on your Account page.</p></body></html>
+
+
+# failed -> queued
+# done -> picked_up
+# queued -> cancelled
+to rita@example.com
+Your print request was cancelled: Tom & Jerry's lamp
+---
+Your print request "Tom & Jerry's
+	lamp" was cancelled.
+
+Reason: No time
+
+Open the request: https://rollcall.example.com/requests/1
+
+You can change these on your Account page.
+---
+<!doctype html><html><body><p>Your print request &quot;Tom &amp; Jerry&#x27;s
+	lamp&quot; was cancelled.</p><p><strong>Reason:</strong> No time</p><p><a href="https://rollcall.example.com/requests/1">Open the request</a></p><p>You can change these on your Account page.</p></body></html>

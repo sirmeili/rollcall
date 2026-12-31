@@ -1,0 +1,45 @@
+---
+source: tests/next_to_print.rs
+expression: said
+---
+{"from_status":"waiting_on_filament","printer_id":1}
+409 {"detail":"This request has changed. Reload to see it."}
+
+{"from_status":"queued","printer_id":9}
+422 {"detail":{"problems":{"printer_id":"Choose a printer."}}}
+
+{"from_status":"queued","printer_id":1,"job_count":0}
+422 {"detail":{"problems":{"job_count":"The job count must be 1 to 1,000."}}}
+
+{"from_status":"queued","printer_id":1,"job_count":1001}
+422 {"detail":{"problems":{"job_count":"The job count must be 1 to 1,000."}}}
+
+{"from_status":"queued","printer_id":1,"job_count":10001}
+422 {"detail":[{"type":"less_than_equal","loc":["body","job_count"],"msg":"Input should be less than or equal to 10000"}]}
+
+{"from_status":"queued","printer_id":1,"job_count":-1}
+422 {"detail":{"problems":{"job_count":"The job count must be 1 to 1,000."}}}
+
+{"from_status":"queued","printer_id":1,"job_count":"x"}
+422 {"detail":[{"type":"int_parsing","loc":["body","job_count"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+{"from_status":"queued","printer_id":null}
+422 {"detail":[{"type":"int_type","loc":["body","printer_id"],"msg":"Input should be a valid integer"}]}
+
+{"from_status":"queued","printer_id":1,"more":1}
+422 {"detail":[{"type":"extra_forbidden","loc":["body","more"],"msg":"Extra inputs are not permitted"}]}
+
+no body
+422 {"detail":[{"type":"missing","loc":["body","from_status"],"msg":"Field required"},{"type":"missing","loc":["body","printer_id"],"msg":"Field required"}]}
+
+{"from_status":"queued","printer_id":9,"job_count":0}
+422 {"detail":{"problems":{"printer_id":"Choose a printer."}}}
+
+{"from_status":"queued","printer_id":1,"job_count":null}
+422 {"detail":{"problems":{"job_count":"Give more than the 2 already printed."}}}
+
+{"from_status":"queued","printer_id":1,"job_count":2}
+422 {"detail":{"problems":{"job_count":"Give more than the 2 already printed."}}}
+
+{"from_status":"queued","printer_id":1,"job_count":3}
+200 {"id":1,"title":"Lamp","notes":"Look in my folder","quantity":1,"needed_by":null,"priority":"normal","link":null,"status":"queued","requester":{"id":3,"username":"rita"},"file":null,"model_details":null,"photos":[],"choices":[{"id":1,"kind":"product","note":"","name":"Black PLA Basic","hexes":["000000"],"material":"PLA","product_id":1,"sealed":1,"open":1,"catalog_color":null,"color_name":null,"line":null,"bambu_code":null,"in_catalog":true,"multi_color":false,"similar":[],"model_filament":null,"held":true,"grams":401,"short_g":0,"holds":[{"id":1,"spool_id":1,"product_id":1,"product_name":"Black PLA Basic","grams":300},{"id":2,"spool_id":2,"product_id":1,"product_name":"Black PLA Basic","grams":101}],"available_g":899,"shopping":null}],"history":[{"kind":"job_count_changed","username":"editor","token_name":null,"at":"<now>","fields":null,"from_value":"1","to_value":"3","note":null,"automatic":false,"printer_name":null,"from_collection":null,"to_collection":null},{"kind":"next_to_print","username":"editor","token_name":null,"at":"<now>","fields":null,"from_value":null,"to_value":"P1S","note":null,"automatic":false,"printer_name":null,"from_collection":null,"to_collection":null},{"kind":"status_changed","username":null,"token_name":null,"at":"<now>","fields":null,"from_value":"approved","to_value":"queued","note":null,"automatic":true,"printer_name":null,"from_collection":null,"to_collection":null},{"kind":"status_changed","username":"admin","token_name":null,"at":"<now>","fields":null,"from_value":"submitted","to_value":"approved","note":null,"automatic":false,"printer_name":null,"from_collection":null,"to_collection":null},{"kind":"submitted","username":"rita","token_name":null,"at":"<now>","fields":null,"from_value":null,"to_value":null,"note":null,"automatic":false,"printer_name":null,"from_collection":null,"to_collection":null}],"created_at":"<now>","updated_at":"<now>","can_edit":false,"can_change_priority":true,"can_change_photos":false,"can_change_holds":true,"moves":[{"to_status":"printing","reason_required":false,"photos":false}],"attempt":1,"store_address":"https://us.store.bambulab.com","job_count":3,"progress":{"finished":2,"failed":0,"job_count":3},"print_jobs":[{"attempt":1,"jobs":[{"id":2,"name":null,"printer_name":"P1S","started_at":"2026-11-05T08:00:00Z","ended_at":"2026-11-05T09:00:00Z","result":"finished","result_corrected":false,"usage":[],"filament_cost":{"known_minor":0,"unpriced_grams":0,"provisional":false}},{"id":1,"name":null,"printer_name":"P1S","started_at":"2026-11-05T08:00:00Z","ended_at":"2026-11-05T09:00:00Z","result":"finished","result_corrected":false,"usage":[],"filament_cost":{"known_minor":0,"unpriced_grams":0,"provisional":false}}]}],"filament_cost":{"known_minor":0,"unpriced_grams":0,"provisional":false},"next_to_print":[{"printer_id":1,"printer_name":"P1S"}],"can_mark_next_to_print":true,"can_change_job_count":true,"can_link_print_job":true,"can_fix_print_jobs":true,"can_correct_usage":true,"collection":null,"can_change_collection":true}

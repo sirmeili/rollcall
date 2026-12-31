@@ -1,0 +1,13 @@
+---
+source: tests/request_list.rs
+expression: progress
+---
+[
+  {
+    "finished": 2,
+    "failed": 1,
+    "job_count": 5
+  },
+  null,
+  null
+]

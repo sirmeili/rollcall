@@ -1,0 +1,19 @@
+---
+source: tests/request_moves.rs
+expression: short(&done(answer)) + &stored
+---
+  waiting_on_filament
+    submitted rita -
+    status_changed rcm_admin-token approved
+    status_changed - waiting_on_filament (automatic)
+    5 g, short 5, holds []
+product
+1, 'GFA00', 'A00-K0', 'PLA', '000000FF', 'Black PLA Basic', 0, 0, '2026-10-01 08:00:00.000000', 15, 0, 'black', NULL, NULL, NULL, NULL, NULL, 0, NULL, 5, 2000
+2, NULL, NULL, 'PLA', 'c12e1fff', 'Shop red', 0, 1, '2026-10-02 08:00:00.000000', 15, 0, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 5, NULL
+3, 'GFG02', 'G02-Y0', 'PETG', 'F3E0B8FF', 'Cream PETG', 0, 0, '2026-10-03 08:00:00.000000', 15, 0, 'cream', NULL, NULL, NULL, NULL, NULL, 0, NULL, 5, NULL
+4, NULL, NULL, 'PETG', '020202FF', 'Almost black', 0, 1, '2026-10-04 08:00:00.000000', 15, 0, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 5, NULL
+5, NULL, NULL, 'PLA', 'FFFFFFFF', 'Jade White PLA Basic', 0, 1, '<now>', 15, 0, NULL, 'jade', NULL, '<now>', 'PLA Basic', 'Jade White', 1, 1, 5, NULL
+request_history
+1, 1, 'submitted', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+2, 1, 'status_changed', NULL, '<now>', NULL, 'submitted', 'approved', NULL, 0, NULL, 1, NULL, NULL
+3, 1, 'status_changed', NULL, '<now>', NULL, 'approved', 'waiting_on_filament', NULL, 1, NULL, NULL, NULL, NULL

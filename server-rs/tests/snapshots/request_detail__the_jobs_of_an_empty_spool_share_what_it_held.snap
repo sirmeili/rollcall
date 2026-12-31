@@ -1,0 +1,72 @@
+---
+source: tests/request_detail.rs
+expression: "[&seen[\"filament_cost\"], &seen[\"print_jobs\"]]"
+---
+[
+  {
+    "known_minor": 480,
+    "unpriced_grams": 0,
+    "provisional": false
+  },
+  [
+    {
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 2,
+          "name": "Plate 2",
+          "printer_name": "P1S",
+          "started_at": "2026-11-05T08:00:00Z",
+          "ended_at": "2026-11-05T10:00:00Z",
+          "result": "finished",
+          "result_corrected": true,
+          "usage": [
+            {
+              "spool_id": 1,
+              "product_name": "Black PLA Basic",
+              "color_rgba": "000000FF",
+              "used_g": 60,
+              "source": "admin",
+              "ams_g": 7,
+              "estimate_g": 9,
+              "corrected_by": "admin",
+              "corrected_at": "2026-11-06T08:00:00Z"
+            }
+          ],
+          "filament_cost": {
+            "known_minor": 120,
+            "unpriced_grams": 0,
+            "provisional": false
+          }
+        },
+        {
+          "id": 1,
+          "name": "Plate 1",
+          "printer_name": "P1S",
+          "started_at": "2026-11-05T08:00:00Z",
+          "ended_at": "2026-11-05T10:00:00Z",
+          "result": "finished",
+          "result_corrected": false,
+          "usage": [
+            {
+              "spool_id": 1,
+              "product_name": "Black PLA Basic",
+              "color_rgba": "000000FF",
+              "used_g": 100,
+              "source": "ams",
+              "ams_g": 100,
+              "estimate_g": null,
+              "corrected_by": null,
+              "corrected_at": null
+            }
+          ],
+          "filament_cost": {
+            "known_minor": 360,
+            "unpriced_grams": 0,
+            "provisional": false
+          }
+        }
+      ]
+    }
+  ]
+]
