@@ -26,7 +26,9 @@ use rollcall::app::{App, routes};
 use rollcall::catalog::CatalogSchedule;
 use rollcall::clock::Clock;
 use rollcall::database::Database;
+use rollcall::home_assistant::HomeAssistant;
 use rollcall::mail::MailSender;
+use rollcall::poll::DatabasePoll;
 use rollcall::push::PushSender;
 use rollcall::schema::migrate;
 use rollcall::settings::Settings;
@@ -187,6 +189,21 @@ impl InProcess {
             database,
             _folder: folder,
         }
+    }
+
+    /// The database poll, which the test runs a step at a time, or starts as the program does.
+    /// Another is the poll after a restart.
+    pub fn database_poll(&self) -> Arc<DatabasePoll> {
+        DatabasePoll::new(&self.app)
+    }
+
+    /// Start the links to Home Assistant with the settings in use, as the program does.
+    pub async fn start_home_assistant(&self) {
+        HomeAssistant::start(&self.app).await;
+    }
+
+    pub fn home_assistant(&self) -> &HomeAssistant {
+        &self.app.home_assistant
     }
 
     /// Let the catalog sync by itself, as the program does.
