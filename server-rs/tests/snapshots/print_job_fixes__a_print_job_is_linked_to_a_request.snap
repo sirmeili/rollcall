@@ -1,0 +1,216 @@
+---
+source: tests/print_job_fixes.rs
+expression: "answer.json_without(&[\"created_at\", \"updated_at\", \"at\"])"
+---
+{
+  "id": 1,
+  "title": "Lamp",
+  "notes": "Look in my folder",
+  "quantity": 1,
+  "needed_by": null,
+  "priority": "normal",
+  "link": null,
+  "status": "queued",
+  "requester": {
+    "id": 3,
+    "username": "rita"
+  },
+  "file": null,
+  "model_details": null,
+  "photos": [],
+  "choices": [
+    {
+      "id": 1,
+      "kind": "product",
+      "note": "",
+      "name": "Black PLA Basic",
+      "hexes": [
+        "000000"
+      ],
+      "material": "PLA",
+      "product_id": 1,
+      "sealed": 1,
+      "open": 1,
+      "catalog_color": null,
+      "color_name": null,
+      "line": null,
+      "bambu_code": null,
+      "in_catalog": true,
+      "multi_color": false,
+      "similar": [],
+      "model_filament": null,
+      "held": true,
+      "grams": 401,
+      "short_g": 0,
+      "holds": [
+        {
+          "id": 1,
+          "spool_id": 1,
+          "product_id": 1,
+          "product_name": "Black PLA Basic",
+          "grams": 150
+        },
+        {
+          "id": 2,
+          "spool_id": 2,
+          "product_id": 1,
+          "product_name": "Black PLA Basic",
+          "grams": 50
+        }
+      ],
+      "available_g": 1000,
+      "shopping": null
+    }
+  ],
+  "history": [
+    {
+      "kind": "job_linked",
+      "username": "editor",
+      "token_name": null,
+      "at": "<at>",
+      "fields": null,
+      "from_value": null,
+      "to_value": "1",
+      "note": null,
+      "automatic": false,
+      "printer_name": "P1S",
+      "from_collection": null,
+      "to_collection": null
+    },
+    {
+      "kind": "job_count_changed",
+      "username": "editor",
+      "token_name": null,
+      "at": "<at>",
+      "fields": null,
+      "from_value": "1",
+      "to_value": "2",
+      "note": null,
+      "automatic": false,
+      "printer_name": null,
+      "from_collection": null,
+      "to_collection": null
+    },
+    {
+      "kind": "status_changed",
+      "username": null,
+      "token_name": null,
+      "at": "<at>",
+      "fields": null,
+      "from_value": "approved",
+      "to_value": "queued",
+      "note": null,
+      "automatic": true,
+      "printer_name": null,
+      "from_collection": null,
+      "to_collection": null
+    },
+    {
+      "kind": "status_changed",
+      "username": "admin",
+      "token_name": null,
+      "at": "<at>",
+      "fields": null,
+      "from_value": "submitted",
+      "to_value": "approved",
+      "note": null,
+      "automatic": false,
+      "printer_name": null,
+      "from_collection": null,
+      "to_collection": null
+    },
+    {
+      "kind": "submitted",
+      "username": "rita",
+      "token_name": null,
+      "at": "<at>",
+      "fields": null,
+      "from_value": null,
+      "to_value": null,
+      "note": null,
+      "automatic": false,
+      "printer_name": null,
+      "from_collection": null,
+      "to_collection": null
+    }
+  ],
+  "created_at": "<created_at>",
+  "updated_at": "<updated_at>",
+  "can_edit": false,
+  "can_change_priority": true,
+  "can_change_photos": false,
+  "can_change_holds": true,
+  "moves": [
+    {
+      "to_status": "printing",
+      "reason_required": false,
+      "photos": false
+    }
+  ],
+  "attempt": 1,
+  "store_address": "https://us.store.bambulab.com",
+  "job_count": 2,
+  "progress": {
+    "finished": 1,
+    "failed": 0,
+    "job_count": 2
+  },
+  "print_jobs": [
+    {
+      "attempt": 1,
+      "jobs": [
+        {
+          "id": 1,
+          "name": "Cable clip",
+          "printer_name": "P1S",
+          "started_at": "2026-11-05T01:00:00Z",
+          "ended_at": "2026-11-05T01:30:00Z",
+          "result": "finished",
+          "result_corrected": false,
+          "usage": [
+            {
+              "spool_id": 1,
+              "product_name": "Black PLA Basic",
+              "color_rgba": "000000FF",
+              "used_g": 100,
+              "source": "estimate",
+              "ams_g": null,
+              "estimate_g": 100,
+              "corrected_by": null,
+              "corrected_at": null
+            },
+            {
+              "spool_id": 2,
+              "product_name": "Black PLA Basic",
+              "color_rgba": "000000FF",
+              "used_g": 100,
+              "source": "estimate",
+              "ams_g": 12,
+              "estimate_g": 100,
+              "corrected_by": null,
+              "corrected_at": null
+            }
+          ],
+          "filament_cost": {
+            "known_minor": 400,
+            "unpriced_grams": 0,
+            "provisional": true
+          }
+        }
+      ]
+    }
+  ],
+  "filament_cost": {
+    "known_minor": 400,
+    "unpriced_grams": 0,
+    "provisional": true
+  },
+  "next_to_print": [],
+  "can_mark_next_to_print": true,
+  "can_change_job_count": true,
+  "can_link_print_job": true,
+  "can_fix_print_jobs": true,
+  "can_correct_usage": true,
+  "collection": null,
+  "can_change_collection": true
+}

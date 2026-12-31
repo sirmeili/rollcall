@@ -1,0 +1,27 @@
+---
+source: tests/collections.rs
+expression: said
+---
+made: Three, Two, One
+  later: Three, Two, One
+another description, a label and the same owner: Three, Two, One
+  later: Three, Two, One
+renamed: ONE, Three, Two
+  later: Three, Two, ONE
+a print job put in: Two, Three, ONE
+  later: Two, Three, ONE
+the same again: Two, Three, ONE
+  later: Two, Three, ONE
+moved: ONE, Three, Two
+  later: ONE, Three, Two
+taken out: Three, Two, ONE
+  later: Three, Two, ONE
+a request put in: Two, Three, ONE
+  later: Two, Three, ONE
+a request moved: ONE, Three, Two
+  later: ONE, Three, Two
+its status: ONE, Three, Two
+  later: ONE, Three, Two
+its print job ended earlier: Three, Two, ONE
+  later: Three, Two, ONE
+"2026-11-01T08:00:00Z"

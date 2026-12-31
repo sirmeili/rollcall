@@ -1,0 +1,13 @@
+---
+source: tests/print_job_fixes.rs
+expression: said
+---
+it prints: ["Your print request is printing: Lamp"]
+it doesn't: []
+it prints again: []
+one finished and one failed: []
+both finished: ["Your print is done: Lamp"]
+sent back: []
+it prints anew: ["Your print request is printing: Lamp"]
+another: ["Your print request was approved: Second"]
+the other is done at once: ["Your print is done: Second"]

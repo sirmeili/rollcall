@@ -1,73 +1,19 @@
-"""Security suite for print requests (see docs/testing.md): every route refuses no
-credentials, scanners and machine tokens below its role; holds are changed only by an Editor or
-Admin, signed in or by machine token; a request's grams, holds and available grams, and the requests
-holding a spool, are shown only to Editors and Admins. Model files and photos are in
-`server-rs/tests/`."""
-
-from typing import Any
+"""Security suite for print requests (see docs/testing.md), as far as the MCP tools read them:
+another user's request reads as not found; a request's grams, holds and available grams are shown
+only to Editors and Admins. Every route of print requests is the Rust front door's, and its tests
+are in `server-rs/tests/`."""
 
 import pytest
 from api_helpers import (
     CSRF,
-    bearer,
     change_user,
-    make_token,
     register,
 )
-from api_helpers import REQUEST_ROUTES as ROUTES
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import REQUESTS, approve, person, stock, submitted
 
 from rollcall.domain.enums import Role
-
-
-def _call(client: TestClient, method: str, path: str, headers: dict[str, str] | None = None) -> Any:
-    if method in ("post", "put", "patch", "delete"):
-        return client.request(method.upper(), path, json={}, headers=headers)
-    return client.request(method.upper(), path, headers=headers)
-
-
-@pytest.mark.parametrize(("method", "path", "needed"), ROUTES)
-def test_every_route_needs_credentials(
-    client: TestClient, method: str, path: str, needed: Role | None
-) -> None:
-    assert _call(client, method, path).status_code == 401
-
-
-@pytest.mark.parametrize(("method", "path", "needed"), ROUTES)
-def test_scanners_are_refused(
-    client: TestClient, token: str, method: str, path: str, needed: Role | None
-) -> None:
-    assert _call(client, method, path, bearer(token)).status_code == 403
-
-
-@pytest.mark.parametrize(("method", "path", "needed"), ROUTES)
-@pytest.mark.parametrize("role", list(Role))
-def test_machine_tokens_act_only_with_their_role(
-    client: TestClient, method: str, path: str, needed: Role | None, role: Role
-) -> None:
-    made = make_token(client, role)
-
-    status = _call(client, method, path, bearer(made["token"])).status_code
-
-    # A token is never a Requester; with a role that allows the route, it gets past the
-    # check (to a 404 for a request that doesn't exist, or a 422 for an empty body).
-    if needed is not None and role.allows(needed):
-        assert status not in (401, 403)
-    else:
-        assert status == 403
-
-
-@pytest.mark.parametrize(("method", "path", "needed"), ROUTES)
-def test_cookie_writes_need_the_csrf_header(
-    app: FastAPI, client: TestClient, method: str, path: str, needed: Role | None
-) -> None:
-    sam = person(app, "sam", Role.ADMIN)
-    if method == "get":
-        pytest.skip("reads need no header")
-
-    assert sam.request(method.upper(), path, json={}).status_code == 403
 
 
 def test_another_users_request_reads_as_not_found_on_every_route(

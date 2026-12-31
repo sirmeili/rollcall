@@ -1,0 +1,61 @@
+---
+source: tests/print_job_fixes.rs
+expression: said
+---
+# the other is urgent
+  waiting_on_filament, progress null, short 200
+  holds 1: 1 300 g, 1: 2 1000 g, 2: 2 200 g
+  shares 1: 150, 2: 500
+  taken -
+  jobs 1 running
+  used -
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    status_changed by nobody automatically: "queued" -> "printing"
+    job_unlinked by editor: null -> "1", P1S
+    status_changed by nobody automatically: "printing" -> "waiting_on_filament"
+
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 1000 g, 2: 2 200 g
+  shares 1: 150, 2: 500
+  taken -
+  jobs 1 running
+  used -
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "waiting_on_filament"
+
+# the other is no_rush
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 1000 g, 2: 2 200 g
+  shares 1: 150, 2: 500
+  taken -
+  jobs 1 running
+  used -
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    status_changed by nobody automatically: "queued" -> "printing"
+    job_unlinked by editor: null -> "1", P1S
+    status_changed by nobody automatically: "printing" -> "queued"
+
+  queued, progress null, short 200
+  holds 1: 1 300 g, 1: 2 1000 g, 2: 2 200 g
+  shares 1: 150, 2: 500
+  taken -
+  jobs 1 running
+  used -
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "waiting_on_filament"

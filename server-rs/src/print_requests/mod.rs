@@ -5,7 +5,8 @@
 //! `tests/module_boundary.rs` checks that.
 //!
 //! - What the stock and its pages need: `for_inventory.rs`, `needs.rs` (what requests are short of,
-//!   for the shopping list) and `reaction.rs` (what they do when the stock changes).
+//!   for the shopping list) and `reaction.rs` (what they do when the stock changes). What the print
+//!   jobs' own routes need: `for_print_jobs.rs`.
 //! - Who may do what: `gates.rs` for each route, and `access.rs` for each request.
 //! - Reading: `list.rs`, and `detail.rs` for one request, with its filaments (`shown_choices.rs`),
 //!   print jobs (`print_jobs.rs`), model file (`model_details.rs`), photos and history.
@@ -15,12 +16,14 @@
 //!   it back, and `reread.rs` reads those that are stored once more. `files.rs` has their folder.
 //! - Moving one along: `pipeline.rs` says who makes which move, and `moves.rs` does what goes with
 //!   it. `holds_by_hand.rs` changes what a request holds, and `printing.rs` where it is printed.
+//! - Print jobs: `fixing.rs` links, unlinks and corrects them. `estimate.rs` works out what a job
+//!   used, `shares.rs` what it takes of the holds, and `settle.rs` where the request goes then.
 //! - Photos of the print: `photo_routes.rs`, and `photos.rs` for what is stored.
+//! - `collections/`: groups of requests and print jobs (ADR-0031).
 //! - `notices.rs`: what people are told.
 //!
-//! Collections, and what is done with print jobs, are still routes of the Python server
-//! (`print_requests/`). It also has what is here, for its MCP tools and for what the printers do. A
-//! change to one is made in both.
+//! The Python server (`print_requests/`) still has what the printers' print jobs do to requests,
+//! and what is here for its MCP tools. A change to one is made in both.
 
 mod access;
 mod active;
@@ -29,8 +32,11 @@ mod collections;
 mod detail;
 mod download;
 mod edit;
+mod estimate;
 mod files;
+mod fixing;
 mod for_inventory;
+mod for_print_jobs;
 mod gates;
 mod history;
 mod holds_by_hand;
@@ -52,6 +58,8 @@ mod reaction;
 mod request;
 mod reread;
 mod rules;
+mod settle;
+mod shares;
 mod shown_choices;
 mod status;
 mod submit;
@@ -59,9 +67,15 @@ mod upload;
 mod uploading;
 
 // For the routes (app.rs).
+pub use collections::{
+    change_owner, collection_labels, collection_totals, create_collection, delete_collection,
+    edit_collection, get_collection, label_collection, list_collections, put_job_in,
+    put_request_in, take_job_out,
+};
 pub use detail::get_request;
 pub use download::download;
 pub use edit::{change_priority, edit};
+pub use fixing::{correct_result, correct_usage, link_job, unlink_job};
 pub use holds_by_hand::{add_hold, change_hold, remove_hold, set_grams};
 pub use list::{count_requests, list_requests};
 pub use moves::move_request;
@@ -75,6 +89,9 @@ pub use reread::{Reread, reread_model_files};
 
 // For the stock, the shopping list, the stats and the accounts.
 pub use for_inventory::{HoldingRequest, has_requests, holding, owners_of_jobs};
+
+// For the print jobs' own routes.
+pub use for_print_jobs::{JobCollection, JobRequest, collections_of_jobs, requests_of_jobs};
 pub use needs::{Short, short_of_products};
 pub use reaction::stock_changed;
 

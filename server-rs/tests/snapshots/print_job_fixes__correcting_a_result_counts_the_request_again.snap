@@ -1,0 +1,118 @@
+---
+source: tests/print_job_fixes.rs
+expression: said
+---
+finished -> failed, 3 jobs
+
+204 
+
+  queued, progress {"finished":1,"failed":1,"job_count":3}, short 0
+  holds 1: 1 200 g, 1: 2 145 g
+  shares 1: 100, 2: 34
+  taken 1 took 100 of 1, 1 took 34 of 2
+  jobs 1 finished of 1/1, 2 failed! of 1/1
+  used 1 of spool 1: ams - estimate 134 by hand - applied 134, 2 of spool 1: ams - estimate 44 by hand - applied 44
+  left 1: 122, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    job_linked by editor: null -> "2", P1S
+    result_corrected by editor: "finished" -> "failed", P1S
+
+failed -> failed, 3 jobs
+
+204 
+
+  queued, progress {"finished":1,"failed":1,"job_count":3}, short 0
+  holds 1: 1 200 g, 1: 2 145 g
+  shares 1: 100, 2: 34
+  taken 1 took 100 of 1, 1 took 34 of 2
+  jobs 1 finished of 1/1, 2 failed of 1/1
+  used 1 of spool 1: ams - estimate 134 by hand - applied 134, 2 of spool 1: ams - estimate 44 by hand - applied 44
+  left 1: 122, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    job_linked by editor: null -> "2", P1S
+
+failed -> finished, 3 jobs
+
+204 
+
+  queued, progress {"finished":2,"failed":0,"job_count":3}, short 0
+  holds 1: 1 100 g, 1: 2 111 g
+  shares 1: 100, 2: 34
+  taken 1 took 100 of 1, 1 took 34 of 2, 2 took 100 of 1, 2 took 34 of 2
+  jobs 1 finished of 1/1, 2 finished! of 1/1
+  used 1 of spool 1: ams - estimate 134 by hand - applied 134, 2 of spool 1: ams - estimate 134 by hand - applied 134
+  left 1: 32, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    job_linked by editor: null -> "2", P1S
+    result_corrected by editor: "failed" -> "finished", P1S
+
+failed -> finished, 2 jobs
+
+204 
+
+  done, progress {"finished":2,"failed":0,"job_count":2}, short null
+  holds 1: 1 0 g done, 1: 2 116 g done
+  shares 1: 150, 2: 51
+  taken 1 took 150 of 1, 1 took 51 of 2, 2 took 150 of 1, 2 took 51 of 2
+  jobs 1 finished of 1/1, 2 finished! of 1/1
+  used 1 of spool 1: ams - estimate 201 by hand - applied 201, 2 of spool 1: ams - estimate 201 by hand - applied 201
+  left 1: 0, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    job_linked by editor: null -> "2", P1S
+    result_corrected by editor: "failed" -> "finished", P1S
+    status_changed by nobody automatically: "queued" -> "done"
+
+end_not_seen -> failed, 2 jobs
+
+204 
+
+  queued, progress {"finished":1,"failed":1,"job_count":2}, short 0
+  holds 1: 1 150 g, 1: 2 167 g
+  shares 1: 150, 2: 51
+  taken 1 took 150 of 1, 1 took 51 of 2
+  jobs 1 finished of 1/1, 2 failed! of 1/1
+  used 1 of spool 1: ams - estimate 201 by hand - applied 201, 2 of spool 1: ams - estimate 66 by hand - applied 66
+  left 1: 33, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    job_linked by editor: null -> "2", P1S
+    result_corrected by editor: "end_not_seen" -> "failed", P1S
+
+end_not_seen -> finished, 2 jobs
+
+204 
+
+  done, progress {"finished":2,"failed":0,"job_count":2}, short null
+  holds 1: 1 0 g done, 1: 2 116 g done
+  shares 1: 150, 2: 51
+  taken 1 took 150 of 1, 1 took 51 of 2, 2 took 150 of 1, 2 took 51 of 2
+  jobs 1 finished of 1/1, 2 finished! of 1/1
+  used 1 of spool 1: ams - estimate 201 by hand - applied 201, 2 of spool 1: ams - estimate 201 by hand - applied 201
+  left 1: 0, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    job_linked by editor: null -> "2", P1S
+    result_corrected by editor: "end_not_seen" -> "finished", P1S
+    status_changed by nobody automatically: "queued" -> "done"

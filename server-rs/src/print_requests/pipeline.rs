@@ -226,23 +226,30 @@ pub async fn record(
     end(change, request.id, to).await
 }
 
-/// Move a request to Done, because its print jobs are.
-pub async fn move_to_done(change: &mut Change, request: &PrintRequest) -> Result<(), Failure> {
+/// Move a request to Done, because its print jobs are. `printer` is as in `move_on`.
+pub async fn move_to_done(
+    change: &mut Change,
+    request: &PrintRequest,
+    printer: Option<&str>,
+) -> Result<(), Failure> {
     let now = change.now;
-    move_on(change, request.id, request.status, Done, now).await?;
+    move_on(change, request.id, request.status, Done, now, printer).await?;
     end(change, request.id, Done).await
 }
 
-/// Move a request without anyone asking for it, to a status in which it isn't over.
+/// Move a request without anyone asking for it, to a status in which it isn't over. `printer` is
+/// the name of the one whose print job is the reason, if a printer reported that.
 pub async fn move_on(
     database: &mut SqliteConnection,
     request: i64,
     from: Status,
     to: Status,
     now: Time,
+    printer: Option<&str>,
 ) -> Result<(), Failure> {
     let entry = Entry {
         automatic: true,
+        printer: printer.map(str::to_owned),
         ..between(from, to)
     };
     let who = Who::default();

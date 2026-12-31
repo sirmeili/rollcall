@@ -44,6 +44,7 @@ mod pages;
 mod passwords;
 mod paths;
 mod pictures;
+mod print_jobs;
 mod print_requests;
 pub mod printer;
 mod products;

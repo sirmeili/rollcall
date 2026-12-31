@@ -1,0 +1,146 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT print_job_id, slot.ams_index, slot.tray_index, spool_id,\n                  display_name AS \"product_name?\", color_rgba AS \"color_rgba?\", ams_g, estimate_g,\n                  admin_g, username AS \"corrected_by?\", admin_at AS \"corrected_at: Time\"\n           FROM print_job_slot AS slot\n           LEFT JOIN spool ON spool.id = spool_id\n           LEFT JOIN product ON product.id = product_id\n           LEFT JOIN user ON user.id = admin_by_id\n           WHERE print_job_id IN (SELECT value FROM json_each(?))\n           ORDER BY slot.ams_index, slot.tray_index",
+  "describe": {
+    "columns": [
+      {
+        "name": "print_job_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "print_job_id"
+          }
+        }
+      },
+      {
+        "name": "ams_index",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "ams_index"
+          }
+        }
+      },
+      {
+        "name": "tray_index",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "tray_index"
+          }
+        }
+      },
+      {
+        "name": "spool_id",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "spool_id"
+          }
+        }
+      },
+      {
+        "name": "product_name?",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "name": "color_rgba?",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "color_rgba"
+          }
+        }
+      },
+      {
+        "name": "ams_g",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "ams_g"
+          }
+        }
+      },
+      {
+        "name": "estimate_g",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "estimate_g"
+          }
+        }
+      },
+      {
+        "name": "admin_g",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "admin_g"
+          }
+        }
+      },
+      {
+        "name": "corrected_by?",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "corrected_at: Time",
+        "ordinal": 10,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "admin_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "8cf7ba2600199682942ac96e663257f333b8d20649260204756ff78e6ca6adab"
+}

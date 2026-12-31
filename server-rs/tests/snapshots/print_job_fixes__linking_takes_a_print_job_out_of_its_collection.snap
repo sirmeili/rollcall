@@ -1,0 +1,6 @@
+---
+source: tests/print_job_fixes.rs
+expression: stored
+---
+collection_print_job
+2, 2, 1, '2026-11-06 08:00:00.000000'

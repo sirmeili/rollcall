@@ -13,15 +13,14 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import Engine, select
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session, selectinload, sessionmaker
 
 from rollcall.config import PrinterConfig
 from rollcall.db.engine import create_session_factory
 from rollcall.db.models import Printer, Spool
-from rollcall.db.print_job_models import PrintJob
+from rollcall.db.print_job_models import PrintJob, PrintJobSlot
 from rollcall.domain.enums import PrintJobResult
 from rollcall.printer.link import PrinterLink
-from rollcall.services.print_jobs import recent_jobs
 
 REPORTS = Path(__file__).parent / "reports"
 T0 = datetime(2026, 11, 29, 9, 0, tzinfo=UTC)
@@ -68,8 +67,14 @@ class Feed:
             self.link.handle(line)
 
     def jobs(self) -> list[PrintJob]:
+        """The print jobs, newest first, with their slots and those slots' spools."""
+        query = (
+            select(PrintJob)
+            .options(selectinload(PrintJob.slots).selectinload(PrintJobSlot.spool))
+            .order_by(PrintJob.started_at.desc(), PrintJob.id.desc())
+        )
         with self.sessions() as session:
-            return recent_jobs(session)
+            return list(session.scalars(query))
 
     def spool_for(self, redacted_uid: str) -> int:
         with self.sessions() as session:

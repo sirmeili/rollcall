@@ -1,0 +1,156 @@
+---
+source: tests/collections.rs
+expression: said
+---
+GET /api/v1/collections
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Collections are for signed-in Requesters, Editors and Admins.
+  the owner: 200
+  another Requester: 200
+  an Editor: 200
+  an Admin: 200
+  a scanner: 403 Collections are for signed-in Requesters, Editors and Admins.
+  a Viewer's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Editor's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Admin's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  ADMIN_TOKEN: 403 Collections are for signed-in Requesters, Editors and Admins.
+POST /api/v1/collections
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Collections are for signed-in Requesters, Editors and Admins.
+  the owner: 422
+  another Requester: 422
+  an Editor: 422
+  an Admin: 422
+  a scanner: 403 Collections are for signed-in Requesters, Editors and Admins.
+  a Viewer's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Editor's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Admin's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  ADMIN_TOKEN: 403 Collections are for signed-in Requesters, Editors and Admins.
+  without the header: 403 missing x-requested-with header
+GET /api/v1/collections/totals
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Collections are for signed-in Requesters, Editors and Admins.
+  the owner: 200
+  another Requester: 200
+  an Editor: 200
+  an Admin: 200
+  a scanner: 403 Collections are for signed-in Requesters, Editors and Admins.
+  a Viewer's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Editor's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Admin's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  ADMIN_TOKEN: 403 Collections are for signed-in Requesters, Editors and Admins.
+GET /api/v1/collections/labels
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Collections are for signed-in Requesters, Editors and Admins.
+  the owner: 200
+  another Requester: 200
+  an Editor: 200
+  an Admin: 200
+  a scanner: 403 Collections are for signed-in Requesters, Editors and Admins.
+  a Viewer's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Editor's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Admin's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  ADMIN_TOKEN: 403 Collections are for signed-in Requesters, Editors and Admins.
+GET /api/v1/collections/1
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Collections are for signed-in Requesters, Editors and Admins.
+  the owner: 200
+  another Requester: 404 no such collection
+  an Editor: 200
+  an Admin: 200
+  a scanner: 403 Collections are for signed-in Requesters, Editors and Admins.
+  a Viewer's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Editor's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Admin's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  ADMIN_TOKEN: 403 Collections are for signed-in Requesters, Editors and Admins.
+PATCH /api/v1/collections/1
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Collections are for signed-in Requesters, Editors and Admins.
+  the owner: 422
+  another Requester: 422
+  an Editor: 422
+  an Admin: 422
+  a scanner: 403 Collections are for signed-in Requesters, Editors and Admins.
+  a Viewer's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Editor's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Admin's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  ADMIN_TOKEN: 403 Collections are for signed-in Requesters, Editors and Admins.
+  without the header: 403 missing x-requested-with header
+PUT /api/v1/collections/1/owner
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Collections are for signed-in Requesters, Editors and Admins.
+  the owner: 422
+  another Requester: 422
+  an Editor: 422
+  an Admin: 422
+  a scanner: 403 Collections are for signed-in Requesters, Editors and Admins.
+  a Viewer's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Editor's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Admin's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  ADMIN_TOKEN: 403 Collections are for signed-in Requesters, Editors and Admins.
+  without the header: 403 missing x-requested-with header
+PUT /api/v1/collections/1/labels
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Collections are for signed-in Requesters, Editors and Admins.
+  the owner: 422
+  another Requester: 422
+  an Editor: 422
+  an Admin: 422
+  a scanner: 403 Collections are for signed-in Requesters, Editors and Admins.
+  a Viewer's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Editor's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Admin's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  ADMIN_TOKEN: 403 Collections are for signed-in Requesters, Editors and Admins.
+  without the header: 403 missing x-requested-with header
+PUT /api/v1/collections/1/print-jobs/1
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Collections are for signed-in Requesters, Editors and Admins.
+  the owner: 403 Only an Editor or Admin puts print jobs in collections.
+  another Requester: 403 Only an Editor or Admin puts print jobs in collections.
+  an Editor: 404 no such print job
+  an Admin: 404 no such print job
+  a scanner: 403 Collections are for signed-in Requesters, Editors and Admins.
+  a Viewer's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Editor's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Admin's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  ADMIN_TOKEN: 403 Collections are for signed-in Requesters, Editors and Admins.
+  without the header: 403 missing x-requested-with header
+DELETE /api/v1/collections/1/print-jobs/1
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Collections are for signed-in Requesters, Editors and Admins.
+  the owner: 403 Only an Editor or Admin puts print jobs in collections.
+  another Requester: 403 Only an Editor or Admin puts print jobs in collections.
+  an Editor: 404 no such print job
+  an Admin: 404 no such print job
+  a scanner: 403 Collections are for signed-in Requesters, Editors and Admins.
+  a Viewer's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Editor's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Admin's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  ADMIN_TOKEN: 403 Collections are for signed-in Requesters, Editors and Admins.
+  without the header: 403 missing x-requested-with header
+PUT /api/v1/requests/1/collection
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Collections are for signed-in Requesters, Editors and Admins.
+  the owner: 422
+  another Requester: 422
+  an Editor: 422
+  an Admin: 422
+  a scanner: 403 Collections are for signed-in Requesters, Editors and Admins.
+  a Viewer's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Editor's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Admin's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  ADMIN_TOKEN: 403 Collections are for signed-in Requesters, Editors and Admins.
+  without the header: 403 missing x-requested-with header
+DELETE /api/v1/collections/99
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Collections are for signed-in Requesters, Editors and Admins.
+  the owner: 404 no such collection
+  another Requester: 404 no such collection
+  an Editor: 404 no such collection
+  an Admin: 404 no such collection
+  a scanner: 403 Collections are for signed-in Requesters, Editors and Admins.
+  a Viewer's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Editor's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  an Admin's token: 403 Collections are for signed-in Requesters, Editors and Admins.
+  ADMIN_TOKEN: 403 Collections are for signed-in Requesters, Editors and Admins.
+  without the header: 403 missing x-requested-with header

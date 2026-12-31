@@ -31,7 +31,7 @@ from rollcall.db.request_models import (
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import HistoryKind, NotificationKind, RequestStatus
 from rollcall.notifications.notification import Notification
-from rollcall.print_requests import filament, printing, request_collections
+from rollcall.print_requests import filament, printing
 from rollcall.print_requests.interface import Gate, Tab
 from rollcall.services import holds
 from rollcall.services.catalog_links import load_index
@@ -134,8 +134,6 @@ def submit(
         updated_at=now,
     )
     session.add(request)
-    session.flush()
-    request_collections.place(session, caller, request, sent.get("collection_id"), now)
     session.commit()
     http.app.state.notifier.send(session, lambda: [_new_request(request)])
     return _shown(caller, print_requests, request)

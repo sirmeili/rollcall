@@ -1,0 +1,11 @@
+---
+source: tests/collections.rs
+expression: said
+---
+sam: ["WINNIE", "secret"] on 1 -> ["secret","WINNIE"]
+rita: ["Winnie"] on 2 -> ["Winnie"]
+rita: ["winnie", "SECRET"] on 3 -> ["SECRET","Winnie"]
+the Editor: ["wInNiE", "SECREt"] on 4 -> ["secret","WINNIE"]
+rita: ["wINNIE"] on 2 -> ["Winnie"]
+rita: [] on 2 -> []
+rita: ["wINNIE"] on 2 -> ["Winnie"]

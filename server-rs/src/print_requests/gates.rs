@@ -6,7 +6,7 @@ use axum::extract::FromRequestParts;
 use axum::http::StatusCode;
 use axum::http::request::Parts;
 
-use super::access::{acts_for_staff, runs_printing, sees_every_request};
+use super::access::{acts_for_staff, collects, runs_printing, sees_every_request};
 use super::has_requests;
 use crate::answers::Failure;
 use crate::app::App;
@@ -38,6 +38,12 @@ pub struct RunsPrinting(pub Caller);
 
 /// The same: a photo says who uploaded it.
 pub struct ChangesPhotos {
+    pub caller: Caller,
+    pub user: i64,
+}
+
+/// A Requester, Editor or Admin who signed in: who has collections (ADR-0031).
+pub struct Collects {
     pub caller: Caller,
     pub user: i64,
 }
@@ -127,6 +133,20 @@ impl FromRequestParts<App> for ChangesPhotos {
         match caller.user_id() {
             Some(user) if runs_printing(&caller) => Ok(Self { caller, user }),
             _ => Err(forbidden("Only Editors and Admins add or remove photos.")),
+        }
+    }
+}
+
+impl FromRequestParts<App> for Collects {
+    type Rejection = Failure;
+
+    async fn from_request_parts(request: &mut Parts, app: &App) -> Result<Self, Failure> {
+        let caller = Caller::from_request_parts(request, app).await?;
+        match caller.user_id() {
+            Some(user) if collects(&caller) => Ok(Self { caller, user }),
+            _ => Err(forbidden(
+                "Collections are for signed-in Requesters, Editors and Admins.",
+            )),
         }
     }
 }

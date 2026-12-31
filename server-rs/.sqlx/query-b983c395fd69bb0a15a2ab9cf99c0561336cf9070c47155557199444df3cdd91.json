@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO request_history (request_id, kind, user_id, machine_token_id, at, fields,\n                                      from_value, to_value, note, from_collection, to_collection,\n                                      automatic, printer_name)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 13
+    },
+    "nullable": []
+  },
+  "hash": "b983c395fd69bb0a15a2ab9cf99c0561336cf9070c47155557199444df3cdd91"
+}

@@ -183,6 +183,38 @@ impl Query {
         Some(text)
     }
 
+    /// Every value with this name, at most `most` of them, each of at most `longest` characters.
+    pub fn texts(&mut self, name: &'static str, longest: usize, most: usize) -> Vec<String> {
+        let given: Vec<String> = self
+            .values
+            .iter()
+            .filter(|(key, _)| key == name)
+            .map(|(_, value)| value.clone())
+            .collect();
+        // Too many is the only problem told, as in FastAPI, which stops at the one over.
+        if given.len() > most {
+            let message = format!(
+                "List should have at most {most} items after validation, not {}",
+                given.len()
+            );
+            self.problem(name, "too_long", message);
+            return given;
+        }
+        for (number, text) in given.iter().enumerate() {
+            if text.chars().count() > longest {
+                let message = format!("String should have at most {longest} characters");
+                let place = vec![
+                    Place::Name("query"),
+                    Place::Name(name),
+                    Place::Number(number),
+                ];
+                self.problems
+                    .push(Problem::new("string_too_long", place, message));
+            }
+        }
+        given
+    }
+
     pub fn number(&mut self, name: &'static str) -> Option<i64> {
         let number = whole_number(&self.last(name)?);
         if number.is_none() {

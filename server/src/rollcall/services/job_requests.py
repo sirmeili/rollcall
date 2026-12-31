@@ -1,6 +1,5 @@
 """The print requests the Printer page and Home Assistant name: each printer's Next to print
-request, the request a print job belongs to, and the collection a print job was put in
-directly (#419).
+request, and the request a print job belongs to.
 
 Print jobs name no request, and Inventory never imports Print Requests (ADR-0014). So the
 app wires in a `JobRequestReader` at start (`print_requests/job_requests.py`) that answers
@@ -39,16 +38,6 @@ class JobRequest:
     status: RequestStatus
 
 
-@dataclass(frozen=True)
-class JobCollection:
-    """The collection a print job was put in directly (#419)."""
-
-    id: int
-    name: str
-    # The owner's username, whose use the job is; None once their account is deleted.
-    owner: str | None
-
-
 class JobRequestReader(Protocol):
     def next_to_print(
         self, session: Session, printer_ids: Collection[int]
@@ -59,9 +48,4 @@ class JobRequestReader(Protocol):
 
     def linked(self, session: Session, job_ids: Collection[int]) -> dict[int, JobRequest]:
         """The request each print job belongs to, by job ID; jobs with none are left out."""
-        ...
-
-    def collected(self, session: Session, job_ids: Collection[int]) -> dict[int, JobCollection]:
-        """The collection each print job was put in directly, by job ID; jobs in none are
-        left out."""
         ...

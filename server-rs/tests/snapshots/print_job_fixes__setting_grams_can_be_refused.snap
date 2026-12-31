@@ -1,0 +1,36 @@
+---
+source: tests/print_job_fixes.rs
+expression: said
+---
+no job
+404 {"detail":"no such print job"}
+
+another spool
+404 {"detail":"the print job didn't use that spool"}
+
+running
+403 {"detail":"This print job is still running. Fix it once it has ended."}
+
+-1
+422 {"detail":{"problems":{"grams":"Give 0 to 10,000 g."}}}
+
+10001
+422 {"detail":{"problems":{"grams":"Give 0 to 10,000 g."}}}
+
+{}
+422 {"detail":[{"type":"missing","loc":["body","grams"],"msg":"Field required"}]}
+
+{"grams":"x","more":1}
+422 {"detail":[{"type":"int_parsing","loc":["body","grams"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"extra_forbidden","loc":["body","more"],"msg":"Extra inputs are not permitted"}]}
+
+{"grams":null}
+422 {"detail":[{"type":"int_type","loc":["body","grams"],"msg":"Input should be a valid integer"}]}
+
+{"grams":1.5}
+422 {"detail":[{"type":"int_from_float","loc":["body","grams"],"msg":"Input should be a valid integer, got a number with a fractional part"}]}
+
+{"grams":"7"}
+200 [{"spool_id":1,"product_name":"Black PLA Basic","color_rgba":"000000FF","used_g":7,"source":"admin","ams_g":null,"estimate_g":null,"corrected_by":"editor","corrected_at":"<now>"}]
+
+no numbers
+422 {"detail":[{"type":"int_parsing","loc":["path","job_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"int_parsing","loc":["path","spool_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"missing","loc":["body","grams"],"msg":"Field required"}]}

@@ -260,33 +260,3 @@ def over_plain_http(db_url: str) -> Iterator[tuple[FastAPI, TestClient]]:
     app = create_app(settings)
     with TestClient(app, base_url="http://testserver", client=LAN_CLIENT) as web:
         yield app, web
-
-
-# Every print request route that is still in Python, and the lowest role allowed (None: depends on
-# the request), checked by requests/test_request_security.py.
-_REQUESTS = "/api/v1/requests"
-REQUEST_ROUTES = [
-    ("post", f"{_REQUESTS}/1/print-jobs", None),
-    ("delete", f"{_REQUESTS}/1/print-jobs/1?from_status=queued", None),
-    ("put", "/api/v1/print-jobs/1/result", None),
-    ("put", "/api/v1/print-jobs/1/usage/1", None),
-]
-
-
-# Every collection route, checked by requests/test_collection_security.py: each is for
-# signed-in people only, so none has a role a token could hold.
-_COLLECTIONS = "/api/v1/collections"
-COLLECTION_ROUTES = [
-    ("get", _COLLECTIONS),
-    ("post", _COLLECTIONS),
-    ("get", f"{_COLLECTIONS}/1"),
-    ("patch", f"{_COLLECTIONS}/1"),
-    ("put", f"{_COLLECTIONS}/1/owner"),
-    ("get", f"{_COLLECTIONS}/labels"),
-    ("put", f"{_COLLECTIONS}/1/labels"),
-    ("delete", f"{_COLLECTIONS}/1"),
-    ("get", f"{_COLLECTIONS}/totals"),
-    ("put", "/api/v1/requests/1/collection"),
-    ("put", f"{_COLLECTIONS}/1/print-jobs/1"),
-    ("delete", f"{_COLLECTIONS}/1/print-jobs/1"),
-]

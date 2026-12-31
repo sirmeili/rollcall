@@ -1,0 +1,6 @@
+---
+source: tests/print_job_list.rs
+expression: "told(\"\", &answer)"
+---
+
+200 [{"id":5,"username":"Zed"},{"id":2,"username":"admin"},{"id":1,"username":"editor"},{"id":3,"username":"rita"}]

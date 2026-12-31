@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO taken_share (request_print_job_id, hold_id, grams) VALUES (?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "4104cc568e5c1a988484ecdd118739fa6eded386ed6faf4385b9e3f037c4bfeb"
+}

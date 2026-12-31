@@ -13,15 +13,10 @@ import rollcall
 PACKAGE = Path(rollcall.__file__).parent
 PRINT_REQUESTS = ("rollcall.print_requests", "rollcall.db.request_models")
 
-# The request and collection routes, which call Print Requests.
+# The request routes, which call Print Requests.
 REQUEST_ROUTES = (
-    "api/collection_schemas.py",
-    "api/collections.py",
-    "api/request_collections.py",
     "api/requests.py",
     "api/request_holds.py",
-    "api/request_job_usage.py",
-    "api/request_print_jobs.py",
     "api/request_schemas.py",
     "api/request_views.py",
 )

@@ -1,0 +1,144 @@
+---
+source: tests/print_job_fixes.rs
+expression: said
+---
+queued, 2 jobs, linked one: finished
+  queued, progress {"finished":1,"failed":0,"job_count":2}, short 0
+  holds 1: 1 150 g, 1: 2 101 g
+  shares 1: 150, 2: 51
+  taken 1 took 150 of 1, 1 took 51 of 2
+  jobs 1 finished of 1/1
+  used 1 of spool 1: ams - estimate 201 by hand - applied 201
+  left 1: 99, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks 1 on P1S
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    next_to_print by editor: null -> "P1S"
+    job_linked by editor: null -> "1", P1S
+
+queued, 1 jobs, linked one: finished
+  done, progress {"finished":1,"failed":0,"job_count":1}, short null
+  holds 1: 1 0 g done, 1: 2 0 g done
+  shares 1: 300, 2: 101
+  taken 1 took 300 of 1, 1 took 101 of 2
+  jobs 1 finished of 1/1
+  used 1 of spool 1: ams - estimate 401 by hand - applied 401
+  left 1: 0, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    next_to_print by editor: null -> "P1S"
+    job_linked by editor: null -> "1", P1S
+    status_changed by nobody automatically: "queued" -> "done"
+
+queued, 1 jobs, linked one: failed
+  queued, progress {"finished":0,"failed":1,"job_count":1}, short 0
+  holds 1: 1 300 g, 1: 2 301 g
+  shares 1: 300, 2: 101
+  taken -
+  jobs 1 failed of 1/1
+  used 1 of spool 1: ams - estimate 200 by hand - applied 200
+  left 1: 100, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks 1 on P1S
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    next_to_print by editor: null -> "P1S"
+    job_linked by editor: null -> "1", P1S
+
+queued, 1 jobs, linked one: end_not_seen
+  queued, progress {"finished":0,"failed":0,"job_count":1}, short 0
+  holds 1: 1 300 g, 1: 2 301 g
+  shares 1: 300, 2: 101
+  taken -
+  jobs 1 end_not_seen of 1/1
+  used 1 of spool 1: ams - estimate 200 by hand - applied 200
+  left 1: 100, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks 1 on P1S
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    next_to_print by editor: null -> "P1S"
+    job_linked by editor: null -> "1", P1S
+
+queued, 1 jobs, linked one: 
+  printing, progress {"finished":0,"failed":0,"job_count":1}, short null
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 300, 2: 101
+  taken -
+  jobs 1 running of 1/1
+  used 1 of spool 1: ams - estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks 1 on P1S
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    next_to_print by editor: null -> "P1S"
+    job_linked by editor: null -> "1", P1S
+    status_changed by nobody automatically: "queued" -> "printing"
+
+waiting_on_filament, 2 jobs, linked one: finished
+  queued, progress {"finished":1,"failed":0,"job_count":2}, short 0
+  holds 1: 1 150 g, 1: 2 101 g
+  shares 1: 150, 2: 51
+  taken 1 took 150 of 1, 1 took 51 of 2
+  jobs 1 finished of 1/1
+  used 1 of spool 1: ams - estimate 201 by hand - applied 201
+  left 1: 99, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks 1 on P1S
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    next_to_print by editor: null -> "P1S"
+    job_linked by editor: null -> "1", P1S
+    status_changed by nobody automatically: "waiting_on_filament" -> "queued"
+
+waiting_on_filament, 1 jobs, linked one: finished
+  done, progress {"finished":1,"failed":0,"job_count":1}, short null
+  holds 1: 1 0 g done, 1: 2 0 g done
+  shares 1: 300, 2: 101
+  taken 1 took 300 of 1, 1 took 101 of 2
+  jobs 1 finished of 1/1
+  used 1 of spool 1: ams - estimate 401 by hand - applied 401
+  left 1: 0, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    next_to_print by editor: null -> "P1S"
+    job_linked by editor: null -> "1", P1S
+    status_changed by nobody automatically: "waiting_on_filament" -> "done"
+
+waiting_on_filament, 2 jobs, linked one: failed
+  queued, progress {"finished":0,"failed":1,"job_count":2}, short 0
+  holds 1: 1 300 g, 1: 2 201 g
+  shares 1: 150, 2: 51
+  taken -
+  jobs 1 failed of 1/1
+  used 1 of spool 1: ams - estimate 100 by hand - applied 100
+  left 1: 200, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks 1 on P1S
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    next_to_print by editor: null -> "P1S"
+    job_linked by editor: null -> "1", P1S
+    status_changed by nobody automatically: "waiting_on_filament" -> "queued"
+
+waiting_on_filament, 2 jobs, linked one: 
+  printing, progress {"finished":0,"failed":0,"job_count":2}, short null
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 150, 2: 51
+  taken -
+  jobs 1 running of 1/1
+  used 1 of spool 1: ams - estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks 1 on P1S
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    next_to_print by editor: null -> "P1S"
+    job_linked by editor: null -> "1", P1S
+    status_changed by nobody automatically: "waiting_on_filament" -> "printing"

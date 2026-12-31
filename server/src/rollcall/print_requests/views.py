@@ -23,7 +23,7 @@ from rollcall.domain.enums import (
     Priority,
     RequestStatus,
 )
-from rollcall.print_requests import filament, fixing, needs, printing
+from rollcall.print_requests import filament, needs, printing
 from rollcall.print_requests.access import (
     is_admin,
     may_change_holds,
@@ -53,6 +53,12 @@ from rollcall.services.filament_cost import Tally, added_up
 from rollcall.services.job_costs import job_costs
 from rollcall.services.made_by import token_name
 from rollcall.services.shopping_list import ItemStage, Stage
+
+S = RequestStatus
+# Where a print job can be linked to a request afterwards, and where its jobs can be unlinked or
+# corrected: as the Rust front door has them (`server-rs/src/print_requests/fixing.rs`).
+LINKABLE = (S.QUEUED, S.WAITING_ON_FILAMENT)
+OPEN = (S.QUEUED, S.WAITING_ON_FILAMENT, S.PRINTING)
 
 
 @dataclass(frozen=True)
@@ -504,8 +510,8 @@ def detail_of(
         else [],
         may_mark_next_to_print=printer and printing.markable(request),
         may_change_job_count=printer and printing.countable(request),
-        may_link_print_job=printer and request.status in fixing.LINKABLE,
-        may_fix_print_jobs=printer and request.status in fixing.OPEN,
+        may_link_print_job=printer and request.status in LINKABLE,
+        may_fix_print_jobs=printer and request.status in OPEN,
         may_correct_usage=printer,
         collection=_collection(caller, request),
         may_change_collection=may_put_requests_in(caller, request),

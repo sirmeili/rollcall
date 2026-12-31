@@ -16,6 +16,7 @@ pub mod jwt;
 pub mod model_files;
 pub mod phones;
 pub mod pictures;
+pub mod print_jobs;
 pub mod program;
 pub mod requests;
 pub mod saved;

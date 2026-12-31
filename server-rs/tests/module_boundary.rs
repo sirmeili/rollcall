@@ -10,7 +10,7 @@ use rstest::rstest;
 
 /// What the rest of the server may use. More of it needs a reason: the stock doesn't know what a
 /// print request is.
-const INTERFACE: [&str; 9] = [
+const INTERFACE: [&str; 13] = [
     // Something changed that requests may be waiting for (ADR-0020).
     "stock_changed",
     // What requests are short of, for the shopping list.
@@ -23,6 +23,12 @@ const INTERFACE: [&str; 9] = [
     "owners_of_jobs",
     // Whether somebody has the Requests pages, for their account.
     "has_requests",
+    // Which request a print job is for, or which collection it was put in, for the print jobs'
+    // own routes. The jobs don't name them (ADR-0020).
+    "JobRequest",
+    "requests_of_jobs",
+    "JobCollection",
+    "collections_of_jobs",
     // Reading the model files again, for `rc-admin`.
     "Reread",
     "reread_model_files",

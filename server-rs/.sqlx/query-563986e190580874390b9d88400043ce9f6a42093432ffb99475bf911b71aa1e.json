@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO request_print_job (print_job_id, request_id, attempt) VALUES (?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "563986e190580874390b9d88400043ce9f6a42093432ffb99475bf911b71aa1e"
+}

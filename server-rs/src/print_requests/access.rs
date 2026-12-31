@@ -47,6 +47,15 @@ pub fn may_change_holds(caller: &Caller, status: Status) -> bool {
     acts_for_staff(caller) && (for_editors || (caller.is_admin() && status == Status::Approved))
 }
 
+/// Whether the caller has collections: a Requester, Editor or Admin who signed in. No token has
+/// any.
+pub fn collects(caller: &Caller) -> bool {
+    match caller {
+        Caller::User(user) => user.requester || caller.is_editor(),
+        _ => false,
+    }
+}
+
 /// Whether the caller puts this request in a collection (ADR-0031). No token does.
 pub fn may_collect(caller: &Caller, request: &PrintRequest) -> bool {
     let Caller::User(user) = caller else {

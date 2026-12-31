@@ -25,8 +25,8 @@ pub struct Short {
 pub async fn short_by_choice(
     database: &mut SqliteConnection,
 ) -> Result<HashMap<i64, i64>, Failure> {
-    let requests = active(database).await?;
-    let choices = choices(database).await?;
+    let requests = active(database, None).await?;
+    let choices = choices(database, None).await?;
     let wanted = wanted(&requests, &choices);
     holds::short(database, FILAMENT_CHOICE, &wanted).await
 }
@@ -38,11 +38,11 @@ pub async fn short_of_products(
     database: &mut SqliteConnection,
     caller: &Caller,
 ) -> Result<HashMap<i64, Vec<Short>>, Failure> {
-    let requests = active(database).await?;
+    let requests = active(database, None).await?;
     if requests.is_empty() {
         return Ok(HashMap::new());
     }
-    let choices = choices(database).await?;
+    let choices = choices(database, None).await?;
     let short = short_by_choice(database).await?;
     let mut by_product: HashMap<i64, Vec<Short>> = HashMap::new();
     for request in requests {

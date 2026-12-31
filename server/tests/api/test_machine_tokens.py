@@ -25,7 +25,7 @@ from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
 
 # A route that an Editor may read.
-A_READ = "/api/v1/print-jobs"
+A_READ = "/api/v1/printers/current-jobs"
 
 
 @pytest.mark.parametrize(("method", "path", "needed"), ROUTES)
@@ -73,13 +73,6 @@ def test_a_token_is_refused_from_the_internet(app: FastAPI, client: TestClient) 
     outside = browser(app, INTERNET_CLIENT)
 
     assert outside.get(A_READ, headers=bearer(made["token"])).status_code == 403
-
-
-def test_a_token_is_not_a_signed_in_user(client: TestClient) -> None:
-    made = make_token(client, Role.ADMIN)
-
-    response = client.put("/api/v1/print-jobs/1/person", json={}, headers=bearer(made["token"]))
-    assert response.status_code == 403
 
 
 def test_the_admin_token_keeps_working(client: TestClient) -> None:

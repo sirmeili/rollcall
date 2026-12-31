@@ -238,13 +238,6 @@ def require_role(needed: Role) -> Callable[..., Principal]:
     return dependency
 
 
-def require_user(principal: AnyPrincipal) -> Principal:
-    """A signed-in web app user (not a token)."""
-    if principal.user is None:
-        raise forbidden("only signed-in users can use this endpoint")
-    return principal
-
-
 def require_machine_token(request: Request, session: Session) -> Principal:
     """The caller at /mcp, which only a machine token may use (ADR-0027). No token, or an
     unknown or revoked one, gets 401; the admin token and a scanner's, 403."""
@@ -260,13 +253,3 @@ def require_machine_token(request: Request, session: Session) -> Principal:
 Viewer = Annotated[Principal, Depends(require_role(Role.VIEWER))]
 Editor = Annotated[Principal, Depends(require_role(Role.EDITOR))]
 Admin = Annotated[Principal, Depends(require_role(Role.ADMIN))]
-SignedInUser = Annotated[Principal, Depends(require_user)]
-
-
-def require_signed_in_editor(principal: Editor) -> Principal:
-    """A signed-in Editor or Admin: for a change that records who made it, so a token,
-    which acts for no user, is refused."""
-    return require_user(principal)
-
-
-SignedInEditor = Annotated[Principal, Depends(require_signed_in_editor)]

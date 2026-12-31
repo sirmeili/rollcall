@@ -16,7 +16,6 @@ from rollcall.print_requests.access import (
     NOT_A_REQUESTER,
     acts_for_staff,
     is_admin,
-    may_collect,
     may_open_requests,
     runs_printing,
 )
@@ -24,7 +23,6 @@ from rollcall.print_requests.pipeline import NOT_YOURS_TO_MOVE
 
 NO_ACCESS = "requires Requester or the editor role"
 HOLDS_EDITORS_ONLY = "Only an Editor or Admin changes holds."
-NOT_A_COLLECTOR = "Collections are for signed-in Requesters, Editors and Admins."
 PRINTING_EDITORS_ONLY = (
     "Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and"
     " corrects print jobs."
@@ -44,13 +42,10 @@ class Gate(Enum):
     # Fix a request's print jobs (link, unlink, correct a result), or correct what a print job
     # used: a signed-in Editor or Admin.
     PRINTING = "printing"
-    # Create, see and change collections (ADR-0031): a signed-in Requester, Editor or Admin.
-    # Tokens of every kind are refused.
-    COLLECT = "collect"
 
 
 # The gates that let only signed-in people through, so a caller who passes one has a user.
-PersonGate = Literal[Gate.SUBMIT, Gate.PRINTING, Gate.COLLECT]
+PersonGate = Literal[Gate.SUBMIT, Gate.PRINTING]
 
 
 # A check, and the refusal's message when the caller fails it.
@@ -77,10 +72,6 @@ def _runs_printing(_: Session, caller: Principal) -> bool:
     return runs_printing(caller)
 
 
-def _collects(_: Session, caller: Principal) -> bool:
-    return may_collect(caller)
-
-
 _OPEN: Check = (_opens, NO_ACCESS)
 
 # In order: the first a caller fails is the refusal they get. An Editor or Admin, signed in
@@ -92,7 +83,6 @@ CHECKS: dict[Gate, list[Check]] = {
     Gate.MOVE: [_OPEN, (_mover, NOT_YOURS_TO_MOVE)],
     Gate.HOLDS: [(_acts_for_staff, HOLDS_EDITORS_ONLY), _OPEN],
     Gate.PRINTING: [(_runs_printing, PRINTING_EDITORS_ONLY), _OPEN],
-    Gate.COLLECT: [(_collects, NOT_A_COLLECTOR)],
 }
 
 

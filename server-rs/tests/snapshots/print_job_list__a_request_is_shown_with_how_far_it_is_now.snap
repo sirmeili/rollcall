@@ -1,0 +1,7 @@
+---
+source: tests/print_job_list.rs
+expression: said
+---
+[null,{"id":1,"title":"Lamp","status":"done","progress":{"finished":1,"failed":0,"job_count":1}}]
+[null,{"id":1,"title":"Lamp","status":"queued","progress":null}]
+[{"id":1,"title":"Lamp","status":"done","progress":{"finished":1,"failed":0,"job_count":1}},{"id":1,"title":"Lamp","status":"done","progress":{"finished":1,"failed":0,"job_count":1}}]

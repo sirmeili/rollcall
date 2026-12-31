@@ -1,0 +1,23 @@
+---
+source: tests/print_job_list.rs
+expression: said
+---
+: [55, 48, 41, 34, 27, 20, 13, 6, 54, 47, 40, 33, 26, 19, 12, 5, 53, 46, 39, 32, 25, 18, 11, 4, 52, 45, 38, 31, 24, 17, 10, 3, 51, 44, 37, 30, 23, 16, 9, 2, 50, 43, 36, 29, 22, 15, 8, 1, 49, 42]
+?limit=3: [55, 48, 41]
+?limit=200&printer_id=2: [55, 41, 27, 13, 47, 33, 19, 5, 53, 39, 25, 11, 45, 31, 17, 3, 51, 37, 23, 9, 43, 29, 15, 1, 49, 35, 21, 7]
+?limit=4&printer_id=1: [48, 34, 20, 6]
+?printer_id=9: []
+?limit=0
+422 {"detail":[{"type":"greater_than_equal","loc":["query","limit"],"msg":"Input should be greater than or equal to 1"}]}
+
+?limit=201
+422 {"detail":[{"type":"less_than_equal","loc":["query","limit"],"msg":"Input should be less than or equal to 200"}]}
+
+?limit=x&printer_id=y
+422 {"detail":[{"type":"int_parsing","loc":["query","printer_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"int_parsing","loc":["query","limit"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+?limit=
+422 {"detail":[{"type":"int_parsing","loc":["query","limit"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+?printer_id=
+422 {"detail":[{"type":"int_parsing","loc":["query","printer_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}

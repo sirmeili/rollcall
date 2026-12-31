@@ -1,0 +1,108 @@
+---
+source: tests/print_job_fixes.rs
+expression: said
+---
+100 g of 5
+200 [{"spool_id":5,"product_name":"Almost black","color_rgba":"020202FF","used_g":100,"source":"admin","ams_g":null,"estimate_g":null,"corrected_by":"editor","corrected_at":"<now>"},{"spool_id":3,"product_name":"Shop red","color_rgba":"c12e1fff","used_g":null,"source":"unknown","ams_g":null,"estimate_g":null,"corrected_by":null,"corrected_at":null}]
+
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 300, 2: 101
+  taken -
+  jobs 1 finished
+  used 1 of spool 5: ams - estimate - by hand 100 by 1 applied 100, 1 of spool 3: ams - estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 0
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+
+90 g of 5
+200 [{"spool_id":5,"product_name":"Almost black","color_rgba":"020202FF","used_g":90,"source":"admin","ams_g":null,"estimate_g":null,"corrected_by":"editor","corrected_at":"<now>"},{"spool_id":3,"product_name":"Shop red","color_rgba":"c12e1fff","used_g":null,"source":"unknown","ams_g":null,"estimate_g":null,"corrected_by":null,"corrected_at":null}]
+
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 300, 2: 101
+  taken -
+  jobs 1 finished
+  used 1 of spool 5: ams - estimate - by hand 90 by 1 applied 90, 1 of spool 3: ams - estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 10
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+
+0 g of 5
+200 [{"spool_id":5,"product_name":"Almost black","color_rgba":"020202FF","used_g":0,"source":"admin","ams_g":null,"estimate_g":null,"corrected_by":"editor","corrected_at":"<now>"},{"spool_id":3,"product_name":"Shop red","color_rgba":"c12e1fff","used_g":null,"source":"unknown","ams_g":null,"estimate_g":null,"corrected_by":null,"corrected_at":null}]
+
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 300, 2: 101
+  taken -
+  jobs 1 finished
+  used 1 of spool 5: ams - estimate - by hand 0 by 1 applied 0, 1 of spool 3: ams - estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 100
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+
+10000 g of 5
+200 [{"spool_id":5,"product_name":"Almost black","color_rgba":"020202FF","used_g":10000,"source":"admin","ams_g":null,"estimate_g":null,"corrected_by":"editor","corrected_at":"<now>"},{"spool_id":3,"product_name":"Shop red","color_rgba":"c12e1fff","used_g":null,"source":"unknown","ams_g":null,"estimate_g":null,"corrected_by":null,"corrected_at":null}]
+
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 300, 2: 101
+  taken -
+  jobs 1 finished
+  used 1 of spool 5: ams - estimate - by hand 10000 by 1 applied 10000, 1 of spool 3: ams - estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 0
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+
+0 g of 5
+200 [{"spool_id":5,"product_name":"Almost black","color_rgba":"020202FF","used_g":0,"source":"admin","ams_g":null,"estimate_g":null,"corrected_by":"editor","corrected_at":"<now>"},{"spool_id":3,"product_name":"Shop red","color_rgba":"c12e1fff","used_g":null,"source":"unknown","ams_g":null,"estimate_g":null,"corrected_by":null,"corrected_at":null}]
+
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 300, 2: 101
+  taken -
+  jobs 1 finished
+  used 1 of spool 5: ams - estimate - by hand 0 by 1 applied 0, 1 of spool 3: ams - estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+
+40 g of 3
+200 [{"spool_id":5,"product_name":"Almost black","color_rgba":"020202FF","used_g":0,"source":"admin","ams_g":null,"estimate_g":null,"corrected_by":"editor","corrected_at":"<now>"},{"spool_id":3,"product_name":"Shop red","color_rgba":"c12e1fff","used_g":40,"source":"admin","ams_g":null,"estimate_g":null,"corrected_by":"editor","corrected_at":"<now>"}]
+
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 300, 2: 101
+  taken -
+  jobs 1 finished
+  used 1 of spool 5: ams - estimate - by hand 0 by 1 applied 0, 1 of spool 3: ams - estimate - by hand 40 by 1 applied 40
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+
+0 g of 3
+200 [{"spool_id":5,"product_name":"Almost black","color_rgba":"020202FF","used_g":0,"source":"admin","ams_g":null,"estimate_g":null,"corrected_by":"editor","corrected_at":"<now>"},{"spool_id":3,"product_name":"Shop red","color_rgba":"c12e1fff","used_g":0,"source":"admin","ams_g":null,"estimate_g":null,"corrected_by":"editor","corrected_at":"<now>"}]
+
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 300, 2: 101
+  taken -
+  jobs 1 finished
+  used 1 of spool 5: ams - estimate - by hand 0 by 1 applied 0, 1 of spool 3: ams - estimate - by hand 0 by 1 applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
