@@ -20,6 +20,12 @@ fn ending(color_rgba: &str) -> String {
     format!(" #{color}")
 }
 
+/// Whether a name ends as a default one does. One that a person typed may, too.
+fn is_default(name: &str, color_rgba: &str) -> bool {
+    let ending = ending(color_rgba).to_lowercase();
+    name.to_lowercase().ends_with(&ending)
+}
+
 /// A product just got its catalog color. If it still has the default name, from the color
 /// `color_rgba`, it is now called what the catalog calls it, such as `Hot Pink PLA Basic`.
 pub async fn name_after(
@@ -31,8 +37,7 @@ pub async fn name_after(
     let name = sqlx::query_scalar!("SELECT display_name FROM product WHERE id = ?", product)
         .fetch_one(&mut *database)
         .await?;
-    let ending = ending(color_rgba).to_lowercase();
-    if !name.to_lowercase().ends_with(&ending) {
+    if !is_default(&name, color_rgba) {
         return Ok(());
     }
     let name: String = format!("{} {}", linked.name, linked.line)
@@ -47,4 +52,35 @@ pub async fn name_after(
     .execute(database)
     .await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use rstest::rstest;
+
+    use super::is_default;
+
+    // The same examples as in the web app's tests (web/src/lib/product-names.test.ts) and the
+    // Python server's (server/tests/api/catalog/test_automatic_links.py).
+    #[rstest]
+    #[case("PLA Basic #FF5C8D", "FF5C8DFF", true)]
+    #[case("PLA #FFFFFF", "FFFFFFFF", true)]
+    #[case("PLA Basic #ff5c8d", "FF5C8DFF", true)]
+    #[case("PLA Basic #Ff5C8d", "ff5c8dff", true)]
+    #[case("My own name #FF5C8D", "FF5C8DFF", true)]
+    #[case("Hot Pink PLA Basic", "FF5C8DFF", false)]
+    #[case("PLA Basic #FF5C8E", "FF5C8DFF", false)]
+    #[case("PLA Basic #FF5C8", "FF5C8DFF", false)]
+    #[case("PLA Basic#FF5C8D", "FF5C8DFF", false)]
+    #[case("PLA Basic #FF5C8D ", "FF5C8DFF", false)]
+    #[case("PLA Basic #FF5C8DFF", "FF5C8DFF", false)]
+    #[case("PLA Basic #FF5C8D (spare)", "FF5C8DFF", false)]
+    #[case("#FF5C8D", "FF5C8DFF", false)]
+    fn a_default_name_ends_with_its_color(
+        #[case] name: &str,
+        #[case] color: &str,
+        #[case] is: bool,
+    ) {
+        assert_eq!(is_default(name, color), is);
+    }
 }
