@@ -1,5 +1,6 @@
-//! What people are told about requests: Editors and Admins of a new one, and the requester of
-//! most moves of theirs, and of photos that are added later. Who of them is told, and how, is up to `notifications/`.
+//! What people are told about requests: Editors and Admins of a new one, and the requester of most
+//! moves of theirs, and of photos that are added later. Who of them is told, and how, is up to
+//! `notifications/`.
 
 use jiff::civil::Date;
 use uuid::Uuid;
