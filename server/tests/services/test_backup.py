@@ -1,5 +1,5 @@
 """Nightly backups: the online backup, pruning to 14, and 03:00 in the time zone, with a
-fake clock."""
+fake clock. `rc-admin backup` is in Rust (`server-rs/tests/rc_admin.rs`)."""
 
 import logging
 import sqlite3
@@ -10,7 +10,6 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from rollcall.admin_cli import main as admin_main
 from rollcall.app_settings.crypto import key_file_for, read_or_create_key_file
 from rollcall.app_settings.offline import database_file
 from rollcall.config import Settings
@@ -18,7 +17,6 @@ from rollcall.main import _backups, create_app
 from rollcall.services.backup import (
     CHECK_SECONDS,
     KEEP,
-    NAME,
     BackupScheduler,
     backup_database,
     backup_name,
@@ -305,7 +303,7 @@ def test_start_and_stop_run_a_real_thread(tmp_path: Path) -> None:
     assert not scheduler._thread.is_alive()  # noqa: SLF001
 
 
-# --- The server and rc-admin ----------------------------------------------------------------
+# --- The server ----------------------------------------------------------------------------
 
 
 def test_the_server_runs_backups_only_with_a_backup_dir(
@@ -357,65 +355,7 @@ def test_a_nightly_backup_never_copies_the_settings_key(tmp_path: Path, db_url: 
     assert [p.name for p in (tmp_path / "b").iterdir()] == ["rollcall-20261110T030000Z.db"]
 
 
-def test_ft_admin_backup_never_copies_the_settings_key(tmp_path: Path, db_url: str) -> None:
-    _key_beside(db_url)
-    settings = Settings(database_url=db_url, backup_dir=tmp_path / "b", _env_file=None)
-
-    assert admin_main(["backup"], settings=settings) == 0
-
-    files = list((tmp_path / "b").iterdir())
-    assert len(files) == 1
-    assert NAME.fullmatch(files[0].name)
-
-
 def test_in_memory_databases_are_not_backed_up(tmp_path: Path) -> None:
     settings = Settings(database_url="sqlite://", backup_dir=tmp_path, _env_file=None)
 
     assert _backups(settings, None) is None  # type: ignore[arg-type]
-
-
-def test_ft_admin_backup_writes_one_now(
-    tmp_path: Path, db_url: str, capsys: pytest.CaptureFixture[str]
-) -> None:
-    settings = Settings(database_url=db_url, backup_dir=tmp_path / "b", _env_file=None)
-
-    assert admin_main(["backup"], settings=settings) == 0
-
-    assert "backup written" in capsys.readouterr().out
-    assert len(backups(tmp_path / "b")) == 1
-
-
-@pytest.mark.parametrize("problem", ["no backup dir", "no database file", "in memory"])
-def test_ft_admin_backup_needs_a_folder_and_a_database(
-    tmp_path: Path, db_url: str, problem: str, capsys: pytest.CaptureFixture[str]
-) -> None:
-    if problem == "no backup dir":
-        settings = Settings(database_url=db_url, _env_file=None)
-    elif problem == "in memory":
-        settings = Settings(database_url="sqlite://", backup_dir=tmp_path, _env_file=None)
-    else:
-        url = f"sqlite:///{(tmp_path / 'missing.db').as_posix()}"
-        settings = Settings(database_url=url, backup_dir=tmp_path, _env_file=None)
-
-    assert admin_main(["backup"], settings=settings) == 1
-    assert "set BACKUP_DIR" in capsys.readouterr().err
-
-
-def test_ft_admin_backup_first_after_the_upgrade_moves_filament_db(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    _database(tmp_path / "filament.db", rows=4)
-    url = f"sqlite:///{(tmp_path / 'rollcall.db').as_posix()}"
-    settings = Settings(database_url=url, backup_dir=tmp_path / "b", _env_file=None)
-
-    assert admin_main(["backup"], settings=settings) == 0
-
-    assert "backup written" in capsys.readouterr().out
-    assert not (tmp_path / "filament.db").exists()
-    with sqlite3.connect(tmp_path / "rollcall.db") as db:
-        assert db.execute("SELECT count(*) FROM spool").fetchone() == (4,)
-    db.close()
-    [backup] = backups(tmp_path / "b")
-    with sqlite3.connect(backup) as db:
-        assert db.execute("SELECT count(*) FROM spool").fetchone() == (4,)
-    db.close()

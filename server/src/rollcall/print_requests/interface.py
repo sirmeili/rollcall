@@ -12,9 +12,6 @@ sends their model files, changes their photos, sets their priority, their job co
 next to print, fixes their print jobs and has their collections (ADR-0031). It also reads and
 moves requests and changes their holds, as this does for the MCP tools: a change to one of those
 is made in both.
-
-The command line has no HTTP request or caller: access to the server's shell is its
-permission. It reads every stored 3MF again through `reparse_model_files`, which commits.
 """
 
 from rollcall.print_requests.changing_holds import ChangingHolds
@@ -25,7 +22,6 @@ from rollcall.print_requests.parts import Clock, Parts
 from rollcall.print_requests.read import Tab
 from rollcall.print_requests.reading import Reading
 from rollcall.print_requests.refused import Kind, Refused
-from rollcall.print_requests.reparse import Reparsed, reparse_model_files
 from rollcall.print_requests.suggestions import SuggestedDetails
 from rollcall.print_requests.usage_views import SpoolUsage
 from rollcall.print_requests.views import (
@@ -76,7 +72,6 @@ __all__ = [
     "RequestDetail",
     "RequestJob",
     "RequestRow",
-    "Reparsed",
     "Requester",
     "ShoppingStage",
     "SimilarColor",
@@ -85,5 +80,4 @@ __all__ = [
     "Swatch",
     "Tab",
     "files_dir",
-    "reparse_model_files",
 ]

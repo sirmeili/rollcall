@@ -2,7 +2,6 @@ import secrets
 from datetime import datetime, timedelta
 
 import pytest
-from argon2 import PasswordHasher
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -14,11 +13,9 @@ from rollcall.services.accounts import (
     AccountError,
     UsernameTaken,
     create_user,
-    end_sessions,
     find_session,
     hash_session_token,
     normalize_username,
-    set_password,
 )
 
 PASSWORD = "correct horse battery"  # noqa: S105 - test value
@@ -68,31 +65,6 @@ def test_usernames_are_unique_regardless_of_case(session: Session) -> None:
 
     with pytest.raises(UsernameTaken):
         create_user(session, "ALICE", PASSWORD, Role.VIEWER)
-
-
-def test_set_password_ends_the_users_sessions(session: Session) -> None:
-    user = create_user(session, "alice", PASSWORD, Role.VIEWER)
-    now = utcnow()
-    start_session(session, user, 30, now)
-    start_session(session, user, 30, now)
-    session.flush()
-    before = user.password_changed_at
-
-    set_password(session, user, "another long password")
-
-    assert session.scalars(select(UserSession)).all() == []
-    assert user.password_changed_at >= before
-    assert PasswordHasher().verify(user.password_hash, "another long password")
-
-
-def test_end_sessions_ends_all(session: Session) -> None:
-    user = create_user(session, "alice", PASSWORD, Role.VIEWER)
-    start_session(session, user, 30, utcnow())
-    session.flush()
-
-    end_sessions(session, user)
-
-    assert user.sessions == []
 
 
 def test_a_session_is_found_by_its_token(session: Session) -> None:

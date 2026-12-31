@@ -5,9 +5,7 @@ over a 1.4.0 database, before it starts this server. So this server only checks,
 changes them.
 """
 
-import os
 import sqlite3
-import subprocess
 from contextlib import closing
 from pathlib import Path
 
@@ -30,21 +28,6 @@ def check_schema(database_url: str) -> None:
             f"the database {make_url(database_url).database} is not ready: start the server with"
             " its front door, `rollcall`, which makes the database or brings it up to date"
         )
-
-
-def prepare_schema(database_url: str) -> None:
-    """For the command line, which may be used before the server's first start: have the front
-    door bring the database up to date, if it isn't. It says itself why it can't."""
-    if _is_ready(database_url):
-        return
-    environment = {**os.environ, "DATABASE_URL": database_url}
-    try:
-        subprocess.run(["rollcall", "--migrate-only"], env=environment, check=True)  # noqa: S607 - on the image's PATH
-    except FileNotFoundError:
-        pass  # Development without the front door.
-    except subprocess.CalledProcessError as error:
-        raise DatabaseNotReady("the database could not be brought up to date") from error
-    check_schema(database_url)
 
 
 def _is_ready(database_url: str) -> bool:

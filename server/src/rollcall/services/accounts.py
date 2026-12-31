@@ -1,16 +1,16 @@
-"""User accounts for `rc-admin`, and browser sessions. Signing in and the web app's account pages
-are in the Rust front door (`server-rs/src/accounts/`)."""
+"""User accounts, made for tests and the browser tests' seed, and browser sessions. Signing in,
+the web app's account pages and `rc-admin` are in the Rust front door
+(`server-rs/src/accounts/`, `server-rs/src/tools/rc_admin/`)."""
 
 import hashlib
 import re
 from datetime import datetime, timedelta
 
 from argon2 import PasswordHasher
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from rollcall.db.models import User, UserSession
-from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
 
 MIN_PASSWORD = 12
@@ -60,18 +60,6 @@ def create_user(
     session.add(user)
     session.flush()
     return user
-
-
-def set_password(session: Session, user: User, password: str) -> None:
-    """Change a password and end the user's sessions."""
-    user.password_hash = hash_password(password)
-    user.password_changed_at = utcnow()
-    end_sessions(session, user)
-
-
-def end_sessions(session: Session, user: User) -> None:
-    session.execute(delete(UserSession).where(UserSession.user_id == user.id))
-    session.expire(user, ["sessions"])
 
 
 # --- Sessions ----------------------------------------------------------------------------
