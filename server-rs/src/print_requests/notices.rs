@@ -1,5 +1,6 @@
-//! What people are told about requests: Editors and Admins of a new one, and the requester of
-//! most moves of theirs. Who of them is told, and how, is up to `notifications/`.
+//! What people are told about requests: Editors and Admins of a new one, and the requester of most
+//! moves of theirs, and of photos that are added later. Who of them is told, and how, is up to
+//! `notifications/`.
 
 use jiff::civil::Date;
 use uuid::Uuid;
@@ -83,6 +84,28 @@ pub async fn moved(app: &App, request: &PrintRequest, moved: &Moved) {
         photos: files::read_those_there(app, moved.photos.iter().map(|it| &it.email_name)),
         phone_photo: moved.photos.first().map(|it| photo_path(request, it.id)),
         actor: moved.by,
+        requester: Some(request.requester_id),
+    };
+    send(app, &notification).await;
+}
+
+/// Tell the requester of photos that this user added after the print was Done.
+pub async fn new_photos(app: &App, request: &PrintRequest, user: i64, photos: &[Photo]) {
+    let shown = files::read_those_there(app, photos.iter().map(|it| &it.email_name));
+    if shown.is_empty() {
+        return;
+    }
+    let title = &request.title;
+    let notification = Notification {
+        kind: Kind::NewPhoto,
+        subject: format!("New photo of your print: {}", on_one_line(title)),
+        sentence: format!("A new photo of your print \"{title}\" was added."),
+        path: path_of(request),
+        link_text: "Open the request",
+        details: Vec::new(),
+        photos: shown,
+        phone_photo: photos.first().map(|it| photo_path(request, it.id)),
+        actor: Some(user),
         requester: Some(request.requester_id),
     };
     send(app, &notification).await;

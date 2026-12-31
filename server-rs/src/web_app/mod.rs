@@ -8,7 +8,6 @@
 
 mod file;
 mod policy;
-mod ranges;
 
 use std::collections::HashMap;
 use std::io;
@@ -22,7 +21,7 @@ use axum::http::header::{
 use axum::response::{IntoResponse, Response};
 
 use crate::answers::{Failure, wrong_method};
-use file::File;
+pub use file::File;
 
 /// The folder with the built scripts, styles and fonts.
 const ASSETS: &str = "/_app/";

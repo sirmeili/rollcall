@@ -1,0 +1,14 @@
+---
+source: tests/request_photos.rs
+expression: said
+---
+submitted: Photos can be added or removed only while the request is Done or Picked Up.
+approved: Photos can be added or removed only while the request is Done or Picked Up.
+waiting_on_filament: Photos can be added or removed only while the request is Done or Picked Up.
+queued: Photos can be added or removed only while the request is Done or Picked Up.
+printing: Photos can be added or removed only while the request is Done or Picked Up.
+done: 200
+picked_up: 200
+rejected: Photos can be added or removed only while the request is Done or Picked Up.
+cancelled: Photos can be added or removed only while the request is Done or Picked Up.
+failed: Photos can be added or removed only while the request is Done or Picked Up.

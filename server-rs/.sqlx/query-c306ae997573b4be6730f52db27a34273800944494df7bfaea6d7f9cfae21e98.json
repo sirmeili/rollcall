@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO request_upload\n                 (id, user_id, stored_name, file_name, size, sha256, kind, model_details,\n                  created_at)\n             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": []
+  },
+  "hash": "c306ae997573b4be6730f52db27a34273800944494df7bfaea6d7f9cfae21e98"
+}

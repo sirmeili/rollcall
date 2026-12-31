@@ -1,5 +1,6 @@
 //! Reading the JSON body of a request that changes something.
 
+use axum::body::{Body, Bytes};
 use axum::extract::{FromRequest, FromRequestParts, Request};
 use axum::http::header::CONTENT_TYPE;
 use axum::http::{HeaderMap, StatusCode};
@@ -41,8 +42,7 @@ impl<C: FromRequestParts<App, Rejection = Failure>> FromRequest<App> for Sent<C>
 
     async fn from_request(request: Request, app: &App) -> Result<Self, Failure> {
         let (mut head, body) = request.into_parts();
-        let body = Limited::new(body, LARGEST_BODY).collect().await;
-        let body = body.map_err(not_whole)?.to_bytes();
+        let body = read_body(body, LARGEST_BODY).await?;
         let body = if body.is_empty() {
             None
         } else if is_json(&head.headers) {
@@ -56,6 +56,12 @@ impl<C: FromRequestParts<App, Rejection = Failure>> FromRequest<App> for Sent<C>
         let fields = Fields::of_body(body);
         Ok(Self { caller, fields })
     }
+}
+
+/// The whole body, unless it is larger than `most` bytes.
+pub async fn read_body(body: Body, most: usize) -> Result<Bytes, Failure> {
+    let body = Limited::new(body, most).collect().await;
+    Ok(body.map_err(not_whole)?.to_bytes())
 }
 
 fn not_whole(error: Box<dyn std::error::Error + Send + Sync>) -> Failure {

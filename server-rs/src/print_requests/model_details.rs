@@ -1,67 +1,90 @@
 //! What was read from a model file when it was uploaded: its plates, filaments and parts. It is
-//! stored as JSON.
+//! stored as JSON. `model_reader/` reads it from the file.
 
 use std::collections::HashSet;
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::answers::Failure;
 use crate::catalog::{Similar, Stock};
+use crate::python;
+
+/// Raise this when the reader reads something else than before, so that what an older one read can
+/// be found.
+pub const READER_VERSION: i64 = 1;
 
 #[derive(Deserialize, Serialize)]
 pub struct ModelDetails {
     /// Which version of the reader read them.
-    parser_version: i64,
-    slicer: Option<Slicer>,
+    pub parser_version: i64,
+    pub slicer: Option<Slicer>,
     /// Whether the slicer's grams and time are in the file.
-    sliced: bool,
-    plates: Vec<Plate>,
-    model_filaments: Vec<ModelFilament>,
-    parts: Vec<Part>,
+    pub sliced: bool,
+    pub plates: Vec<Plate>,
+    pub model_filaments: Vec<ModelFilament>,
+    pub parts: Vec<Part>,
     /// What couldn't be read, or isn't in the file.
-    warnings: Vec<String>,
+    pub warnings: Vec<String>,
 }
 
 #[derive(Deserialize, Serialize)]
-struct Slicer {
-    name: String,
-    version: Option<String>,
+pub struct Slicer {
+    pub name: String,
+    pub version: Option<String>,
 }
 
 #[derive(Deserialize, Serialize)]
-struct Plate {
-    number: i64,
-    seconds: Option<i64>,
-    grams: Option<i64>,
-    objects: Vec<String>,
+pub struct Plate {
+    pub number: i64,
+    pub seconds: Option<i64>,
+    pub grams: Option<i64>,
+    pub objects: Vec<String>,
 }
 
 #[derive(Deserialize, Serialize)]
-struct ModelFilament {
+pub struct ModelFilament {
     /// What the file calls it, from 1.
-    number: i64,
+    pub number: i64,
     #[serde(rename = "type")]
-    material: Option<String>,
+    pub material: Option<String>,
     /// RRGGBB.
-    color: Option<String>,
-    grams: Option<i64>,
+    pub color: Option<String>,
+    pub grams: Option<i64>,
     /// The products in stock that look like it. Not stored.
     #[serde(default, skip_deserializing)]
-    similar: Vec<Similar>,
+    pub similar: Vec<Similar>,
 }
 
 #[derive(Deserialize, Serialize)]
-struct Part {
-    name: String,
-    plate: i64,
-    model_filament: i64,
+pub struct Part {
+    pub name: String,
+    pub plate: i64,
+    pub model_filament: i64,
 }
 
 impl ModelDetails {
     /// None: there is no file, it is an STL, or it was saved before files were read.
     pub fn read(stored: Option<&str>) -> Result<Option<Self>, Failure> {
         from_json(stored)
+    }
+
+    /// As it is stored: as the Python server writes it, and without what is in stock now.
+    pub fn to_stored(&self) -> Result<String, Failure> {
+        let unlikely = |error| Failure::broken("a model file's details", error);
+        let mut stored = serde_json::to_value(self).map_err(unlikely)?;
+        if let Some(filaments) = stored["model_filaments"].as_array_mut() {
+            for filament in filaments.iter_mut().filter_map(Value::as_object_mut) {
+                filament.shift_remove("similar");
+            }
+        }
+        if let Some(fields) = stored.as_object_mut()
+            && let Some(version) = fields.shift_remove("parser_version")
+        {
+            fields.insert("parser_version".to_owned(), version);
+        }
+        Ok(python::json(&stored))
     }
 
     pub fn filament_numbers(&self) -> HashSet<i64> {

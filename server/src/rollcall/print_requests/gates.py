@@ -12,7 +12,6 @@ from typing import Literal
 from sqlalchemy.orm import Session
 
 from rollcall.auth import Principal
-from rollcall.print_requests import photos
 from rollcall.print_requests.access import (
     NOT_A_REQUESTER,
     acts_for_staff,
@@ -42,8 +41,6 @@ class Gate(Enum):
     MOVE = "move"
     # Change a request's holds: an Editor or Admin, signed in or by machine token.
     HOLDS = "holds"
-    # Upload, add or remove photos: a signed-in Editor or Admin.
-    PHOTOS = "photos"
     # Fix a request's print jobs (link, unlink, correct a result), or correct what a print job
     # used: a signed-in Editor or Admin.
     PRINTING = "printing"
@@ -53,7 +50,7 @@ class Gate(Enum):
 
 
 # The gates that let only signed-in people through, so a caller who passes one has a user.
-PersonGate = Literal[Gate.SUBMIT, Gate.PHOTOS, Gate.PRINTING, Gate.COLLECT]
+PersonGate = Literal[Gate.SUBMIT, Gate.PRINTING, Gate.COLLECT]
 
 
 # A check, and the refusal's message when the caller fails it.
@@ -87,14 +84,13 @@ def _collects(_: Session, caller: Principal) -> bool:
 _OPEN: Check = (_opens, NO_ACCESS)
 
 # In order: the first a caller fails is the refusal they get. An Editor or Admin, signed in
-# or by machine token, always may open the Requests pages, so HOLDS, PHOTOS and PRINTING
+# or by machine token, always may open the Requests pages, so HOLDS and PRINTING
 # refuse with their own message first.
 CHECKS: dict[Gate, list[Check]] = {
     Gate.OPEN: [_OPEN],
     Gate.SUBMIT: [(_requester, NOT_A_REQUESTER)],
     Gate.MOVE: [_OPEN, (_mover, NOT_YOURS_TO_MOVE)],
     Gate.HOLDS: [(_acts_for_staff, HOLDS_EDITORS_ONLY), _OPEN],
-    Gate.PHOTOS: [(_runs_printing, photos.EDITORS_ONLY), _OPEN],
     Gate.PRINTING: [(_runs_printing, PRINTING_EDITORS_ONLY), _OPEN],
     Gate.COLLECT: [(_collects, NOT_A_COLLECTOR)],
 }

@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT stored_name, email_stored_name, file_name FROM request_photo\n             WHERE id = ? AND request_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "stored_name",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "request_photo",
+            "name": "stored_name"
+          }
+        }
+      },
+      {
+        "name": "email_stored_name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "request_photo",
+            "name": "email_stored_name"
+          }
+        }
+      },
+      {
+        "name": "file_name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "request_photo",
+            "name": "file_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "24d7fcea90f132a5cc636accf40c45e0d386973201c4b42a13452acb84eda32f"
+}

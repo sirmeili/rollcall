@@ -1,0 +1,62 @@
+---
+source: tests/request_photos.rs
+expression: "[&answer[\"photos\"], &answer[\"history\"]]"
+---
+[
+  [
+    {
+      "id": "<id>",
+      "name": "done.jpg",
+      "uploaded_at": "<uploaded_at>"
+    },
+    {
+      "id": "<id>",
+      "name": "picked_up.jpg",
+      "uploaded_at": "<uploaded_at>"
+    }
+  ],
+  [
+    {
+      "kind": "photo_added",
+      "username": "editor",
+      "token_name": null,
+      "at": "<at>",
+      "fields": null,
+      "from_value": null,
+      "to_value": null,
+      "note": "picked_up.jpg",
+      "automatic": false,
+      "printer_name": null,
+      "from_collection": null,
+      "to_collection": null
+    },
+    {
+      "kind": "photo_added",
+      "username": "editor",
+      "token_name": null,
+      "at": "<at>",
+      "fields": null,
+      "from_value": null,
+      "to_value": null,
+      "note": "done.jpg",
+      "automatic": false,
+      "printer_name": null,
+      "from_collection": null,
+      "to_collection": null
+    },
+    {
+      "kind": "submitted",
+      "username": "rita",
+      "token_name": null,
+      "at": "<at>",
+      "fields": null,
+      "from_value": null,
+      "to_value": null,
+      "note": null,
+      "automatic": false,
+      "printer_name": null,
+      "from_collection": null,
+      "to_collection": null
+    }
+  ]
+]

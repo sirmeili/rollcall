@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM request_photo WHERE request_id IS NULL AND uploaded_at < ?\n         RETURNING stored_name, email_stored_name",
+  "describe": {
+    "columns": [
+      {
+        "name": "stored_name",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "request_photo",
+            "name": "stored_name"
+          }
+        }
+      },
+      {
+        "name": "email_stored_name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "request_photo",
+            "name": "email_stored_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "990197278be4d9d4ade4eddc4d79c6321e112b8e94fce2c9ae1fbb5ce0a585d7"
+}

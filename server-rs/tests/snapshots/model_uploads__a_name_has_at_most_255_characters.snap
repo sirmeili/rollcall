@@ -1,0 +1,6 @@
+---
+source: tests/model_uploads.rs
+expression: "told(\"one more\", &refused)"
+---
+one more
+422 {"detail":[{"type":"string_too_long","loc":["query","name"],"msg":"String should have at most 255 characters"}]}

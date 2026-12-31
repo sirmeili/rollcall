@@ -10,19 +10,24 @@
 //! - Reading: `list.rs`, and `detail.rs` for one request, with its filaments (`shown_choices.rs`),
 //!   print jobs (`print_jobs.rs`), model file (`model_details.rs`), photos and history.
 //! - Asking: `submit.rs` and `edit.rs`, with the rules in `rules.rs` and `choices.rs`.
+//! - Model files: `uploading.rs` receives one, and `upload.rs` gives it to a request. What it is, is
+//!   for `model_kind.rs` to say, and `model_reader/` reads the details of a 3MF. `download.rs` sends
+//!   it back, and `reread.rs` reads those that are stored once more. `files.rs` has their folder.
 //! - Moving one along: `pipeline.rs` says who makes which move, and `moves.rs` does what goes with
 //!   it. `holds_by_hand.rs` changes what a request holds, and `printing.rs` where it is printed.
+//! - Photos of the print: `photo_routes.rs`, and `photos.rs` for what is stored.
 //! - `notices.rs`: what people are told.
 //!
-//! Uploads, photos on their own, collections, and what is done with print jobs are still routes of
-//! the Python server (`print_requests/`). It also has what is here, for its MCP tools and for what
-//! the printers do. A change to one is made in both.
+//! Collections, and what is done with print jobs, are still routes of the Python server
+//! (`print_requests/`). It also has what is here, for its MCP tools and for what the printers do. A
+//! change to one is made in both.
 
 mod access;
 mod active;
 mod choices;
 mod collections;
 mod detail;
+mod download;
 mod edit;
 mod files;
 mod for_inventory;
@@ -31,29 +36,42 @@ mod history;
 mod holds_by_hand;
 mod list;
 mod model_details;
+mod model_kind;
+mod model_reader;
 mod moves;
+mod names;
 mod needs;
 mod notices;
+mod partial;
+mod photo_routes;
 mod photos;
 mod pipeline;
 mod print_jobs;
 mod printing;
 mod reaction;
 mod request;
+mod reread;
 mod rules;
 mod shown_choices;
 mod status;
 mod submit;
 mod upload;
+mod uploading;
 
 // For the routes (app.rs).
 pub use detail::get_request;
+pub use download::download;
 pub use edit::{change_priority, edit};
 pub use holds_by_hand::{add_hold, change_hold, remove_hold, set_grams};
 pub use list::{count_requests, list_requests};
 pub use moves::move_request;
+pub use photo_routes::{add_photos, get_photo, remove_photo, upload_photo};
 pub use printing::{mark_next_to_print, set_job_count};
 pub use submit::submit;
+pub use uploading::upload;
+
+// For `rc-admin`.
+pub use reread::{Reread, reread_model_files};
 
 // For the stock, the shopping list, the stats and the accounts.
 pub use for_inventory::{HoldingRequest, has_requests, holding, owners_of_jobs};

@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id, file_stored_name AS \"stored_name!\" FROM print_request\n           WHERE file_kind = '3mf' AND file_stored_name IS NOT NULL\n           ORDER BY id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "stored_name!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "file_stored_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "d6e38424eda31df2b5955cefe64160c245a6e652cd02efdc719b30dfe1515494"
+}

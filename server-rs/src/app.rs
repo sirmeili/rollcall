@@ -34,8 +34,9 @@ use crate::health::get_health;
 use crate::inventory::{get_inventory, get_product};
 use crate::mail::{MailSender, get_status, send_test_email};
 use crate::print_requests::{
-    add_hold, change_hold, change_priority, count_requests, edit, get_request, list_requests,
-    mark_next_to_print, move_request, remove_hold, set_grams, set_job_count, submit,
+    add_hold, add_photos, change_hold, change_priority, count_requests, download, edit, get_photo,
+    get_request, list_requests, mark_next_to_print, move_request, remove_hold, remove_photo,
+    set_grams, set_job_count, submit, upload, upload_photo,
 };
 use crate::products::{add_product, list_products, update_product};
 use crate::push::{PushSender, VapidKeys, get_config, register, remove, send_test};
@@ -116,6 +117,10 @@ impl App {
         })
     }
 
+    pub(crate) fn clock(&self) -> Arc<dyn Clock> {
+        self.clock.clone()
+    }
+
     pub(crate) fn now(&self) -> Time {
         Time::of(self.clock.now())
     }
@@ -166,16 +171,6 @@ pub fn routes(app: App) -> Router {
         )
         .merge(shopping_list_routes())
         .merge(request_routes())
-        // Uploading is still the Python server's. For other methods, these two have the form of a
-        // request's path.
-        .route(
-            "/api/v1/requests/uploads",
-            route(get(get_request).patch(edit)).post(unrouted.clone()),
-        )
-        .route(
-            "/api/v1/requests/photo-uploads",
-            route(get(get_request).patch(edit)).post(unrouted.clone()),
-        )
         .route("/api/v1/auth/login", route_without_get(post(login)))
         .route("/api/v1/auth/logout", route_without_get(post(logout)))
         .route("/api/v1/auth/me", route(get(get_me).patch(update_me)))
@@ -371,6 +366,15 @@ fn request_routes() -> Router<App> {
             "/api/v1/requests/{request_id}",
             route(get(get_request).patch(edit)),
         )
+        // For other methods, this has the form of a request's path.
+        .route(
+            "/api/v1/requests/uploads",
+            route(get(get_request).patch(edit).post(upload)),
+        )
+        .route(
+            "/api/v1/requests/{request_id}/file",
+            read_only(get(download)),
+        )
         .route(
             "/api/v1/requests/{request_id}/priority",
             route_without_get(post(change_priority)),
@@ -398,6 +402,19 @@ fn request_routes() -> Router<App> {
         .route(
             "/api/v1/requests/{request_id}/holds/{hold_id}",
             route_without_get(put(change_hold).delete(remove_hold)),
+        )
+        // For other methods, this has the form of a request's path.
+        .route(
+            "/api/v1/requests/photo-uploads",
+            route(get(get_request).patch(edit).post(upload_photo)),
+        )
+        .route(
+            "/api/v1/requests/{request_id}/photos",
+            route_without_get(post(add_photos)),
+        )
+        .route(
+            "/api/v1/requests/{request_id}/photos/{photo_id}",
+            route(get(get_photo).delete(remove_photo)),
         )
 }
 

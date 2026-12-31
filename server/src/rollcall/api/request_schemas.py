@@ -23,9 +23,6 @@ from rollcall.domain.enums import (
     Priority,
     RequestStatus,
 )
-from rollcall.print_requests.interface import (
-    MAX_PHOTOS,
-)
 from rollcall.services.shopping_list import Stage
 
 # More than anyone would pick; it only stops absurd input.
@@ -45,8 +42,6 @@ class MoveIn(Strict):
     to_status: RequestStatus
     # A note, or the reason a move needs; trimmed, and checked against the move.
     note: str = ""
-    # Photo uploads to save with a move that takes photos (Done).
-    photo_ids: Annotated[list[UUID], Field(max_length=MAX_PHOTOS)] = []
     # Approve: the grams for each filament choice, by choice ID; checked by the move.
     grams: Annotated[dict[int, int], Field(max_length=MAX_CHOICES)] = {}
 
@@ -83,23 +78,12 @@ class MoveOut(BaseModel):
     photos: bool
 
 
-class PhotosIn(Strict):
-    """Photo uploads to save with a Done or Picked Up request."""
-
-    photo_ids: Annotated[list[UUID], Field(min_length=1, max_length=MAX_PHOTOS)]
-
-
 class PhotoOut(BaseModel):
     """A photo of the finished print. Its `id` names it in the photo's address."""
 
     id: UUID
     name: str
     uploaded_at: datetime
-
-
-class PhotoUploadOut(BaseModel):
-    id: UUID
-    name: str
 
 
 class RequesterOut(BaseModel):

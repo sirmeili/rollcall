@@ -4,13 +4,21 @@
 
 use std::fs;
 use std::io::ErrorKind;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::app::App;
 
-fn path(app: &App, stored_name: &str) -> PathBuf {
-    let folder = app.settings.database.with_file_name("request-files");
-    folder.join(stored_name)
+/// The folder of the files. It isn't there before the first upload.
+pub fn folder(app: &App) -> PathBuf {
+    folder_beside(&app.settings.database)
+}
+
+pub fn folder_beside(database: &Path) -> PathBuf {
+    database.with_file_name("request-files")
+}
+
+pub fn path(app: &App, stored_name: &str) -> PathBuf {
+    folder(app).join(stored_name)
 }
 
 pub fn is_there(app: &App, stored_name: &str) -> bool {
@@ -19,7 +27,11 @@ pub fn is_there(app: &App, stored_name: &str) -> bool {
 
 /// Delete one that no request has any more. Do this after the change is committed.
 pub fn delete(app: &App, stored_name: &str) {
-    if let Err(error) = fs::remove_file(path(app, stored_name))
+    delete_at(&path(app, stored_name));
+}
+
+pub fn delete_at(path: &Path) {
+    if let Err(error) = fs::remove_file(path)
         && error.kind() != ErrorKind::NotFound
     {
         eprintln!("rollcall: a request's old file couldn't be deleted: {error}");

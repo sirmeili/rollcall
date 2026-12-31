@@ -11,9 +11,7 @@ from rollcall.api import (
     print_jobs,
     printers,
     request_collections,
-    request_files,
     request_job_usage,
-    request_photos,
     request_print_jobs,
     requests,
 )
@@ -44,10 +42,9 @@ from rollcall.notifications.nearly_out import (
 from rollcall.notifications.notifier import Notifier
 from rollcall.poll import Poll
 from rollcall.print_requests import filament_retry, needs, printer_moves
-from rollcall.print_requests.files import MAX_MODEL_BYTES, ModelFiles, files_dir
+from rollcall.print_requests.files import ModelFiles, files_dir
 from rollcall.print_requests.interface import Clock, Parts
 from rollcall.print_requests.job_requests import JOB_REQUESTS
-from rollcall.print_requests.photos import MAX_PHOTO_BYTES, Photos
 from rollcall.print_requests.refused import Refused
 from rollcall.printer.manager import PrinterManager
 from rollcall.push.fcm import FCM_URL
@@ -147,7 +144,6 @@ def create_app(
             app.state.print_requests = Parts(
                 notifier=notifier,
                 model_files=app.state.model_files,
-                photos=Photos(app.state.model_files),
                 settings=store,
                 clock=Clock(store.time_zone),
             )
@@ -182,13 +178,7 @@ def create_app(
     app.state.request_needs_reader = needs.request_needs
     app.add_exception_handler(RequestValidationError, validation_error)
     app.add_exception_handler(Refused, requests.refused)
-    app.add_middleware(
-        BodySizeLimitMiddleware,
-        larger={
-            ("POST", API_PREFIX + request_files.UPLOAD_PATH): MAX_MODEL_BYTES,
-            ("POST", API_PREFIX + request_photos.PHOTO_UPLOAD_PATH): MAX_PHOTO_BYTES,
-        },
-    )
+    app.add_middleware(BodySizeLimitMiddleware)
     app.add_middleware(SessionRenewalMiddleware)
     # Added last, so it runs first: headers go on every response, including a 413.
     app.add_middleware(SecurityHeadersMiddleware)
@@ -196,9 +186,7 @@ def create_app(
         print_jobs,
         printers,
         app_settings,
-        request_files,
         request_job_usage,
-        request_photos,
         request_print_jobs,
         collections,
         request_collections,

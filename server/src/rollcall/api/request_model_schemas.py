@@ -1,7 +1,5 @@
 """What RollCall read from a request's 3MF, as the request routes show it."""
 
-from uuid import UUID
-
 from pydantic import BaseModel
 
 from rollcall.domain.enums import ModelFileKind
@@ -66,15 +64,6 @@ class ModelDetailsOut(BaseModel):
     parts: list[PartOut]
     # What couldn't be read, or isn't in the file.
     warnings: list[str]
-
-
-class UploadOut(BaseModel):
-    id: UUID
-    name: str
-    size: int
-    kind: ModelFileKind
-    # A 3MF's details; null for an STL. A 3MF whose model can't be read has just a warning.
-    details: ModelDetailsOut | None
 
 
 class SimilarOut(BaseModel):

@@ -1,0 +1,90 @@
+---
+source: tests/model_reading.rs
+expression: read_all(files).await
+---
+as it should be
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":true,"plates":[{"number":1,"seconds":60,"grams":4,"objects":[]},{"number":2,"seconds":62,"grams":1,"objects":["lid"]}],"model_filaments":[{"number":1,"type":"PLA","color":"8E9089","grams":3,"similar":[]},{"number":2,"type":"PETG","color":"000000","grams":2,"similar":[{"product_id":1,"name":"Black PLA Basic","hex":"000000","material":"PLA","delta_e":0.0,"sealed":1,"open":1,"different_material":true},{"product_id":4,"name":"Almost black","hex":"020202","material":"PETG","delta_e":0.3,"sealed":1,"open":0,"different_material":false}]}],"parts":[],"warnings":[]}
+
+small size
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["RollCall couldn't read this model's details."]}
+
+the same of the estimates
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":false,"plates":[{"number":1,"seconds":null,"grams":null,"objects":["box"]}],"model_filaments":[{"number":2,"type":null,"color":null,"grams":null,"similar":[]}],"parts":[{"name":"box.stl","plate":1,"model_filament":2}],"warnings":["Couldn't read the slicer's estimates: grams and time will be entered by hand."]}
+
+large size
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":true,"plates":[{"number":1,"seconds":60,"grams":4,"objects":[]},{"number":2,"seconds":62,"grams":1,"objects":["lid"]}],"model_filaments":[{"number":1,"type":"PLA","color":"8E9089","grams":3,"similar":[]},{"number":2,"type":"PETG","color":"000000","grams":2,"similar":[{"product_id":1,"name":"Black PLA Basic","hex":"000000","material":"PLA","delta_e":0.0,"sealed":1,"open":1,"different_material":true},{"product_id":4,"name":"Almost black","hex":"020202","material":"PETG","delta_e":0.3,"sealed":1,"open":0,"different_material":false}]}],"parts":[],"warnings":[]}
+
+the same of the estimates
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":true,"plates":[{"number":1,"seconds":60,"grams":4,"objects":[]},{"number":2,"seconds":62,"grams":1,"objects":["lid"]}],"model_filaments":[{"number":1,"type":"PLA","color":"8E9089","grams":3,"similar":[]},{"number":2,"type":"PETG","color":"000000","grams":2,"similar":[{"product_id":1,"name":"Black PLA Basic","hex":"000000","material":"PLA","delta_e":0.0,"sealed":1,"open":1,"different_material":true},{"product_id":4,"name":"Almost black","hex":"020202","material":"PETG","delta_e":0.3,"sealed":1,"open":0,"different_material":false}]}],"parts":[],"warnings":[]}
+
+small packed size
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["RollCall couldn't read this model's details."]}
+
+the same of the estimates
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":false,"plates":[{"number":1,"seconds":null,"grams":null,"objects":["box"]}],"model_filaments":[{"number":2,"type":null,"color":null,"grams":null,"similar":[]}],"parts":[{"name":"box.stl","plate":1,"model_filament":2}],"warnings":["Couldn't read the slicer's estimates: grams and time will be entered by hand."]}
+
+large packed size
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["RollCall couldn't read this model's details."]}
+
+the same of the estimates
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":false,"plates":[{"number":1,"seconds":null,"grams":null,"objects":["box"]}],"model_filaments":[{"number":2,"type":null,"color":null,"grams":null,"similar":[]}],"parts":[{"name":"box.stl","plate":1,"model_filament":2}],"warnings":["Couldn't read the slicer's estimates: grams and time will be entered by hand."]}
+
+another checksum
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["RollCall couldn't read this model's details."]}
+
+the same of the estimates
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":false,"plates":[{"number":1,"seconds":null,"grams":null,"objects":["box"]}],"model_filaments":[{"number":2,"type":null,"color":null,"grams":null,"similar":[]}],"parts":[{"name":"box.stl","plate":1,"model_filament":2}],"warnings":["Couldn't read the slicer's estimates: grams and time will be entered by hand."]}
+
+encrypted
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["RollCall couldn't read this model's details."]}
+
+the same of the estimates
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["RollCall couldn't read this model's details."]}
+
+strongly encrypted
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["RollCall couldn't read this model's details."]}
+
+the same of the estimates
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":false,"plates":[{"number":1,"seconds":null,"grams":null,"objects":["box"]}],"model_filaments":[{"number":2,"type":null,"color":null,"grams":null,"similar":[]}],"parts":[{"name":"box.stl","plate":1,"model_filament":2}],"warnings":["Couldn't read the slicer's estimates: grams and time will be entered by hand."]}
+
+a patch
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["RollCall couldn't read this model's details."]}
+
+the same of the estimates
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":false,"plates":[{"number":1,"seconds":null,"grams":null,"objects":["box"]}],"model_filaments":[{"number":2,"type":null,"color":null,"grams":null,"similar":[]}],"parts":[{"name":"box.stl","plate":1,"model_filament":2}],"warnings":["Couldn't read the slicer's estimates: grams and time will be entered by hand."]}
+
+an unknown compression
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["RollCall couldn't read this model's details."]}
+
+the same of the estimates
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":false,"plates":[{"number":1,"seconds":null,"grams":null,"objects":["box"]}],"model_filaments":[{"number":2,"type":null,"color":null,"grams":null,"similar":[]}],"parts":[{"name":"box.stl","plate":1,"model_filament":2}],"warnings":["Couldn't read the slicer's estimates: grams and time will be entered by hand."]}
+
+not compressed, it says
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["RollCall couldn't read this model's details."]}
+
+the same of the estimates
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":false,"plates":[{"number":1,"seconds":null,"grams":null,"objects":["box"]}],"model_filaments":[{"number":2,"type":null,"color":null,"grams":null,"similar":[]}],"parts":[{"name":"box.stl","plate":1,"model_filament":2}],"warnings":["Couldn't read the slicer's estimates: grams and time will be entered by hand."]}
+
+another name there
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["RollCall couldn't read this model's details."]}
+
+the same of the estimates
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":false,"plates":[{"number":1,"seconds":null,"grams":null,"objects":["box"]}],"model_filaments":[{"number":2,"type":null,"color":null,"grams":null,"similar":[]}],"parts":[{"name":"box.stl","plate":1,"model_filament":2}],"warnings":["Couldn't read the slicer's estimates: grams and time will be entered by hand."]}
+
+no entry there
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["RollCall couldn't read this model's details."]}
+
+the same of the estimates
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":false,"plates":[{"number":1,"seconds":null,"grams":null,"objects":["box"]}],"model_filaments":[{"number":2,"type":null,"color":null,"grams":null,"similar":[]}],"parts":[{"name":"box.stl","plate":1,"model_filament":2}],"warnings":["Couldn't read the slicer's estimates: grams and time will be entered by hand."]}
+
+a place outside the file
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["RollCall couldn't read this model's details."]}
+
+the same of the estimates
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":false,"plates":[{"number":1,"seconds":null,"grams":null,"objects":["box"]}],"model_filaments":[{"number":2,"type":null,"color":null,"grams":null,"similar":[]}],"parts":[{"name":"box.stl","plate":1,"model_filament":2}],"warnings":["Couldn't read the slicer's estimates: grams and time will be entered by hand."]}
+
+broken contents
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["RollCall couldn't read this model's details."]}
+
+the same of the estimates
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":false,"plates":[{"number":1,"seconds":null,"grams":null,"objects":["box"]}],"model_filaments":[{"number":2,"type":null,"color":null,"grams":null,"similar":[]}],"parts":[{"name":"box.stl","plate":1,"model_filament":2}],"warnings":["Couldn't read the slicer's estimates: grams and time will be entered by hand."]}

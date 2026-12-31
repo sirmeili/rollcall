@@ -1,5 +1,5 @@
-//! A model file that was uploaded and checked by the Python server's route, and waits for a
-//! request to be saved with it. One that waits for a day is deleted there.
+//! A model file that was uploaded and checked (`uploading.rs`), and waits for a request to be saved
+//! with it.
 
 use serde_json::Value;
 use uuid::Uuid;

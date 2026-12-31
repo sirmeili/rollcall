@@ -132,8 +132,11 @@ def _section_triggers(section: Section, checklist: Checklist) -> Triggers:
 
 
 def _dev_only(path: str, previous: str, candidate: str) -> bool:
-    """Whether the file's change touches only dev dependencies, so it triggers no section."""
-    return deps.dev_only(path, gitdiff.show(previous, path), gitdiff.show(candidate, path))
+    """Whether the file's change touches only dev dependencies, so it triggers no section. Only a
+    dependency file is read, since another may not be text."""
+    return deps.watches(path) and deps.dev_only(
+        path, gitdiff.show(previous, path), gitdiff.show(candidate, path)
+    )
 
 
 def _in_scope(step: Step, checklist: Checklist, fired: set[str], fired_own: set[int]) -> bool:

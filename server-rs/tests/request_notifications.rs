@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use support::fake_mail::{Email, FakeMail};
 use support::fake_push::FakePush;
 use support::phones::WebPushPhone;
+use support::pictures::{Picture, add, jpeg, jpeg_of, png, remove, uploaded};
 use support::requests::{
     APPROVED, CANCELLED, DONE, Desk, FAILED, PICKED_UP, PRINTING, QUEUED, REJECTED, SUBMITTED,
     WAITING,
@@ -328,6 +329,74 @@ async fn upload_photos(desk: &Desk) -> Vec<Value> {
     ids
 }
 
+/// One email for all that were added together, each in its small copy. The requester is told, also
+/// when they have it already and are no Requester any more.
+#[tokio::test]
+async fn a_new_photo_is_told_with_the_photo() {
+    let mail = FakeMail::start();
+    let desk = with_mail(&mail).await;
+    let id = desk
+        .submitted(json!({"title": "Tom & Jerry's\n\tlamp"}))
+        .await;
+    desk.put_in(id, DONE).await;
+    let large = uploaded(&desk, &desk.admin, "large.jpg", jpeg_of(25, 1)).await;
+    let small = uploaded(&desk, &desk.admin, "small.png", png(6)).await;
+
+    done(add(&desk, &desk.admin, id, &[&large, &small]).await);
+
+    let email = newest(&mail, 1).await;
+    let message = email.message();
+    let mut said = whole(&email);
+    let mut sizes = Vec::new();
+    for (number, image) in message.attachments().enumerate() {
+        said = said.replace(image.content_id().unwrap(), &format!("<id {number}>"));
+        assert!(image.is_content_type("image", "jpeg") && image.is_inline());
+        sizes.push(Picture::read(&image.decoded()).size);
+    }
+    assert_eq!(sizes, [(1024, 683), (32, 48)]);
+    assert_snapshot!(said);
+
+    desk.put_in(id, PICKED_UP).await;
+    desk.sql("UPDATE user SET requester = 0 WHERE username = 'rita'")
+        .await;
+    let later = uploaded(&desk, &desk.editor, "later.jpg", jpeg(1)).await;
+    done(add(&desk, &desk.editor, id, &[&later]).await);
+    assert_eq!(newest(&mail, 2).await.to, ["rita@example.com"]);
+}
+
+/// Not of one's own photo, nor of one that is removed or whose file has gone. It is a choice of
+/// its own, apart from the news about moves.
+#[tokio::test]
+async fn not_every_new_photo_is_told() {
+    let mail = FakeMail::start();
+    let desk = with_mail(&mail).await;
+    desk.sql(
+        "INSERT INTO notification_choice (user_id, kind, channel, \"on\") VALUES
+             (3, 'request_update', 'email', 0), (4, 'new_photo', 'email', 0);
+         UPDATE user SET requester = 1 WHERE username = 'admin'",
+    )
+    .await;
+    let hers = desk.submitted(json!({"title": "Hers"})).await;
+    let his = desk.submitted_by(&desk.sam, json!({"title": "His"})).await;
+    let own = desk
+        .submitted_by(&desk.admin, json!({"title": "Own"}))
+        .await;
+    for id in [his, own, hers] {
+        desk.put_in(id, DONE).await;
+        let photo = uploaded(&desk, &desk.admin, "a.jpg", jpeg(1)).await;
+        done(add(&desk, &desk.admin, id, &[&photo]).await);
+        done(remove(&desk, &desk.admin, id, &photo).await);
+    }
+    let photo = uploaded(&desk, &desk.admin, "a.jpg", jpeg(1)).await;
+    let folder = desk.shelf.server.program.folder.path();
+    fs::remove_dir_all(folder.join("request-files")).unwrap();
+    done(add(&desk, &desk.admin, hers, &[&photo]).await);
+    a_moment().await;
+
+    let subject = newest(&mail, 1).await.subject();
+    assert_eq!(subject, "New photo of your print: Hers");
+}
+
 // --- Phones ------------------------------------------------------------------------------------
 
 /// The same news, with the first photo.
@@ -365,6 +434,25 @@ async fn phones_are_told_the_same() {
     let body = json!({"photo_ids": [photos[1], photos[0]]});
     desk.moved(id, PRINTING, DONE, body).await;
     hear(&hers, 4).await;
+
+    // The first of those added later, too.
+    let later = uploaded(&desk, &desk.admin, "a.jpg", jpeg(1)).await;
+    let last = uploaded(&desk, &desk.admin, "b.jpg", jpeg(1)).await;
+    done(add(&desk, &desk.admin, id, &[&later, &last]).await);
+    let messages = {
+        wait_until("a message", || push.messages().len() >= 5).await;
+        push.messages()
+    };
+    let new_photo = hers.decrypt(&messages[4]);
+    assert_eq!(
+        new_photo,
+        json!({
+            "kind": "new_photo", "title": "New photo of your print: Lamp",
+            "text": "A new photo of your print \"Lamp\" was added.",
+            "path": format!("/requests/{id}"),
+            "photo": format!("/api/v1/requests/{id}/photos/{later}"),
+        })
+    );
 
     assert_snapshot!(said);
 }

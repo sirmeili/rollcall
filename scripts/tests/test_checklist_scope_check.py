@@ -37,6 +37,18 @@ def test_test_files_docs_and_other_files_that_trigger_nothing_pass(repo: ScopeRe
     assert result.stdout == "Every changed file is mapped in docs/checklist.toml.\n"
 
 
+def test_a_binary_file_is_mapped_without_being_read_as_text(repo: ScopeRepo) -> None:
+    photo = repo.root / "server/tests/data/photo.png"
+    photo.parent.mkdir(parents=True, exist_ok=True)
+    photo.write_bytes(b"\x89PNG\r\n\x1a\n\xff\xfe")
+    repo.tag("pr")
+
+    result = repo.check("v1.0.0", "pr")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout == "Every changed file is mapped in docs/checklist.toml.\n"
+
+
 def test_only_the_pull_request_s_own_changes_count(repo: ScopeRepo) -> None:
     repo.git("checkout", "--quiet", "-b", "pr")
     repo.write("server/src/rollcall/webapp.py", "APP = 1\n")

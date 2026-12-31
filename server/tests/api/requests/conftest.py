@@ -1,8 +1,7 @@
 """Print request tests: the server with a small catalog in its database, so
-filament choices can name catalog colors, and a model-file directory per test."""
+filament choices can name catalog colors."""
 
 from collections.abc import Iterator
-from pathlib import Path
 
 import catalog_rows
 import pytest
@@ -47,9 +46,3 @@ def token(client: TestClient) -> str:
 def db(app: FastAPI, client: TestClient) -> Iterator[Session]:
     with app.state.session_factory() as session:
         yield session
-
-
-@pytest.fixture
-def files_dir(db_url: str) -> Path:
-    """Where the server keeps model files: beside the database."""
-    return Path(db_url.removeprefix("sqlite:///")).parent / "request-files"
