@@ -25,7 +25,7 @@ use crate::headers::latin1;
 
 pub use role::Role;
 pub use sessions::{RenewedCookie, User, end_session, start_session};
-pub use tokens::{Device, new_machine_token};
+pub use tokens::{Device, new_device_token, new_machine_token};
 
 /// Every kind of caller.
 pub enum Caller {

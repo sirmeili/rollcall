@@ -55,17 +55,21 @@ impl WebPushPhone {
     /// Give it to a user, and register it. This writes to the database: the route that
     /// registers a phone rightly accepts only an https:// endpoint, and the fake has none.
     pub async fn register(&self, server: &Server, username: &str) {
+        server.sql(&self.registration(username)).await;
+    }
+
+    /// The SQL with which `register` does it.
+    pub fn registration(&self, username: &str) -> String {
         let (public_key, auth) = self.keys();
         let (id, endpoint) = (&self.id, self.endpoint());
-        add_device(server, id, username).await;
-        server
-            .sql(&format!(
-                "INSERT INTO push_endpoint
+        format!(
+            "{device};
+             INSERT INTO push_endpoint
                  (device_id, route, endpoint, p256dh, auth, registered_at, failures)
-                 VALUES ('{id}', 'web_push', '{endpoint}', '{public_key}', '{auth}', {now}, 0)",
-                now = time_from_now("+0 days"),
-            ))
-            .await;
+             VALUES ('{id}', 'web_push', '{endpoint}', '{public_key}', '{auth}', {now}, 0)",
+            device = new_device(id, username),
+            now = time_from_now("+0 days"),
+        )
     }
 
     /// The payload of a message to this phone (RFC 8291). Only a message encrypted for this
@@ -145,26 +149,28 @@ impl FcmPhone {
 
     /// Give it to a user, and register it.
     pub async fn register(&self, server: &Server, username: &str) {
+        server.sql(&self.registration(username)).await;
+    }
+
+    /// The SQL with which `register` does it.
+    pub fn registration(&self, username: &str) -> String {
         let Self { id, token } = self;
-        add_device(server, id, username).await;
-        server
-            .sql(&format!(
-                "INSERT INTO push_endpoint (device_id, route, endpoint, registered_at, failures)
-                 VALUES ('{id}', 'fcm', '{token}', {now}, 0)",
-                now = time_from_now("+0 days"),
-            ))
-            .await;
+        format!(
+            "{device};
+             INSERT INTO push_endpoint (device_id, route, endpoint, registered_at, failures)
+             VALUES ('{id}', 'fcm', '{token}', {now}, 0)",
+            device = new_device(id, username),
+            now = time_from_now("+0 days"),
+        )
     }
 }
 
-async fn add_device(server: &Server, id: &str, username: &str) {
-    server
-        .sql(&format!(
-            "INSERT INTO device (id, name, token_hash, created_at, user_id)
-             SELECT '{id}', 'Pixel 9', '{hash}', {now}, id FROM user
-             WHERE username = '{username}'",
-            hash = hash(id),
-            now = time_from_now("+0 days"),
-        ))
-        .await;
+fn new_device(id: &str, username: &str) -> String {
+    format!(
+        "INSERT INTO device (id, name, token_hash, created_at, user_id)
+         SELECT '{id}', 'Pixel 9', '{hash}', {now}, id FROM user
+         WHERE username = '{username}'",
+        hash = hash(id),
+        now = time_from_now("+0 days"),
+    )
 }

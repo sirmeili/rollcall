@@ -6,7 +6,14 @@ import json
 import time
 
 import pytest
-from api_helpers import CSRF, save_settings, signed_in
+from api_helpers import (
+    ADMIN_TOKEN,
+    BASE_URL,
+    LAN_CLIENT,
+    save_settings,
+    set_up_phone,
+    signed_in,
+)
 from fake_push_outbox import (
     FCM,
     FIREBASE,
@@ -18,11 +25,15 @@ from fake_push_outbox import (
 )
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from phone_helpers import endpoint_path, pushed, set_up_phone
+from phone_helpers import pushed, register_phone, send_now
+from pydantic import SecretStr
 from request_helpers import person, submitted
 from test_photos import jpeg, move, printing, uploaded_photo
 
+from rollcall.config import Settings
 from rollcall.domain.enums import Role
+from rollcall.main import create_app
+from rollcall.push.messages import Outcome, Result
 
 TITLE = "Lithophane lamp shade"
 SEND_URL = f"{FCM}rollcall-test/messages:send"
@@ -38,27 +49,18 @@ def account(client: TestClient) -> ServiceAccount:
 
 def fcm_phone(user: TestClient, token: str = "fcm-token_abc:123-XYZ") -> FcmPhone:  # noqa: S107
     phone = FcmPhone(token)
-    phone.device_id = set_up_phone(user)
-    response = user.put(endpoint_path(phone.device_id), json=phone.subscription(), headers=CSRF)
-    assert response.status_code == 200, response.text
-    assert response.json()["route"] == "fcm"
+    phone.device_id = set_up_phone(user)["id"]
+    register_phone(user.app, phone)  # type: ignore[arg-type]
     return phone
 
 
-def _test(user: TestClient, device_id: str) -> dict[str, object]:
-    return user.post(f"{endpoint_path(device_id)}/test", headers=CSRF).json()
-
-
-def test_a_phone_registers_its_fcm_token_and_gets_a_test_notification(
+def test_a_phone_with_an_fcm_token_is_sent_a_notification(
     app: FastAPI, client: TestClient, pushes: FakePushOutbox, account: ServiceAccount
 ) -> None:
     user = signed_in(app, Role.VIEWER)
     phone = fcm_phone(user)
 
-    assert _test(user, phone.device_id) == {
-        "ok": True,
-        "message": "Sent a test notification to this phone.",
-    }
+    assert send_now(app, phone.device_id).outcome == Outcome.SENT
 
     [message] = pushes.sent
     assert message.endpoint == SEND_URL
@@ -69,8 +71,8 @@ def test_a_phone_registers_its_fcm_token_and_gets_a_test_notification(
             "token": phone.token,
             "data": {
                 "kind": "test",
-                "title": "Test notification",
-                "text": "Phone notifications work on this phone.",
+                "title": "Title",
+                "text": "Text",
                 "path": "/",
             },
             "android": {"priority": "high", "ttl": f"{7 * 24 * 3600}s"},
@@ -84,7 +86,7 @@ def test_the_access_token_is_asked_for_with_the_service_account_key(
     user = signed_in(app, Role.VIEWER)
     phone = fcm_phone(user)
 
-    _test(user, phone.device_id)
+    send_now(app, phone.device_id)
 
     [assertion] = pushes.assertions
     claims = assertion_claims(assertion, account)
@@ -163,12 +165,27 @@ def test_an_unregistered_token_is_dropped_at_once(
 def test_without_firebase_an_fcm_phone_gets_nothing(
     app: FastAPI, client: TestClient, pushes: FakePushOutbox
 ) -> None:
-    user = signed_in(app, Role.VIEWER)
-    phone = fcm_phone(user)
+    phone = fcm_phone(signed_in(app, Role.VIEWER))
 
-    result = _test(user, phone.device_id)
+    result = send_now(app, phone.device_id)
 
-    assert result == {"ok": False, "message": "Firebase isn't set up on this server."}
+    assert result == Result(Outcome.NOWHERE, "Firebase isn't set up on this server.")
+    assert pushes.attempts == 0
+
+
+def test_a_bad_key_from_env_leaves_firebase_off(db_url: str, pushes: FakePushOutbox) -> None:
+    settings = Settings(
+        database_url=db_url,
+        admin_token=ADMIN_TOKEN,
+        **FIREBASE,
+        firebase_service_account=SecretStr('{"type": "service_account"}'),
+        _env_file=None,
+    )
+    app = create_app(settings, push_transport=pushes)
+    with TestClient(app, base_url=BASE_URL, client=LAN_CLIENT):
+        phone = fcm_phone(signed_in(app, Role.VIEWER))
+
+        assert send_now(app, phone.device_id).outcome == Outcome.NOWHERE
     assert pushes.attempts == 0
 
 
@@ -179,25 +196,6 @@ def test_a_refused_key_is_a_failure_that_never_repeats_google(
     phone = fcm_phone(user)
     pushes.refuse_tokens()
 
-    result = _test(user, phone.device_id)
+    result = send_now(app, phone.device_id)
 
-    assert result == {"ok": False, "message": "Google refused the Firebase service-account key."}
-
-
-@pytest.mark.parametrize(
-    "body",
-    [
-        {"route": "fcm", "endpoint": "has spaces"},
-        {"route": "fcm", "endpoint": ""},
-        {"route": "fcm", "endpoint": "x" * 4097},
-        {"route": "fcm", "endpoint": "token", "p256dh": "BAAA", "auth": "AAAA"},
-        {"route": "web_push", "endpoint": "https://push.example.com/up/abc"},
-    ],
-)
-def test_a_badly_formed_registration_is_refused(
-    app: FastAPI, client: TestClient, body: dict[str, str]
-) -> None:
-    user = signed_in(app, Role.VIEWER)
-    device_id = set_up_phone(user)
-
-    assert user.put(endpoint_path(device_id), json=body, headers=CSRF).status_code == 422
+    assert result == Result(Outcome.FAILED, "Google refused the Firebase service-account key.")

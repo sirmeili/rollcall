@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE push_endpoint SET last_success_at = ?, failures = 0, failing_since = NULL\n             WHERE device_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "8c2ca98667acb7b4551adfec5fab56198d823423edba511a882b83ea94ddd5b2"
+}

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT route FROM push_endpoint WHERE device_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "route",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "push_endpoint",
+            "name": "route"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "cadc021c268b04f148fa08da19ccc8a7fbe9717e7c918995f1a1277690a3f0a3"
+}

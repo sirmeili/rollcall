@@ -1,0 +1,13 @@
+---
+source: tests/devices.rs
+expression: answer.summary()
+---
+200 {"kdf_salt":"00112233445566778899AABBCCDDEEFF","access":null,"records":true,"user_phone":false,"currency":"USD"}
+cache-control: no-store
+content-length: 112
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/json
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1

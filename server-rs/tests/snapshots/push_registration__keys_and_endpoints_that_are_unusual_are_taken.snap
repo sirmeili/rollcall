@@ -1,0 +1,14 @@
+---
+source: tests/push_registration.rs
+expression: said
+---
+{"auth":"-_v7-_v7-_v7-_v7-_v7-w"}: taken
+{"auth":"-_v7-_v7-_v7-_v7-_v7-w=="}: taken
+{"auth":"-_v7-_v7-_v7-_v7-_v7-w="}: taken
+{"auth":"+/v7+/v7+/v7+/v7+/v7+w"}: taken
+{"auth":"-_v7- \n_v7-_v7-_v7-_v7-w!"}: taken
+{"auth":"-_v7-_v7-_v7-_v7-_v7-B"}: taken
+{"auth":"-_v7-_v7-_v7-_v7-_v7-w==AAAA"}: taken
+{"auth":"-_v7-_v7-_v7-_v7-_v7-wAAAA"}: {"detail":[{"type":"value_error","loc":["body","web_push","auth"],"msg":"Value error, must be 16 bytes"}]}
+(long): taken
+{"endpoint":"https:// "}: taken

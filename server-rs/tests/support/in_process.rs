@@ -14,6 +14,7 @@
 use std::net::SocketAddr;
 use std::path::Path;
 use std::pin::{Pin, pin};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use axum::Router;
@@ -25,6 +26,7 @@ use rollcall::app::{App, routes};
 use rollcall::clock::Clock;
 use rollcall::database::Database;
 use rollcall::mail::MailSender;
+use rollcall::push::PushSender;
 use rollcall::schema::migrate;
 use rollcall::settings::Settings;
 use rollcall::variables::Variables;
@@ -42,6 +44,7 @@ use super::program::DATABASE;
 pub struct TestClock {
     now: Mutex<(OffsetDateTime, std::time::Duration)>,
     moved: Notify,
+    waits: AtomicUsize,
 }
 
 impl TestClock {
@@ -50,6 +53,7 @@ impl TestClock {
         Self {
             now: Mutex::new((start, std::time::Duration::ZERO)),
             moved: Notify::new(),
+            waits: AtomicUsize::new(0),
         }
     }
 
@@ -58,6 +62,12 @@ impl TestClock {
         clock.0 += time;
         clock.1 += time.unsigned_abs();
         self.moved.notify_waiters();
+    }
+
+    /// How often the server began to wait for a moment. A queue with nothing to send waits for
+    /// none.
+    pub fn waits(&self) -> usize {
+        self.waits.load(Ordering::SeqCst)
     }
 
     /// Someone sets the system's clock.
@@ -79,6 +89,9 @@ impl Clock for TestClock {
         &self,
         moment: std::time::Duration,
     ) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
+        if moment < std::time::Duration::MAX {
+            self.waits.fetch_add(1, Ordering::SeqCst);
+        }
         Box::pin(async move {
             loop {
                 let mut moved = pin!(self.moved.notified());
@@ -97,6 +110,8 @@ pub struct InProcess {
     pub clock: Arc<TestClock>,
     /// What sends the server's emails.
     pub mail: Arc<MailSender>,
+    /// What sends its phone notifications.
+    pub push: Arc<PushSender>,
     routes: Router,
     database: Database,
     _folder: TempDir,
@@ -130,6 +145,7 @@ impl InProcess {
         Self {
             clock,
             mail: app.mail.clone(),
+            push: app.push.clone(),
             routes: routes(app),
             database,
             _folder: folder,

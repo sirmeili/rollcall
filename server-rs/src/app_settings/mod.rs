@@ -10,6 +10,7 @@ mod routes;
 mod starting;
 mod stored;
 
+pub use checks::service_account;
 pub use routes::{get_group, reset_setting, save_group};
 pub use starting::Starting;
 pub use stored::read_group;
@@ -21,6 +22,7 @@ const LONGEST: usize = 1024;
 const LONGEST_KEY_FILE: usize = 8192;
 
 pub const EMAIL: &str = "email";
+pub const SCANNERS: &str = "scanners";
 
 pub struct Definition {
     /// Its name in the app. The environment's is the same, in capitals.
@@ -83,10 +85,10 @@ const DEFINITIONS: &[Definition] = &[
     define("general", "tz", Some("UTC"), checks::time_zone),
     define("general", "session_days", Some("30"), checks::session_days),
     define("general", "currency", Some("USD"), checks::currency),
-    define("scanners", "bambu_kdf_salt", None, checks::tag_key_constant).secret(),
-    define("scanners", "cf_access_client_id", None, checks::access_id),
+    define(SCANNERS, "bambu_kdf_salt", None, checks::tag_key_constant).secret(),
+    define(SCANNERS, "cf_access_client_id", None, checks::access_id),
     define(
-        "scanners",
+        SCANNERS,
         "cf_access_client_secret",
         None,
         checks::access_secret,
@@ -136,7 +138,7 @@ const DEFINITIONS: &[Definition] = &[
     .at_most(LONGEST_KEY_FILE),
 ];
 
-const PHONES: &str = "phone-notifications";
+pub const PHONES: &str = "phone-notifications";
 
 /// The settings of a group. There are none if there is no such group.
 fn group(name: &str) -> impl Iterator<Item = &'static Definition> {

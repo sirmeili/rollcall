@@ -1,0 +1,13 @@
+---
+source: tests/devices.rs
+expression: "away(json!({\"name\": \"Pixel\"})).await.summary()"
+---
+403 {"detail":"phones can be set up only on the home network"}
+content-length: 58
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/json
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall-refused: local-network-only
+x-rollcall: 1

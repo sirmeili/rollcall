@@ -20,7 +20,6 @@ Bearer tokens (device, machine and admin) are accepted only from `TRUSTED_NETWOR
 
 import hashlib
 import hmac
-import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
@@ -90,10 +89,6 @@ class Principal:
         if self.token is not None:
             return self.token.role
         return None if self.device is not None else Role.ADMIN
-
-
-def new_device_token() -> str:
-    return DEVICE_TOKEN_PREFIX + secrets.token_urlsafe(32)
 
 
 def hash_token(token: str) -> str:
@@ -250,15 +245,6 @@ def require_user(principal: AnyPrincipal) -> Principal:
     return principal
 
 
-def require_device(request: Request, credentials: Credentials, session: DbSession) -> Device:
-    if credentials is None:
-        raise unauthorized()
-    principal = _from_bearer(request, session, credentials.credentials)
-    if principal.device is None:
-        raise forbidden("only scanners can use this endpoint")
-    return principal.device
-
-
 def require_machine_token(request: Request, session: Session) -> Principal:
     """The caller at /mcp, which only a machine token may use (ADR-0027). No token, or an
     unknown or revoked one, gets 401; the admin token and a scanner's, 403."""
@@ -284,4 +270,3 @@ def require_signed_in_editor(principal: Editor) -> Principal:
 
 
 SignedInEditor = Annotated[Principal, Depends(require_signed_in_editor)]
-ScannerDevice = Annotated[Device, Depends(require_device)]

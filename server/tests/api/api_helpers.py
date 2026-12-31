@@ -1,7 +1,8 @@
 """Helpers for API tests: auth headers, device registration, users and tokens.
 
-Signing in, users' accounts and machine tokens are served by the Rust front door (`server-rs/`),
-which these tests run without, so the helpers write what it would to the database."""
+Signing in, users' accounts, machine tokens, scanners and phones are served by the Rust front
+door (`server-rs/`), which these tests run without, so the helpers write what it would to the
+database."""
 
 import secrets
 from collections.abc import Iterable, Iterator
@@ -16,9 +17,14 @@ from sqlalchemy import inspect, select
 from sqlalchemy.orm import object_session
 
 from rollcall.api.stock import get_inventory
-from rollcall.auth import MACHINE_TOKEN_PREFIX, SESSION_COOKIE, hash_token
+from rollcall.auth import (
+    DEVICE_TOKEN_PREFIX,
+    MACHINE_TOKEN_PREFIX,
+    SESSION_COOKIE,
+    hash_token,
+)
 from rollcall.config import Settings
-from rollcall.db.models import Base, Event, MachineToken, Spool, User, UserSession
+from rollcall.db.models import Base, Device, Event, MachineToken, Spool, User, UserSession
 from rollcall.db.notification_models import NotificationChoice
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import Channel, NotificationKind, Role
@@ -47,11 +53,18 @@ def save_settings(client: TestClient, values: dict[str, str]) -> None:
 
 
 def register(client: TestClient, device_id: str = "scanner-1") -> str:
-    response = client.post(
-        "/api/v1/devices", json={"id": device_id, "name": "Shelf"}, headers=admin()
-    )
-    assert response.status_code == 201, response.text
-    return response.json()["token"]
+    """A new shared scanner; its token."""
+    token = DEVICE_TOKEN_PREFIX + secrets.token_urlsafe(32)
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        session.add(Device(id=device_id, name="Shelf", token_hash=hash_token(token)))
+        session.commit()
+    return token
+
+
+def revoke_device(client: TestClient, device_id: str) -> None:
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        session.get_one(Device, device_id).revoked_at = utcnow()
+        session.commit()
 
 
 # What is in the database of the stock and its events. The routes that show them are in the Rust
@@ -144,6 +157,20 @@ def account(web: TestClient) -> Iterator[User]:
     with web.app.state.session_factory() as session:  # type: ignore[attr-defined]
         yield session.scalars(select(User).join(User.sessions).where(signed_in)).one()
         session.commit()
+
+
+def set_up_phone(web: TestClient, name: str = "Pixel 9") -> dict[str, str]:
+    """A phone that the signed-in user set up: its device ID and its token."""
+    phone = {
+        "id": f"phone-{secrets.token_hex(4)}",
+        "token": DEVICE_TOKEN_PREFIX + secrets.token_urlsafe(32),
+    }
+    with account(web) as user:
+        device = Device(
+            id=phone["id"], name=name, token_hash=hash_token(phone["token"]), user_id=user.id
+        )
+        object_session(user).add(device)
+    return phone
 
 
 def change_user(web: TestClient, **values: Any) -> None:

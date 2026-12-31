@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM push_endpoint WHERE route = 'web_push'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": []
+  },
+  "hash": "ecbcda84d7e2c17c8d78d4b66913ad017303e77359be98c933a714df5c17fbc0"
+}

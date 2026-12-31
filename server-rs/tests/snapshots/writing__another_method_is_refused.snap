@@ -73,6 +73,72 @@ HEAD /api/v1/settings/email/test: 405 DELETE
 PUT /api/v1/settings/email/test: 405 DELETE {"detail":"Method Not Allowed"}
 PATCH /api/v1/settings/email/test: 405 DELETE {"detail":"Method Not Allowed"}
 OPTIONS /api/v1/settings/email/test: 405 DELETE {"detail":"Method Not Allowed"}
+HEAD /api/v1/devices: 405 GET 
+PUT /api/v1/devices: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/devices: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices: 405 GET {"detail":"Method Not Allowed"}
+GET /api/v1/devices/heartbeat: 404 - {"detail":"Not Found"}
+HEAD /api/v1/devices/heartbeat: 405 POST 
+PUT /api/v1/devices/heartbeat: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices/heartbeat: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices/heartbeat: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/devices/unlink: 404 - {"detail":"Not Found"}
+HEAD /api/v1/devices/unlink: 405 POST 
+PUT /api/v1/devices/unlink: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices/unlink: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices/unlink: 405 POST {"detail":"Method Not Allowed"}
+HEAD /api/v1/devices/provisioning: 405 GET 
+POST /api/v1/devices/provisioning: 405 GET {"detail":"Method Not Allowed"}
+PUT /api/v1/devices/provisioning: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices/provisioning: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices/provisioning: 405 GET {"detail":"Method Not Allowed"}
+GET /api/v1/devices/mine: 404 - {"detail":"Not Found"}
+HEAD /api/v1/devices/mine: 405 POST 
+PUT /api/v1/devices/mine: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices/mine: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices/mine: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/devices/mine/phone-1/seen: 404 - {"detail":"Not Found"}
+HEAD /api/v1/devices/mine/phone-1/seen: 405 POST 
+PUT /api/v1/devices/mine/phone-1/seen: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices/mine/phone-1/seen: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/devices/mine/phone-1/seen: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices/mine/phone-1/seen: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/devices/scanner-1: 404 - {"detail":"Not Found"}
+HEAD /api/v1/devices/scanner-1: 405 DELETE 
+POST /api/v1/devices/scanner-1: 405 DELETE {"detail":"Method Not Allowed"}
+PUT /api/v1/devices/scanner-1: 405 DELETE {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices/scanner-1: 405 DELETE {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices/scanner-1: 405 DELETE {"detail":"Method Not Allowed"}
+GET /api/v1/devices/scanner-1/revoke: 404 - {"detail":"Not Found"}
+HEAD /api/v1/devices/scanner-1/revoke: 405 POST 
+PUT /api/v1/devices/scanner-1/revoke: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices/scanner-1/revoke: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/devices/scanner-1/revoke: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices/scanner-1/revoke: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/devices/scanner-1/rotate: 404 - {"detail":"Not Found"}
+HEAD /api/v1/devices/scanner-1/rotate: 405 POST 
+PUT /api/v1/devices/scanner-1/rotate: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices/scanner-1/rotate: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/devices/scanner-1/rotate: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices/scanner-1/rotate: 405 POST {"detail":"Method Not Allowed"}
+HEAD /api/v1/push/config: 405 GET 
+POST /api/v1/push/config: 405 GET {"detail":"Method Not Allowed"}
+PUT /api/v1/push/config: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/push/config: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/push/config: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/push/config: 405 GET {"detail":"Method Not Allowed"}
+GET /api/v1/push/devices/phone-1: 404 - {"detail":"Not Found"}
+HEAD /api/v1/push/devices/phone-1: 405 PUT 
+POST /api/v1/push/devices/phone-1: 405 PUT {"detail":"Method Not Allowed"}
+PATCH /api/v1/push/devices/phone-1: 405 PUT {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/push/devices/phone-1: 405 PUT {"detail":"Method Not Allowed"}
+GET /api/v1/push/devices/phone-1/test: 404 - {"detail":"Not Found"}
+HEAD /api/v1/push/devices/phone-1/test: 405 POST 
+PUT /api/v1/push/devices/phone-1/test: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/push/devices/phone-1/test: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/push/devices/phone-1/test: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/push/devices/phone-1/test: 405 POST {"detail":"Method Not Allowed"}
 GET /api/v1/scans: 404 - {"detail":"Not Found"}
 HEAD /api/v1/scans: 405 POST 
 PUT /api/v1/scans: 405 POST {"detail":"Method Not Allowed"}

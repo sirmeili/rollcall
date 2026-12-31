@@ -15,7 +15,7 @@ const ANY_PORT: [&str; 2] = ["--listen", "127.0.0.1:0"];
 /// LAN (ADR-0006).
 fn ask_python(program: &Program, headers: &str) -> String {
     let token = format!("Authorization: Bearer {ADMIN_TOKEN}\r\n");
-    program.get("/api/v1/devices", &(token + headers))
+    program.get("/api/v1/printers", &(token + headers))
 }
 
 #[test]
@@ -23,14 +23,14 @@ fn the_real_server_answers_through_the_front_door() {
     let program = Program::start();
     program.wait_until_ready();
 
-    let devices = ask_python(&program, "");
+    let printers = ask_python(&program, "");
 
-    assert!(devices.starts_with("HTTP/1.1 200 OK"), "{devices}");
-    assert!(devices.contains("x-rollcall: 1"), "{devices}");
-    assert!(devices.ends_with("\r\n\r\n[]"), "{devices}");
+    assert!(printers.starts_with("HTTP/1.1 200 OK"), "{printers}");
+    assert!(printers.contains("x-rollcall: 1"), "{printers}");
+    assert!(printers.ends_with("\r\n\r\n[]"), "{printers}");
     // uvicorn's access log names the client, not the socket.
     assert!(program.log().contains("127.0.0.1:"), "{}", program.log());
-    program.wait_for_log("\"GET /api/v1/devices HTTP/1.1\" 200", 1);
+    program.wait_for_log("\"GET /api/v1/printers HTTP/1.1\" 200", 1);
 }
 
 /// Here 10.0.0.0/8 is the LAN, so the test, on 127.0.0.1, is a client from outside it.
@@ -45,8 +45,8 @@ fn a_client_from_outside_cannot_pass_for_one_on_the_lan() {
         "x-rollcall-peer: 10.0.0.1 1\r\nX-ROLLCALL-PEER: 10.0.0.1 1\r\n",
         "Connection: x-rollcall-peer\r\nX-RollCall-Peer: 10.0.0.1 1\r\n",
     ] {
-        let devices = ask_python(&program, claim);
-        assert!(devices.starts_with("HTTP/1.1 403"), "{claim}: {devices}");
+        let printers = ask_python(&program, claim);
+        assert!(printers.starts_with("HTTP/1.1 403"), "{claim}: {printers}");
     }
 }
 
@@ -78,9 +78,9 @@ fn a_trusted_proxy_says_who_its_client_is() {
             "403",
         ),
     ] {
-        let devices = ask_python(&program, forwarded);
+        let printers = ask_python(&program, forwarded);
         let expected = format!("HTTP/1.1 {status}");
-        assert!(devices.starts_with(&expected), "{forwarded}: {devices}");
+        assert!(printers.starts_with(&expected), "{forwarded}: {printers}");
     }
 }
 
@@ -161,16 +161,28 @@ fn a_server_that_will_not_stop_is_killed_before_docker_would() {
 
 #[test]
 fn a_setting_the_python_server_refuses_ends_the_program() {
-    let mut program = Program::start_with(&ANY_PORT, &[("SETTINGS_KEY", "not a key")]);
+    let mut program = Program::start_with(&ANY_PORT, &[("HA_DISCOVERY_PREFIX", "a b")]);
 
-    // uvicorn's code for an app that fails to start.
-    assert_eq!(program.wait_for_exit().code(), Some(3));
+    // Python's code for an error that nothing caught.
+    assert_eq!(program.wait_for_exit().code(), Some(1));
     let log = program.log();
-    assert!(log.contains("Application startup failed"), "{log}");
+    assert!(log.contains("ha_discovery_prefix"), "{log}");
     assert!(
-        log.contains("can't start: it exited with code 3 before it was ready"),
+        log.contains("can't start: it exited with code 1 before it was ready"),
         "{log}"
     );
+}
+
+/// The keys for phone notifications are sealed with it, so it is needed from the start.
+#[test]
+fn a_settings_key_that_is_none_ends_the_program() {
+    let mut program = Program::start_with(&ANY_PORT, &[("SETTINGS_KEY", "not a key")]);
+
+    assert_eq!(program.wait_for_exit().code(), Some(1));
+    let log = program.log();
+    let message = "SETTINGS_KEY must be 32 random bytes in base64";
+    assert!(log.contains(message), "{log}");
+    assert!(!log.contains("not a key"), "{log}");
 }
 
 #[test]

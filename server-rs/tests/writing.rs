@@ -23,7 +23,7 @@ const ACCOUNT: &str = "/api/v1/auth/me";
 const ADMIN_TOKEN: &str = "an-admin-token";
 
 /// Every route that is for Admins only.
-const FOR_ADMINS: [(Method, &str); 11] = [
+const FOR_ADMINS: [(Method, &str); 16] = [
     (Method::GET, USERS),
     (Method::POST, USERS),
     (Method::PATCH, "/api/v1/users/99"),
@@ -34,6 +34,11 @@ const FOR_ADMINS: [(Method, &str); 11] = [
     (Method::PUT, "/api/v1/settings/email"),
     (Method::DELETE, "/api/v1/settings/email/smtp_host"),
     (Method::GET, "/api/v1/settings/email/status"),
+    (Method::GET, "/api/v1/devices"),
+    (Method::POST, "/api/v1/devices"),
+    (Method::DELETE, "/api/v1/devices/nobody"),
+    (Method::POST, "/api/v1/devices/nobody/revoke"),
+    (Method::POST, "/api/v1/devices/nobody/rotate"),
     // Also Home Assistant's, which are still the Python server's.
     (Method::PUT, "/api/v1/settings/home-assistant"),
 ];
@@ -616,6 +621,18 @@ async fn another_method_is_refused() {
         ("/api/v1/settings/email/smtp_host", "DELETE"),
         ("/api/v1/settings/email/status", "GET DELETE"),
         ("/api/v1/settings/email/test", "POST DELETE"),
+        ("/api/v1/devices", "GET POST"),
+        ("/api/v1/devices/heartbeat", "POST DELETE"),
+        ("/api/v1/devices/unlink", "POST DELETE"),
+        ("/api/v1/devices/provisioning", "GET DELETE"),
+        ("/api/v1/devices/mine", "POST DELETE"),
+        ("/api/v1/devices/mine/phone-1/seen", "POST"),
+        ("/api/v1/devices/scanner-1", "DELETE"),
+        ("/api/v1/devices/scanner-1/revoke", "POST"),
+        ("/api/v1/devices/scanner-1/rotate", "POST"),
+        ("/api/v1/push/config", "GET"),
+        ("/api/v1/push/devices/phone-1", "PUT DELETE"),
+        ("/api/v1/push/devices/phone-1/test", "POST"),
         ("/api/v1/scans", "POST"),
         ("/api/v1/events/x/revert", "POST"),
         ("/api/v1/products", "GET POST"),

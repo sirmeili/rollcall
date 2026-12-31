@@ -10,10 +10,8 @@ from fastapi.exceptions import RequestValidationError
 from rollcall.api import (
     catalog,
     collections,
-    devices,
     print_jobs,
     printers,
-    push,
     request_collections,
     request_files,
     request_holds,
@@ -61,15 +59,10 @@ from rollcall.push.fcm import FCM_URL
 from rollcall.push.firebase import firebase
 from rollcall.push.keys import vapid_keys
 from rollcall.push.sender import PushSender
-from rollcall.push.stale import StaleSweep
 from rollcall.push.transport import TOKEN_URL, HttpPushTransport, PushTransport
 from rollcall.services.backup import BackupScheduler
 from rollcall.services.catalog_schedule import CatalogScheduler
 from rollcall.services.catalog_sync import CatalogSyncer
-from rollcall.services.cooldown import (
-    TEST_PHONE_NOTIFICATION_GAP,
-    Cooldowns,
-)
 from rollcall.services.printers import seed_printers
 from rollcall.services.stock_changes import on_change
 
@@ -155,9 +148,6 @@ def create_app(
             app.state.push = push_sender
             push_sender.start()
             stack.callback(push_sender.stop)
-            stale_sweep = StaleSweep(app.state.session_factory)
-            stale_sweep.start()
-            stack.callback(stale_sweep.stop)
             # Where emails link to: PUBLIC_URL, read when each is built.
             notifier = Notifier(mail, push_sender, partial(store.text, "public_url"))
             app.state.notifier = notifier
@@ -201,7 +191,6 @@ def create_app(
     # The front door serves the API docs, for the routes in both processes.
     app = FastAPI(title="RollCall", lifespan=lifespan, openapi_url=None)
     app.state.settings = settings
-    app.state.test_phone_notification_cooldowns = Cooldowns(TEST_PHONE_NOTIFICATION_GAP)
     app.state.model_files = ModelFiles(files_dir(settings.database_url))
     # The Printer page names the requests its printers and jobs are for through this.
     app.state.job_request_reader = JOB_REQUESTS
@@ -219,11 +208,9 @@ def create_app(
     # Added last, so it runs first: headers go on every response, including a 413.
     app.add_middleware(SecurityHeadersMiddleware)
     for module in (
-        devices,
         print_jobs,
         printers,
         app_settings,
-        push,
         catalog,
         shopping_list,
         shopping_suggestions,

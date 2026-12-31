@@ -1,0 +1,18 @@
+---
+source: tests/devices.rs
+expression: said
+---
+active
+409 {"detail":"this device is active; revoke it first, then delete it"}
+
+used
+409 {"detail":"this device has scan history, so it stays listed"}
+
+unused
+204 
+
+unused
+404 {"detail":"no such device"}
+
+nobody
+404 {"detail":"no such device"}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE device SET token_hash = ?, revoked_at = NULL WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "11d265fc69d484aabf211ab429315043af9a9824eab82fbf4d46189ccbc8ac8f"
+}

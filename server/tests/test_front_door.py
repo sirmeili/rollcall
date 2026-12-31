@@ -147,7 +147,7 @@ async def test_the_socket_path_is_not_taken_for_the_servers_address() -> None:
 def _with_a_token(client: TestClient, peer: str) -> int:
     """A token is accepted only on the LAN (ADR-0006)."""
     headers = {PEER_HEADER.decode(): f"{peer} 1234", "Authorization": "Bearer test-admin-token"}
-    return client.get("/api/v1/devices", headers=headers).status_code
+    return client.get("/api/v1/printers", headers=headers).status_code
 
 
 @pytest.mark.parametrize(("peer", "status"), [(LAN, 200), (OUTSIDE, 403)])

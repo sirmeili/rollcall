@@ -39,8 +39,10 @@ impl FrontDoor {
         let address = listener.local_addr().unwrap();
         let database = folder.path().join("rollcall.db");
         migrate(&database).await.unwrap();
+        let url = format!("sqlite:///{}", database.display());
         let database = Database::new(&database);
-        let settings = Settings::read(&Variables::read()).unwrap();
+        let variables = Variables::new(&[("DATABASE_URL", &url)], "");
+        let settings = Settings::read(&variables).unwrap();
         let clock = Arc::new(SystemClock::start());
         let app = App::new(
             Arc::from(socket),

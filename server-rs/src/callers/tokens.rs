@@ -22,6 +22,11 @@ pub fn new_machine_token() -> Result<String, Failure> {
     Ok(format!("{}{}", MACHINE_PREFIXES[0], random::token()?))
 }
 
+/// The same for a scanner or a phone.
+pub fn new_device_token() -> Result<String, Failure> {
+    Ok(format!("{}{}", SCANNER_PREFIXES[0], random::token()?))
+}
+
 /// Whose token it is. One that is unknown or revoked is refused like no token at all.
 pub async fn find(token: &str, app: &App) -> Result<Caller, Failure> {
     let hash = hash(token);

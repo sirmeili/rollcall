@@ -180,7 +180,7 @@ broker.hang_up();                                     // the printer is turned o
 | `src/holds.rs`, `src/tags.rs`, `src/made_by.rs`, `src/pages.rs` | What several of those share: grams held, tags, who did something, a page of a list |
 | `src/accounts/` | Signing in, a user's own account, the Users page, machine tokens and first-start setup |
 | `src/callers/` | Who is asking, and what they may do: sessions, tokens and roles |
-| `src/sent.rs`, `src/fields.rs`, `src/json.rs` | What a write is sent: its body, and its fields, checked as FastAPI does |
+| `src/sent.rs`, `src/fields.rs`, `src/values.rs`, `src/json.rs` | What a write is sent: its body, and its fields, checked as FastAPI does |
 | `src/networks.rs` | The client's address, and whether it is on the LAN |
 | `src/around.rs`, `src/answers.rs` | What every Rust route's answers share: headers, limits and refusals |
 | `src/query.rs`, `src/numbers.rs`, `src/spaces.rs`, `src/times.rs`, `src/dates.rs`, `src/values.rs`, `src/hash.rs` | Reading and writing values as Python does |
@@ -197,8 +197,11 @@ broker.hang_up();                                     // the printer is turned o
 | `src/settings.rs`, `src/variables.rs` | The settings, from the environment and `.env` |
 | `src/app_settings/` | The Settings page: what each setting takes, reading and saving them. Home Assistant's are still in Python |
 | `src/saved.rs` | A single saved setting, for the code that needs one |
-| `src/mail/` | Sending email: the message, the list of those to send with its retries, the mail server, and the test email |
-| `src/cooldown.rs` | One attempt per gap, for the test email |
+| `src/devices/` | Scanners and phones: adding and revoking them, a user's own phone, and what each does with its token |
+| `src/push/` | Phone notifications: the VAPID keys, registering a phone, Web Push and FCM, what one says, sending it, and dropping the phones that stopped working |
+| `src/mail/` | Sending email: the message, the mail server, and the test email |
+| `src/queue.rs` | The list of emails or phone notifications to send, with its retries |
+| `src/cooldown.rs` | One attempt per gap, for the test email and the test notification |
 | `.sqlx/`, `dev/refresh-queries.sh` | What the compiler knows about the queries |
 | `tests/support/`, `tests/seeds/` | Starting the server for a test, the callers, the data, and the fakes for mail, push and printers |
 | `tests/health.rs`, `tests/spool_list.rs`, `tests/stock.rs`, `tests/activity.rs`, `tests/stats.rs` | Those routes |
@@ -206,11 +209,13 @@ broker.hang_up();                                     // the printer is turned o
 | `tests/reaction.rs`, `tests/stock_news.rs` | What follows from a change to the stock: the print requests that wait for filament, and the Python server's news of it |
 | `tests/settings.rs`, `tests/snapshots/` | The settings, and the answers they must keep giving |
 | `tests/mail_queue.rs` | Emails tried again, and a message with images, with a clock the test moves |
+| `tests/devices.rs`, `tests/push_registration.rs` | Scanners and phones, and a phone registering for phone notifications |
+| `tests/push_queue.rs` | Phone notifications tried again, access tokens, and phones that stopped working, with a clock the test moves |
 | `tests/email.rs`, `tests/phone_notifications.rs` | The test email and the test notification, as the mail server and the push services receive them |
 | `tests/sign_in.rs`, `tests/account.rs`, `tests/users.rs`, `tests/machine_tokens.rs`, `tests/first_start.rs` | `src/accounts/` |
 | `tests/writing.rs` | Who may use a route that changes something, and what it says about a body it refuses |
 | `tests/time_passing.rs` | Sessions, last uses and throttles, with a clock the test moves |
-| `tests/both_servers.rs` | The two servers agreeing on sessions, tokens, saved settings and the email status |
+| `tests/both_servers.rs` | The two servers agreeing on sessions, tokens, saved settings, the email status and the key for phone notifications |
 | `tests/rc_sim.rs`, `tests/rc_fakeprinter.rs`, `tests/rc_printer.rs` | The command-line tools, run as processes |
 | `tests/printer_link.rs`, `tests/printer_connection.rs` | The server's connection to a printer, and the tools' |
 | `tests/web_app.rs`, `tests/api_docs.rs`, `tests/unknown_paths.rs` | The web app's files, the API docs, and paths and methods that no route has |

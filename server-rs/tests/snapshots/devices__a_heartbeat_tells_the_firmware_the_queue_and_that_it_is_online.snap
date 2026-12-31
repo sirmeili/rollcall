@@ -1,0 +1,18 @@
+---
+source: tests/devices.rs
+expression: listed(&server).await.json_without(&DIFFERENT)
+---
+[
+  {
+    "id": "scanner-1",
+    "name": "Shelf",
+    "created_at": "<created_at>",
+    "last_seen_at": "<last_seen_at>",
+    "fw_version": "0.3.1",
+    "queue_length": 2,
+    "online": true,
+    "revoked": false,
+    "owner": null,
+    "deletable": false
+  }
+]

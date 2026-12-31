@@ -75,26 +75,17 @@ def test_a_token_is_refused_from_the_internet(app: FastAPI, client: TestClient) 
     assert outside.get(A_READ, headers=bearer(made["token"])).status_code == 403
 
 
-def test_a_token_cannot_act_as_a_scanner(client: TestClient) -> None:
-    made = make_token(client, Role.ADMIN)
-    headers = bearer(made["token"])
-
-    heartbeat = {"fw_version": "1.0", "queue_length": 0}
-    assert (
-        client.post("/api/v1/devices/heartbeat", json=heartbeat, headers=headers).status_code == 403
-    )
-
-
 def test_a_token_is_not_a_signed_in_user(client: TestClient) -> None:
     made = make_token(client, Role.ADMIN)
 
-    assert client.get("/api/v1/push/config", headers=bearer(made["token"])).status_code == 403
+    response = client.put("/api/v1/print-jobs/1/person", json={}, headers=bearer(made["token"]))
+    assert response.status_code == 403
 
 
 def test_the_admin_token_keeps_working(client: TestClient) -> None:
     make_token(client)
 
-    assert client.get("/api/v1/devices", headers=admin()).status_code == 200
+    assert client.get("/api/v1/printers", headers=admin()).status_code == 200
 
 
 # --- Last use ------------------------------------------------------------------------------

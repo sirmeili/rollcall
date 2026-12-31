@@ -1,0 +1,5 @@
+---
+source: tests/push_registration.rs
+expression: server.value(made).await.unwrap()
+---
+2026-10-01 08:00:00.000000

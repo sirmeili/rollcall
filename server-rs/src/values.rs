@@ -110,7 +110,7 @@ pub fn device_id(value: Json) -> Result<String, Mistake> {
     Err(not_like("^[a-z0-9][a-z0-9-]{0,63}$"))
 }
 
-fn not_like(pattern: &str) -> Mistake {
+pub fn not_like(pattern: &str) -> Mistake {
     let message = format!("String should match pattern '{pattern}'");
     ("string_pattern_mismatch", message)
 }

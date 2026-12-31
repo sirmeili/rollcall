@@ -1,0 +1,60 @@
+---
+source: tests/push_registration.rs
+expression: said
+---
+GET /api/v1/push/config nobody
+401 {"detail":"Not signed in or invalid token"}
+
+GET /api/v1/push/config the phone itself
+403 {"detail":"only signed-in users can use this endpoint"}
+
+GET /api/v1/push/config the admin token
+403 {"detail":"only signed-in users can use this endpoint"}
+
+GET /api/v1/push/config the phone itself outside
+403 {"detail":"tokens are accepted only from the local network"}
+
+PUT /api/v1/push/devices/pixel nobody
+401 {"detail":"Not signed in or invalid token"}
+
+PUT /api/v1/push/devices/pixel the phone itself
+403 {"detail":"only signed-in users can use this endpoint"}
+
+PUT /api/v1/push/devices/pixel the admin token
+403 {"detail":"only signed-in users can use this endpoint"}
+
+PUT /api/v1/push/devices/pixel the phone itself outside
+403 {"detail":"tokens are accepted only from the local network"}
+
+PUT /api/v1/push/devices/pixel no header
+403 {"detail":"missing x-requested-with header"}
+
+DELETE /api/v1/push/devices/pixel nobody
+401 {"detail":"Not signed in or invalid token"}
+
+DELETE /api/v1/push/devices/pixel the phone itself
+403 {"detail":"only signed-in users can use this endpoint"}
+
+DELETE /api/v1/push/devices/pixel the admin token
+403 {"detail":"only signed-in users can use this endpoint"}
+
+DELETE /api/v1/push/devices/pixel the phone itself outside
+403 {"detail":"tokens are accepted only from the local network"}
+
+DELETE /api/v1/push/devices/pixel no header
+403 {"detail":"missing x-requested-with header"}
+
+POST /api/v1/push/devices/pixel/test nobody
+401 {"detail":"Not signed in or invalid token"}
+
+POST /api/v1/push/devices/pixel/test the phone itself
+403 {"detail":"only signed-in users can use this endpoint"}
+
+POST /api/v1/push/devices/pixel/test the admin token
+403 {"detail":"only signed-in users can use this endpoint"}
+
+POST /api/v1/push/devices/pixel/test the phone itself outside
+403 {"detail":"tokens are accepted only from the local network"}
+
+POST /api/v1/push/devices/pixel/test no header
+403 {"detail":"missing x-requested-with header"}

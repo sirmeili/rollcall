@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO push_endpoint\n             (device_id, route, endpoint, p256dh, auth, registered_at, failures)\n         VALUES (?, ?, ?, ?, ?, ?, 0)\n         ON CONFLICT (device_id) DO UPDATE\n         SET route = excluded.route, endpoint = excluded.endpoint, p256dh = excluded.p256dh,\n             auth = excluded.auth, registered_at = excluded.registered_at,\n             last_success_at = NULL, failures = 0, failing_since = NULL\n         WHERE (route, endpoint, p256dh, auth) IS NOT\n               (excluded.route, excluded.endpoint, excluded.p256dh, excluded.auth)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "3f0112b433421f0d96099b7f65848fddf9e772d67dfa992d4b0cd9a86773ac3a"
+}

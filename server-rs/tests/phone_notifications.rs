@@ -5,6 +5,7 @@ mod support;
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use insta::assert_snapshot;
 use reqwest::Method;
 use rstest::rstest;
 use serde_json::{Value, json};
@@ -70,6 +71,8 @@ async fn a_web_push_is_encrypted_for_the_phone_and_signed_by_the_server() {
     );
     let [message] = push.wait_for().await;
     assert_eq!(phone.decrypt(&message), payload());
+    // The fields in the order that Python sent them.
+    assert_snapshot!(phone.decrypt(&message).to_string());
     let public_key = vapid_public_key(&server, &viewer).await;
     let claims = phone.vapid_claims(&message, &public_key);
     assert_eq!(claims["sub"], "mailto:rollcall@localhost");
@@ -168,6 +171,8 @@ async fn an_fcm_message_is_sent_with_a_token_that_the_service_account_signed_for
         body,
         json!({"message": {"token": phone.token, "data": payload(), "android": android}})
     );
+
+    assert_snapshot!(str::from_utf8(&message.body).unwrap());
 
     let assertions = push.assertions();
     assert_eq!(assertions.len(), 1);

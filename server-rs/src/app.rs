@@ -1,13 +1,14 @@
 //! What answers a request: the routes that have moved to Rust, and the Python server for the rest.
 
-use std::path::Path;
+use std::path::Path as FilePath;
 use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
+use axum::extract::{Path, State};
 use axum::handler::Handler;
 use axum::middleware::{from_fn, from_fn_with_state};
-use axum::routing::{MethodRouter, any, delete, get, patch, post};
+use axum::routing::{MethodRouter, any, delete, get, patch, post, put};
 
 use crate::accounts::machine_tokens::{add_token, list_tokens, revoke_token};
 use crate::accounts::me::{change_password, get_me, update_me};
@@ -18,21 +19,28 @@ use crate::accounts::{Setup, Throttle};
 use crate::api_docs;
 use crate::app_settings::{get_group, reset_setting, save_group};
 use crate::around::around;
+use crate::callers::Admin;
 use crate::clock::Clock;
 use crate::cooldown::Cooldown;
 use crate::database::Database;
+use crate::devices::{
+    add_device, delete_device, get_provisioning, heartbeat, list_devices, phone_seen,
+    revoke_device, rotate_token, set_up_phone, unlink,
+};
 use crate::events::{list_events, undo_event};
 use crate::forward::forward;
 use crate::health::get_health;
 use crate::inventory::{get_inventory, get_product};
 use crate::mail::{MailSender, get_status, send_test_email};
 use crate::products::{add_product, list_products, update_product};
+use crate::push::{PushSender, VapidKeys, get_config, register, remove, send_test};
 use crate::review::get_review;
 use crate::review::resolve::{
     accept_event, accept_event_as_new, dismiss_likely_empty, dismiss_tag, keep_duplicate_separate,
     merge_duplicate, restore_duplicate, restore_likely_empty, restore_tag, unaccept_event,
 };
 use crate::scans::add_scan;
+use crate::sealed::SettingsKey;
 use crate::settings::Settings;
 use crate::spools::{act_on_spool, add_spool, get_spool, list_spools, move_spools, update_spool};
 use crate::stats::get_stats;
@@ -41,9 +49,10 @@ use crate::unrouted::{forward_the_api, web_app_or_nothing};
 use crate::web_app::WebApp;
 
 /// The Unix socket the Python server listens on.
-pub type PythonSocket = Arc<Path>;
+pub type PythonSocket = Arc<FilePath>;
 
 const TEST_EMAIL_GAP: Duration = Duration::from_secs(30);
+const TEST_PHONE_NOTIFICATION_GAP: Duration = Duration::from_secs(30);
 
 /// What the routes use. Every request gets its own copy, which costs little: the parts are shared.
 #[derive(Clone)]
@@ -58,11 +67,15 @@ pub struct App {
     pub(crate) setup: Arc<Setup>,
     pub mail: Arc<MailSender>,
     pub(crate) test_emails: Arc<Cooldown>,
+    pub push: Arc<PushSender>,
+    /// For each phone.
+    pub(crate) test_phone_notifications: Arc<Cooldown>,
 }
 
 impl App {
-    /// The database must be up to date (schema.rs). Writes the setup code to the log if there is
-    /// no Admin yet.
+    /// The database must be up to date (schema.rs), and the Python server not started: this makes
+    /// the settings key and the VAPID keys if there are none, as that server would too. Writes the
+    /// setup code to the log if there is no Admin yet.
     pub async fn new(
         python: PythonSocket,
         settings: Settings,
@@ -72,11 +85,17 @@ impl App {
     ) -> Result<Self, String> {
         let setup = Setup::start(&database, clock.clone()).await;
         let setup = setup.map_err(|failure| format!("first-start setup: {failure:?}"))?;
+        SettingsKey::make_file(&settings)?;
+        let keys = VapidKeys::read_or_make(&database, &settings, Time::of(clock.now())).await;
+        let keys = keys.map_err(|failure| format!("phone notifications: {failure:?}"))?;
         let settings = Arc::new(settings);
+        let gap = TEST_PHONE_NOTIFICATION_GAP;
         Ok(Self {
             python,
             mail: MailSender::start(database.clone(), settings.clone(), clock.clone()),
             test_emails: Arc::new(Cooldown::new(TEST_EMAIL_GAP, clock.clone())),
+            push: PushSender::start(keys, database.clone(), settings.clone(), clock.clone())?,
+            test_phone_notifications: Arc::new(Cooldown::new(gap, clock.clone())),
             settings,
             database,
             web: Arc::new(web),
@@ -147,6 +166,50 @@ pub fn routes(app: App) -> Router {
             "/api/v1/tokens/{token_id}",
             route_without_get(delete(revoke_token)),
         )
+        .route("/api/v1/devices", route(get(list_devices).post(add_device)))
+        .route(
+            "/api/v1/devices/{id}",
+            route_without_get(delete(delete_device)),
+        )
+        .route(
+            "/api/v1/devices/{id}/revoke",
+            route_without_get(post(revoke_device)),
+        )
+        .route(
+            "/api/v1/devices/{id}/rotate",
+            route_without_get(post(rotate_token)),
+        )
+        // A scanner can have the ID `mine`, `heartbeat`, `unlink` or `provisioning`, and then
+        // it is deleted at a path that also is another route's.
+        .route(
+            "/api/v1/devices/mine",
+            route_without_get(post(set_up_phone).merge(delete_named("mine"))),
+        )
+        .route(
+            "/api/v1/devices/heartbeat",
+            route_without_get(post(heartbeat).merge(delete_named("heartbeat"))),
+        )
+        .route(
+            "/api/v1/devices/unlink",
+            route_without_get(post(unlink).merge(delete_named("unlink"))),
+        )
+        .route(
+            "/api/v1/devices/provisioning",
+            route(get(get_provisioning).merge(delete_named("provisioning"))),
+        )
+        .route(
+            "/api/v1/devices/mine/{id}/seen",
+            route_without_get(post(phone_seen)),
+        )
+        .route("/api/v1/push/config", read_only(get(get_config)))
+        .route(
+            "/api/v1/push/devices/{id}",
+            route_without_get(put(register).delete(remove)),
+        )
+        .route(
+            "/api/v1/push/devices/{id}/test",
+            route_without_get(post(send_test)),
+        )
         // The Home Assistant settings are still the Python server's.
         .route("/api/v1/settings/home-assistant", any(unrouted.clone()))
         .route(
@@ -175,6 +238,11 @@ pub fn routes(app: App) -> Router {
         .merge(api_docs::routes(&app))
         .fallback(unrouted)
         .with_state(app)
+}
+
+/// Deleting the device with this ID, on a route that has no ID in its path.
+fn delete_named(id: &'static str) -> MethodRouter<App> {
+    delete(move |admin: Admin, app: State<App>| delete_device(admin, app, Path(id.to_owned())))
 }
 
 /// What can be done about each thing that `/api/v1/review` shows.

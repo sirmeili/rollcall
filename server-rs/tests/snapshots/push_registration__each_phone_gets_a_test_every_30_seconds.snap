@@ -1,0 +1,6 @@
+---
+source: tests/push_registration.rs
+expression: "told(\"again\", &too_soon)"
+---
+again
+429 {"detail":"Wait a few seconds before sending another test notification."}

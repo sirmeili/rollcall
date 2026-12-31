@@ -1,15 +1,14 @@
-"""Security suite: the VAPID private key is never returned or logged, and can't be read without
-the settings key; a phone registers only as its own user's (the refusals are in
-test_push_registration.py)."""
+"""Security suite: the VAPID private key is never logged, and can't be read without the settings
+key."""
 
 import logging
 
 import pytest
-from api_helpers import ADMIN_TOKEN, BASE_URL, CSRF, LAN_CLIENT, signed_in
+from api_helpers import ADMIN_TOKEN, BASE_URL, LAN_CLIENT, signed_in
 from fake_push_outbox import FakePushOutbox, b64url
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from phone_helpers import CONFIG, endpoint_path, pushed, users_phone
+from phone_helpers import send_now, users_phone
 from pydantic import SecretStr
 from request_helpers import person
 from sqlalchemy import select
@@ -20,6 +19,7 @@ from rollcall.db.push_models import PushEndpoint, VapidKey
 from rollcall.domain.enums import Role
 from rollcall.main import create_app
 from rollcall.push.keys import SEALED_AS
+from rollcall.push.messages import Outcome
 
 KEY = new_key_text()
 
@@ -37,7 +37,7 @@ def _app(db_url: str, pushes: FakePushOutbox, key: str = KEY) -> FastAPI:
     return create_app(settings, push_transport=pushes)
 
 
-def test_the_private_key_is_never_returned_or_logged(
+def test_the_private_key_is_never_logged(
     db_url: str, pushes: FakePushOutbox, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG)
@@ -45,16 +45,9 @@ def test_the_private_key_is_never_returned_or_logged(
     with TestClient(app, base_url=BASE_URL, client=LAN_CLIENT):
         frank = person(app, "frank", Role.ADMIN, requester=False)
         phone = users_phone(frank)
-        responses = [
-            frank.get(CONFIG),
-            frank.put(endpoint_path(phone.device_id), json=phone.subscription(), headers=CSRF),
-            frank.post(f"{endpoint_path(phone.device_id)}/test", headers=CSRF),
-        ]
-        pushed(app, pushes)
+        assert send_now(app, phone.device_id).outcome == Outcome.SENT
         private = _private(app)
 
-    for response in responses:
-        assert private not in response.text
     assert private not in caplog.text
     assert repr(app.state.vapid_keys).count(private) == 0
 
@@ -81,12 +74,11 @@ def test_without_its_settings_key_a_new_pair_is_made_and_phones_register_again(
     with TestClient(app, base_url=BASE_URL, client=LAN_CLIENT):
         user = signed_in(app, Role.VIEWER, username="sam")
         phone = users_phone(user)
-        before = user.get(CONFIG).json()["vapid_public_key"]
+        before = app.state.vapid_keys.public
 
     app = _app(db_url, pushes, key=new_key_text())
     with TestClient(app, base_url=BASE_URL, client=LAN_CLIENT):
-        user = signed_in(app, Role.VIEWER, username="sam2")
-        after = user.get(CONFIG).json()["vapid_public_key"]
+        after = app.state.vapid_keys.public
         with app.state.session_factory() as session:
             assert session.get(PushEndpoint, phone.device_id) is None
 

@@ -27,6 +27,8 @@ pub enum Failure {
     OnlySignedIn,
     /// The caller isn't a scanner.
     OnlyScanners,
+    /// A phone is set up only on the LAN.
+    SetUpFromOutside,
     /// Without the header that the web app sends with every write.
     NoWriteHeader,
     WrongPassword,
@@ -78,14 +80,9 @@ impl IntoResponse for Failure {
             Self::NotSignedIn => unauthorized("Not signed in or invalid token"),
             Self::WrongPassword => unauthorized("invalid username or password"),
             Self::TokenFromOutside => {
-                let mut answer = detail(
-                    StatusCode::FORBIDDEN,
-                    "tokens are accepted only from the local network",
-                );
-                let reason = HeaderValue::from_static("local-network-only");
-                answer.headers_mut().insert(REFUSED, reason);
-                answer
+                only_on_lan("tokens are accepted only from the local network")
             }
+            Self::SetUpFromOutside => only_on_lan("phones can be set up only on the home network"),
             Self::ScannerMayNot => {
                 detail(StatusCode::FORBIDDEN, "scanners cannot use this endpoint")
             }
@@ -151,6 +148,13 @@ fn unauthorized(why: &str) -> Response {
     let mut answer = detail(StatusCode::UNAUTHORIZED, why);
     let bearer = HeaderValue::from_static("Bearer");
     answer.headers_mut().insert(WWW_AUTHENTICATE, bearer);
+    answer
+}
+
+fn only_on_lan(why: &str) -> Response {
+    let mut answer = detail(StatusCode::FORBIDDEN, why);
+    let reason = HeaderValue::from_static("local-network-only");
+    answer.headers_mut().insert(REFUSED, reason);
     answer
 }
 
