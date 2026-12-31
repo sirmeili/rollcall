@@ -21,6 +21,7 @@ use support::fake_push::FakePush;
 use support::phones::WebPushPhone;
 use support::program::{ADMIN_TOKEN, DATABASE};
 use support::server::Server;
+use support::tool::without_profile;
 use tempfile::TempDir;
 
 const OLD_NAME: &str = "filament.db";
@@ -572,9 +573,8 @@ async fn it_can_be_killed_at_any_time(#[case] file: Option<&str>, #[case] result
             Some(file) => folder_with(result, file).await,
             None => tempfile::tempdir().unwrap(),
         };
-        let mut process: Child = rollcall(folder.path(), &["--migrate-only"])
-            .spawn()
-            .unwrap();
+        let mut command = rollcall(folder.path(), &["--migrate-only"]);
+        let mut process: Child = without_profile(&mut command).spawn().unwrap();
         sleep(step * delay);
         process.kill().unwrap();
         let ended_by_itself = process.wait().unwrap().success();

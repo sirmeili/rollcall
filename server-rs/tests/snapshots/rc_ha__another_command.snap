@@ -1,0 +1,9 @@
+---
+source: tests/rc_ha.rs
+expression: "run(&[\"fix\"])"
+---
+exit code 2
+--- stdout
+--- stderr
+usage: rc-ha [-h] {check} ...
+rc-ha: error: argument command: invalid choice: 'fix' (choose from check)

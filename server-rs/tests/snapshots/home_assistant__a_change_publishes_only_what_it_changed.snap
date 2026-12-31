@@ -1,0 +1,6 @@
+---
+source: tests/home_assistant.rs
+expression: "changed.join(\"\\n\")"
+---
+{"in_review":0,"open":2,"sealed":4,"spools":6}
+{"count":0,"low":false,"products":[]}

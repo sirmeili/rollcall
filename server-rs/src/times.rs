@@ -76,6 +76,13 @@ impl Time {
             .expect("a date with a time has every part of the format")
     }
 
+    /// As Python's `isoformat` writes a time in UTC: `2026-11-01T09:00:00+00:00`, or with six
+    /// decimals unless they are all zero.
+    pub fn isoformat(self) -> String {
+        let shown = self.shown();
+        format!("{}+00:00", shown.strip_suffix('Z').unwrap_or(&shown))
+    }
+
     /// The text for when a cookie ends, such as `Sun, 01 Nov 2026 09:00:00 GMT`.
     pub fn in_a_cookie(self) -> String {
         self.0

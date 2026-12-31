@@ -8,6 +8,7 @@ use openssl::rsa::Rsa;
 
 use crate::dates::is_time_zone;
 use crate::decoder::read_salt;
+use crate::home_assistant::address::{api_address, broker_address};
 use crate::json::{self, Json};
 use crate::mail;
 use crate::numbers::whole_number;
@@ -144,6 +145,24 @@ fn https_address(value: &str) -> Option<String> {
 
 fn is_port_number(port: Option<i64>) -> bool {
     port.is_some_and(|port| (1..=65535).contains(&port))
+}
+
+/// Where Home Assistant's MQTT broker is, as it was given.
+pub fn mqtt_url(value: &str) -> Checked {
+    broker_address(value).map(|_| value.to_owned())
+}
+
+/// Where Home Assistant is, without the slashes at its end.
+pub fn ha_url(value: &str) -> Checked {
+    api_address(value)
+}
+
+/// Up to four parts, each of 1 to 64 letters, digits, `-` and `_`.
+pub fn discovery_prefix(value: &str) -> Checked {
+    let parts: Vec<&str> = value.split('/').collect();
+    let is_prefix = parts.len() <= 4 && parts.iter().all(|part| is_word(part, 1, 64, "-_"));
+    let rule = "use letters, digits, - and _, with up to three / between parts";
+    taken_if(is_prefix, value, rule)
 }
 
 /// A host's name or address, without a port.

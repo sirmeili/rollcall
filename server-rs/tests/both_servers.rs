@@ -302,8 +302,8 @@ async fn a_phone_gets_the_settings_that_are_saved() {
     assert_eq!(push["firebase"]["project_id"], PROJECT);
 }
 
-/// The Home Assistant settings are still the Python server's, which starts its links again when
-/// one changes.
+/// Saving a Home Assistant setting starts the links again with it, whichever server serves the
+/// rest of the app.
 #[tokio::test]
 async fn saving_home_assistant_s_settings_starts_its_links_again() {
     let server = Server::start();

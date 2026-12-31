@@ -4,11 +4,13 @@
 //! The server's database and key are only read. Nothing is made or brought up to date, and
 //! without the key, saved secrets count as unreadable.
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 use serde_json::from_str;
 use sqlx::{Connection, FromRow, SqliteConnection};
 
+use crate::app_settings::{Current, Starting, current_settings};
 use crate::database::options;
 use crate::decoder::read_salt;
 use crate::printer::connection::Printer;
@@ -77,6 +79,27 @@ impl Saved {
                 None => Ok(Salt::Unreadable),
             },
         }
+    }
+
+    /// Every setting of a group, and whether the server's database was found. Without it, only
+    /// `.env` and the defaults count.
+    pub async fn group(&self, name: &str) -> Result<(Vec<Current>, bool), String> {
+        let starting = Starting::read(&self.variables);
+        let open = |key: &str, sealed: &str| self.unseal(key, sealed);
+        let Some(mut database) = self.open("setting").await? else {
+            let found = current_settings(name, HashMap::new(), &starting, open);
+            return Ok((found, false));
+        };
+        let rows: Vec<(String, String, bool)> =
+            sqlx::query_as("SELECT key, value, secret FROM setting")
+                .fetch_all(&mut database)
+                .await
+                .map_err(unusable)?;
+        let saved = rows
+            .into_iter()
+            .map(|(key, value, secret)| (key, (value, secret)))
+            .collect();
+        Ok((current_settings(name, saved, &starting, open), true))
     }
 
     /// The printers saved in the app, then those in PRINTERS that aren't saved yet.

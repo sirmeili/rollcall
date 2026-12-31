@@ -173,7 +173,7 @@ Every step here is now a release spec, run against the release candidate's image
 
 **Server**
 
-The test server has email, Home Assistant and printers off, so it can't check them. A change to the Home Assistant link (`server/src/rollcall/ha/`) or the printer link (`server/src/rollcall/printer/`) also runs that link's own checklist in [server/README.md](../server/README.md), as [docs/testing.md](testing.md#manual-checklists) says; email is covered by the server's tests.
+The test server has email, Home Assistant and printers off, so it can't check them. A change to the Home Assistant link (`server-rs/src/home_assistant/`) or the printer link (`server/src/rollcall/printer/`) also runs that link's own checklist in [server/README.md](../server/README.md), as [docs/testing.md](testing.md#manual-checklists) says; email is covered by the server's tests.
 
 62. `[browser]` The test server, restored on the previous release and upgraded to this release candidate, answers `/api/v1/health` with the candidate's version, such as `"version": "1.4.0-rc.1"`. Signed in, Account shows **RollCall server 1.4.0-rc.1**, and the restored spools, print requests and users are there: Spools, Requests and Users list what the live server does.
 63. Retired: covered by `step 63` in [web/e2e/release/server.release.ts](../web/e2e/release/server.release.ts), and by 70.

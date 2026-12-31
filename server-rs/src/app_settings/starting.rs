@@ -41,7 +41,9 @@ fn starting_value(definition: &Definition, text: &str) -> Option<String> {
     let trimmed = without_spaces(text);
     match definition.key {
         "tz" if trimmed.is_empty() => return Some("UTC".to_owned()),
-        "smtp_password" => return Some(text.to_owned()).filter(|text| !text.is_empty()),
+        "smtp_password" | "mqtt_password" => {
+            return Some(text.to_owned()).filter(|text| !text.is_empty());
+        }
         _ if trimmed.is_empty() => return None,
         // These may also be written like `465.0`.
         "session_days" | "smtp_port" => return whole_number(text).map(|number| number.to_string()),

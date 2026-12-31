@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT\n               (SELECT count(*) FROM event\n                WHERE flagged AND reverted_by IS NULL AND reviewed_at IS NULL\n                  AND type <> 'revert')\n             + (SELECT count(*) FROM tag WHERE spool_id IS NULL AND dismissed_at IS NULL)\n             + (SELECT count(*) FROM spool\n                WHERE state = 'open' AND remaining_pct = 0 AND likely_empty_dismissed_at IS NULL)\n             + (SELECT count(*) FROM possible_duplicate WHERE state = 'open') AS \"count!: i64\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "count!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "ad5f3c25ca0fb5405332e9aa2797d3d3b20e69e028fa06d09e570bd874325913"
+}

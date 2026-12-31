@@ -1,6 +1,5 @@
 //! The settings that can be saved in the app (ADR-0007): their groups, which are secrets, and
-//! how each is checked. docs/configuration.md says what they are for. Those for Home Assistant
-//! are still the Python server's (`app_settings/registry.py`).
+//! how each is checked. docs/configuration.md says what they are for.
 //!
 //! What is saved in the app wins over the environment and `.env`, which win over the default.
 //! No answer or log has a secret, or repeats a value that was refused: it may be one.
@@ -11,9 +10,9 @@ mod starting;
 mod stored;
 
 pub use checks::service_account;
-pub use routes::{get_group, reset_setting, save_group};
+pub use routes::{get_group, reset_setting, save_group, test_home_assistant};
 pub use starting::Starting;
-pub use stored::read_group;
+pub use stored::{Current, Source, current_settings, read_group};
 
 use crate::spaces::without_spaces;
 
@@ -22,6 +21,7 @@ const LONGEST: usize = 1024;
 const LONGEST_KEY_FILE: usize = 8192;
 
 pub const EMAIL: &str = "email";
+pub const HOME_ASSISTANT: &str = "home-assistant";
 pub const SCANNERS: &str = "scanners";
 
 pub struct Definition {
@@ -136,11 +136,22 @@ const DEFINITIONS: &[Definition] = &[
     )
     .secret()
     .at_most(LONGEST_KEY_FILE),
+    define(HOME_ASSISTANT, "mqtt_url", None, checks::mqtt_url),
+    define(HOME_ASSISTANT, "mqtt_user", None, checks::anything),
+    define(HOME_ASSISTANT, "mqtt_password", None, checks::anything).secret(),
+    define(
+        HOME_ASSISTANT,
+        "ha_discovery_prefix",
+        Some("homeassistant"),
+        checks::discovery_prefix,
+    ),
+    define(HOME_ASSISTANT, "ha_url", None, checks::ha_url),
+    define(HOME_ASSISTANT, "ha_token", None, checks::anything).secret(),
 ];
 
 pub const PHONES: &str = "phone-notifications";
 
 /// The settings of a group. There are none if there is no such group.
-fn group(name: &str) -> impl Iterator<Item = &'static Definition> {
+pub fn group(name: &str) -> impl Iterator<Item = &'static Definition> {
     DEFINITIONS.iter().filter(move |it| it.group == name)
 }

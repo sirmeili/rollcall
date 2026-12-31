@@ -1,0 +1,22 @@
+---
+source: tests/rc_ha.rs
+expression: summary(&ran)
+---
+exit code 1
+--- stdout
+Settings: 0 saved in the app, 5 from .env, 1 default (server database not found: .env only)
+Broker: connected
+  Discovery: 4 of 5 entities  <-- problem
+    missing: Total spools  <-- problem
+  Old discovery messages still retained: 1  <-- problem
+  Availability: online
+  Totals: 5 spools, 2 open, 3 sealed, ? in review
+  Low filament: off (2 products low)
+Home Assistant: token accepted
+  Total spools: 5.0 (matches the broker)
+  Total open: 3, the broker has 2  <-- problem
+  Total sealed: 3 (matches the broker)
+  Items in review: not found in Home Assistant  <-- problem
+  Low filament: off (matches the broker)
+Result: problems found (marked above)
+--- stderr

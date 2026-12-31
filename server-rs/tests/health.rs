@@ -121,7 +121,7 @@ async fn it_is_unhealthy_while_the_python_server_does_not_answer() {
 #[rstest]
 #[tokio::test]
 async fn a_client_cannot_ask_the_python_server_what_the_front_door_asks(
-    #[values("/front-door/home-assistant", "/front-door/email")] path: &str,
+    #[values("/front-door/alive", "/front-door/email")] path: &str,
 ) {
     let server = Server::start();
 

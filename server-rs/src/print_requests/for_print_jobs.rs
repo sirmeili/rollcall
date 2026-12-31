@@ -16,11 +16,17 @@ use crate::answers::Failure;
 /// who see every request.
 #[derive(Serialize)]
 pub struct JobRequest {
-    id: i64,
-    title: String,
+    pub id: i64,
+    pub title: String,
     status: Status,
     /// How far its current attempt is. None: it has no print job yet.
-    progress: Option<Progress>,
+    pub progress: Option<Progress>,
+    /// For Home Assistant's request sensor: the requester's username, and `urgent`, `normal` or
+    /// `no_rush`. The print jobs' routes don't show them.
+    #[serde(skip)]
+    pub requester: String,
+    #[serde(skip)]
+    pub priority: String,
 }
 
 /// The request of each of these jobs, by job. A job of none isn't there.
@@ -39,12 +45,13 @@ pub async fn requests_of_jobs(
                FROM print_request
            )
            SELECT link.print_job_id, request.id AS "id!", title,
-                  status AS "status: Status", job_count,
+                  status AS "status: Status", job_count, username, priority,
                   count(current.id) AS "jobs!: i64",
                   count(*) FILTER (WHERE current_job.result = 'finished') AS "finished!: i64",
                   count(*) FILTER (WHERE current_job.result = 'failed') AS "failed!: i64"
            FROM request_print_job AS link
            JOIN requests AS request ON request.id = link.request_id
+           JOIN user ON user.id = request.requester_id
            LEFT JOIN request_print_job AS current
                 ON current.request_id = request.id AND current.attempt = request.attempt
            LEFT JOIN print_job AS current_job ON current_job.id = current.print_job_id
@@ -65,6 +72,8 @@ pub async fn requests_of_jobs(
             title: row.title,
             status: row.status,
             progress,
+            requester: row.username,
+            priority: row.priority,
         };
         (row.print_job_id, request)
     });

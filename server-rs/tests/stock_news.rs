@@ -1,6 +1,6 @@
 //! Who is told of a change of stock after it is saved: Home Assistant, and people by email. The
-//! Python server tells them. It looks in the database every few seconds, so it doesn't matter
-//! which of the two servers made the change (ADR-0034).
+//! front door's database poll tells them. It looks in the database every few seconds, so it
+//! doesn't matter which of the two servers made the change (ADR-0009, ADR-0034).
 
 mod support;
 

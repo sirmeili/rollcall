@@ -1,19 +1,20 @@
 //! `/api/v1/settings/{group}`: Admins read and change the settings that are saved in the app.
 //!
 //! Nothing has to be told that a setting changed: both servers read it each time they need it.
-//! Only the Home Assistant links are started again, and their settings are the Python server's.
+//! Only the Home Assistant links are started again, when theirs change.
 
 use axum::Json;
 use axum::extract::State;
 use axum::http::{StatusCode, Uri};
 use serde::Serialize;
 
-use super::stored::{Current, Source, read_group, reset, save};
-use super::{Definition, group};
+use super::stored::{Current, Source, check, check_cleared, read_group, reset, save};
+use super::{Definition, HOME_ASSISTANT, group};
 use crate::answers::Failure;
 use crate::app::App;
 use crate::callers::Admin;
 use crate::fields::Fields;
+use crate::home_assistant::{self, Entered, Tried};
 use crate::paths::decoded;
 use crate::query::{Place, Problem};
 use crate::sent::Sent;
@@ -109,7 +110,9 @@ pub async fn save_group(
     }
     let (values, clear) = read_changes(fields)?;
     in_group(&name)?;
-    save(&name, values, clear, &caller, &app).await?;
+    if save(&name, values, clear, &caller, &app).await? {
+        changed(&name, &app).await;
+    }
     show(name, &app).await
 }
 
@@ -135,6 +138,39 @@ pub async fn reset_setting(
     let mut settings = in_group(&name)?.into_iter();
     let definition = settings.find(|definition| definition.key == key);
     let definition = definition.ok_or(Failure::NotFound("No such setting"))?;
-    reset(definition, &app).await?;
+    if reset(definition, &app).await? {
+        changed(&name, &app).await;
+    }
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// `POST /api/v1/settings/home-assistant/test`: try the broker and Home Assistant once, with the
+/// values entered (not saved) on top of the saved ones. The results are only what went wrong,
+/// never a server's own words, which could repeat an address or a user name.
+pub async fn test_home_assistant(
+    State(app): State<App>,
+    Sent {
+        caller: Admin(_),
+        fields,
+    }: Sent<Admin>,
+) -> Result<Json<Tried>, Failure> {
+    let (values, clear) = read_changes(fields)?;
+    let values = check(HOME_ASSISTANT, values)?;
+    check_cleared(HOME_ASSISTANT, &clear)?;
+    let settings = read_group(HOME_ASSISTANT, &app.database, &app.settings).await?;
+    let values = values
+        .into_iter()
+        .map(|(definition, value)| (definition.key.to_owned(), value));
+    let entered = Entered {
+        values: values.collect(),
+        cleared: clear,
+    };
+    Ok(Json(home_assistant::test(settings, &entered).await))
+}
+
+/// The Home Assistant links start again with the settings saved now.
+async fn changed(name: &str, app: &App) {
+    if name == HOME_ASSISTANT {
+        app.home_assistant.reload(app).await;
+    }
 }

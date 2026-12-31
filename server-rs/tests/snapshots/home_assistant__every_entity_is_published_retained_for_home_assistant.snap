@@ -1,0 +1,28 @@
+---
+source: tests/home_assistant.rs
+expression: listed(&broker.retained())
+---
+homeassistant/binary_sensor/rollcall/low_filament/config
+    {"availability_topic":"rollcall/status","device":{"identifiers":["rollcall"],"manufacturer":"RollCall","model":"Spool tracker server","name":"RollCall"},"device_class":"problem","has_entity_name":true,"icon":"mdi:cart-arrow-down","json_attributes_template":"{{ {'count': value_json.count, 'products': value_json.products} | tojson }}","json_attributes_topic":"rollcall/low_stock","name":"Low filament","payload_available":"online","payload_not_available":"offline","state_topic":"rollcall/low_stock","unique_id":"rollcall_low_filament","value_template":"{{ 'ON' if value_json.low else 'OFF' }}"}
+homeassistant/sensor/rollcall/in_review/config
+    {"availability_topic":"rollcall/status","device":{"identifiers":["rollcall"],"manufacturer":"RollCall","model":"Spool tracker server","name":"RollCall"},"has_entity_name":true,"icon":"mdi:clipboard-alert-outline","name":"Items in review","payload_available":"online","payload_not_available":"offline","state_class":"measurement","state_topic":"rollcall/totals","unique_id":"rollcall_in_review","unit_of_measurement":"spools","value_template":"{{ value_json.in_review }}"}
+homeassistant/sensor/rollcall/printer_1_request/config
+    {"availability_topic":"rollcall/status","device":{"identifiers":["rollcall"],"manufacturer":"RollCall","model":"Spool tracker server","name":"RollCall"},"has_entity_name":true,"icon":"mdi:printer-3d","json_attributes_template":"{{ value_json.attributes | tojson }}","json_attributes_topic":"rollcall/printer/1/request","name":"P1S request","payload_available":"online","payload_not_available":"offline","state_topic":"rollcall/printer/1/request","unique_id":"rollcall_printer_1_request","value_template":"{{ value_json.state }}"}
+homeassistant/sensor/rollcall/printer_2_request/config
+    {"availability_topic":"rollcall/status","device":{"identifiers":["rollcall"],"manufacturer":"RollCall","model":"Spool tracker server","name":"RollCall"},"has_entity_name":true,"icon":"mdi:printer-3d","json_attributes_template":"{{ value_json.attributes | tojson }}","json_attributes_topic":"rollcall/printer/2/request","name":"K\u00fcche X1 request","payload_available":"online","payload_not_available":"offline","state_topic":"rollcall/printer/2/request","unique_id":"rollcall_printer_2_request","value_template":"{{ value_json.state }}"}
+homeassistant/sensor/rollcall/total_open/config
+    {"availability_topic":"rollcall/status","device":{"identifiers":["rollcall"],"manufacturer":"RollCall","model":"Spool tracker server","name":"RollCall"},"has_entity_name":true,"icon":"mdi:package-variant","name":"Total open","payload_available":"online","payload_not_available":"offline","state_class":"measurement","state_topic":"rollcall/totals","unique_id":"rollcall_total_open","unit_of_measurement":"spools","value_template":"{{ value_json.open }}"}
+homeassistant/sensor/rollcall/total_sealed/config
+    {"availability_topic":"rollcall/status","device":{"identifiers":["rollcall"],"manufacturer":"RollCall","model":"Spool tracker server","name":"RollCall"},"has_entity_name":true,"icon":"mdi:package-variant-closed","name":"Total sealed","payload_available":"online","payload_not_available":"offline","state_class":"measurement","state_topic":"rollcall/totals","unique_id":"rollcall_total_sealed","unit_of_measurement":"spools","value_template":"{{ value_json.sealed }}"}
+homeassistant/sensor/rollcall/total_spools/config
+    {"availability_topic":"rollcall/status","device":{"identifiers":["rollcall"],"manufacturer":"RollCall","model":"Spool tracker server","name":"RollCall"},"has_entity_name":true,"icon":"mdi:printer-3d-nozzle","name":"Total spools","payload_available":"online","payload_not_available":"offline","state_class":"measurement","state_topic":"rollcall/totals","unique_id":"rollcall_total_spools","unit_of_measurement":"spools","value_template":"{{ value_json.spools }}"}
+rollcall/low_stock
+    {"count":1,"low":true,"products":[{"color":"#000000","filament_type":"PLA","name":"Black PLA Basic","on_order":2,"sealed":2,"threshold":2}]}
+rollcall/printer/1/request
+    {"attributes":{"priority":"urgent","progress":"1 of 3 printed","requester":"frank","url":"https://rollcall.example.com/requests/12"},"state":"Lithophane \"lamp\" shade"}
+rollcall/printer/2/request
+    {"attributes":{"priority":null,"progress":null,"requester":null,"url":null},"state":"None"}
+rollcall/status
+    online
+rollcall/totals
+    {"in_review":2,"open":2,"sealed":3,"spools":5}

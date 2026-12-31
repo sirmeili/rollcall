@@ -50,6 +50,12 @@ impl Tool {
         self
     }
 
+    /// For a run that the test kills, so that it writes no coverage profile (`without_profile`).
+    pub fn killed_on_purpose(mut self) -> Self {
+        without_profile(&mut self.0);
+        self
+    }
+
     pub fn set(mut self, name: &str, value: &str) -> Self {
         self.0.env(name, value);
         self
@@ -98,6 +104,12 @@ impl Running {
         }
     }
 
+    /// Whether it has not ended yet.
+    pub fn is_running(&mut self) -> bool {
+        let process = self.process.as_mut().unwrap();
+        process.try_wait().unwrap().is_none()
+    }
+
     /// Press Ctrl+C, and wait until it has ended.
     pub fn interrupt(mut self) -> Ran {
         let process = self.process.take().unwrap();
@@ -127,6 +139,13 @@ impl Drop for Running {
             let _ = process.wait();
         }
     }
+}
+
+/// A process that is killed can be cut off while it writes its coverage profile, and a broken
+/// profile stops `cargo llvm-cov` merging any. One that the test kills on purpose writes none;
+/// those that end by themselves keep theirs.
+pub fn without_profile(command: &mut Command) -> &mut Command {
+    command.env("LLVM_PROFILE_FILE", "/dev/null")
 }
 
 /// A real report or capture from a printer, with its identifiers replaced.

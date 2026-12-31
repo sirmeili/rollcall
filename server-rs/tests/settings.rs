@@ -1,6 +1,6 @@
 //! The settings that Admins change in the app, `/api/v1/settings/{group}` (ADR-0007): what is
-//! shown, which values are taken, and that a secret never comes back. Home Assistant's are the
-//! Python server's. The test email is in email.rs, and who may do this in writing.rs.
+//! shown, which values are taken, and that a secret never comes back. Home Assistant's are in
+//! home_assistant_settings.rs. The test email is in email.rs, and who may do this in writing.rs.
 
 mod support;
 

@@ -1,0 +1,122 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT spool.id AS \"id!\", product.display_name AS product, almost_gone_pct,\n                  spool.remaining_pct AS \"remaining_pct!\",\n                  nearly_out_notified_at AS \"nearly_out_notified_at: Time\",\n                  almost_gone_notified_at AS \"almost_gone_notified_at: Time\",\n                  printer.name AS printer, slot.ams_index, slot.tray_index\n           FROM spool\n           JOIN product ON product.id = spool.product_id\n           JOIN printer_slot AS slot ON slot.id = (\n               SELECT id FROM printer_slot WHERE spool_id = spool.id\n               ORDER BY updated_at DESC, id LIMIT 1)\n           JOIN printer ON printer.id = slot.printer_id\n           WHERE spool.state = 'open' AND spool.remaining_pct IS NOT NULL\n             AND spool.remaining_pct <= product.nearly_out_pct\n           ORDER BY spool.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "product",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "name": "almost_gone_pct",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "almost_gone_pct"
+          }
+        }
+      },
+      {
+        "name": "remaining_pct!",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "remaining_pct"
+          }
+        }
+      },
+      {
+        "name": "nearly_out_notified_at: Time",
+        "ordinal": 4,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "nearly_out_notified_at"
+          }
+        }
+      },
+      {
+        "name": "almost_gone_notified_at: Time",
+        "ordinal": 5,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "almost_gone_notified_at"
+          }
+        }
+      },
+      {
+        "name": "printer",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printer",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "ams_index",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "ams_index"
+          }
+        }
+      },
+      {
+        "name": "tray_index",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "tray_index"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "d9ec7f6054caa69a475a3a466d702b2b25bb4b0abbbcf17fcdf6f88186b9cfc8"
+}

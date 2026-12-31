@@ -1,0 +1,10 @@
+---
+source: tests/home_assistant_settings.rs
+expression: shown(&read(&server).await)
+---
+"mqtt_url": "mqtt://ha.local" "env" true
+"mqtt_user": "rollcall" "app" false
+"mqtt_password": - "default" false
+"ha_discovery_prefix": "homeassistant" "default" false
+"ha_url": - "default" false
+"ha_token": set "env" true

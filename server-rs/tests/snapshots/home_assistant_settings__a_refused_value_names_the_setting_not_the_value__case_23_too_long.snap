@@ -1,0 +1,5 @@
+---
+source: tests/home_assistant_settings.rs
+expression: refused.text
+---
+{"detail":{"problems":{"mqtt_user":"at most 1024 characters"}}}

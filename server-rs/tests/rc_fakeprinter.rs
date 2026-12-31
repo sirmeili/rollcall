@@ -20,6 +20,11 @@ fn new_folder() -> TempDir {
 
 /// Play FAKE01 on the broker, with some more arguments.
 fn play(broker: &FakeBroker, folder: &TempDir, more: &[&str]) -> Running {
+    player(broker, folder, more).start()
+}
+
+/// FAKE01 on the broker, with some more arguments, to be started.
+fn player(broker: &FakeBroker, folder: &TempDir, more: &[&str]) -> Tool {
     let (port, full) = (broker.port.to_string(), report("pushall.json"));
     let arguments = [
         "--port",
@@ -32,7 +37,6 @@ fn play(broker: &FakeBroker, folder: &TempDir, more: &[&str]) -> Running {
     Tool::new("rc-fakeprinter", folder.path())
         .arguments(&[&arguments, more].concat())
         .set("RC_ACCESS_CODE", ACCESS_CODE)
-        .start()
 }
 
 /// Run it to its end, with an access code.
@@ -98,11 +102,11 @@ async fn it_plays_back_a_captured_print() {
     let broker = FakeBroker::start();
     let folder = new_folder();
     let capture = report("p1s-print-paused.jsonl");
-    let _printer = play(
-        &broker,
-        &folder,
-        &["--then", capture.to_str().unwrap(), "--interval", "0"],
-    );
+    let arguments = ["--then", capture.to_str().unwrap(), "--interval", "0"];
+    // It runs until the test ends.
+    let _printer = player(&broker, &folder, &arguments)
+        .killed_on_purpose()
+        .start();
 
     let text = fs::read_to_string(capture).unwrap();
     let lines: Vec<&str> = text.lines().collect();

@@ -1,0 +1,12 @@
+---
+source: tests/rc_ha.rs
+expression: summary(&ran)
+---
+exit code 1
+--- stdout
+Settings: 4 saved in the app, 1 from .env, 1 default
+  Saved secrets that can't be read (enter them again): mqtt_password, ha_token  <-- problem
+Broker: refused the user name or password  <-- problem
+Home Assistant: address or token not set (events are off)  <-- problem
+Result: problems found (marked above)
+--- stderr

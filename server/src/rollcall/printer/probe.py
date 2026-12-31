@@ -15,9 +15,12 @@ from typing import Any
 import aiomqtt
 
 from rollcall.config import PrinterConfig
-from rollcall.ha.check import REFUSED_CODES, TIMEOUT_SECONDS
 from rollcall.printer.link import USERNAME
 from rollcall.printer.tls import fetch_fingerprint, pinned_context
+
+TIMEOUT_SECONDS = 10.0
+# CONNACK codes for a refused user name or password: MQTT 3.1.1 (4, 5) and MQTT 5 (134, 135).
+REFUSED_CODES = frozenset({4, 5, 134, 135})
 
 
 class PrinterCheck(StrEnum):

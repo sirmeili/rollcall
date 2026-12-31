@@ -13,8 +13,7 @@ from functools import cache
 from urllib.parse import urlsplit
 from zoneinfo import available_timezones
 
-from rollcall.ha.broker import parse_mqtt_url
-from rollcall.ha.rest import parse_ha_url
+from rollcall.app_settings.urls import parse_ha_url, parse_mqtt_url
 from rollcall.mail.address import clean_address
 from rollcall.mail.transport import SECURITIES
 from rollcall.push.fcm_account import MAX_KEY_CHARS, parse_service_account

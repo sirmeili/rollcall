@@ -1,0 +1,10 @@
+---
+source: tests/home_assistant_settings.rs
+expression: shown(&answer)
+---
+"mqtt_url": "mqtt://Broker.local:1884/" "env" true
+"mqtt_user": "ha" "env" true
+"mqtt_password": set "env" true
+"ha_discovery_prefix": "my/ha" "env" true
+"ha_url": "http://ha.local:8123" "env" true
+"ha_token": set "env" true
