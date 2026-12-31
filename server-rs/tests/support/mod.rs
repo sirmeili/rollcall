@@ -16,6 +16,7 @@ pub mod program;
 pub mod saved;
 pub mod server;
 pub mod service_account;
+pub mod shelf;
 pub mod tool;
 pub mod waiting;
 pub mod web_build;

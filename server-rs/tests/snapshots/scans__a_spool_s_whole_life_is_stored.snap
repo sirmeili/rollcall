@@ -1,0 +1,8 @@
+---
+source: tests/scans.rs
+expression: "said.join(\"\\n\")"
+---
+received: "ok" {"id":1,"state":"sealed","received_at":"2026-11-01T09:00:00.500000Z","opened_at":null,"emptied_at":null,"remaining_pct":null}
+opened: "ok" {"id":1,"state":"open","received_at":"2026-11-01T09:00:00.500000Z","opened_at":"2026-11-02T11:30:00+02:30","emptied_at":null,"remaining_pct":null}
+opened: "already_in_state" {"id":1,"state":"open","received_at":"2026-11-01T09:00:00.500000Z","opened_at":"2026-11-02T09:00:00Z","emptied_at":null,"remaining_pct":null}
+empty: "ok" {"id":1,"state":"empty","received_at":"2026-11-01T09:00:00.500000Z","opened_at":"2026-11-02T09:00:00Z","emptied_at":"2026-11-04T09:00:00.123456Z","remaining_pct":null}
