@@ -91,6 +91,15 @@ pub async fn get_product(
         .ok_or(Failure::NotFound("no such product"))
 }
 
+/// Every product with its spools counted, by name: what the database poll watches for low stock,
+/// and what Home Assistant shows.
+pub async fn stock(database: &mut SqliteConnection) -> Result<Vec<Summary>, Failure> {
+    let products = products::read_all(&mut *database).await?;
+    let mut items = summaries(database, products).await?;
+    products::sort_by_name(&mut items, |item| &item.product);
+    Ok(items)
+}
+
 /// Count each product's spools, in the products' order.
 pub async fn summaries(
     database: &mut SqliteConnection,

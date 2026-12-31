@@ -1,24 +1,13 @@
 """422 answers say where and what is wrong, never the value sent, which may be a secret."""
 
-from api_helpers import ADMIN_TOKEN, BASE_URL, CSRF, LAN_CLIENT, admin, signed_in
-from fastapi import FastAPI
+from api_helpers import ADMIN_TOKEN, BASE_URL, LAN_CLIENT, admin
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from rollcall.config import PrinterConfig, Settings
-from rollcall.domain.enums import Role
 from rollcall.main import create_app
 
 SECRET = "s3cret-value-"  # noqa: S105 - test value
-
-
-def test_a_wrongly_typed_secret_is_not_repeated(app: FastAPI, client: TestClient) -> None:
-    user = signed_in(app, Role.ADMIN)
-    response = user.put(
-        "/api/v1/settings/home-assistant", json={"values": {"ha_token": [SECRET]}}, headers=CSRF
-    )
-    assert response.status_code == 422
-    assert SECRET not in response.text
 
 
 def test_printers_in_env_are_added_at_start(db_url: str) -> None:

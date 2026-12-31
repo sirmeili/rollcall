@@ -23,7 +23,6 @@ dependencies = [
 
 [project.scripts]
 rc-admin = "rollcall.admin_cli:main"
-rc-ha = "rollcall.ha.cli:main"
 
 [dependency-groups]
 dev = [

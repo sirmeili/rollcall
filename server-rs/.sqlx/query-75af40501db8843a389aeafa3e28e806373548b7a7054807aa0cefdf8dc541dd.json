@@ -1,0 +1,158 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT event.id AS \"id!\", type AS \"kind!\", recorded_at AS \"recorded_at: Time\",\n                      spool.id AS \"spool_id!\", spool.state AS \"state?\", source, flagged,\n                      occurred_at AS \"occurred_at: Time\", product.id AS \"product_id!\",\n                      display_name, filament_type, color_rgba\n               FROM event\n               JOIN spool ON spool.id = event.spool_id\n               JOIN product ON product.id = spool.product_id\n               WHERE recorded_at >= ? AND type IN ('received', 'opened', 'empty')\n                 AND reverted_by IS NULL\n               ORDER BY recorded_at, event.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "kind!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "name": "recorded_at: Time",
+        "ordinal": 2,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "recorded_at"
+          }
+        }
+      },
+      {
+        "name": "spool_id!",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "state?",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "name": "source",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "source"
+          }
+        }
+      },
+      {
+        "name": "flagged",
+        "ordinal": 6,
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "flagged"
+          }
+        }
+      },
+      {
+        "name": "occurred_at: Time",
+        "ordinal": 7,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "occurred_at"
+          }
+        }
+      },
+      {
+        "name": "product_id!",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "display_name",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "name": "filament_type",
+        "ordinal": 10,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "filament_type"
+          }
+        }
+      },
+      {
+        "name": "color_rgba",
+        "ordinal": 11,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "color_rgba"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "75af40501db8843a389aeafa3e28e806373548b7a7054807aa0cefdf8dc541dd"
+}

@@ -118,6 +118,42 @@ pub fn indented_json(value: &Value) -> String {
     text
 }
 
+/// JSON as `json.dumps(value, sort_keys=True, separators=(",", ":"))` writes it: on one line,
+/// with no spaces, and each object's names in order.
+pub fn sorted_json(value: &Value) -> String {
+    let mut text = String::new();
+    write_sorted_json(value, &mut text);
+    text
+}
+
+fn write_sorted_json(value: &Value, text: &mut String) {
+    match value {
+        Value::Array(items) => {
+            text.push('[');
+            for (number, item) in items.iter().enumerate() {
+                text.push_str(if number > 0 { "," } else { "" });
+                write_sorted_json(item, text);
+            }
+            text.push(']');
+        }
+        Value::Object(fields) => {
+            let mut fields: Vec<_> = fields.iter().collect();
+            fields.sort_by_key(|(name, _)| *name);
+            text.push('{');
+            for (number, (name, value)) in fields.into_iter().enumerate() {
+                text.push_str(if number > 0 { "," } else { "" });
+                write_json_text(name, text);
+                text.push(':');
+                write_sorted_json(value, text);
+            }
+            text.push('}');
+        }
+        Value::String(value) => write_json_text(value, text),
+        Value::Number(number) if number.is_f64() => text.push_str(&repr(value)),
+        other => text.push_str(&other.to_string()),
+    }
+}
+
 /// `depth` is how far in this value is, or None to stay on one line.
 fn write_json(value: &Value, depth: Option<usize>, text: &mut String) {
     let deeper = depth.map(|depth| depth + 1);
@@ -199,6 +235,21 @@ mod tests {
         assert_eq!(
             indented_json(&from_str(r#"{"a": [1, {"b": []}], "c": "d"}"#).unwrap()),
             "{\n  \"a\": [\n    1,\n    {\n      \"b\": []\n    }\n  ],\n  \"c\": \"d\"\n}"
+        );
+    }
+
+    /// What Python 3.12 printed for the same value.
+    #[test]
+    fn sorted_json_is_written_as_python_writes_it() {
+        let value: Value = from_str(VALUE).unwrap();
+        assert_eq!(
+            sorted_json(&value),
+            r#"{"a":"it's \"\u00e9\" \ud83d\ude00\n\u007f\u0001","b":[1,-2.5,1e+16,1e-05,true,null,[],{}]}"#
+        );
+        let nested = from_str(r#"{"z": {"b": 1, "a": [{"d": 2, "c": 3}]}, "Z": 0, "é": 1}"#);
+        assert_eq!(
+            sorted_json(&nested.unwrap()),
+            r#"{"Z":0,"z":{"a":[{"c":3,"d":2}],"b":1},"\u00e9":1}"#
         );
     }
 

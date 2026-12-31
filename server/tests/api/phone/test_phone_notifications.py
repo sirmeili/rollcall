@@ -22,17 +22,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from phone_helpers import pushed, register_phone, to, users_phone
 from request_helpers import move, person, printing, submitted
-from sqlalchemy import select
-from stock_helpers import add_product, add_spool, change_product, set_on_order
 
 from rollcall.config import Settings
-from rollcall.db.models import Printer, Spool
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
 from rollcall.main import create_app
 from rollcall.notifications.notification import Notification
-from rollcall.printer.report import TrayReport
-from rollcall.services.ams import ingest
 
 TITLE = "Lithophane lamp shade"
 
@@ -156,153 +151,6 @@ def test_a_requester_hears_of_their_request_moving(
             "path": path,
         },
     ]
-
-
-def _product(client: TestClient, name: str, sealed: int, threshold: int = 0) -> int:
-    product_id = add_product(client, name, "000000FF", low_stock_threshold=threshold)
-    for _ in range(sealed):
-        add_spool(client, product_id)
-    return product_id
-
-
-def test_everyone_hears_of_low_stock_on_their_phone_by_default(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox
-) -> None:
-    vera = signed_in(app, Role.VIEWER, username="vera")
-    phone = users_phone(vera)
-    product = _product(client, "Black PLA Basic", sealed=3, threshold=1)
-    app.state.poll.step()
-    pushed(app, pushes)
-
-    change_product(client, product, low_stock_threshold=3)
-    app.state.poll.step()
-
-    assert to(phone, pushed(app, pushes)) == [
-        {
-            "kind": "low_stock",
-            "title": "Low stock: Black PLA Basic",
-            "text": "Black PLA Basic is low: 3 Sealed spools left.",
-            "path": "/?q=Black%20PLA%20Basic",
-        }
-    ]
-
-
-@pytest.mark.parametrize(
-    ("on_order", "said"),
-    [
-        (1, "1 spool is on order but isn't in stock yet."),
-        (2, "2 spools are on order but aren't in stock yet."),
-    ],
-)
-def test_the_phone_hears_what_is_on_order_as_email_does(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox, on_order: int, said: str
-) -> None:
-    phone = users_phone(signed_in(app, Role.VIEWER, username="vera"))
-    product = _product(client, "Black PLA Basic", sealed=1)
-    set_on_order(client, product, on_order)
-    app.state.poll.step()
-    pushed(app, pushes)
-
-    change_product(client, product, low_stock_threshold=1)
-    app.state.poll.step()
-
-    [push] = to(phone, pushed(app, pushes))
-    assert push["title"] == "Low stock: Black PLA Basic"
-    assert push["text"] == f"Black PLA Basic is low: 1 Sealed spool left. {said}"
-
-
-def test_everyone_hears_of_a_nearly_out_spool_on_their_phone(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox
-) -> None:
-    vera = signed_in(app, Role.VIEWER, username="vera")
-    phone = users_phone(vera)
-    uid = "A1B2C3D4E5F60718293A4B5C6D7E8F90"
-    when = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
-
-    def ams(pct: int) -> None:
-        with app.state.session_factory() as session:
-            printer = session.scalar(select(Printer)) or Printer(
-                name="P1S", serial="01P00A000000001", host="192.168.1.40"
-            )
-            session.add(printer)
-            tray = TrayReport(0, 0, uid, "GFA00", "PLA", "PLA Basic", "000000FF", pct)
-            ingest(session, printer, [tray], when)
-            session.commit()
-
-    ams(80)
-    app.state.poll.step()
-    pushed(app, pushes)
-    ams(8)  # above its almost-gone % of 5
-    app.state.poll.step()
-
-    [payload] = to(phone, pushed(app, pushes))
-    assert payload["kind"] == "nearly_out"
-    assert payload["text"].endswith("has about 8% left.")
-    assert payload["path"].startswith("/spools/")
-
-
-def test_everyone_hears_of_an_almost_gone_spool_on_their_phone(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox
-) -> None:
-    vera = signed_in(app, Role.VIEWER, username="vera")
-    phone = users_phone(vera)
-    uid = "A1B2C3D4E5F60718293A4B5C6D7E8F90"
-    when = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
-
-    def ams(pct: int) -> int:
-        with app.state.session_factory() as session:
-            printer = session.scalar(select(Printer)) or Printer(
-                name="P1S", serial="01P00A000000001", host="192.168.1.40"
-            )
-            session.add(printer)
-            tray = TrayReport(0, 0, uid, "GFA00", "PLA", "PLA Basic", "000000FF", pct)
-            ingest(session, printer, [tray], when)
-            session.commit()
-            return session.scalar(select(Spool.id).where(Spool.tray_uid == uid))
-
-    ams(80)
-    app.state.poll.step()
-    pushed(app, pushes)
-    spool_id = ams(4)  # past both levels: only Almost gone
-    app.state.poll.step()
-
-    [payload] = to(phone, pushed(app, pushes))
-    assert payload["kind"] == "almost_gone"
-    assert payload["title"].startswith("Almost gone: ")
-    assert payload["text"].endswith("has about 4% left and will soon run out.")
-    assert payload["path"] == f"/spools/{spool_id}"
-
-
-def test_a_reading_moving_across_the_cutoff_sends_one_nearly_out_to_the_phone(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox
-) -> None:
-    vera = signed_in(app, Role.VIEWER, username="vera")
-    phone = users_phone(vera)
-    uid = "A1B2C3D4E5F60718293A4B5C6D7E8F90"
-    when = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
-
-    def ams(pct: int) -> None:
-        with app.state.session_factory() as session:
-            printer = session.scalar(select(Printer)) or Printer(
-                name="P1S", serial="01P00A000000001", host="192.168.1.40"
-            )
-            session.add(printer)
-            tray = TrayReport(0, 0, uid, "GFA00", "PLA", "PLA Basic", "000000FF", pct)
-            ingest(session, printer, [tray], when)
-            session.commit()
-
-    ams(20)
-    app.state.poll.step()
-    pushed(app, pushes)
-    payloads = []
-    for pct in (16, 14, 17, 12, 16, 14):
-        ams(pct)
-        app.state.poll.step()
-        payloads += to(phone, pushed(app, pushes))
-
-    [payload] = payloads
-    assert payload["kind"] == "nearly_out"
-    assert payload["text"].endswith("has about 14% left.")
 
 
 def test_admins_hear_of_a_failed_backup_on_their_phone(

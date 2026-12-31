@@ -17,7 +17,7 @@ use crate::accounts::sign_in::{login, logout};
 use crate::accounts::users::{add_user, list_users, update_user};
 use crate::accounts::{Setup, Throttle};
 use crate::api_docs;
-use crate::app_settings::{get_group, reset_setting, save_group};
+use crate::app_settings::{get_group, reset_setting, save_group, test_home_assistant};
 use crate::around::around;
 use crate::callers::Admin;
 use crate::catalog::{CatalogSync, get_catalog, get_sync_status, refresh_now};
@@ -31,6 +31,7 @@ use crate::devices::{
 use crate::events::{list_events, undo_event};
 use crate::forward::forward;
 use crate::health::get_health;
+use crate::home_assistant::HomeAssistant;
 use crate::inventory::{get_inventory, get_product};
 use crate::mail::{MailSender, get_status, send_test_email};
 use crate::print_jobs::{list_people, list_print_jobs, set_person};
@@ -85,6 +86,7 @@ pub struct App {
     /// For each phone.
     pub(crate) test_phone_notifications: Arc<Cooldown>,
     pub(crate) catalog: Arc<CatalogSync>,
+    pub home_assistant: Arc<HomeAssistant>,
 }
 
 impl App {
@@ -112,6 +114,7 @@ impl App {
             push: PushSender::start(keys, database.clone(), settings.clone(), clock.clone())?,
             test_phone_notifications: Arc::new(Cooldown::new(gap, clock.clone())),
             catalog: CatalogSync::new(database.clone(), settings.clone(), clock.clone())?,
+            home_assistant: Arc::default(),
             settings,
             database,
             web: Arc::new(web),
@@ -239,12 +242,6 @@ pub fn routes(app: App) -> Router {
             "/api/v1/push/devices/{id}/test",
             route_without_get(post(send_test)),
         )
-        // The Home Assistant settings are still the Python server's.
-        .route("/api/v1/settings/home-assistant", any(unrouted.clone()))
-        .route(
-            "/api/v1/settings/home-assistant/{key}",
-            any(unrouted.clone()),
-        )
         .route(
             "/api/v1/settings/{group}",
             route(get(get_group).put(save_group)),
@@ -261,6 +258,10 @@ pub fn routes(app: App) -> Router {
         .route(
             "/api/v1/settings/email/test",
             route_without_get(post(send_test_email).delete(reset_setting)),
+        )
+        .route(
+            "/api/v1/settings/home-assistant/test",
+            route_without_get(post(test_home_assistant).delete(reset_setting)),
         )
         // Not in the API's document, so it is named here until it moves.
         .route("/mcp", any(forward))

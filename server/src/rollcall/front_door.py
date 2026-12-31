@@ -7,9 +7,8 @@ that address back where uvicorn puts a TCP client's, so everything after it, the
 `net.py` included, works as it does without the front door.
 
 The front door answers the health check and the email status itself. For those it asks this app,
-at the paths in `_ANSWERS`, for the state of the Home Assistant links and for when this app's
-last emails were sent. It does so without the header, so a request with one, which is a
-client's, never gets those answers.
+at the paths in `_ANSWERS`, whether it is alive and when this app's last emails were sent. It
+does so without the header, so a request with one, which is a client's, never gets those answers.
 
 Only the front door starts this app, on a socket nobody else can open. `rollcall.main:create_app`,
 which listens on a port in development, never reads the header.
@@ -29,7 +28,7 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from rollcall import main
 
 PEER_HEADER = b"x-rollcall-peer"
-HOME_ASSISTANT_PATH = "/front-door/home-assistant"
+ALIVE_PATH = "/front-door/alive"
 EMAIL_PATH = "/front-door/email"
 # uvicorn's own default for FORWARDED_ALLOW_IPS.
 UVICORN_TRUSTED_PROXIES = "127.0.0.1,::1"
@@ -63,15 +62,9 @@ class PeerMiddleware:
         await self.app(scope, receive, send)
 
 
-def _home_assistant(app: FastAPI) -> dict[str, Any]:
-    """The state of the links: MQTT (off, connecting, connected or disconnected) and events
-    (off, ready or failing)."""
-    link = app.state.home_assistant
-    publisher, sender = link.publisher, link.sender
-    return {
-        "mqtt": publisher.status.value if publisher is not None else "off",
-        "events": sender.status.value if sender is not None else "off",
-    }
+def _alive(_app: FastAPI) -> dict[str, Any]:
+    """Nothing: that it answers is the news."""
+    return {}
 
 
 def _email(app: FastAPI) -> dict[str, Any]:
@@ -88,7 +81,7 @@ def _shown(time: datetime) -> str:
 
 
 _ANSWERS: dict[str, Callable[[FastAPI], dict[str, Any]]] = {
-    HOME_ASSISTANT_PATH: _home_assistant,
+    ALIVE_PATH: _alive,
     EMAIL_PATH: _email,
 }
 

@@ -23,8 +23,6 @@ import aiomqtt
 import httpx
 import pytest
 
-from rollcall.ha.entities import TOTALS_TOPIC
-
 pytestmark = pytest.mark.skipif(
     not os.environ.get("RC_COMPOSE_STACK"), reason="set RC_COMPOSE_STACK to run the image"
 )
@@ -38,6 +36,8 @@ CSRF = {"X-Requested-With": "rollcall"}
 DUMP = "/tmp/spool.bin"  # noqa: S108 - in the container
 EXPECTED_VERSION = os.environ.get("ROLLCALL_EXPECTED_VERSION", "dev")
 PASSWORD = "correct horse battery"  # noqa: S105 - test value
+# What the server publishes its totals on (server-rs/src/home_assistant/entities.rs).
+TOTALS_TOPIC = "rollcall/totals"
 CODE = re.compile(r"setup code: ([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})")
 PYTHON_PROCESS = re.compile(r"Started server process \[(\d+)\]")
 

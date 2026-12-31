@@ -1,5 +1,6 @@
 //! An MQTT 3.1.1 client for one connection that is already open, such as a TLS connection whose
-//! certificate has been checked. It sends and receives at QoS 0, which is all a printer uses.
+//! certificate has been checked. A printer uses QoS 0 only. Home Assistant's broker is also sent
+//! retained messages at QoS 1, and told the client's will.
 //!
 //! The messages are read and written by rumqttc. Its own client isn't used, because it opens the
 //! connection itself and sends the login at once, before the printer's certificate can be
@@ -9,8 +10,12 @@ use std::fmt::{self, Display};
 use std::io;
 use std::time::Duration;
 
+use std::collections::VecDeque;
+
 use bytes::{Bytes, BytesMut};
-use rumqttc::mqttbytes::v4::{Connect, ConnectReturnCode, Packet, Publish, Subscribe};
+use rumqttc::mqttbytes::v4::{
+    Connect, ConnectReturnCode, LastWill, Login as Credentials, Packet, PubAck, Publish, Subscribe,
+};
 use rumqttc::mqttbytes::{Error as Malformed, QoS};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::time::{Instant, sleep_until, timeout};
@@ -65,36 +70,150 @@ pub struct Login<'a> {
     pub password: &'a str,
 }
 
+/// How to open a session with a broker that isn't a printer's.
+pub struct Opening {
+    pub client_id: String,
+    /// The password is only sent with a user.
+    pub user: Option<String>,
+    pub password: Option<String>,
+    /// A topic and message the broker sends, retained at QoS 1, if the connection ends without a
+    /// goodbye.
+    pub will: Option<(&'static str, &'static str)>,
+    pub keep_alive: Duration,
+}
+
 pub struct Message {
     pub topic: String,
     pub payload: Bytes,
+    /// Whether the broker kept it, and sends it because of a new subscription.
+    pub retain: bool,
 }
 
 pub struct Mqtt<Stream> {
     stream: Stream,
     received: BytesMut,
+    keep_alive: Duration,
     /// When to send a ping, or give up if the last one hasn't been answered.
     next_ping: Instant,
     ping_unanswered: bool,
+    /// Messages that came while an answer was awaited.
+    waiting: VecDeque<Message>,
+    last_id: u16,
 }
 
 impl<Stream: AsyncRead + AsyncWrite + Unpin> Mqtt<Stream> {
     /// Log in on an open connection.
     pub async fn connect(stream: Stream, login: Login<'_>) -> Result<Self, MqttError> {
+        let mut connect = Connect::new(login.client_id);
+        connect.set_login(login.user, login.password);
+        Self::start(stream, connect, KEEP_ALIVE).await
+    }
+
+    /// Open a session on an open connection.
+    pub async fn open(stream: Stream, opening: Opening) -> Result<Self, MqttError> {
+        let mut connect = Connect::new(opening.client_id);
+        connect.login = opening
+            .user
+            .map(|user| Credentials::new(user, opening.password.unwrap_or_default()));
+        connect.last_will = opening
+            .will
+            .map(|(topic, message)| LastWill::new(topic, message, QoS::AtLeastOnce, true));
+        Self::start(stream, connect, opening.keep_alive).await
+    }
+
+    async fn start(
+        stream: Stream,
+        mut connect: Connect,
+        keep_alive: Duration,
+    ) -> Result<Self, MqttError> {
         let mut mqtt = Self {
             stream,
             received: BytesMut::new(),
-            next_ping: Instant::now() + KEEP_ALIVE,
+            keep_alive,
+            next_ping: Instant::now() + keep_alive,
             ping_unanswered: false,
+            waiting: VecDeque::new(),
+            last_id: 0,
         };
-        let mut connect = Connect::new(login.client_id);
-        connect.keep_alive = KEEP_ALIVE.as_secs() as u16;
-        connect.set_login(login.user, login.password);
+        connect.keep_alive = u16::try_from(keep_alive.as_secs()).unwrap_or(u16::MAX);
         mqtt.send(Packet::Connect(connect)).await?;
         match mqtt.answer().await? {
             Packet::ConnAck(answer) if answer.code == ConnectReturnCode::Success => Ok(mqtt),
             Packet::ConnAck(answer) => Err(MqttError::Refused(answer.code)),
             _ => Err(Malformed::IncorrectPacketFormat.into()),
+        }
+    }
+
+    /// Subscribe, and wait for the broker's answer. A refused subscription brings no messages.
+    pub async fn subscribe_and_wait(&mut self, topic: &str) -> Result<(), MqttError> {
+        let mut subscribe = Subscribe::new(topic, QoS::AtMostOnce);
+        subscribe.pkid = self.next_id();
+        let id = subscribe.pkid;
+        self.send(Packet::Subscribe(subscribe)).await?;
+        self.wait_for(|packet| matches!(packet, Packet::SubAck(answer) if answer.pkid == id))
+            .await
+    }
+
+    /// Publish a message at QoS 1, and wait until the broker has it.
+    pub async fn publish_and_wait(
+        &mut self,
+        topic: &str,
+        payload: &str,
+        retain: bool,
+    ) -> Result<(), MqttError> {
+        let mut publish = Publish::new(topic, QoS::AtLeastOnce, payload);
+        publish.retain = retain;
+        publish.pkid = self.next_id();
+        let id = publish.pkid;
+        self.send(Packet::Publish(publish)).await?;
+        self.wait_for(|packet| matches!(packet, Packet::PubAck(answer) if answer.pkid == id))
+            .await
+    }
+
+    /// Never 0, which MQTT doesn't allow.
+    fn next_id(&mut self) -> u16 {
+        self.last_id = self.last_id.checked_add(1).unwrap_or(1);
+        self.last_id
+    }
+
+    /// Read until the broker sends what `wanted` takes. The messages meanwhile wait for `next`.
+    async fn wait_for(&mut self, wanted: impl Fn(&Packet) -> bool) -> Result<(), MqttError> {
+        let waiting = async {
+            loop {
+                let packet = read(&mut self.stream, &mut self.received).await?;
+                if wanted(&packet) {
+                    return Ok(());
+                }
+                if let Some(message) = self.take(packet).await? {
+                    self.waiting.push_back(message);
+                }
+            }
+        };
+        timeout(PATIENCE, waiting)
+            .await
+            .map_err(|_| MqttError::TimedOut)?
+    }
+
+    /// A message, if the packet is one. A message at QoS 1 is acknowledged.
+    async fn take(&mut self, packet: Packet) -> Result<Option<Message>, MqttError> {
+        match packet {
+            Packet::Publish(message) => {
+                if message.qos == QoS::AtLeastOnce {
+                    self.send(Packet::PubAck(PubAck::new(message.pkid))).await?;
+                }
+                Ok(Some(Message {
+                    topic: message.topic,
+                    payload: message.payload,
+                    retain: message.retain,
+                }))
+            }
+            Packet::PingResp => {
+                self.ping_unanswered = false;
+                self.next_ping = Instant::now() + self.keep_alive;
+                Ok(None)
+            }
+            // The answer to a subscription: a refused one brings no messages, as in Python.
+            _ => Ok(None),
         }
     }
 
@@ -113,6 +232,9 @@ impl<Stream: AsyncRead + AsyncWrite + Unpin> Mqtt<Stream> {
     /// Wait for the next message, and keep the connection alive meanwhile. Nothing is lost if
     /// the caller stops waiting.
     pub async fn next(&mut self) -> Result<Message, MqttError> {
+        if let Some(message) = self.waiting.pop_front() {
+            return Ok(message);
+        }
         loop {
             let packet = tokio::select! {
                 packet = read(&mut self.stream, &mut self.received) => packet?,
@@ -121,19 +243,8 @@ impl<Stream: AsyncRead + AsyncWrite + Unpin> Mqtt<Stream> {
                     continue;
                 }
             };
-            match packet {
-                Packet::Publish(message) => {
-                    return Ok(Message {
-                        topic: message.topic,
-                        payload: message.payload,
-                    });
-                }
-                Packet::PingResp => {
-                    self.ping_unanswered = false;
-                    self.next_ping = Instant::now() + KEEP_ALIVE;
-                }
-                // The answer to a subscription: a refused one brings no messages, as in Python.
-                _ => {}
+            if let Some(message) = self.take(packet).await? {
+                return Ok(message);
             }
         }
     }

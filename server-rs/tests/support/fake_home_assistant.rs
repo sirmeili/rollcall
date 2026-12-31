@@ -420,11 +420,14 @@ impl Request {
     }
 }
 
+/// An answer: status, headers and body.
+type Answer = (u16, Vec<(String, String)>, String);
+
 #[derive(Default)]
 struct ApiState {
     requests: Vec<Request>,
-    /// What a path is answered with, from now on: status, headers and body.
-    answers: BTreeMap<String, (u16, Vec<(String, String)>, String)>,
+    /// What a path is answered with, from now on.
+    answers: BTreeMap<String, Answer>,
     /// How the next requests to fire an event are answered, in turn.
     event_answers: VecDeque<u16>,
     /// Entities, as `/api/states` gives them.

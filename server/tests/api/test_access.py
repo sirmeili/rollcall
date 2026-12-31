@@ -33,10 +33,6 @@ ROUTES = [
     ("patch", "/api/v1/printers/99", Role.ADMIN),
     ("delete", "/api/v1/printers/99", Role.ADMIN),
     ("post", "/api/v1/printers/99/test", Role.ADMIN),
-    ("get", "/api/v1/settings/home-assistant", Role.ADMIN),
-    ("put", "/api/v1/settings/home-assistant", Role.ADMIN),
-    ("delete", "/api/v1/settings/home-assistant/ha_url", Role.ADMIN),
-    ("post", "/api/v1/settings/home-assistant/test", Role.ADMIN),
 ]
 
 
@@ -137,13 +133,17 @@ def test_cookie_writes_succeed_with_the_new_or_the_old_header_value(
 ) -> None:
     user = signed_in(app, Role.ADMIN)
 
-    response = user.put(
-        "/api/v1/settings/home-assistant",
-        json={"values": {"ha_discovery_prefix": "home"}},
-        headers={"X-Requested-With": value},
-    )
+    # Port 1 on this machine refuses at once, so the printer's link fails fast in the background.
+    printer = {
+        "name": "P1S",
+        "host": "127.0.0.1",
+        "port": 1,
+        "serial": "01P00A1",
+        "access_code": "12345678",
+    }
+    response = user.post("/api/v1/printers", json=printer, headers={"X-Requested-With": value})
 
-    assert response.status_code == 200
+    assert response.status_code == 201
 
 
 def test_bearer_requests_do_not_need_the_csrf_header(client: TestClient) -> None:

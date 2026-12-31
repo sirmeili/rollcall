@@ -1,13 +1,11 @@
 from collections.abc import AsyncIterator, Callable
 from contextlib import ExitStack, asynccontextmanager
-from datetime import datetime
 from functools import partial
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
 from rollcall.api import print_jobs, printers, requests
-from rollcall.api import settings as app_settings
 from rollcall.api.errors import validation_error
 from rollcall.api.limits import BodySizeLimitMiddleware
 from rollcall.api.security import SecurityHeadersMiddleware
@@ -18,21 +16,13 @@ from rollcall.app_settings.store import SettingsStore
 from rollcall.config import Settings
 from rollcall.db.engine import create_db_engine, create_session_factory
 from rollcall.db.schema import check_schema
-from rollcall.db.types import utcnow
-from rollcall.ha.link import HomeAssistantLink
 from rollcall.mail.sender import MailSender
 from rollcall.mail.settings import smtp_server
 from rollcall.mail.smtp import SmtpSender
 from rollcall.mail.transport import MailTransport
 from rollcall.mcp_server.endpoint import MCP_PATH, McpEndpoint
 from rollcall.notifications.backup import backup_failed_sender
-from rollcall.notifications.low_stock import LowStockNotifications
-from rollcall.notifications.nearly_out import (
-    almost_gone_notifications,
-    nearly_out_notifications,
-)
 from rollcall.notifications.notifier import Notifier
-from rollcall.poll import Poll
 from rollcall.print_requests import filament_retry, needs, printer_moves
 from rollcall.print_requests.files import ModelFiles, files_dir
 from rollcall.print_requests.interface import Clock, Parts
@@ -68,11 +58,9 @@ def create_app(
     *,
     mail_transport: MailTransport | None = None,
     push_transport: PushTransport | None = None,
-    poll_clock: Callable[[], datetime] = utcnow,
 ) -> FastAPI:
-    """The server. `mail_transport` replaces the SMTP sender for emails,
-    `push_transport` the push services for phone notifications and `poll_clock` the database
-    poll's clock, in tests."""
+    """The server. `mail_transport` replaces the SMTP sender for emails and
+    `push_transport` the push services for phone notifications, in tests."""
     settings = settings or Settings()
     mail_transport = mail_transport or SmtpSender()
     push_transport = push_transport or HttpPushTransport(
@@ -107,13 +95,6 @@ def create_app(
             stack.callback(printer_links.stop)
             store = SettingsStore(settings, app.state.session_factory, box)
             app.state.settings_store = store
-            # Its request sensors name the requests printers are printing through this.
-            home_assistant = HomeAssistantLink(
-                store, app.state.session_factory, job_requests=JOB_REQUESTS
-            )
-            app.state.home_assistant = home_assistant
-            home_assistant.start()
-            stack.callback(home_assistant.stop)
             mail = MailSender(mail_transport, lambda: smtp_server(store))
             app.state.mail = mail
             mail.start()
@@ -139,20 +120,6 @@ def create_app(
                 settings=store,
                 clock=Clock(store.time_zone),
             )
-            # Always running, Home Assistant or not (ADR-0009).
-            poll = Poll(
-                app.state.session_factory,
-                [
-                    LowStockNotifications(notifier),
-                    nearly_out_notifications(notifier),
-                    almost_gone_notifications(notifier),
-                    home_assistant.changed,
-                ],
-                clock=poll_clock,
-            )
-            app.state.poll = poll
-            poll.start()
-            stack.callback(poll.stop)
             backup_failed = backup_failed_sender(app.state.session_factory, notifier)
             backups = _backups(settings, store, backup_failed)
             app.state.backups = backups
@@ -174,7 +141,7 @@ def create_app(
     app.add_middleware(SessionRenewalMiddleware)
     # Added last, so it runs first: headers go on every response, including a 413.
     app.add_middleware(SecurityHeadersMiddleware)
-    for module in (print_jobs, printers, app_settings):
+    for module in (print_jobs, printers):
         app.include_router(module.router, prefix=API_PREFIX)
     # For agents with a machine token, always on (ADR-0027).
     app.state.mcp = McpEndpoint()

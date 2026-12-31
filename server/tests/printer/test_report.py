@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from rollcall.printer.report import AmsView, TrayReport, slot_name
+from rollcall.printer.report import AmsView, TrayReport
 
 REPORTS = Path(__file__).parent / "reports"
 
@@ -154,11 +154,3 @@ def test_an_ams_ht_has_one_slot() -> None:
     view.apply({"print": {"ams": {"ams": [{"id": "129", "tray": trays}]}}})
 
     assert [(t.ams_index, t.tray_index) for t in view.trays()] == [(129, 0)]
-
-
-@pytest.mark.parametrize(
-    ("ams_index", "tray_index", "name"),
-    [(0, 1, "AMS 1, slot 2"), (3, 3, "AMS 4, slot 4"), (128, 0, "AMS HT 1"), (130, 0, "AMS HT 3")],
-)
-def test_slot_names(ams_index: int, tray_index: int, name: str) -> None:
-    assert slot_name(ams_index, tray_index) == name

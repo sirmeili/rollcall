@@ -15,6 +15,7 @@
 mod email;
 mod phone;
 mod recipients;
+mod stock;
 mod suggestion;
 
 use crate::accounts::notifications::{Channel, Kind};
@@ -23,6 +24,7 @@ use crate::app::App;
 use crate::app_settings::{EMAIL, read_group};
 use crate::push::Push;
 
+pub use stock::{almost_gone, low_stock, nearly_out};
 pub use suggestion::suggested;
 
 pub struct Notification {

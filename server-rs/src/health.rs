@@ -5,15 +5,16 @@ use std::time::Duration;
 
 use axum::Json;
 use axum::extract::State;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use tokio::time::timeout;
 
 use crate::answers::Failure;
 use crate::app::App;
 use crate::forward::get_from_python;
+use crate::home_assistant::Status;
 
 /// Answered by the Python server's `front_door.py`, only to the front door.
-const HOME_ASSISTANT: &str = "/front-door/home-assistant";
+const ALIVE: &str = "/front-door/alive";
 /// Less than the 4 seconds the container's health check waits (Dockerfile).
 const PATIENCE: Duration = Duration::from_secs(3);
 
@@ -21,30 +22,20 @@ const PATIENCE: Duration = Duration::from_secs(3);
 pub struct Health {
     status: &'static str,
     version: String,
-    home_assistant: HomeAssistant,
+    home_assistant: Status,
 }
 
-#[derive(Deserialize, Serialize)]
-struct HomeAssistant {
-    /// off, connecting, connected or disconnected.
-    mqtt: String,
-    /// off, ready or failing.
-    events: String,
-}
-
-/// The Python server still has the links to Home Assistant. Asking it for their state is also
-/// how this finds out whether it works: most routes need it, so without it RollCall is unhealthy.
+/// Most routes still need the Python server, so without it RollCall is unhealthy.
 pub async fn get_health(State(app): State<App>) -> Result<Json<Health>, Failure> {
-    let answer = timeout(PATIENCE, get_from_python(&app.python, HOME_ASSISTANT)).await;
-    let home_assistant = answer
+    let answer = timeout(PATIENCE, get_from_python(&app.python, ALIVE)).await;
+    let alive = answer
         .map_err(|_| "no answer in time".to_owned())
-        .and_then(|answer| answer.map_err(|error| error.to_string()))
-        .and_then(|body| serde_json::from_slice(&body).map_err(|error| error.to_string()));
-    match home_assistant {
-        Ok(home_assistant) => Ok(Json(Health {
+        .and_then(|answer| answer.map_err(|error| error.to_string()));
+    match alive {
+        Ok(_) => Ok(Json(Health {
             status: "ok",
             version: app.settings.version.clone(),
-            home_assistant,
+            home_assistant: app.home_assistant.status(),
         })),
         Err(error) => {
             eprintln!("rollcall: unhealthy: the Python server: {error}");

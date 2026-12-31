@@ -24,7 +24,7 @@ const ACCOUNT: &str = "/api/v1/auth/me";
 const ADMIN_TOKEN: &str = "an-admin-token";
 
 /// Every route that is for Admins only.
-const FOR_ADMINS: [(Method, &str); 18] = [
+const FOR_ADMINS: [(Method, &str); 21] = [
     (Method::GET, USERS),
     (Method::POST, USERS),
     (Method::PATCH, "/api/v1/users/99"),
@@ -42,8 +42,10 @@ const FOR_ADMINS: [(Method, &str); 18] = [
     (Method::POST, "/api/v1/devices/nobody/rotate"),
     (Method::GET, "/api/v1/catalog/sync"),
     (Method::POST, "/api/v1/catalog/sync"),
-    // Also Home Assistant's, which are still the Python server's.
+    (Method::GET, "/api/v1/settings/home-assistant"),
     (Method::PUT, "/api/v1/settings/home-assistant"),
+    (Method::DELETE, "/api/v1/settings/home-assistant/ha_url"),
+    (Method::POST, "/api/v1/settings/home-assistant/test"),
 ];
 
 /// Every route that is for Editors and up. Undoing an event is too, but scanners may do it.

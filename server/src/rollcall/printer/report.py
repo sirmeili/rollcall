@@ -41,17 +41,6 @@ def is_ht(ams_index: int) -> bool:
     return ams_index >= HT_FIRST
 
 
-def unit_name(ams_index: int) -> str:
-    """ "AMS 1" for the first AMS, "AMS HT 1" for the first AMS HT."""
-    return f"AMS HT {ams_index - HT_FIRST + 1}" if is_ht(ams_index) else f"AMS {ams_index + 1}"
-
-
-def slot_name(ams_index: int, tray_index: int) -> str:
-    """ "AMS 1, slot 2", or just "AMS HT 1" for its only slot."""
-    name = unit_name(ams_index)
-    return name if is_ht(ams_index) else f"{name}, slot {tray_index + 1}"
-
-
 def _exist_bit(ams_index: int, tray_index: int) -> int:
     if is_ht(ams_index):
         return HT_FIRST_BIT + ams_index - HT_FIRST

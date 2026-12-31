@@ -1,0 +1,6 @@
+usage: rc-ha check [-h] [--event] [--seconds SECONDS]
+
+options:
+  -h, --help         show this help message and exit
+  --event            also fire one rollcall_check event
+  --seconds SECONDS  how long to read the broker (default 3)

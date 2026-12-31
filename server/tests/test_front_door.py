@@ -11,7 +11,7 @@ from starlette.requests import HTTPConnection
 
 from rollcall import front_door, main
 from rollcall.config import Settings
-from rollcall.front_door import EMAIL_PATH, HOME_ASSISTANT_PATH, PEER_HEADER, behind_front_door
+from rollcall.front_door import ALIVE_PATH, EMAIL_PATH, PEER_HEADER, behind_front_door
 from rollcall.mail.sender import Failure
 from rollcall.net import client_ip, is_trusted
 
@@ -171,22 +171,14 @@ def test_the_header_is_ignored_when_the_server_listens_itself(
         assert _with_a_token(client, LAN) == 403
 
 
-def _home_assistant(client: TestClient, headers: dict[str, str]) -> tuple[int, object]:
-    response = client.get(HOME_ASSISTANT_PATH, headers=headers)
-    return response.status_code, response.json()
-
-
-def test_the_front_door_is_told_the_state_of_the_home_assistant_links(
+def test_the_front_door_can_tell_this_app_is_alive(
     db_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", db_url)
     with TestClient(front_door.create_app()) as client:
-        assert _home_assistant(client, {}) == (200, {"mqtt": "off", "events": "off"})
+        response = client.get(ALIVE_PATH)
 
-    monkeypatch.setenv("HA_URL", "http://127.0.0.1:1")
-    monkeypatch.setenv("HA_TOKEN", "a-token")
-    with TestClient(front_door.create_app()) as client:
-        assert _home_assistant(client, {}) == (200, {"mqtt": "off", "events": "ready"})
+    assert (response.status_code, response.json()) == (200, {})
 
 
 def test_the_front_door_is_told_when_the_last_emails_were_sent(
@@ -212,7 +204,7 @@ def test_the_front_door_is_told_when_the_last_emails_were_sent(
     }
 
 
-@pytest.mark.parametrize("path", [HOME_ASSISTANT_PATH, EMAIL_PATH])
+@pytest.mark.parametrize("path", [ALIVE_PATH, EMAIL_PATH])
 @pytest.mark.parametrize("peer", [f"{LAN} 1234", ""])
 def test_a_client_is_not_told_what_the_front_door_is(
     path: str, peer: str, db_url: str, monkeypatch: pytest.MonkeyPatch

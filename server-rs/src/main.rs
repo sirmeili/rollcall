@@ -12,7 +12,9 @@ use rollcall::catalog::CatalogSchedule;
 use rollcall::clock::SystemClock;
 use rollcall::connections::{Connections, IDLE};
 use rollcall::database::Database;
+use rollcall::home_assistant::HomeAssistant;
 use rollcall::options::Options;
+use rollcall::poll::DatabasePoll;
 use rollcall::python_server::PythonServer;
 use rollcall::schema::migrate;
 use rollcall::settings::Settings;
@@ -87,6 +89,10 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
     let app = App::new(Arc::from(socket), settings, database.clone(), web, clock).await?;
     let (mail, push) = (app.mail.clone(), app.push.clone());
     let catalog = CatalogSchedule::start(&app);
+    HomeAssistant::start(&app).await;
+    let home_assistant = app.home_assistant.clone();
+    // Always, whether or not Home Assistant is set up (ADR-0009).
+    let poll = DatabasePoll::new(&app).start();
     tokio::select! {
         why = python.keep_running() => {
             eprintln!("rollcall: the Python server can't start: {why}");
@@ -100,12 +106,14 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
     eprintln!("rollcall: stopping");
     drop(listener);
     catalog.stop();
+    poll.stop().await;
     // Together: the Python server stops once it has answered the requests still open.
     tokio::join!(
         connections.finish(STOP_CONNECTIONS),
         python.stop(STOP_PYTHON),
         mail.stop(),
-        push.stop()
+        push.stop(),
+        home_assistant.stop()
     );
     // Last, once nothing else uses the database.
     database.close().await;
