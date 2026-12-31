@@ -263,6 +263,23 @@ async fn print_jobs_are_for_editors() {
     assert_snapshot!(said);
 }
 
+/// A page on another site can't set a print job's person: a session's write needs the header.
+#[tokio::test]
+async fn setting_a_person_needs_the_header() {
+    let desk = queued(1).await;
+    let server = &desk.shelf.server;
+    print_job(&desk, 2, FINISHED, &[]).await;
+    let person = format!("{PRINT_JOBS}/2/person");
+    let request = server.request(Method::PUT, &person);
+    let request = request.header("Cookie", cookie(&desk.editor));
+    let answer = send(request.json(&json!({"user_id": null}))).await;
+    assert_eq!(answer.status, 403);
+    assert_eq!(
+        answer.text,
+        r#"{"detail":"missing x-requested-with header"}"#
+    );
+}
+
 fn collections_or_why(answer: &Answer) -> String {
     match answer.status {
         200 => {

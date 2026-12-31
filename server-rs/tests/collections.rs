@@ -838,6 +838,25 @@ fn short(answer: &Answer) -> String {
     }
 }
 
+/// `totals` and `labels` are read as a collection's number when changed or deleted.
+#[tokio::test]
+async fn totals_and_labels_are_not_collections_to_change() {
+    let desk = Desk::new().await;
+    create(&desk, &desk.rita, "Gifts").await;
+    let mut said = String::new();
+    for path in ["/totals", "/labels"] {
+        for (method, body) in [
+            (Method::PATCH, json!({"name": "Renamed"})),
+            (Method::DELETE, json!({})),
+        ] {
+            let answer = ask(&desk, &desk.rita, method.clone(), path, &body).await;
+            said += &told(format!("{method} {path}"), &answer);
+        }
+    }
+    said += &told("still", &get(&desk, &desk.rita, "").await);
+    assert_snapshot!(said);
+}
+
 /// Another's reads as one that isn't there, in every route.
 #[tokio::test]
 async fn nobody_learns_of_a_collection_they_may_not_see() {
