@@ -5,14 +5,14 @@ mod support;
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Child, Command, Output, Stdio};
 use std::thread::sleep;
 use std::time::Duration;
 
 use rstest::rstest;
 use serde_json::json;
-use sqlx::sqlite::{SqliteConnectOptions, SqliteConnection};
+use sqlx::sqlite::{SqliteConnectOptions, SqliteConnection, SqliteJournalMode};
 use sqlx::{AssertSqlSafe, Connection};
 use support::answer::send;
 use support::callers::{cookie, session_in};
@@ -24,20 +24,50 @@ use support::server::Server;
 use tempfile::TempDir;
 
 const OLD_NAME: &str = "filament.db";
-/// The settings key of filled.db (databases_of_1_4_0.py).
+/// The settings key that filled.db's secrets are sealed with.
 const SETTINGS_KEY: &str = "dGhlIHNldHRpbmdzIGtleSBvZiBhIDEuNC4wIHRlc3Q=";
 
-/// A database made by databases_of_1_4_0.py.
-fn database_of_1_4_0(name: &str) -> PathBuf {
-    let folder = std::env::var("DATABASES_OF_1_4_0").expect("cargo nextest run sets this");
-    Path::new(&folder).join(name)
+// Databases as release 1.4.0 left them, as SQL text. The code of tag v1.4.0 (c5df80ea) made them
+// once, with its own migrations and its own locked packages, run by
+// server-rs/tests/databases_of_1_4_0.py as it was in commit 9291dd27. The text is what
+// `iterdump()` of Python's sqlite3 gives. Don't edit or make them again: they are what an
+// install of 1.4.0 has.
+
+/// A new install.
+const EMPTY: &str = include_str!("databases_of_1_4_0/empty.sql");
+/// What was then stored in it: values of every kind that the server stores.
+const FILLED: &str = include_str!("databases_of_1_4_0/filled.sql");
+/// A release before 1.4.0: every migration but the last.
+const EARLIER: &str = include_str!("databases_of_1_4_0/earlier.sql");
+
+/// A folder with one of these databases, under the name `file`.
+async fn folder_with(name: &str, file: &str) -> TempDir {
+    let parts: &[&'static str] = match name {
+        "empty.db" => &[EMPTY],
+        "filled.db" => &[EMPTY, FILLED],
+        "earlier.db" => &[EARLIER],
+        _ => panic!("no database {name}"),
+    };
+    let folder = tempfile::tempdir().unwrap();
+    let options = SqliteConnectOptions::new()
+        .filename(folder.path().join(file))
+        .create_if_missing(true)
+        // The text doesn't say it.
+        .journal_mode(SqliteJournalMode::Wal);
+    let mut connection = SqliteConnection::connect_with(&options).await.unwrap();
+    for part in parts {
+        sqlx::raw_sql(*part).execute(&mut connection).await.unwrap();
+    }
+    // It is then one whole file, without a -wal file.
+    connection.close().await.unwrap();
+    folder
 }
 
-/// A folder with a copy of that database, under the name `file`.
-fn folder_with(name: &str, file: &str) -> TempDir {
-    let folder = tempfile::tempdir().unwrap();
-    fs::copy(database_of_1_4_0(name), folder.path().join(file)).unwrap();
-    folder
+/// The schema and the rows of one of these databases.
+async fn contents(name: &str) -> (Vec<String>, BTreeMap<String, Vec<String>>) {
+    let folder = folder_with(name, DATABASE).await;
+    let database = folder.path().join(DATABASE);
+    (schema(&database).await, rows(&database).await)
 }
 
 fn rollcall(folder: &Path, arguments: &[&str]) -> Command {
@@ -166,18 +196,17 @@ async fn a_new_install_has_the_schema_of_1_4_0() {
     migrated(folder.path());
 
     let new = folder.path().join(DATABASE);
-    let old = database_of_1_4_0("empty.db");
-    let expected = schema(&old).await;
+    let (expected, old_rows) = contents("empty.db").await;
     assert!(expected.len() > 80, "{expected:?}");
     assert_eq!(schema(&new).await, expected);
     // Alembic's revision included, so that 1.4.0 opens it too.
-    assert_eq!(rows(&new).await, rows(&old).await);
+    assert_eq!(rows(&new).await, old_rows);
 }
 
 /// Times, enums, JSON and sealed settings, all as the Python server wrote them.
 #[tokio::test]
 async fn a_1_4_0_database_is_taken_over_with_every_value_as_it_was() {
-    let folder = folder_with("filled.db", DATABASE);
+    let folder = folder_with("filled.db", DATABASE).await;
     let database = folder.path().join(DATABASE);
     let before = (schema(&database).await, rows(&database).await);
     assert!(before.1["setting"][1].contains("'v1:"), "{before:?}");
@@ -195,7 +224,7 @@ async fn a_1_4_0_database_is_taken_over_with_every_value_as_it_was() {
 
 #[tokio::test]
 async fn both_servers_read_a_1_4_0_database() {
-    let folder = folder_with("filled.db", DATABASE);
+    let folder = folder_with("filled.db", DATABASE).await;
     let database = folder.path().join(DATABASE);
     let push_key = rows(&database).await.remove("vapid_key");
 
@@ -254,7 +283,7 @@ async fn both_servers_read_a_1_4_0_database() {
 async fn a_password_that_1_4_0_sealed_is_still_used() {
     let mail = FakeMail::start();
     let server = Server::start_in(
-        folder_with("filled.db", DATABASE),
+        folder_with("filled.db", DATABASE).await,
         &[("SETTINGS_KEY", SETTINGS_KEY)],
     );
     let mut values = json!({"smtp_host": "127.0.0.1"});
@@ -291,7 +320,7 @@ async fn the_database_is_ready_before_the_python_server_starts() {
     let output = rollcall(folder.path(), &arguments).output().unwrap();
 
     assert_eq!(output.status.code(), Some(7), "{}", log(&output));
-    let expected = schema(&database_of_1_4_0("empty.db")).await;
+    let (expected, _) = contents("empty.db").await;
     assert_eq!(
         schema(&folder.path().join("copy").join(DATABASE)).await,
         expected
@@ -339,7 +368,7 @@ async fn any_other_database_is_refused_and_left_as_it_is(
     #[case] reason: &str,
     #[values(DATABASE, OLD_NAME)] file: &str,
 ) {
-    let folder = folder_with(name, file);
+    let folder = folder_with(name, file).await;
     run(&folder.path().join(file), change).await;
     let before = files(folder.path());
     assert_eq!(before.len(), 1);
@@ -361,7 +390,7 @@ async fn any_other_database_is_refused_and_left_as_it_is(
 /// Copy a database while it is open, so that `change` is only in the -wal file, as when the
 /// container was killed.
 async fn killed_after(change: &'static str, name: &str, file: &str) -> TempDir {
-    let source = folder_with(name, file);
+    let source = folder_with(name, file).await;
     let mut connection = open(&source.path().join(file)).await;
     sqlx::raw_sql(change)
         .execute(&mut connection)
@@ -411,7 +440,7 @@ async fn changes_not_yet_in_the_main_file_are_taken_over() {
 
 #[tokio::test]
 async fn a_database_by_the_old_name_is_moved() {
-    let folder = folder_with("filled.db", OLD_NAME);
+    let folder = folder_with("filled.db", OLD_NAME).await;
     let before = rows(&folder.path().join(OLD_NAME)).await;
 
     let output = migrate(folder.path());
@@ -439,7 +468,7 @@ async fn a_move_that_was_cut_short_is_finished() {
 
 #[tokio::test]
 async fn a_move_that_fails_opens_no_new_database() {
-    let folder = folder_with("empty.db", OLD_NAME);
+    let folder = folder_with("empty.db", OLD_NAME).await;
     fs::write(folder.path().join("filament.db-shm"), "").unwrap();
     // In the way of the new name, and not to be replaced by a file.
     fs::create_dir_all(folder.path().join("rollcall.db-shm/inside")).unwrap();
@@ -459,9 +488,10 @@ async fn a_move_that_fails_opens_no_new_database() {
 
 #[tokio::test]
 async fn with_both_names_the_new_one_is_used() {
-    let folder = folder_with("filled.db", DATABASE);
+    let folder = folder_with("filled.db", DATABASE).await;
     let old = folder.path().join(OLD_NAME);
-    fs::copy(database_of_1_4_0("earlier.db"), &old).unwrap();
+    let earlier = folder_with("earlier.db", OLD_NAME).await;
+    fs::copy(earlier.path().join(OLD_NAME), &old).unwrap();
     let before = (
         rows(&folder.path().join(DATABASE)).await,
         fs::read(&old).unwrap(),
@@ -484,7 +514,7 @@ async fn with_both_names_the_new_one_is_used() {
 
 #[tokio::test]
 async fn a_database_by_another_name_moves_nothing() {
-    let folder = folder_with("filled.db", OLD_NAME);
+    let folder = folder_with("filled.db", OLD_NAME).await;
     let other = folder.path().join("data/other.db");
 
     let output = rollcall(folder.path(), &["--migrate-only"])
@@ -507,11 +537,12 @@ async fn it_carries_on_after_making_only_sqlxs_table(
     #[case] start_from: Option<&str>,
     #[case] result: &str,
 ) {
-    let folder = tempfile::tempdir().unwrap();
+    let folder = match start_from {
+        Some(name) => folder_with(name, DATABASE).await,
+        None => tempfile::tempdir().unwrap(),
+    };
     let database = folder.path().join(DATABASE);
-    if let Some(name) = start_from {
-        fs::copy(database_of_1_4_0(name), &database).unwrap();
-    } else {
+    if start_from.is_none() {
         fs::write(&database, "").unwrap();
     }
     let sqlxs_table = "CREATE TABLE _sqlx_migrations (
@@ -522,8 +553,8 @@ async fn it_carries_on_after_making_only_sqlxs_table(
 
     migrated(folder.path());
 
-    let expected = database_of_1_4_0(result);
-    assert_eq!(rows(&database).await, rows(&expected).await);
+    let (_, expected) = contents(result).await;
+    assert_eq!(rows(&database).await, expected);
 }
 
 /// Killed ever later, until it ends by itself. Whatever that leaves, the next start finishes it.
@@ -533,13 +564,12 @@ async fn it_carries_on_after_making_only_sqlxs_table(
 #[case::a_1_4_0_database_by_its_old_name(Some(OLD_NAME), "filled.db")]
 #[tokio::test]
 async fn it_can_be_killed_at_any_time(#[case] file: Option<&str>, #[case] result: &str) {
-    let expected = database_of_1_4_0(result);
-    let expected = (schema(&expected).await, rows(&expected).await);
+    let expected = contents(result).await;
     let step = Duration::from_millis(1);
     let mut kills = 0;
     for delay in 1.. {
         let folder = match file {
-            Some(file) => folder_with(result, file),
+            Some(file) => folder_with(result, file).await,
             None => tempfile::tempdir().unwrap(),
         };
         let mut process: Child = rollcall(folder.path(), &["--migrate-only"])
@@ -565,7 +595,7 @@ async fn it_can_be_killed_at_any_time(#[case] file: Option<&str>, #[case] result
 /// be allowed to write.
 #[tokio::test]
 async fn a_change_that_was_cut_short_is_undone_first() {
-    let source = folder_with("filled.db", DATABASE);
+    let source = folder_with("filled.db", DATABASE).await;
     let database = source.path().join(DATABASE);
     let before = rows(&database).await;
     let mut connection = open(&database).await;
@@ -654,7 +684,7 @@ async fn a_database_from_a_newer_release_is_refused() {
 async fn a_push_key_that_1_4_0_made_still_signs() {
     let push = FakePush::start();
     let server = Server::start_in(
-        folder_with("filled.db", DATABASE),
+        folder_with("filled.db", DATABASE).await,
         &[("SETTINGS_KEY", SETTINGS_KEY)],
     );
     let key = "SELECT public_key || ' ' || private_key || ' ' || created_at FROM vapid_key";
