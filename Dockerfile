@@ -60,7 +60,7 @@ COPY --from=server /app/.venv /app/.venv
 COPY --from=web /src/web/build /app/web
 COPY --from=front-door /src/server-rs/target/release/rollcall /usr/local/bin/rollcall
 # The command-line tools are the same program, which finds out from the name what to do.
-RUN for tool in rc-sim rc-fakeprinter rc-printer rc-ha; do ln -s rollcall "/usr/local/bin/$tool"; done
+RUN for tool in rc-sim rc-fakeprinter rc-printer rc-ha rc-admin; do ln -s rollcall "/usr/local/bin/$tool"; done
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     WEB_DIR=/app/web \

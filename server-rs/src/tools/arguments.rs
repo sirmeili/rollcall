@@ -192,10 +192,11 @@ impl Command {
         let options = self.options.iter();
         let options = options.filter(|option| option.required && !given.has(option.name));
         let positional = self.positional.iter();
-        let missing: Vec<&str> = positional
-            .filter(|_| given.positional.is_empty())
-            .map(|positional| positional.name)
-            .chain(options.map(|option| option.name))
+        let positional = positional.filter(|_| given.positional.is_empty());
+        // In the order that argparse has them in, for every command so far: options first.
+        let missing: Vec<&str> = options
+            .map(|option| option.name)
+            .chain(positional.map(|positional| positional.name))
             .collect();
         if missing.is_empty() {
             return Ok(());

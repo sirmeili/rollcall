@@ -104,6 +104,18 @@ pub fn file_error(error: &io::Error, file: &Path) -> String {
     format!("{}: {file}", os_error(error))
 }
 
+/// A path as `str(Path(...))` writes it: without `.` parts or a slash at the end.
+pub fn path(path: &Path) -> String {
+    let parts: std::path::PathBuf = path
+        .components()
+        .filter(|part| *part != std::path::Component::CurDir)
+        .collect();
+    if parts.as_os_str().is_empty() {
+        return ".".to_owned();
+    }
+    parts.display().to_string()
+}
+
 /// JSON on one line, as `json.dumps` writes it.
 pub fn json(value: &Value) -> String {
     let mut text = String::new();
@@ -215,6 +227,20 @@ mod tests {
 
     const VALUE: &str = r#"{"b": [1, -2.50, 1E16, 0.00001, true, null, [], {}],
         "a": "it's \"é\" 😀\n\u007f\u0001"}"#;
+
+    /// What `str(Path(...))` gave in Python 3.12.
+    #[test]
+    fn paths_are_written_as_python_writes_them() {
+        for (given, written) in [
+            ("./backups/", "backups"),
+            ("/backups//x/./", "/backups/x"),
+            ("a/../b", "a/../b"),
+            (".", "."),
+            ("", "."),
+        ] {
+            assert_eq!(path(Path::new(given)), written, "{given}");
+        }
+    }
 
     /// What Python 3.12 printed for the same value.
     #[test]

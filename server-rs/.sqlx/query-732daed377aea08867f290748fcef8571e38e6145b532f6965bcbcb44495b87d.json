@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE device SET token_hash = ?, revoked_at = coalesce(revoked_at, ?) WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "732daed377aea08867f290748fcef8571e38e6145b532f6965bcbcb44495b87d"
+}

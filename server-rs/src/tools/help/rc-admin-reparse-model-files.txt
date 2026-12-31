@@ -1,0 +1,4 @@
+usage: rc-admin reparse-model-files [-h]
+
+options:
+  -h, --help  show this help message and exit

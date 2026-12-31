@@ -1,0 +1,10 @@
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+
+positional arguments:
+  username
+
+options:
+  -h, --help            show this help message and exit
+  --role {viewer,editor,admin}
+  --requester           may also submit print requests

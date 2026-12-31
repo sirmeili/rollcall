@@ -1,0 +1,23 @@
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+
+Manage web app accounts.
+
+positional arguments:
+  {create-user,reset-password,backup,restore,reparse-model-files}
+    create-user         create an account
+    reset-password      set a new password and sign the user out everywhere
+    backup              back the database up to BACKUP_DIR now, like the
+                        nightly backup
+    restore             test servers only, never the live server: replace the
+                        database with the newest backup, then remove email,
+                        Home Assistant and printer settings, printers, machine
+                        tokens and push registrations, delete devices with no
+                        history and revoke the rest
+    reparse-model-files
+                        read every request's 3MF again with the current parser
+                        and replace its details
+
+options:
+  -h, --help            show this help message and exit

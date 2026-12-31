@@ -1,8 +1,9 @@
 //! The command line: `rollcall [--listen ADDRESS:PORT] [-- COMMAND...]`, or
 //! `rollcall --migrate-only`.
 //!
-//! The image runs plain `rollcall`, and `rc-admin` runs it with `--migrate-only`. The other
-//! options are for tests and development; everything an Admin sets is in docs/configuration.md.
+//! The image runs plain `rollcall`. The browser tests run it with `--migrate-only`, and the other
+//! options are for tests and development too; everything an Admin sets is in
+//! docs/configuration.md.
 
 use std::net::SocketAddr;
 

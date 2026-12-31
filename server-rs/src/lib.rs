@@ -11,6 +11,7 @@ pub mod app;
 mod app_settings;
 mod around;
 mod backoff;
+pub mod backups;
 mod body;
 mod callers;
 pub mod catalog;
