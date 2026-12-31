@@ -1,7 +1,6 @@
 """Helpers for print request tests: Requesters, stock on the shelf, and request bodies."""
 
 from datetime import date, timedelta
-from pathlib import Path
 from typing import Any
 
 from api_helpers import CSRF, browser, login, make_user
@@ -14,12 +13,9 @@ from rollcall.db.request_models import PrintRequest
 from rollcall.domain.enums import RequestStatus, Role
 
 REQUESTS = "/api/v1/requests"
-UPLOADS = f"{REQUESTS}/uploads"
 # Catalog colors in the faked OFDB export.
 BLACK = "var-black"
 JADE_WHITE = "var-jade"
-# The owner's real 3MF files.
-FIXTURES = Path(__file__).parents[2] / "print_requests" / "fixtures" / "3mf"
 
 
 def app_today(app: FastAPI, days: int = 0) -> date:
@@ -27,22 +23,6 @@ def app_today(app: FastAPI, days: int = 0) -> date:
     needed-by dates are judged against. Never the machine's own date, which differs from it
     for part of each day."""
     return app.state.print_requests.clock.today() + timedelta(days=days)
-
-
-def fixture(name: str) -> bytes:
-    return (FIXTURES / name).read_bytes()
-
-
-def uploaded(user: TestClient, content: bytes, name: str = "model.3mf") -> dict[str, Any]:
-    """A checked upload, as its response gives it."""
-    response = user.post(
-        UPLOADS,
-        params={"name": name},
-        content=content,
-        headers={**CSRF, "Content-Type": "application/octet-stream"},
-    )
-    assert response.status_code == 201, response.text
-    return response.json()
 
 
 def person(

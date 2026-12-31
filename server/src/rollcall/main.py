@@ -11,7 +11,6 @@ from rollcall.api import (
     print_jobs,
     printers,
     request_collections,
-    request_files,
     request_job_usage,
     request_photos,
     request_print_jobs,
@@ -44,7 +43,7 @@ from rollcall.notifications.nearly_out import (
 from rollcall.notifications.notifier import Notifier
 from rollcall.poll import Poll
 from rollcall.print_requests import filament_retry, needs, printer_moves
-from rollcall.print_requests.files import MAX_MODEL_BYTES, ModelFiles, files_dir
+from rollcall.print_requests.files import ModelFiles, files_dir
 from rollcall.print_requests.interface import Clock, Parts
 from rollcall.print_requests.job_requests import JOB_REQUESTS
 from rollcall.print_requests.photos import MAX_PHOTO_BYTES, Photos
@@ -185,7 +184,6 @@ def create_app(
     app.add_middleware(
         BodySizeLimitMiddleware,
         larger={
-            ("POST", API_PREFIX + request_files.UPLOAD_PATH): MAX_MODEL_BYTES,
             ("POST", API_PREFIX + request_photos.PHOTO_UPLOAD_PATH): MAX_PHOTO_BYTES,
         },
     )
@@ -196,7 +194,6 @@ def create_app(
         print_jobs,
         printers,
         app_settings,
-        request_files,
         request_job_usage,
         request_photos,
         request_print_jobs,
