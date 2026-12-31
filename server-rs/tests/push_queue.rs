@@ -160,10 +160,11 @@ async fn only_a_user_s_phone_that_may_get_them_does() {
     let service = FakePush::start();
     let (app, _) = with_phones(&service, ["pixel"]).await;
 
+    // Each begins before the last one ends, as the server may look between the two statements.
     for change in [
         "UPDATE device SET revoked_at = created_at",
-        "UPDATE device SET revoked_at = NULL; UPDATE user SET disabled_at = created_at",
-        "UPDATE user SET disabled_at = NULL; UPDATE device SET user_id = NULL",
+        "UPDATE user SET disabled_at = created_at; UPDATE device SET revoked_at = NULL",
+        "UPDATE device SET user_id = NULL; UPDATE user SET disabled_at = NULL",
         "DELETE FROM push_endpoint",
     ] {
         app.sql(change).await;
