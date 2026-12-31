@@ -19,7 +19,7 @@ def test_startup_opens_sessions_on_the_database(db_url: str) -> None:
     app = create_app(Settings(database_url=db_url, _env_file=None))
 
     with TestClient(app) as client:
-        assert client.get("/api/v1/devices").status_code == 401
+        assert client.get("/api/v1/printers").status_code == 401
         with app.state.session_factory() as session:
             assert "spool" in inspect(session.get_bind()).get_table_names()
 
