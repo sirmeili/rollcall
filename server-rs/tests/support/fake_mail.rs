@@ -9,10 +9,11 @@
 //! assert_eq!(email.to, ["sam@example.com"]);
 //! ```
 //!
-//! It speaks as much SMTP as sending needs, without encryption: SMTP_SECURITY is `none`.
-//! It runs on its own threads, so it also answers while a test waits without `await`.
+//! It speaks as much SMTP as sending needs. `start_with` makes one that encrypts, or that offers
+//! other logins. It runs on its own threads, so it also answers while a test waits without
+//! `await`.
 
-use std::io::{self, BufRead, BufReader, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -20,7 +21,10 @@ use std::thread;
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use mail_parser::{Message, MessageParser};
+use openssl::ssl::SslAcceptor;
+use tempfile::TempDir;
 
+use super::certificate::own_certificate;
 use super::waiting::wait_until;
 
 /// What it logs in with, and who it is from, unless a test changes those settings.
@@ -36,6 +40,8 @@ pub struct Email {
     pub to: Vec<String>,
     /// The user name and password given before it.
     pub login: Option<(String, String)>,
+    /// Whether the connection was encrypted.
+    pub encrypted: bool,
     /// The headers and the body, as sent.
     pub raw: String,
 }
@@ -70,10 +76,38 @@ pub enum Refuse {
     Email,
     /// Nothing is said: the connection is closed as soon as an email starts.
     HangUp,
+    /// The connection stays open, but nothing is ever said.
+    Silence,
+}
+
+/// How the connection is encrypted, as SMTP_SECURITY names it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Security {
+    None,
+    StartTls,
+    Tls,
+}
+
+impl Security {
+    fn name(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::StartTls => "starttls",
+            Self::Tls => "tls",
+        }
+    }
 }
 
 /// What the mail server says as it refuses. The server must never repeat it.
 pub const REFUSAL: &str = "the mail server's own words";
+
+/// What every connection is answered with.
+struct Offer {
+    security: Security,
+    /// The lines about it in the answer to EHLO, such as `AUTH PLAIN`.
+    logins: &'static str,
+    acceptor: SslAcceptor,
+}
 
 #[derive(Default)]
 struct State {
@@ -84,24 +118,49 @@ struct State {
 
 pub struct FakeMail {
     port: String,
+    security: Security,
+    /// Its certificate's file, and the folder it is in.
+    certificate: String,
+    _folder: TempDir,
     state: Arc<Mutex<State>>,
 }
 
 impl FakeMail {
     /// Start it on a free port. It runs until the test's process ends.
     pub fn start() -> Self {
+        Self::start_with(Security::None, "AUTH PLAIN")
+    }
+
+    /// The same, encrypted in this way, and offering these logins. Without any, it is empty.
+    pub fn start_with(security: Security, logins: &'static str) -> Self {
+        let (certificate, acceptor) = own_certificate();
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("certificate.pem");
+        std::fs::write(&file, certificate.to_pem().unwrap()).unwrap();
+
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port().to_string();
         let state = Arc::<Mutex<State>>::default();
         let shared = state.clone();
+        let offer = Arc::new(Offer {
+            security,
+            logins,
+            acceptor,
+        });
         thread::spawn(move || {
             for stream in listener.incoming() {
-                let state = shared.clone();
+                let (state, offer) = (shared.clone(), offer.clone());
                 // An error is the server leaving early, which its own answer shows.
-                thread::spawn(move || stream.and_then(|stream| talk(&stream, &state)));
+                thread::spawn(move || stream.and_then(|stream| talk(stream, &offer, &state)));
             }
         });
-        Self { port, state }
+        Self {
+            port,
+            security,
+            certificate: file.to_str().unwrap().to_owned(),
+            _folder: folder,
+            state,
+        }
     }
 
     /// The settings that make a server send its email here.
@@ -109,11 +168,16 @@ impl FakeMail {
         vec![
             ("SMTP_HOST", "127.0.0.1"),
             ("SMTP_PORT", &self.port),
-            ("SMTP_SECURITY", "none"),
+            ("SMTP_SECURITY", self.security.name()),
             ("SMTP_USER", USER),
             ("SMTP_PASSWORD", PASSWORD),
             ("SMTP_FROM", FROM),
         ]
+    }
+
+    /// The setting that makes a program trust its certificate, as it does a real one's.
+    pub fn trust(&self) -> (&str, &str) {
+        ("SSL_CERT_FILE", &self.certificate)
     }
 
     /// Refuse the next `times` connections in this way.
@@ -140,58 +204,100 @@ impl FakeMail {
     }
 }
 
+/// A connection, encrypted or not.
+trait Stream: Read + Write {}
+
+impl<T: Read + Write> Stream for T {}
+
+/// The connection as it is once it is encrypted.
+fn encrypted(offer: &Offer, stream: &TcpStream) -> io::Result<BufReader<Box<dyn Stream>>> {
+    let stream = offer.acceptor.accept(stream.try_clone()?);
+    Ok(BufReader::new(Box::new(stream.map_err(io::Error::other)?)))
+}
+
 /// One connection, on which the server sends an email.
-fn talk(stream: &TcpStream, state: &Mutex<State>) -> io::Result<()> {
+fn talk(tcp: TcpStream, offer: &Offer, state: &Mutex<State>) -> io::Result<()> {
     let refuse = next_refusal(&mut state.lock().unwrap());
-    let mut lines = BufReader::new(stream);
-    let say = |line: &str| {
-        let mut stream = stream;
-        stream.write_all(format!("{line}\r\n").as_bytes())
+    if refuse == Some(Refuse::Silence) {
+        // Until the server gives up.
+        return io::copy(&mut &tcp, &mut io::sink()).map(|_| ());
+    }
+    let mut is_encrypted = offer.security == Security::Tls;
+    let mut stream: BufReader<Box<dyn Stream>> = if is_encrypted {
+        encrypted(offer, &tcp)?
+    } else {
+        BufReader::new(Box::new(tcp.try_clone()?))
     };
     let answer = |step: Refuse, code: u16, yes: &str| match refuse {
-        Some(refused) if refused == step => say(&format!("{code} {REFUSAL}")),
-        _ => say(yes),
+        Some(refused) if refused == step => format!("{code} {REFUSAL}"),
+        _ => yes.to_owned(),
     };
     let (mut login, mut from, mut to) = (None, String::new(), Vec::new());
 
-    say("220 fake ESMTP")?;
-    while let Some(line) = next_line(&mut lines)? {
+    say(&mut stream, "220 fake ESMTP")?;
+    while let Some(line) = next_line(&mut stream)? {
         let command = line.split([' ', ':']).next().unwrap_or_default();
-        match command.to_uppercase().as_str() {
-            "EHLO" => say("250-fake\r\n250-AUTH PLAIN\r\n250 SMTPUTF8")?,
+        let reply = match command.to_uppercase().as_str() {
+            "EHLO" => {
+                let mut lines = vec!["250-fake"];
+                if offer.security == Security::StartTls && !is_encrypted {
+                    lines.push("250-STARTTLS");
+                }
+                let logins = format!("250-{}", offer.logins);
+                if !offer.logins.is_empty() {
+                    lines.push(&logins);
+                }
+                lines.push("250-8BITMIME");
+                lines.push("250 SMTPUTF8");
+                lines.join("\r\n")
+            }
+            "STARTTLS" => {
+                say(&mut stream, "220 go ahead")?;
+                stream = encrypted(offer, &tcp)?;
+                is_encrypted = true;
+                continue;
+            }
             "AUTH" => {
-                login = Some(plain_login(&line));
-                answer(Refuse::Login, 535, "235 welcome")?;
+                login = Some(read_login(&line, &mut stream)?);
+                answer(Refuse::Login, 535, "235 welcome")
             }
             "MAIL" if refuse == Some(Refuse::HangUp) => return Ok(()),
             "MAIL" => {
                 (from, to) = (address(&line), Vec::new());
-                answer(Refuse::Sender, 550, "250 ok")?;
+                answer(Refuse::Sender, 550, "250 ok")
             }
             "RCPT" => {
                 to.push(address(&line));
-                answer(Refuse::Recipient, 550, "250 ok")?;
+                answer(Refuse::Recipient, 550, "250 ok")
             }
             "DATA" => {
-                say("354 go ahead")?;
-                let raw = read_email(&mut lines)?;
+                say(&mut stream, "354 go ahead")?;
+                let raw = read_email(&mut stream)?;
                 if refuse != Some(Refuse::Email) {
                     // Recorded before the answer, so it is there once the server says so.
                     state.lock().unwrap().emails.push(Email {
                         from: from.clone(),
                         to: to.clone(),
                         login: login.clone(),
+                        encrypted: is_encrypted,
                         raw,
                     });
                 }
-                answer(Refuse::Email, 554, "250 queued")?;
+                answer(Refuse::Email, 554, "250 queued")
             }
-            "QUIT" => return say("221 bye"),
-            "RSET" | "NOOP" => say("250 ok")?,
-            _ => say("502 the fake doesn't know this command")?,
-        }
+            "QUIT" => return say(&mut stream, "221 bye"),
+            "RSET" | "NOOP" => "250 ok".to_owned(),
+            _ => "502 the fake doesn't know this command".to_owned(),
+        };
+        say(&mut stream, &reply)?;
     }
     Ok(())
+}
+
+fn say(stream: &mut BufReader<Box<dyn Stream>>, line: &str) -> io::Result<()> {
+    let stream = stream.get_mut();
+    stream.write_all(format!("{line}\r\n").as_bytes())?;
+    stream.flush()
 }
 
 fn next_refusal(state: &mut State) -> Option<Refuse> {
@@ -233,10 +339,24 @@ fn address(line: &str) -> String {
     address.to_owned()
 }
 
-/// The user name and password in `AUTH PLAIN <base64>`, which holds them after zero bytes.
-fn plain_login(line: &str) -> (String, String) {
-    let encoded = line.split(' ').nth(2).unwrap();
-    let text = String::from_utf8(BASE64_STANDARD.decode(encoded).unwrap()).unwrap();
-    let mut parts = text.split('\0').skip(1).map(str::to_owned);
-    (parts.next().unwrap(), parts.next().unwrap())
+/// The user name and password: in `AUTH PLAIN <base64>`, after zero bytes, or each asked for
+/// after `AUTH LOGIN`.
+fn read_login(line: &str, stream: &mut BufReader<Box<dyn Stream>>) -> io::Result<(String, String)> {
+    let decode = |text: &str| String::from_utf8(BASE64_STANDARD.decode(text).unwrap()).unwrap();
+    let mut words = line.split(' ').skip(1);
+    if words.next() == Some("PLAIN") {
+        let text = decode(words.next().unwrap());
+        let mut parts = text.split('\0').skip(1).map(str::to_owned);
+        return Ok((parts.next().unwrap(), parts.next().unwrap()));
+    }
+    let mut ask = |what: &str| -> io::Result<String> {
+        say(stream, &format!("334 {}", BASE64_STANDARD.encode(what)))?;
+        Ok(decode(&next_line(stream)?.unwrap_or_default()))
+    };
+    // Python sends the name with the command.
+    let user = match words.next() {
+        Some(user) => decode(user),
+        None => ask("Username:")?,
+    };
+    Ok((user, ask("Password:")?))
 }

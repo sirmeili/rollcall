@@ -19,12 +19,8 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 use bytes::BytesMut;
-use openssl::asn1::Asn1Time;
 use openssl::hash::MessageDigest;
-use openssl::pkey::{PKey, Private};
-use openssl::rsa::Rsa;
-use openssl::ssl::{Ssl, SslAcceptor, SslMethod};
-use openssl::x509::{X509, X509NameBuilder};
+use openssl::ssl::Ssl;
 use rumqttc::mqttbytes::v4::{
     ConnAck, ConnectReturnCode, Packet, Publish, SubAck, SubscribeReasonCode,
 };
@@ -35,6 +31,7 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 use tokio_openssl::SslStream;
 
+use super::certificate::own_certificate;
 use super::waiting::wait_until;
 
 pub const USER: &str = "bblp";
@@ -101,13 +98,9 @@ pub struct FakeBroker {
 impl FakeBroker {
     /// Start it on a free port.
     pub fn start() -> Self {
-        let (certificate, key) = new_certificate();
+        let (certificate, acceptor) = own_certificate();
         let digest = certificate.digest(MessageDigest::sha256()).unwrap();
         let sha256 = digest.iter().map(|byte| format!("{byte:02x}")).collect();
-        let mut acceptor = SslAcceptor::mozilla_intermediate_v5(SslMethod::tls_server()).unwrap();
-        acceptor.set_certificate(&certificate).unwrap();
-        acceptor.set_private_key(&key).unwrap();
-        let acceptor = acceptor.build();
 
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         listener.set_nonblocking(true).unwrap();
@@ -292,21 +285,4 @@ async fn send(
     stream.write_all(&bytes).await?;
     stream.flush().await?;
     Ok(())
-}
-
-/// A certificate that no authority signed, and its key.
-fn new_certificate() -> (X509, PKey<Private>) {
-    let key = PKey::from_rsa(Rsa::generate(2048).unwrap()).unwrap();
-    let mut name = X509NameBuilder::new().unwrap();
-    name.append_entry_by_text("CN", "fake-printer").unwrap();
-    let name = name.build();
-    let mut certificate = X509::builder().unwrap();
-    certificate.set_subject_name(&name).unwrap();
-    certificate.set_issuer_name(&name).unwrap();
-    certificate.set_pubkey(&key).unwrap();
-    let (start, end) = (Asn1Time::days_from_now(0), Asn1Time::days_from_now(1));
-    certificate.set_not_before(&start.unwrap()).unwrap();
-    certificate.set_not_after(&end.unwrap()).unwrap();
-    certificate.sign(&key, MessageDigest::sha256()).unwrap();
-    (certificate.build(), key)
 }
