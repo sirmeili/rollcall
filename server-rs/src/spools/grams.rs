@@ -113,7 +113,7 @@ pub async fn set_from_percentage(change: &mut Change, spool: i64) -> Result<(), 
 }
 
 /// `1,000`, for a number up to 10,000.
-fn with_commas(number: i64) -> String {
+pub fn with_commas(number: i64) -> String {
     if number < 1000 {
         number.to_string()
     } else {

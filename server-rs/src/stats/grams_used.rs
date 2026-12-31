@@ -113,9 +113,28 @@ pub async fn read(
     start: Time,
     end: Time,
 ) -> Result<GramsUsed, Failure> {
-    let spools = spools(database, start, end).await?;
-    let ids: Vec<i64> = spools.keys().copied().collect();
-    let mut jobs = jobs(database, &ids).await?;
+    let (start, end) = (start.stored(), end.stored());
+    let spools = sqlx::query_scalar!(
+        r#"SELECT id AS "id!" FROM spool
+           WHERE (state = 'empty' AND emptied_at >= ?1 AND emptied_at < ?2)
+              OR id IN (
+                   SELECT spool_id FROM print_job_slot JOIN print_job ON print_job.id = print_job_id
+                   WHERE ended_at >= ?1 AND ended_at < ?2)"#,
+        start,
+        end
+    )
+    .fetch_all(&mut *database)
+    .await?;
+    of_spools(database, &spools).await
+}
+
+/// Read these spools, and everything that was ever used of them.
+pub async fn of_spools(
+    database: &mut SqliteConnection,
+    spools: &[i64],
+) -> Result<GramsUsed, Failure> {
+    let mut jobs = jobs(database, spools).await?;
+    let spools = read_spools(database, spools).await?;
 
     let mut parts = Vec::new();
     let mut no_jobs = Vec::new();
@@ -179,12 +198,11 @@ fn made_to_add_up(spool: &Spool, jobs: &[Job]) -> (Vec<f64>, f64) {
     (scaled.collect(), 0.0)
 }
 
-async fn spools(
+async fn read_spools(
     database: &mut SqliteConnection,
-    start: Time,
-    end: Time,
+    spools: &[i64],
 ) -> Result<BTreeMap<i64, Spool>, Failure> {
-    let (start, end) = (start.stored(), end.stored());
+    let spools = json!(spools).to_string();
     let rows = sqlx::query!(
         r#"
         SELECT
@@ -205,13 +223,9 @@ async fn spools(
                 ORDER BY occurred_at, recorded_at LIMIT 1
             ), 0) AS "was_full!: bool"
         FROM spool JOIN product ON product.id = spool.product_id
-        WHERE (spool.state = 'empty' AND spool.emptied_at >= ?1 AND spool.emptied_at < ?2)
-           OR spool.id IN (
-                SELECT spool_id FROM print_job_slot JOIN print_job ON print_job.id = print_job_id
-                WHERE ended_at >= ?1 AND ended_at < ?2)
+        WHERE spool.id IN (SELECT value FROM json_each(?))
         "#,
-        start,
-        end
+        spools
     )
     .fetch_all(database)
     .await?;

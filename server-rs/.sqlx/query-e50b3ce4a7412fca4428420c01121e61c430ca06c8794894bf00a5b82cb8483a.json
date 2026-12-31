@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT printer_id, printer_name FROM next_to_print\n         WHERE request_id = ? ORDER BY printer_name",
+  "describe": {
+    "columns": [
+      {
+        "name": "printer_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "next_to_print",
+            "name": "printer_id"
+          }
+        }
+      },
+      {
+        "name": "printer_name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "next_to_print",
+            "name": "printer_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "e50b3ce4a7412fca4428420c01121e61c430ca06c8794894bf00a5b82cb8483a"
+}

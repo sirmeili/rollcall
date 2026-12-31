@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 
+use serde::Serialize;
 use sqlx::SqliteConnection;
 
 use crate::answers::Failure;
@@ -108,40 +109,139 @@ pub async fn place(
     )
     .fetch_all(&mut *database)
     .await?;
-    let now = now.stored();
     let mut wanted = grams;
     for spool in spools {
         let grams = spool.available.clamp(0, wanted);
         if grams == 0 {
             continue;
         }
-        let added = sqlx::query!(
-            "UPDATE spool_hold SET grams = grams + ?1 WHERE id =
-                 (SELECT max(id) FROM spool_hold WHERE spool_id = ?2 AND holder_type = ?3
-                  AND holder_id = ?4 AND released_at IS NULL)",
-            grams,
-            spool.id,
-            holder_type,
-            holder
-        )
-        .execute(&mut *database)
-        .await?;
-        if added.rows_affected() == 0 {
-            sqlx::query!(
-                "INSERT INTO spool_hold (spool_id, grams, holder_type, holder_id, created_at)
-                 VALUES (?, ?, ?, ?, ?)",
-                spool.id,
-                grams,
-                holder_type,
-                holder,
-                now
-            )
-            .execute(&mut *database)
-            .await?;
-        }
+        add(database, holder_type, holder, spool.id, grams, now).await?;
         wanted -= grams;
     }
     Ok(wanted)
+}
+
+/// Hold grams of one spool for a holder. More of a spool that it already holds is added to that
+/// hold. Whether the spool has them is for the caller to check.
+pub async fn add(
+    database: &mut SqliteConnection,
+    holder_type: &str,
+    holder: i64,
+    spool: i64,
+    grams: i64,
+    now: Time,
+) -> Result<(), Failure> {
+    let added = sqlx::query!(
+        "UPDATE spool_hold SET grams = grams + ?1 WHERE id =
+             (SELECT max(id) FROM spool_hold WHERE spool_id = ?2 AND holder_type = ?3
+              AND holder_id = ?4 AND released_at IS NULL)",
+        grams,
+        spool,
+        holder_type,
+        holder
+    )
+    .execute(&mut *database)
+    .await?;
+    if added.rows_affected() == 0 {
+        let now = now.stored();
+        sqlx::query!(
+            "INSERT INTO spool_hold (spool_id, grams, holder_type, holder_id, created_at)
+             VALUES (?, ?, ?, ?, ?)",
+            spool,
+            grams,
+            holder_type,
+            holder,
+            now
+        )
+        .execute(database)
+        .await?;
+    }
+    Ok(())
+}
+
+/// What can still be held of one spool. The outer None: it isn't in stock. The inner one: nobody
+/// knows how much is left, and nothing is held.
+pub async fn available_on(
+    database: &mut SqliteConnection,
+    spool: i64,
+) -> Result<Option<Option<i64>>, Failure> {
+    let found = sqlx::query!(
+        r#"SELECT grams_left_g AS left, coalesce((
+                      SELECT sum(grams) FROM spool_hold
+                      WHERE spool_id = spool.id AND released_at IS NULL), 0) AS "held!: i64"
+           FROM spool WHERE id = ? AND state IN ('sealed', 'open')"#,
+        spool
+    )
+    .fetch_optional(database)
+    .await?;
+    Ok(found.map(|spool| available(spool.left, spool.held)))
+}
+
+/// Grams that a holder holds of one spool, with the spool's product.
+#[derive(Serialize)]
+pub struct Held {
+    pub id: i64,
+    pub spool_id: i64,
+    product_id: i64,
+    product_name: String,
+    pub grams: i64,
+}
+
+/// What a holder holds now, the oldest hold first.
+pub async fn of_holder(
+    database: &mut SqliteConnection,
+    holder_type: &str,
+    holder: i64,
+) -> Result<Vec<Held>, Failure> {
+    let holds = sqlx::query_as!(
+        Held,
+        r#"SELECT spool_hold.id AS "id!", spool_id, product_id, display_name AS product_name, grams
+           FROM spool_hold
+           JOIN spool ON spool.id = spool_id
+           JOIN product ON product.id = product_id
+           WHERE holder_type = ? AND holder_id = ? AND released_at IS NULL
+           ORDER BY spool_hold.id"#,
+        holder_type,
+        holder
+    )
+    .fetch_all(database)
+    .await?;
+    Ok(holds)
+}
+
+/// Let go of all that a holder holds. Whether that was anything.
+pub async fn release(
+    change: &mut Change,
+    holder_type: &str,
+    holder: i64,
+    reason: &str,
+) -> Result<bool, Failure> {
+    let now = change.now.stored();
+    let released = sqlx::query!(
+        "UPDATE spool_hold SET released_at = ?, release_reason = ?
+         WHERE holder_type = ? AND holder_id = ? AND released_at IS NULL",
+        now,
+        reason,
+        holder_type,
+        holder
+    )
+    .execute(&mut **change)
+    .await?;
+    Ok(released.rows_affected() > 0)
+}
+
+/// Let go of one hold.
+pub async fn release_one(change: &mut Change, hold: i64, reason: &str) -> Result<(), Failure> {
+    let now = change.now.stored();
+    sqlx::query!(
+        "UPDATE spool_hold SET released_at = ?, release_reason = ? WHERE id = ?",
+        now,
+        reason,
+        hold
+    )
+    .execute(&mut **change)
+    .await?;
+    Ok(())
 }
 
 /// How many grams each holder still needs to have what it wants: `wanted` is the holders with

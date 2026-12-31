@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE spool_hold SET released_at = ?, release_reason = ?\n         WHERE holder_type = ? AND holder_id = ? AND released_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "d7f8620604a76f112183f4801bc920a3cc6c50c10d5310d26566e988c205ff01"
+}

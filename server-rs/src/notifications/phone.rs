@@ -33,7 +33,7 @@ pub fn payload(notification: &Notification) -> String {
         title: notification.subject.clone(),
         text: notification.sentence.clone(),
         path: notification.path.clone(),
-        photo: None,
+        photo: notification.phone_photo.clone(),
     };
     notification.payload()
 }

@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT session.id AS \"id!\", expires_at AS \"expires_at: Time\",\n                  last_seen_at AS \"last_seen_at: Time\",\n                  disabled_at IS NOT NULL AS \"disabled: bool\",\n                  user_id, username, role AS \"role: Role\"\n           FROM session JOIN user ON user.id = session.user_id WHERE token_hash = ?",
+  "query": "SELECT session.id AS \"id!\", expires_at AS \"expires_at: Time\",\n                  last_seen_at AS \"last_seen_at: Time\",\n                  disabled_at IS NOT NULL AS \"disabled: bool\",\n                  user_id, username, role AS \"role: Role\",\n                  requester AS \"requester: bool\"\n           FROM session JOIN user ON user.id = session.user_id WHERE token_hash = ?",
   "describe": {
     "columns": [
       {
@@ -74,6 +74,17 @@
             "name": "role"
           }
         }
+      },
+      {
+        "name": "requester: bool",
+        "ordinal": 7,
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "requester"
+          }
+        }
       }
     ],
     "parameters": {
@@ -86,8 +97,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "014cb60a7c3b99a40f1b7715fcd8208fc1db28400045723b6e7c6a8bff4d7a55"
+  "hash": "a2449eaede95d203ea39decdd85e8de1c4ee609a0d61cf24cc7ab8e8c94b3b6a"
 }

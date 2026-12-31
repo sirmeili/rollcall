@@ -1,0 +1,158 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT kind, username AS \"username?\", machine_token.name AS \"token?\",\n                  at AS \"at: Time\", fields AS \"fields: String\", from_value, to_value, note,\n                  automatic AS \"automatic: bool\", printer_name, from_collection, to_collection\n           FROM request_history AS history\n           LEFT JOIN user ON user.id = user_id\n           LEFT JOIN machine_token ON machine_token.id = machine_token_id\n           WHERE request_id = ? ORDER BY history.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "name": "kind",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "request_history",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "name": "username?",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "token?",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "machine_token",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "at: Time",
+        "ordinal": 3,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "request_history",
+            "name": "at"
+          }
+        }
+      },
+      {
+        "name": "fields: String",
+        "ordinal": 4,
+        "type_info": "Null",
+        "origin": {
+          "Table": {
+            "table": "request_history",
+            "name": "fields"
+          }
+        }
+      },
+      {
+        "name": "from_value",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "request_history",
+            "name": "from_value"
+          }
+        }
+      },
+      {
+        "name": "to_value",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "request_history",
+            "name": "to_value"
+          }
+        }
+      },
+      {
+        "name": "note",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "request_history",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "name": "automatic: bool",
+        "ordinal": 8,
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "request_history",
+            "name": "automatic"
+          }
+        }
+      },
+      {
+        "name": "printer_name",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "request_history",
+            "name": "printer_name"
+          }
+        }
+      },
+      {
+        "name": "from_collection",
+        "ordinal": 10,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "request_history",
+            "name": "from_collection"
+          }
+        }
+      },
+      {
+        "name": "to_collection",
+        "ordinal": 11,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "request_history",
+            "name": "to_collection"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "047ff4e71adc62ad8dba538c4e2a90da3b5a568018fa275a3933817316835732"
+}

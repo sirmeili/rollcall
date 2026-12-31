@@ -215,7 +215,29 @@ impl Items {
     }
 }
 
+/// How far an item is, for a print request that is short of it.
+#[derive(Serialize)]
+pub struct Stage {
+    stage: &'static str,
+    product_id: i64,
+    on_order: i64,
+    need: i64,
+}
+
 impl Item {
+    pub fn stage(&self) -> Stage {
+        Stage {
+            stage: match (self.to_buy, self.on_order) {
+                (0, _) => "ordered",
+                (_, 0) => "on_list",
+                _ => "partly_ordered",
+            },
+            product_id: self.product.id,
+            on_order: self.on_order,
+            need: self.need,
+        }
+    }
+
     /// It was dismissed, and no more is needed than then.
     pub fn is_hidden(&self) -> bool {
         self.dismissed_need.is_some() && self.new_since_dismissal.is_none()

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE filament_choice SET grams = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "53915c8cc1a630e988ed092e4f0cca8ea7467070d3209ca9bfc4c452c9d72549"
+}

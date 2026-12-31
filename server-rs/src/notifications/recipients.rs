@@ -13,7 +13,8 @@ pub struct Recipient {
 }
 
 /// Everyone who may be told of this kind, and is on this channel: they chose it, or haven't chosen
-/// and it is on by default. Never someone whose account is disabled, or who did it themselves.
+/// and it is on by default. If it is about somebody's own print request, only they may be told.
+/// Never someone whose account is disabled, or who did it themselves.
 pub async fn told(
     database: &mut SqliteConnection,
     notification: &Notification,
@@ -23,12 +24,13 @@ pub async fn told(
         r#"SELECT id AS "id!", email, role AS "role: Role", requester AS "requester: bool",
                   "on" AS "chosen?: bool"
            FROM user LEFT JOIN notification_choice
-               ON user_id = user.id AND kind = ? AND channel = ?
-           WHERE disabled_at IS NULL AND user.id IS NOT ?
+               ON user_id = user.id AND kind = ?1 AND channel = ?2
+           WHERE disabled_at IS NULL AND user.id IS NOT ?3 AND (?4 IS NULL OR user.id = ?4)
            ORDER BY user.id"#,
         notification.kind,
         channel,
-        notification.actor
+        notification.actor,
+        notification.requester
     )
     .fetch_all(database)
     .await?;
@@ -38,7 +40,7 @@ pub async fn told(
             role: user.role,
             requester: user.requester,
             // Only matters for what is told to a request's own requester.
-            has_requests: false,
+            has_requests: notification.requester == Some(user.id),
         };
         person
             .is_told(notification.kind, channel, user.chosen)

@@ -25,6 +25,10 @@ pub fn suggested(caller: &Caller, name: &str, spools: i64) -> Notification {
         sentence,
         path: "/shopping-list".to_owned(),
         link_text: "Open the shopping list",
+        details: Vec::new(),
+        photos: Vec::new(),
+        phone_photo: None,
         actor: caller.user_id(),
+        requester: None,
     }
 }

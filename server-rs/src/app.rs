@@ -33,6 +33,10 @@ use crate::forward::forward;
 use crate::health::get_health;
 use crate::inventory::{get_inventory, get_product};
 use crate::mail::{MailSender, get_status, send_test_email};
+use crate::print_requests::{
+    add_hold, change_hold, change_priority, count_requests, edit, get_request, list_requests,
+    mark_next_to_print, move_request, remove_hold, set_grams, set_job_count, submit,
+};
 use crate::products::{add_product, list_products, update_product};
 use crate::push::{PushSender, VapidKeys, get_config, register, remove, send_test};
 use crate::review::get_review;
@@ -161,6 +165,17 @@ pub fn routes(app: App) -> Router {
             route(get(get_sync_status).post(refresh_now)),
         )
         .merge(shopping_list_routes())
+        .merge(request_routes())
+        // Uploading is still the Python server's. For other methods, these two have the form of a
+        // request's path.
+        .route(
+            "/api/v1/requests/uploads",
+            route(get(get_request).patch(edit)).post(unrouted.clone()),
+        )
+        .route(
+            "/api/v1/requests/photo-uploads",
+            route(get(get_request).patch(edit)).post(unrouted.clone()),
+        )
         .route("/api/v1/auth/login", route_without_get(post(login)))
         .route("/api/v1/auth/logout", route_without_get(post(logout)))
         .route("/api/v1/auth/me", route(get(get_me).patch(update_me)))
@@ -345,6 +360,44 @@ fn shopping_list_routes() -> Router<App> {
         .route(
             "/api/v1/shopping-list/suggestions/{suggestion_id}/dismiss",
             route_without_get(post(dismiss_suggestion)),
+        )
+}
+
+fn request_routes() -> Router<App> {
+    Router::new()
+        .route("/api/v1/requests", route(get(list_requests).post(submit)))
+        .route("/api/v1/requests/count", read_only(get(count_requests)))
+        .route(
+            "/api/v1/requests/{request_id}",
+            route(get(get_request).patch(edit)),
+        )
+        .route(
+            "/api/v1/requests/{request_id}/priority",
+            route_without_get(post(change_priority)),
+        )
+        .route(
+            "/api/v1/requests/{request_id}/moves",
+            route_without_get(post(move_request)),
+        )
+        .route(
+            "/api/v1/requests/{request_id}/next-to-print",
+            route_without_get(post(mark_next_to_print)),
+        )
+        .route(
+            "/api/v1/requests/{request_id}/job-count",
+            route_without_get(put(set_job_count)),
+        )
+        .route(
+            "/api/v1/requests/{request_id}/choices/{choice_id}/grams",
+            route_without_get(put(set_grams)),
+        )
+        .route(
+            "/api/v1/requests/{request_id}/choices/{choice_id}/holds",
+            route_without_get(post(add_hold)),
+        )
+        .route(
+            "/api/v1/requests/{request_id}/holds/{hold_id}",
+            route_without_get(put(change_hold).delete(remove_hold)),
         )
 }
 

@@ -1,0 +1,169 @@
+{
+  "db_name": "SQLite",
+  "query": "WITH shown AS (\n               SELECT *, 1 + (\n                   SELECT count(*) FROM request_history\n                   WHERE request_id = print_request.id AND kind = 'status_changed'\n                     AND from_value = 'failed'\n                     AND to_value IN ('queued', 'waiting_on_filament')\n               ) AS attempt, coalesce((\n                   SELECT max(at) FROM request_history\n                   WHERE request_id = print_request.id AND kind = 'status_changed'\n               ), updated_at) AS moved_at\n               FROM print_request\n               WHERE (status IN ('picked_up', 'rejected', 'cancelled')) = ?1\n                 AND (?2 IS NULL OR requester_id = ?2)\n                 AND (?3 IS NULL OR collection_id = ?3)\n           )\n           SELECT shown.id AS \"id!\", title, quantity, needed_by AS \"needed_by?: String\",\n                  priority AS \"priority: Priority\", status AS \"status: Status\",\n                  requester_id, username, file_stored_name IS NOT NULL AS \"has_file!: bool\",\n                  link IS NOT NULL AS \"has_link!: bool\", shown.created_at AS \"created_at: Time\",\n                  job_count, count(job.id) AS \"jobs!: i64\",\n                  count(*) FILTER (WHERE result = 'finished') AS \"finished!: i64\",\n                  count(*) FILTER (WHERE result = 'failed') AS \"failed!: i64\"\n           FROM shown JOIN user ON user.id = requester_id\n           LEFT JOIN request_print_job AS link_to\n               ON link_to.request_id = shown.id AND link_to.attempt = shown.attempt\n           LEFT JOIN print_job AS job ON job.id = print_job_id\n           GROUP BY shown.id\n           ORDER BY CASE WHEN ?1 THEN moved_at END DESC, CASE WHEN ?1 THEN shown.id END DESC,\n                    CASE priority WHEN 'urgent' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,\n                    needed_by IS NULL, needed_by, shown.created_at, shown.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "quantity",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "quantity"
+          }
+        }
+      },
+      {
+        "name": "needed_by?: String",
+        "ordinal": 3,
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "needed_by"
+          }
+        }
+      },
+      {
+        "name": "priority: Priority",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "priority"
+          }
+        }
+      },
+      {
+        "name": "status: Status",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "name": "requester_id",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "requester_id"
+          }
+        }
+      },
+      {
+        "name": "username",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "has_file!: bool",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "has_link!: bool",
+        "ordinal": 9,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "created_at: Time",
+        "ordinal": 10,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "job_count",
+        "ordinal": 11,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "job_count"
+          }
+        }
+      },
+      {
+        "name": "jobs!: i64",
+        "ordinal": 12,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "finished!: i64",
+        "ordinal": 13,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "failed!: i64",
+        "ordinal": 14,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "ab12256a73cea40f8affac8756a4e4f073284a32b8cb31a034a44d8bcb42d00a"
+}

@@ -7,7 +7,8 @@
 //!
 //! A notification says it once for every channel. `recipients.rs` decides who is told, `email.rs`
 //! writes the email, and `phone.rs` finds the phones. To add a kind, add a function that makes its
-//! `Notification`, like the one in `suggestion.rs`.
+//! `Notification`, like the one in `suggestion.rs`. Those about print requests are in
+//! `print_requests/notices.rs`.
 //!
 //! The kinds that aren't here yet are still sent by the Python server (`notifications/`).
 
@@ -25,17 +26,26 @@ use crate::push::Push;
 pub use suggestion::suggested;
 
 pub struct Notification {
-    kind: Kind,
+    pub kind: Kind,
     /// The email's subject, and the title on a phone: one line.
-    subject: String,
+    pub subject: String,
     /// What happened: the email's first line, and the text on a phone.
-    sentence: String,
+    pub sentence: String,
     /// The page of the web app that it is about.
-    path: String,
+    pub path: String,
     /// What the link to it says, in an email.
-    link_text: &'static str,
+    pub link_text: &'static str,
+    /// More about it, each with its label. Only emails have these.
+    pub details: Vec<(&'static str, String)>,
+    /// Photos to show in the email: JPEGs.
+    pub photos: Vec<Vec<u8>>,
+    /// The path of the photo that a phone shows.
+    pub phone_photo: Option<String>,
     /// The user who did it, who isn't told.
-    actor: Option<i64>,
+    pub actor: Option<i64>,
+    /// Only this user may be told, because it is about their own print request. None: everyone
+    /// who chose to be.
+    pub requester: Option<i64>,
 }
 
 /// Tell everyone who is to be told, in the background. Do this after the change is committed: it
@@ -63,7 +73,7 @@ async fn try_to_send(app: &App, notification: &Notification) -> Result<(), Failu
         let addresses = by_email.into_iter().filter_map(|person| person.email);
         let emails: Vec<_> = addresses
             .map(|to| email::compose(notification, to, public_url.as_deref()))
-            .collect();
+            .collect::<Result<_, _>>()?;
         app.mail.send_later(emails);
     }
     let payload = phone::payload(notification);

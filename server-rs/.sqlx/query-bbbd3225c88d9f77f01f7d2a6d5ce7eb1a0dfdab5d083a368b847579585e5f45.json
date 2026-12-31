@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE request_photo SET request_id = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "bbbd3225c88d9f77f01f7d2a6d5ce7eb1a0dfdab5d083a368b847579585e5f45"
+}

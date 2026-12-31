@@ -18,6 +18,7 @@ use crate::client;
 use crate::fields::text;
 use crate::forward::Peer;
 use crate::passwords::{hash_password, is_password};
+use crate::print_requests::has_requests;
 use crate::saved;
 use crate::sent::Sent;
 
@@ -50,8 +51,6 @@ pub struct Me {
 pub async fn read(database: &mut SqliteConnection, user_id: i64, app: &App) -> Result<Me, Failure> {
     let user = sqlx::query!(
         r#"SELECT username, role AS "role: Role", requester AS "requester: bool", email,
-                  EXISTS (SELECT * FROM print_request WHERE requester_id = user.id)
-                      AS "has_requests!: bool",
                   EXISTS (SELECT * FROM push_endpoint JOIN device ON device.id = device_id
                           WHERE device.user_id = user.id AND revoked_at IS NULL)
                       AS "phone_registered!: bool"
@@ -60,11 +59,12 @@ pub async fn read(database: &mut SqliteConnection, user_id: i64, app: &App) -> R
     )
     .fetch_one(&mut *database)
     .await?;
+    let has_requests = has_requests(&mut *database, user_id).await?;
     let person = Person {
         id: user_id,
         role: user.role,
         requester: user.requester,
-        has_requests: user.has_requests,
+        has_requests,
     };
     let set = &app.settings;
     let time_zone = saved::time_zone(&mut *database, set).await?;
@@ -78,7 +78,7 @@ pub async fn read(database: &mut SqliteConnection, user_id: i64, app: &App) -> R
         email: user.email,
         time_zone,
         currency: currency.unwrap_or("USD".to_owned()),
-        has_requests: user.has_requests,
+        has_requests,
         notifications: settings(database, &person).await?,
         email_set_up: smtp_host.is_some(),
         phone_registered: user.phone_registered,
@@ -113,16 +113,18 @@ pub async fn update_me(
             .execute(&mut *database)
             .await?;
     }
-    let person = sqlx::query_as!(
-        Person,
-        r#"SELECT id, role AS "role: Role", requester AS "requester: bool",
-                  EXISTS (SELECT * FROM print_request WHERE requester_id = user.id)
-                      AS "has_requests!: bool"
-           FROM user WHERE id = ?"#,
+    let now = sqlx::query!(
+        r#"SELECT role AS "role: Role", requester AS "requester: bool" FROM user WHERE id = ?"#,
         user.id
     )
     .fetch_one(&mut *database)
     .await?;
+    let person = Person {
+        id: user.id,
+        role: now.role,
+        requester: now.requester,
+        has_requests: has_requests(&mut database, user.id).await?,
+    };
     choose(&mut database, &person, &choices).await?;
     let me = read(&mut database, user.id, &app).await?;
     database.commit().await?;

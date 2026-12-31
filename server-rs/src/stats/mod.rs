@@ -7,6 +7,7 @@
 mod by_person;
 mod by_product;
 mod grams_used;
+mod job_costs;
 mod open_spools;
 mod periods;
 mod tally;
@@ -25,9 +26,11 @@ use crate::query::Query;
 use crate::times::Time;
 use by_person::PersonsUse;
 use by_product::{GroupsUse, ProductsUse};
+pub use job_costs::job_costs;
 use open_spools::{OpenDuration, OpenNow};
 use periods::{Grouping, Period};
-use tally::{Tally, Use};
+use tally::Use;
+pub use tally::{Cost, Tally};
 
 /// Ten years, so that a period a day is a few thousand of them.
 const MOST_DAYS: i64 = 3660;

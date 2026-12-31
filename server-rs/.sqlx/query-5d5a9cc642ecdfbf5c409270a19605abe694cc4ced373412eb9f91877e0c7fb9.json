@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n        SELECT\n            spool.id AS \"id!\",\n            product.id AS \"product_id!\",\n            product.display_name,\n            product.color_rgba,\n            product.filament_type,\n            spool.opened_at AS \"opened_at: Time\",\n            CASE WHEN spool.state = 'empty' THEN spool.emptied_at END AS \"emptied_at?: Time\",\n            spool.net_weight_g,\n            coalesce(spool.spool_price_minor, product.default_price_minor) AS \"price_minor?: i64\",\n            -- What happened first, of the events in effect.\n            coalesce((\n                SELECT type = 'received' OR (type = 'opened' AND source <> 'ams') FROM event\n                WHERE spool_id = spool.id AND reverted_by IS NULL\n                  AND type IN ('received', 'opened', 'empty')\n                ORDER BY occurred_at, recorded_at LIMIT 1\n            ), 0) AS \"was_full!: bool\"\n        FROM spool JOIN product ON product.id = spool.product_id\n        WHERE (spool.state = 'empty' AND spool.emptied_at >= ?1 AND spool.emptied_at < ?2)\n           OR spool.id IN (\n                SELECT spool_id FROM print_job_slot JOIN print_job ON print_job.id = print_job_id\n                WHERE ended_at >= ?1 AND ended_at < ?2)\n        ",
+  "query": "\n        SELECT\n            spool.id AS \"id!\",\n            product.id AS \"product_id!\",\n            product.display_name,\n            product.color_rgba,\n            product.filament_type,\n            spool.opened_at AS \"opened_at: Time\",\n            CASE WHEN spool.state = 'empty' THEN spool.emptied_at END AS \"emptied_at?: Time\",\n            spool.net_weight_g,\n            coalesce(spool.spool_price_minor, product.default_price_minor) AS \"price_minor?: i64\",\n            -- What happened first, of the events in effect.\n            coalesce((\n                SELECT type = 'received' OR (type = 'opened' AND source <> 'ams') FROM event\n                WHERE spool_id = spool.id AND reverted_by IS NULL\n                  AND type IN ('received', 'opened', 'empty')\n                ORDER BY occurred_at, recorded_at LIMIT 1\n            ), 0) AS \"was_full!: bool\"\n        FROM spool JOIN product ON product.id = spool.product_id\n        WHERE spool.id IN (SELECT value FROM json_each(?))\n        ",
   "describe": {
     "columns": [
       {
@@ -100,7 +100,7 @@
       }
     ],
     "parameters": {
-      "Right": 2
+      "Right": 1
     },
     "nullable": [
       false,
@@ -115,5 +115,5 @@
       false
     ]
   },
-  "hash": "d9737e9a2a60d190c5e9bc944da1cb8386dfda95725fe7b98ec1adeb124bcdb7"
+  "hash": "5d5a9cc642ecdfbf5c409270a19605abe694cc4ced373412eb9f91877e0c7fb9"
 }

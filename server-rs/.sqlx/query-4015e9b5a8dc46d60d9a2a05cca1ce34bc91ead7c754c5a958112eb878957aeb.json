@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE print_request\n             SET file_stored_name = upload.stored_name, file_name = upload.file_name,\n                 file_size = upload.size, file_sha256 = upload.sha256, file_kind = upload.kind,\n                 model_details = ?\n             FROM request_upload AS upload\n             WHERE print_request.id = ? AND upload.id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "4015e9b5a8dc46d60d9a2a05cca1ce34bc91ead7c754c5a958112eb878957aeb"
+}

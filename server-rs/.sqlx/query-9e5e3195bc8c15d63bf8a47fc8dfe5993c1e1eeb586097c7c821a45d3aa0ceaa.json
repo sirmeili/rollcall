@@ -1,0 +1,122 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\", product_id AS product, catalog_uuid AS color, catalog_line AS line,\n                  catalog_name AS name, catalog_hexes AS \"hexes: String\", note, grams,\n                  model_filament\n           FROM filament_choice WHERE request_id = ? ORDER BY position, id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "filament_choice",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "product",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "filament_choice",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "name": "color",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "filament_choice",
+            "name": "catalog_uuid"
+          }
+        }
+      },
+      {
+        "name": "line",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "filament_choice",
+            "name": "catalog_line"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "filament_choice",
+            "name": "catalog_name"
+          }
+        }
+      },
+      {
+        "name": "hexes: String",
+        "ordinal": 5,
+        "type_info": "Null",
+        "origin": {
+          "Table": {
+            "table": "filament_choice",
+            "name": "catalog_hexes"
+          }
+        }
+      },
+      {
+        "name": "note",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "filament_choice",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "name": "grams",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "filament_choice",
+            "name": "grams"
+          }
+        }
+      },
+      {
+        "name": "model_filament",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "filament_choice",
+            "name": "model_filament"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "9e5e3195bc8c15d63bf8a47fc8dfe5993c1e1eeb586097c7c821a45d3aa0ceaa"
+}

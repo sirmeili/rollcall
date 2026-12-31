@@ -1,12 +1,14 @@
 //! More of what a body's field may hold (fields.rs): whole numbers, IDs, times and codes. Each is
 //! read, and a mistake is told, as Python's Pydantic does it.
 
+use jiff::civil::Date as Day;
 use speedate::{
     Date, DateTime, DateTimeConfig, MicrosecondsPrecisionOverflowBehavior, ParseError, TimeConfig,
 };
 use strum::EnumMessage;
 use uuid::Uuid;
 
+use crate::dates::read_date;
 use crate::fields::{Mistake, any_text, text};
 use crate::json::Json;
 use crate::numbers::whole_number;
@@ -15,6 +17,7 @@ use crate::times::Given;
 
 const NOT_WHOLE: &str = "Input should be a valid integer";
 const NOT_A_TIME: &str = "Input should be a valid datetime";
+const NOT_A_NUMBER: &str = "NaN values not permitted";
 
 /// The highest price: 100,000 of a currency that has cents.
 const HIGHEST_PRICE: i64 = 10_000_000;
@@ -165,6 +168,32 @@ pub fn time(value: Json) -> Result<Given, Mistake> {
     Given::read(&found).ok_or_else(|| bad_time("it is out of range"))
 }
 
+/// A day such as `2026-11-01`, or anything else that `read_date` reads.
+pub fn date(value: Json) -> Result<Day, Mistake> {
+    let not_a_date = |why: &str| {
+        let message = format!("Input should be a valid date or datetime, {why}");
+        ("date_from_datetime_parsing", message)
+    };
+    match value {
+        Json::Text(text) => read_date(&text).map_err(|mistake| (mistake.kind, mistake.message)),
+        Json::Number(number) => {
+            let number: f64 = number.parse().unwrap_or(f64::NAN);
+            if number.is_nan() {
+                return Err(not_a_date(NOT_A_NUMBER));
+            }
+            read_date(&format!("{number:.6}")).map_err(|mistake| {
+                if mistake.kind == "date_from_datetime_inexact" {
+                    (mistake.kind, mistake.message)
+                } else {
+                    not_a_date(outside_the_years(number))
+                }
+            })
+        }
+        Json::BrokenText => Err(broken_text()),
+        _ => Err(("date_type", "Input should be a valid date".to_owned())),
+    }
+}
+
 /// What is wrong with a text that is no date and time: that it is only a date, or else why it
 /// isn't even that.
 fn not_a_time(text: &str) -> Mistake {
@@ -186,16 +215,18 @@ fn no_time_zone() -> Mistake {
 fn time_of_number(number: &str) -> Result<DateTime, Mistake> {
     let number: f64 = number.parse().unwrap_or(f64::NAN);
     if number.is_nan() {
-        return Err(bad_time("NaN values not permitted"));
+        return Err(bad_time(NOT_A_NUMBER));
     }
     // A text of a number means the same, to the microsecond.
-    read_time(&format!("{number:.6}")).map_err(|_| {
-        bad_time(if number > 0.0 {
-            "dates after 9999 are not supported as unix timestamps"
-        } else {
-            "dates before 0000 are not supported as unix timestamps"
-        })
-    })
+    read_time(&format!("{number:.6}")).map_err(|_| bad_time(outside_the_years(number)))
+}
+
+fn outside_the_years(number: f64) -> &'static str {
+    if number > 0.0 {
+        "dates after 9999 are not supported as unix timestamps"
+    } else {
+        "dates before 0000 are not supported as unix timestamps"
+    }
 }
 
 fn bad_time(why: &str) -> Mistake {
