@@ -249,10 +249,17 @@ impl<Stream: AsyncRead + AsyncWrite + Unpin> Mqtt<Stream> {
         }
     }
 
-    /// Say goodbye. The other side has nothing left to do, so a failure doesn't matter.
+    /// Say goodbye, and wait until the other side closes the connection, as it must on a goodbye.
+    /// It has nothing left to do, so a failure doesn't matter.
     pub async fn disconnect(mut self) {
         let _ = self.send(Packet::Disconnect).await;
-        let _ = timeout(PATIENCE, self.stream.shutdown()).await;
+        let closed = async {
+            self.stream.shutdown().await?;
+            let mut rest = [0; 256];
+            while self.stream.read(&mut rest).await? > 0 {}
+            Ok::<_, std::io::Error>(())
+        };
+        let _ = timeout(PATIENCE, closed).await;
     }
 
     async fn ping(&mut self) -> Result<(), MqttError> {
