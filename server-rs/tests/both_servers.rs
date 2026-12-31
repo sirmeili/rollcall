@@ -11,6 +11,8 @@ use serde_json::{Value, json};
 use support::answer::{Answer, send};
 use support::callers::{PASSWORD, WRITES, cookie, session_in, time_from_now};
 use support::fake_mail::{FakeMail, PASSWORD as MAIL_PASSWORD, REFUSAL, Refuse, USER};
+use support::fake_push::{FakePush, Reply};
+use support::phones::WebPushPhone;
 use support::program;
 use support::server::Server;
 use support::service_account::{PROJECT, ServiceAccount};
@@ -231,12 +233,22 @@ async fn save(server: &Server, group: &str, values: Value) -> Answer {
 #[tokio::test]
 async fn python_uses_the_settings_that_are_saved() {
     let server = Server::start();
+    let session = cookie(&server.session("admin").await);
+
+    let store = json!({"store_address": "https://eu.store.bambulab.com/"});
+    save(&server, "catalog", store).await;
+
+    let catalog = server.get("/api/v1/catalog").header("Cookie", session);
+    let catalog = send(catalog).await.json();
+    assert_eq!(catalog["store_address"], "https://eu.store.bambulab.com");
+}
+
+/// So does a route that has moved.
+#[tokio::test]
+async fn a_phone_gets_the_settings_that_are_saved() {
+    let server = Server::start();
     server.store_device_token("rcd_phone").await;
     let session = cookie(&server.session("admin").await);
-    let read = async |path: &str| {
-        let request = server.get(path).header("Cookie", &session);
-        send(request).await.json()
-    };
     let provisioning = async || {
         let request = server.get("/api/v1/devices/provisioning");
         send(request.bearer_auth("rcd_phone")).await
@@ -253,8 +265,6 @@ async fn python_uses_the_settings_that_are_saved() {
     let access = json!({"cf_access_client_id": id, "cf_access_client_secret": secret});
     save(&server, "scanners", access).await;
     save(&server, "scanners", json!({"bambu_kdf_salt": "00ff"})).await;
-    let store = json!({"store_address": "https://eu.store.bambulab.com/"});
-    save(&server, "catalog", store).await;
     save(&server, "phone-notifications", firebase).await;
 
     let provisioning = provisioning().await.json();
@@ -262,9 +272,8 @@ async fn python_uses_the_settings_that_are_saved() {
     assert_eq!(provisioning["kdf_salt"], "00FF");
     let access = json!({"client_id": id, "client_secret": secret});
     assert_eq!(provisioning["access"], access);
-    let catalog = read("/api/v1/catalog").await;
-    assert_eq!(catalog["store_address"], "https://eu.store.bambulab.com");
-    let push = read("/api/v1/push/config").await;
+    let push = server.get("/api/v1/push/config").header("Cookie", session);
+    let push = send(push).await.json();
     assert_eq!(push["firebase"]["project_id"], PROJECT);
 }
 
@@ -362,4 +371,55 @@ async fn both_send_email_with_the_saved_settings() {
     let refused = "The mail server refused the user name or password.";
     assert_eq!(failed["last_failure"]["message"], refused);
     assert!(!server.program.log().contains(REFUSAL));
+}
+
+/// Both send phone notifications while the notifications are the Python server's: with one key,
+/// which a new install makes once, and to the same registrations.
+#[tokio::test]
+async fn both_send_phone_notifications_with_one_key() {
+    let push = FakePush::start();
+    let account = ServiceAccount::new();
+    let server = Server::start_with(&[push.settings(), account.settings()].concat());
+    server.sql(include_str!("seeds/stock.sql")).await;
+    server.sql("DELETE FROM user WHERE id = 90").await;
+    let boss = server.session("admin").await;
+    let requester = server.session("viewer").await;
+    server
+        .sql("UPDATE user SET requester = 1 WHERE username = 'viewer'")
+        .await;
+    let pixel = WebPushPhone::new("pixel", &push);
+    pixel.register(&server, "admin").await;
+    let config = server.get("/api/v1/push/config");
+    let config = send(config.header("Cookie", cookie(&boss))).await.json();
+    let key = config["vapid_public_key"].as_str().unwrap();
+    let request = async || {
+        let request = server.write(Method::POST, "/api/v1/requests", &requester);
+        let body =
+            json!({"title": "A lamp", "notes": "In the box.", "choices": [{"product_id": 1}]});
+        let request = send(request.json(&body)).await;
+        assert_eq!(request.status, 201, "{}", request.text);
+    };
+
+    // Python's: a new request is told to the Admins.
+    request().await;
+    let [first] = push.wait_for().await;
+    assert_eq!(pixel.decrypt(&first)["kind"], "new_request");
+    pixel.vapid_claims(&first, key);
+
+    let test = "/api/v1/push/devices/pixel/test";
+    let test = send(server.write(Method::POST, test, &boss)).await;
+    assert_eq!(test.json()["ok"], true, "{}", test.text);
+    let [_, second] = push.wait_for().await;
+    assert_eq!(pixel.decrypt(&second)["kind"], "test");
+    pixel.vapid_claims(&second, key);
+
+    // An endpoint that one finds gone is gone for the other.
+    push.reply(&[Reply::Status(410)]);
+    request().await;
+    while server.count("SELECT count(*) FROM push_endpoint").await > 0 {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let test = "/api/v1/push/devices/pixel/test";
+    let test = send(server.write(Method::POST, test, &boss)).await;
+    assert_eq!(test.status, 409, "{}", test.text);
 }

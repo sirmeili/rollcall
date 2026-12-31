@@ -1,0 +1,30 @@
+---
+source: tests/devices.rs
+expression: list.json_without(&DIFFERENT)
+---
+[
+  {
+    "id": "a-scanner",
+    "name": "Shelf",
+    "created_at": "<created_at>",
+    "last_seen_at": null,
+    "fw_version": null,
+    "queue_length": null,
+    "online": false,
+    "revoked": false,
+    "owner": null,
+    "deletable": false
+  },
+  {
+    "id": "scanner-1",
+    "name": "  Shelf ",
+    "created_at": "<created_at>",
+    "last_seen_at": null,
+    "fw_version": null,
+    "queue_length": null,
+    "online": false,
+    "revoked": false,
+    "owner": null,
+    "deletable": false
+  }
+]

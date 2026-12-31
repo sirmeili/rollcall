@@ -1,0 +1,6 @@
+---
+source: tests/push_registration.rs
+expression: "told(\"a test\", &answer)"
+---
+a test
+409 {"detail":"This phone isn't registered for phone notifications."}

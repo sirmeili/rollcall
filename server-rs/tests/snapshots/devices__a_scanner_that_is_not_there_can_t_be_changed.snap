@@ -1,0 +1,33 @@
+---
+source: tests/devices.rs
+expression: said
+---
+/api/v1/devices/nobody/revoke
+404 {"detail":"no such device"}
+
+/api/v1/devices/nobody/rotate
+404 {"detail":"no such device"}
+
+/api/v1/devices/mine/revoke
+404 {"detail":"no such device"}
+
+/api/v1/devices/%FF/rotate
+404 {"detail":"no such device"}
+
+nobody
+404 {"detail":"no such device"}
+
+a%2520b
+404 {"detail":"no such device"}
+
+mine
+404 {"detail":"no such device"}
+
+heartbeat
+404 {"detail":"no such device"}
+
+unlink
+404 {"detail":"no such device"}
+
+provisioning
+404 {"detail":"no such device"}

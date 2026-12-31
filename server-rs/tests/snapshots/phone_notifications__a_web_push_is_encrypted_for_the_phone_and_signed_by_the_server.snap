@@ -1,0 +1,5 @@
+---
+source: tests/phone_notifications.rs
+expression: phone.decrypt(&message).to_string()
+---
+{"kind":"test","title":"Test notification","text":"Phone notifications work on this phone.","path":"/"}

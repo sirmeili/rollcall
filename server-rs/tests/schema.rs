@@ -15,7 +15,10 @@ use serde_json::json;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteConnection};
 use sqlx::{AssertSqlSafe, Connection};
 use support::answer::send;
+use support::callers::{cookie, session_in};
 use support::fake_mail::{FakeMail, USER};
+use support::fake_push::FakePush;
+use support::phones::WebPushPhone;
 use support::program::{ADMIN_TOKEN, DATABASE};
 use support::server::Server;
 use tempfile::TempDir;
@@ -627,4 +630,38 @@ async fn a_database_from_a_newer_release_is_refused() {
     assert!(log.contains("migration 999"), "{log}");
     assert!(!log.contains("python was started"), "{log}");
     assert!(files(folder.path()) == before, "a file was changed");
+}
+
+/// Phones registered with the public half of the key that 1.4.0 made. Another key would never
+/// reach them.
+#[tokio::test]
+async fn a_push_key_that_1_4_0_made_still_signs() {
+    let push = FakePush::start();
+    let server = Server::start_in(
+        folder_with("filled.db", DATABASE),
+        &[("SETTINGS_KEY", SETTINGS_KEY)],
+    );
+    let key = "SELECT public_key || ' ' || private_key || ' ' || created_at FROM vapid_key";
+    let made = server.value(key).await.unwrap();
+    let phone = WebPushPhone::new("pixel", &push);
+    phone.register(&server, "frank").await;
+    let session = session_in(&server.sign_in("frank", "correct horse battery").await);
+
+    let test = server.write(
+        reqwest::Method::POST,
+        "/api/v1/push/devices/pixel/test",
+        &session,
+    );
+    let test = send(test).await;
+
+    assert_eq!(test.json()["ok"], true, "{}", test.text);
+    let [message] = push.wait_for().await;
+    assert_eq!(phone.decrypt(&message)["kind"], "test");
+    let (public_key, _) = made.split_once(' ').unwrap();
+    phone.vapid_claims(&message, public_key);
+    let config = server
+        .get("/api/v1/push/config")
+        .header("Cookie", cookie(&session));
+    assert_eq!(send(config).await.json()["vapid_public_key"], public_key);
+    assert_eq!(server.value(key).await, Some(made));
 }

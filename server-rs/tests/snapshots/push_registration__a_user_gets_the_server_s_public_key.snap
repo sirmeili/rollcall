@@ -1,0 +1,13 @@
+---
+source: tests/push_registration.rs
+expression: "answer.summary().replace(&key, \"<key>\")"
+---
+200 {"vapid_public_key":"<key>","firebase":null}
+cache-control: no-store
+content-length: 126
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/json
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1

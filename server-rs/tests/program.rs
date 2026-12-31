@@ -15,7 +15,7 @@ const ANY_PORT: [&str; 2] = ["--listen", "127.0.0.1:0"];
 /// LAN (ADR-0006).
 fn ask_python(program: &Program, headers: &str) -> String {
     let token = format!("Authorization: Bearer {ADMIN_TOKEN}\r\n");
-    program.get("/api/v1/devices", &(token + headers))
+    program.get("/api/v1/printers", &(token + headers))
 }
 
 #[test]
@@ -23,14 +23,14 @@ fn the_real_server_answers_through_the_front_door() {
     let program = Program::start();
     program.wait_until_ready();
 
-    let devices = ask_python(&program, "");
+    let printers = ask_python(&program, "");
 
-    assert!(devices.starts_with("HTTP/1.1 200 OK"), "{devices}");
-    assert!(devices.contains("x-rollcall: 1"), "{devices}");
-    assert!(devices.ends_with("\r\n\r\n[]"), "{devices}");
+    assert!(printers.starts_with("HTTP/1.1 200 OK"), "{printers}");
+    assert!(printers.contains("x-rollcall: 1"), "{printers}");
+    assert!(printers.ends_with("\r\n\r\n[]"), "{printers}");
     // uvicorn's access log names the client, not the socket.
     assert!(program.log().contains("127.0.0.1:"), "{}", program.log());
-    program.wait_for_log("\"GET /api/v1/devices HTTP/1.1\" 200", 1);
+    program.wait_for_log("\"GET /api/v1/printers HTTP/1.1\" 200", 1);
 }
 
 /// Here 10.0.0.0/8 is the LAN, so the test, on 127.0.0.1, is a client from outside it.
@@ -45,8 +45,8 @@ fn a_client_from_outside_cannot_pass_for_one_on_the_lan() {
         "x-rollcall-peer: 10.0.0.1 1\r\nX-ROLLCALL-PEER: 10.0.0.1 1\r\n",
         "Connection: x-rollcall-peer\r\nX-RollCall-Peer: 10.0.0.1 1\r\n",
     ] {
-        let devices = ask_python(&program, claim);
-        assert!(devices.starts_with("HTTP/1.1 403"), "{claim}: {devices}");
+        let printers = ask_python(&program, claim);
+        assert!(printers.starts_with("HTTP/1.1 403"), "{claim}: {printers}");
     }
 }
 
@@ -78,9 +78,9 @@ fn a_trusted_proxy_says_who_its_client_is() {
             "403",
         ),
     ] {
-        let devices = ask_python(&program, forwarded);
+        let printers = ask_python(&program, forwarded);
         let expected = format!("HTTP/1.1 {status}");
-        assert!(devices.starts_with(&expected), "{forwarded}: {devices}");
+        assert!(printers.starts_with(&expected), "{forwarded}: {printers}");
     }
 }
 

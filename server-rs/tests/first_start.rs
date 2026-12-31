@@ -134,8 +134,8 @@ async fn it_makes_the_admin_signs_them_in_and_closes() {
     assert_eq!(log.matches(&code).count(), 1);
 }
 
-/// It is stored sealed, with the key that the server made or the one it was given. The Python
-/// server opens it, and hands it to phones.
+/// It is stored sealed, with the key that the server made or the one it was given. Phones
+/// get it as it was.
 #[rstest]
 #[case::the_key_file(&[])]
 #[case::the_setting(&[("SETTINGS_KEY", "dGhlIHNldHRpbmdzIGtleSBvZiBhIDEuNC4wIHRlc3Q=")])]

@@ -16,6 +16,7 @@
 
 use std::fs;
 
+use nix::sys::signal::Signal;
 use reqwest::{Client, Method, RequestBuilder};
 use sqlx::sqlite::{SqliteConnectOptions, SqliteConnection, SqliteRow};
 use sqlx::{AssertSqlSafe, Connection};
@@ -63,6 +64,20 @@ impl Server {
             program,
             client: Client::new(),
         }
+    }
+
+    /// Stop, and start another server on the same database, with these settings.
+    pub fn start_again(mut self, settings: &[(&str, &str)]) -> Self {
+        self.program.signal(Signal::SIGTERM);
+        self.program.wait_for_exit();
+        let folder = new_folder("");
+        for file in [DATABASE, "settings.key"] {
+            let old = self.program.folder.path().join(file);
+            if old.exists() {
+                fs::copy(old, folder.path().join(file)).unwrap();
+            }
+        }
+        Self::start_in(folder, settings)
     }
 
     pub fn get(&self, path: &str) -> RequestBuilder {

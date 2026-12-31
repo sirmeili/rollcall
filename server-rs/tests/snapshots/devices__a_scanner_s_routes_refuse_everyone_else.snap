@@ -1,0 +1,75 @@
+---
+source: tests/devices.rs
+expression: said
+---
+POST /api/v1/devices/heartbeat nobody: -
+401 {"detail":"Not signed in or invalid token"}
+
+POST /api/v1/devices/heartbeat a session: -
+401 {"detail":"Not signed in or invalid token"}
+
+POST /api/v1/devices/heartbeat the admin token: -
+403 {"detail":"only scanners can use this endpoint"}
+
+POST /api/v1/devices/heartbeat a machine: -
+403 {"detail":"only scanners can use this endpoint"}
+
+POST /api/v1/devices/heartbeat an unknown token: -
+401 {"detail":"Not signed in or invalid token"}
+
+POST /api/v1/devices/heartbeat a disabled user's phone: -
+401 {"detail":"Not signed in or invalid token"}
+
+POST /api/v1/devices/heartbeat a scanner outside: local-network-only
+403 {"detail":"tokens are accepted only from the local network"}
+
+POST /api/v1/devices/heartbeat the admin token outside: local-network-only
+403 {"detail":"tokens are accepted only from the local network"}
+
+POST /api/v1/devices/unlink nobody: -
+401 {"detail":"Not signed in or invalid token"}
+
+POST /api/v1/devices/unlink a session: -
+401 {"detail":"Not signed in or invalid token"}
+
+POST /api/v1/devices/unlink the admin token: -
+403 {"detail":"only scanners can use this endpoint"}
+
+POST /api/v1/devices/unlink a machine: -
+403 {"detail":"only scanners can use this endpoint"}
+
+POST /api/v1/devices/unlink an unknown token: -
+401 {"detail":"Not signed in or invalid token"}
+
+POST /api/v1/devices/unlink a disabled user's phone: -
+401 {"detail":"Not signed in or invalid token"}
+
+POST /api/v1/devices/unlink a scanner outside: local-network-only
+403 {"detail":"tokens are accepted only from the local network"}
+
+POST /api/v1/devices/unlink the admin token outside: local-network-only
+403 {"detail":"tokens are accepted only from the local network"}
+
+GET /api/v1/devices/provisioning nobody: -
+401 {"detail":"Not signed in or invalid token"}
+
+GET /api/v1/devices/provisioning a session: -
+401 {"detail":"Not signed in or invalid token"}
+
+GET /api/v1/devices/provisioning the admin token: -
+403 {"detail":"only scanners can use this endpoint"}
+
+GET /api/v1/devices/provisioning a machine: -
+403 {"detail":"only scanners can use this endpoint"}
+
+GET /api/v1/devices/provisioning an unknown token: -
+401 {"detail":"Not signed in or invalid token"}
+
+GET /api/v1/devices/provisioning a disabled user's phone: -
+401 {"detail":"Not signed in or invalid token"}
+
+GET /api/v1/devices/provisioning a scanner outside: local-network-only
+403 {"detail":"tokens are accepted only from the local network"}
+
+GET /api/v1/devices/provisioning the admin token outside: local-network-only
+403 {"detail":"tokens are accepted only from the local network"}

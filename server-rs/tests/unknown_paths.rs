@@ -75,9 +75,9 @@ async fn a_route_is_found_however_its_path_is_coded() {
     let server = Server::start();
 
     for path in [
-        "/api/v1/devices",
-        "/api/v1/%64evices",
-        "/%61pi%2Fv1%2fdevices",
+        "/api/v1/printers",
+        "/api/v1/%70rinters",
+        "/%61pi%2Fv1%2fprinters",
     ] {
         assert_eq!(send(server.get(path)).await.status, 401, "{path}");
     }
@@ -98,7 +98,7 @@ async fn a_route_in_rust_is_found_however_its_path_is_coded() {
 #[case::an_unknown_path("/api/v1/nothing", 404)]
 #[case::the_docs("/docs", 200)]
 #[case::a_route("/api/v1/setup", 200)]
-#[case::a_route_in_python("/api/v1/devices", 401)]
+#[case::a_route_in_python("/api/v1/printers", 401)]
 #[case::mcp("/mcp", 401)]
 #[tokio::test]
 async fn a_body_may_have_16_kib(#[case] path: &str, #[case] status: u16) {

@@ -1,0 +1,33 @@
+---
+source: tests/devices.rs
+expression: said
+---
+/api/v1/devices/mine nobody
+401 {"detail":"Not signed in or invalid token"}
+
+/api/v1/devices/mine the phone itself
+403 {"detail":"only signed-in users can use this endpoint"}
+
+/api/v1/devices/mine the phone itself outside
+403 {"detail":"tokens are accepted only from the local network"}
+
+/api/v1/devices/mine the admin token
+403 {"detail":"only signed-in users can use this endpoint"}
+
+/api/v1/devices/mine a page without the header
+403 {"detail":"missing x-requested-with header"}
+
+/api/v1/devices/mine/<id>/seen nobody
+401 {"detail":"Not signed in or invalid token"}
+
+/api/v1/devices/mine/<id>/seen the phone itself
+403 {"detail":"only signed-in users can use this endpoint"}
+
+/api/v1/devices/mine/<id>/seen the phone itself outside
+403 {"detail":"tokens are accepted only from the local network"}
+
+/api/v1/devices/mine/<id>/seen the admin token
+403 {"detail":"only signed-in users can use this endpoint"}
+
+/api/v1/devices/mine/<id>/seen a page without the header
+403 {"detail":"missing x-requested-with header"}
