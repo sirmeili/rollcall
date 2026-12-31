@@ -1,0 +1,7 @@
+---
+source: tests/request_moves.rs
+expression: said
+---
+printing -> done: 1: 1 300 g done, 1: 2 100 g done
+printing -> failed: 1: 1 300 g failed, 1: 2 100 g failed
+queued -> cancelled: 1: 1 300 g cancelled, 1: 2 100 g cancelled

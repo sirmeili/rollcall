@@ -20,5 +20,6 @@ mod suggestions;
 pub use edit::{
     add_by_hand, add_ordered, bring_back, dismiss, remove_by_hand, set_on_order, set_size,
 };
-pub use list::get_shopping_list;
+pub use from_catalog::product_for_color;
+pub use list::{Items, Stage, get_shopping_list};
 pub use suggestions::{add_suggestion, dismiss_suggestion, suggest};

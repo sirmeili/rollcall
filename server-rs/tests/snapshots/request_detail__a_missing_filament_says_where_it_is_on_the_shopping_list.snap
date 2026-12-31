@@ -1,0 +1,11 @@
+---
+source: tests/request_detail.rs
+expression: said
+---
+on the list: {"stage":"on_list","product_id":1,"on_order":0,"need":2}
+one ordered: {"stage":"partly_ordered","product_id":1,"on_order":1,"need":2}
+both ordered: {"stage":"ordered","product_id":1,"on_order":2,"need":2}
+dismissed: null
+dismissed when less was needed: {"stage":"on_list","product_id":1,"on_order":0,"need":2}
+still not held: null
+printing: null

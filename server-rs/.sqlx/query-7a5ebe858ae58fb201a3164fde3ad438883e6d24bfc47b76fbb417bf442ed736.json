@@ -1,0 +1,69 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\", title, requester_id AS requester,\n                  status AS \"status: Status\", EXISTS (\n               SELECT 1 FROM request_print_job AS job\n               WHERE job.request_id = print_request.id AND job.attempt = 1 + (\n                   SELECT count(*) FROM request_history AS history\n                   WHERE history.request_id = print_request.id\n                     AND kind = 'status_changed' AND from_value = 'failed'\n                     AND to_value IN ('queued', 'waiting_on_filament')\n               )\n           ) AS \"has_print_job!: bool\"\n           FROM print_request\n           WHERE status IN ('approved', 'waiting_on_filament', 'queued')\n           ORDER BY CASE priority WHEN 'urgent' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,\n                    needed_by IS NULL, needed_by, created_at, id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "requester",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "requester_id"
+          }
+        }
+      },
+      {
+        "name": "status: Status",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "name": "has_print_job!: bool",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "7a5ebe858ae58fb201a3164fde3ad438883e6d24bfc47b76fbb417bf442ed736"
+}

@@ -1,0 +1,43 @@
+---
+source: tests/request_submitting.rs
+expression: said + &desk.stored().await
+---
+{}
+422 {"detail":[{"type":"missing","loc":["body","priority"],"msg":"Field required"}]}
+
+{"priority":"high"}
+422 {"detail":[{"type":"enum","loc":["body","priority"],"msg":"Input should be 'urgent', 'normal' or 'no_rush'"}]}
+
+{"priority":"normal"}
+200 {"id":1,"title":"Lamp","notes":"Look in my folder","quantity":1,"needed_by":null,"priority":"normal","link":null,"status":"submitted","requester":{"id":3,"username":"rita"},"file":null,"model_details":null,"photos":[],"choices":[{"id":1,"kind":"product","note":"","name":"Black PLA Basic","hexes":["000000"],"material":"PLA","product_id":1,"sealed":1,"open":1,"catalog_color":null,"color_name":null,"line":null,"bambu_code":null,"in_catalog":true,"multi_color":false,"similar":[],"model_filament":null,"held":null,"grams":null,"short_g":null,"holds":[],"available_g":1300,"shopping":null}],"history":[{"kind":"submitted","username":"rita","token_name":null,"at":"<now>","fields":null,"from_value":null,"to_value":null,"note":null,"automatic":false,"printer_name":null,"from_collection":null,"to_collection":null}],"created_at":"<now>","updated_at":"<now>","can_edit":false,"can_change_priority":true,"can_change_photos":false,"can_change_holds":false,"moves":[],"attempt":1,"store_address":"https://us.store.bambulab.com","job_count":1,"progress":null,"print_jobs":[{"attempt":1,"jobs":[]}],"filament_cost":null,"next_to_print":[],"can_mark_next_to_print":false,"can_change_job_count":false,"can_link_print_job":false,"can_fix_print_jobs":false,"can_correct_usage":true,"collection":null,"can_change_collection":true}
+
+{"priority":"urgent"}
+200 {"id":1,"title":"Lamp","notes":"Look in my folder","quantity":1,"needed_by":null,"priority":"urgent","link":null,"status":"submitted","requester":{"id":3,"username":"rita"},"file":null,"model_details":null,"photos":[],"choices":[{"id":1,"kind":"product","note":"","name":"Black PLA Basic","hexes":["000000"],"material":"PLA","product_id":1,"sealed":1,"open":1,"catalog_color":null,"color_name":null,"line":null,"bambu_code":null,"in_catalog":true,"multi_color":false,"similar":[],"model_filament":null,"held":null,"grams":null,"short_g":null,"holds":[],"available_g":1300,"shopping":null}],"history":[{"kind":"priority_changed","username":"editor","token_name":null,"at":"<now>","fields":null,"from_value":"normal","to_value":"urgent","note":null,"automatic":false,"printer_name":null,"from_collection":null,"to_collection":null},{"kind":"submitted","username":"rita","token_name":null,"at":"<now>","fields":null,"from_value":null,"to_value":null,"note":null,"automatic":false,"printer_name":null,"from_collection":null,"to_collection":null}],"created_at":"<now>","updated_at":"<now>","can_edit":false,"can_change_priority":true,"can_change_photos":false,"can_change_holds":false,"moves":[],"attempt":1,"store_address":"https://us.store.bambulab.com","job_count":1,"progress":null,"print_jobs":[{"attempt":1,"jobs":[]}],"filament_cost":null,"next_to_print":[],"can_mark_next_to_print":false,"can_change_job_count":false,"can_link_print_job":false,"can_fix_print_jobs":false,"can_correct_usage":true,"collection":null,"can_change_collection":true}
+
+{"priority":"urgent","more":1}
+422 {"detail":[{"type":"extra_forbidden","loc":["body","more"],"msg":"Extra inputs are not permitted"}]}
+
+a token
+200 {"id":1,"title":"Lamp","notes":"Look in my folder","quantity":1,"needed_by":null,"priority":"no_rush","link":null,"status":"submitted","requester":{"id":3,"username":"rita"},"file":null,"model_details":null,"photos":[],"choices":[{"id":1,"kind":"product","note":"","name":"Black PLA Basic","hexes":["000000"],"material":"PLA","product_id":1,"sealed":1,"open":1,"catalog_color":null,"color_name":null,"line":null,"bambu_code":null,"in_catalog":true,"multi_color":false,"similar":[],"model_filament":null,"held":null,"grams":null,"short_g":null,"holds":[],"available_g":1300,"shopping":null}],"history":[{"kind":"priority_changed","username":null,"token_name":"rcm_editor-token","at":"<now>","fields":null,"from_value":"urgent","to_value":"no_rush","note":null,"automatic":false,"printer_name":null,"from_collection":null,"to_collection":null},{"kind":"priority_changed","username":"editor","token_name":null,"at":"<now>","fields":null,"from_value":"normal","to_value":"urgent","note":null,"automatic":false,"printer_name":null,"from_collection":null,"to_collection":null},{"kind":"submitted","username":"rita","token_name":null,"at":"<now>","fields":null,"from_value":null,"to_value":null,"note":null,"automatic":false,"printer_name":null,"from_collection":null,"to_collection":null}],"created_at":"<now>","updated_at":"<now>","can_edit":false,"can_change_priority":true,"can_change_photos":false,"can_change_holds":false,"moves":[],"attempt":1,"store_address":"https://us.store.bambulab.com","job_count":1,"progress":null,"print_jobs":[{"attempt":1,"jobs":[]}],"filament_cost":null,"next_to_print":[],"can_mark_next_to_print":false,"can_change_job_count":false,"can_link_print_job":false,"can_fix_print_jobs":false,"can_correct_usage":false,"collection":null,"can_change_collection":false}
+
+failed: 200 
+picked_up: 403 A closed request's priority can't be changed.
+rejected: 403 A closed request's priority can't be changed.
+cancelled: 403 A closed request's priority can't be changed.
+print_request
+1, 3, 'Lamp', 'Look in my folder', 1, NULL, 'no_rush', NULL, 'cancelled', NULL, NULL, NULL, NULL, NULL, '<now>', '<now>', NULL, 1, NULL, NULL
+filament_choice
+1, 1, 0, 1, NULL, NULL, NULL, NULL, '', NULL, NULL
+request_history
+1, 1, 'submitted', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+2, 1, 'priority_changed', 1, '<now>', NULL, 'normal', 'urgent', NULL, 0, NULL, NULL, NULL, NULL
+3, 1, 'priority_changed', NULL, '<now>', NULL, 'urgent', 'no_rush', NULL, 0, NULL, 1, NULL, NULL
+spool_hold
+
+hold_share
+
+next_to_print
+
+request_upload
+
+request_photo

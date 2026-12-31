@@ -1,4 +1,4 @@
-"""Filament choices: what each one may be when chosen, and how each is shown later.
+"""Filament choices, and how each is shown.
 
 A choice is a product with at least one Sealed or Open spool when it is chosen, or a catalog
 color, kept by its OFDB UUID (ADR-0016). A product with no spools in stock is offered only
@@ -16,35 +16,10 @@ from sqlalchemy.orm import Session
 from rollcall.db.models import Product
 from rollcall.db.request_models import FilamentChoice
 from rollcall.domain.enums import ChoiceKind, SpoolState
-from rollcall.services.catalog_links import CatalogIndex, load_index
+from rollcall.services.catalog_links import load_index
 from rollcall.services.catalog_read import CatalogColor, FilamentLine, SimilarColor
 from rollcall.services.catalog_read import read_catalog as read_whole_catalog
 from rollcall.services.queries import inventory
-
-UNASSIGNED = "Choose a filament for each of the model's filaments."
-NOT_IN_FILE = "A choice is for a filament the model file doesn't have."
-ASSIGNED_TWICE = "Choose only one filament for each of the model's filaments."
-
-
-@dataclass(frozen=True)
-class ChoiceInput:
-    product_id: int | None
-    catalog_color: str | None
-    note: str
-    # The model filament it is assigned to, by its number in the model file; None: unassigned.
-    model_filament: int | None = None
-
-    @property
-    def key(self) -> tuple[ChoiceKind, int | str | None]:
-        if self.product_id is not None:
-            return ChoiceKind.PRODUCT, self.product_id
-        return ChoiceKind.CATALOG_COLOR, self.catalog_color
-
-
-def choice_key(choice: FilamentChoice) -> tuple[ChoiceKind, int | str | None]:
-    if choice.product_id is not None:
-        return ChoiceKind.PRODUCT, choice.product_id
-    return ChoiceKind.CATALOG_COLOR, choice.catalog_uuid
 
 
 def _stock(session: Session) -> dict[int, tuple[int, int]]:
@@ -56,82 +31,6 @@ def _stock(session: Session) -> dict[int, tuple[int, int]]:
         )
         for item in inventory(session)
     }
-
-
-def make_choices(
-    session: Session, inputs: list[ChoiceInput], kept: list[FilamentChoice]
-) -> tuple[list[FilamentChoice], str | None]:
-    """The choices to save, in order, or the problem with them. A choice the request already
-    has is kept as it is; only new ones are checked against the stock and the catalog."""
-    if not inputs:
-        return [], "Add at least one filament."
-    kept_by_key = {choice_key(c): c for c in kept}
-    stock: dict[int, tuple[int, int]] | None = None
-    index: CatalogIndex | None = None
-    made = []
-    for position, item in enumerate(inputs):
-        old = kept_by_key.get(item.key)
-        if old is not None:
-            made.append(_copy(old, position, item))
-            continue
-        if item.product_id is not None:
-            stock = stock if stock is not None else _stock(session)
-            sealed, open_ = stock.get(item.product_id, (0, 0))
-            if sealed + open_ == 0:
-                return [], "Pick products with a Sealed or Open spool, or a catalog color."
-            made.append(
-                FilamentChoice(
-                    position=position,
-                    product_id=item.product_id,
-                    note=item.note,
-                    model_filament=item.model_filament,
-                )
-            )
-        else:
-            index = index if index is not None else load_index(session)
-            color = index.colors.get(item.catalog_color or "")
-            if color is None:
-                return [], "One of the catalog colors isn't in the catalog."
-            made.append(
-                FilamentChoice(
-                    position=position,
-                    catalog_uuid=color.uuid,
-                    catalog_line=color.line,
-                    catalog_name=color.name,
-                    catalog_hexes=color.hexes,
-                    note=item.note,
-                    model_filament=item.model_filament,
-                )
-            )
-    return made, None
-
-
-def assignment_problem(inputs: list[ChoiceInput], numbers: set[int]) -> str | None:
-    """What is wrong with the choices' assignments to the model filaments `numbers`, or None."""
-    assigned = [item.model_filament for item in inputs if item.model_filament is not None]
-    if not set(assigned) <= numbers:
-        return NOT_IN_FILE
-    if len(set(assigned)) < len(assigned):
-        return ASSIGNED_TWICE
-    if set(assigned) != numbers:
-        return UNASSIGNED
-    return None
-
-
-def _copy(old: FilamentChoice, position: int, item: ChoiceInput) -> FilamentChoice:
-    return FilamentChoice(
-        position=position,
-        product_id=old.product_id,
-        catalog_uuid=old.catalog_uuid,
-        catalog_line=old.catalog_line,
-        catalog_name=old.catalog_name,
-        catalog_hexes=old.catalog_hexes,
-        note=item.note,
-        model_filament=item.model_filament,
-    )
-
-
-# --- Showing choices ---------------------------------------------------------------------
 
 
 @dataclass(frozen=True)

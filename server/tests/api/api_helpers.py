@@ -262,32 +262,19 @@ def over_plain_http(db_url: str) -> Iterator[tuple[FastAPI, TestClient]]:
         yield app, web
 
 
-# Every print request route and the lowest role allowed (None: depends on the request),
-# checked by requests/test_request_security.py.
+# Every print request route that is still in Python, and the lowest role allowed (None: depends on
+# the request), checked by requests/test_request_security.py.
 _REQUESTS = "/api/v1/requests"
 UPLOADS = f"{_REQUESTS}/uploads"
 PHOTO_UPLOADS = f"{_REQUESTS}/photo-uploads"
 A_PHOTO = f"{_REQUESTS}/1/photos/00000000-0000-0000-0000-000000000001"
 REQUEST_ROUTES = [
-    ("get", _REQUESTS, Role.EDITOR),
-    ("post", _REQUESTS, None),
-    ("get", f"{_REQUESTS}/count", Role.EDITOR),
-    ("get", f"{_REQUESTS}/1", Role.EDITOR),
-    ("patch", f"{_REQUESTS}/1", None),
-    ("post", f"{_REQUESTS}/1/priority", Role.EDITOR),
-    ("post", f"{_REQUESTS}/1/moves", Role.EDITOR),
     ("post", UPLOADS, None),
     ("get", f"{_REQUESTS}/1/file", Role.EDITOR),
     ("post", PHOTO_UPLOADS, None),
     ("post", f"{_REQUESTS}/1/photos", None),
     ("delete", A_PHOTO, None),
     ("get", A_PHOTO, Role.EDITOR),
-    ("put", f"{_REQUESTS}/1/choices/1/grams", Role.EDITOR),
-    ("post", f"{_REQUESTS}/1/choices/1/holds", Role.EDITOR),
-    ("put", f"{_REQUESTS}/1/holds/1", Role.EDITOR),
-    ("delete", f"{_REQUESTS}/1/holds/1?from_status=queued", Role.EDITOR),
-    ("post", f"{_REQUESTS}/1/next-to-print", None),
-    ("put", f"{_REQUESTS}/1/job-count", None),
     ("post", f"{_REQUESTS}/1/print-jobs", None),
     ("delete", f"{_REQUESTS}/1/print-jobs/1?from_status=queued", None),
     ("put", "/api/v1/print-jobs/1/result", None),

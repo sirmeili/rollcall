@@ -1,0 +1,110 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT attempt, print_job.id AS \"id!\", name, printer_name,\n                  started_at AS \"started_at: Time\", ended_at AS \"ended_at: Time\", result,\n                  result_corrected AS \"result_corrected: bool\"\n           FROM request_print_job AS link JOIN print_job ON print_job.id = print_job_id\n           WHERE request_id = ? ORDER BY link.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "name": "attempt",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "request_print_job",
+            "name": "attempt"
+          }
+        }
+      },
+      {
+        "name": "id!",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "printer_name",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "printer_name"
+          }
+        }
+      },
+      {
+        "name": "started_at: Time",
+        "ordinal": 4,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "started_at"
+          }
+        }
+      },
+      {
+        "name": "ended_at: Time",
+        "ordinal": 5,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "ended_at"
+          }
+        }
+      },
+      {
+        "name": "result",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "result"
+          }
+        }
+      },
+      {
+        "name": "result_corrected: bool",
+        "ordinal": 7,
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "result_corrected"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "a808f68061d39d0d9505a3f30c4829458479788d8d8e331aa94f309528f52f4b"
+}

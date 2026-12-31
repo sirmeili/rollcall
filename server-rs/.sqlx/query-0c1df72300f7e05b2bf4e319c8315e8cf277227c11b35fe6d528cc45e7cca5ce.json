@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id, file_name AS name, uploaded_at AS \"uploaded_at: Time\"\n           FROM request_photo WHERE request_id = ? ORDER BY uploaded_at, id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "request_photo",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "request_photo",
+            "name": "file_name"
+          }
+        }
+      },
+      {
+        "name": "uploaded_at: Time",
+        "ordinal": 2,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "request_photo",
+            "name": "uploaded_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "0c1df72300f7e05b2bf4e319c8315e8cf277227c11b35fe6d528cc45e7cca5ce"
+}

@@ -1,0 +1,28 @@
+---
+source: tests/request_submitting.rs
+expression: said
+---
+The Admin
+
+403 {"detail":"Only the requester can edit a request."}
+
+{"title":"","choices":[]}
+422 {"detail":{"problems":{"title":"Enter a title.","choices":"Add at least one filament."}}}
+
+{"upload_id":"22222222-2222-4222-8222-222222222222"}
+422 {"detail":{"problems":{"file":"That file's upload wasn't found. Upload it again."}}}
+
+{"title":"Big lamp","collection_id":3}
+422 {"detail":{"problems":{"collection_id":"Choose one of your collections."}}}
+
+{"remove_file":null,"collection_id":"x"}
+422 {"detail":[{"type":"int_parsing","loc":["body","collection_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"bool_type","loc":["body","remove_file"],"msg":"Input should be a valid boolean"}]}
+
+{"remove_file":5}
+422 {"detail":[{"type":"bool_parsing","loc":["body","remove_file"],"msg":"Input should be a valid boolean, unable to interpret input"}]}
+
+approved
+403 {"detail":"Only a Submitted request can be edited."}
+
+cancelled
+403 {"detail":"Only a Submitted request can be edited."}

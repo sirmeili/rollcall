@@ -25,7 +25,7 @@ pub struct Summary {
     /// The one opened first comes first.
     open_spools: Vec<OpenSpool>,
     /// What isn't held of the grams left on sealed and open spools, where those are known.
-    available_g: i64,
+    pub available_g: i64,
     /// An open spool's grams aren't known.
     available_unknown: bool,
     /// Spools ordered, and not here yet.

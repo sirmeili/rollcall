@@ -4,6 +4,7 @@
 
 mod support;
 
+use std::fs;
 use std::time::Duration;
 
 use reqwest::Method;
@@ -329,7 +330,41 @@ async fn saving_home_assistant_s_settings_starts_its_links_again() {
     assert_eq!(events().await, "off");
 }
 
-/// Both send email while the notifications are the Python server's, and Settings shows the last
+/// A request of the viewer that is done, so photos can be added to it.
+async fn done_request(server: &Server) {
+    server
+        .sql(
+            "INSERT INTO print_request (requester_id, title, notes, quantity, priority, status,
+                                        job_count, created_at, updated_at)
+             SELECT id, 'A lamp', 'In the box.', 1, 'normal', 'done', 1,
+                    '2026-11-01 08:00:00.000000', '2026-11-01 08:00:00.000000'
+             FROM user WHERE username = 'viewer'",
+        )
+        .await;
+}
+
+/// Python's part: `admin` adds a photo to that request.
+async fn add_photo(server: &Server, admin: &str, number: u8) {
+    let files = server.program.folder.path().join("request-files");
+    fs::create_dir_all(&files).unwrap();
+    fs::write(files.join(format!("email-{number}.jpg")), "a photo").unwrap();
+    let id = format!("{number}1111111-1111-4111-8111-111111111111");
+    let stored = id.replace('-', "");
+    server
+        .sql(&format!(
+            "INSERT INTO request_photo (id, stored_name, email_stored_name, uploaded_by,
+                                        uploaded_at, file_name)
+             SELECT '{stored}', 'full-{number}.jpg', 'email-{number}.jpg', id,
+                    '2026-11-01 08:00:00.000000', 'photo.jpg'
+             FROM user WHERE username = 'admin'"
+        ))
+        .await;
+    let request = server.write(Method::POST, "/api/v1/requests/1/photos", admin);
+    let added = send(request.json(&json!({"photo_ids": [id]}))).await;
+    assert_eq!(added.status, 200, "{}", added.text);
+}
+
+/// Both send email while some notifications are the Python server's, and Settings shows the last
 /// one of either.
 #[tokio::test]
 async fn both_send_email_with_the_saved_settings() {
@@ -338,10 +373,11 @@ async fn both_send_email_with_the_saved_settings() {
     server.sql(include_str!("seeds/stock.sql")).await;
     server.sql("DELETE FROM user WHERE id = 90").await;
     let boss = server.session("admin").await;
-    let requester = server.session("viewer").await;
+    server.session("viewer").await;
     server
-        .sql("UPDATE user SET email = 'boss@example.com', requester = 1")
+        .sql("UPDATE user SET email = username || '@example.com'")
         .await;
+    done_request(&server).await;
     let status = async || {
         let request = server.get("/api/v1/settings/email/status");
         send(request.header("Cookie", cookie(&boss))).await.json()
@@ -354,11 +390,8 @@ async fn both_send_email_with_the_saved_settings() {
     save(&server, "email", settings).await;
     assert_eq!(status().await["on"], true);
 
-    // Python's: a new request is told to the Admins.
-    let request = server.write(Method::POST, "/api/v1/requests", &requester);
-    let body = json!({"title": "A lamp", "notes": "In the box.", "choices": [{"product_id": 1}]});
-    let request = send(request.json(&body)).await;
-    assert_eq!(request.status, 201, "{}", request.text);
+    // Python's: the requester is told of a new photo.
+    add_photo(&server, &boss, 1).await;
     let [email] = mail.wait_for().await;
     let login = Some((USER.to_owned(), MAIL_PASSWORD.to_owned()));
     assert_eq!(email.login, login);
@@ -379,8 +412,7 @@ async fn both_send_email_with_the_saved_settings() {
     let later = status().await["last_success"].clone();
     assert!(later.as_str() > sent["last_success"].as_str(), "{later}");
     mail.refuse(Refuse::Login, 1);
-    let request = server.write(Method::POST, "/api/v1/requests", &requester);
-    assert_eq!(send(request.json(&body)).await.status, 201);
+    add_photo(&server, &boss, 2).await;
     let mut failed = status().await;
     while failed["last_failure"].is_null() {
         tokio::time::sleep(Duration::from_millis(20)).await;
@@ -392,7 +424,7 @@ async fn both_send_email_with_the_saved_settings() {
     assert!(!server.program.log().contains(REFUSAL));
 }
 
-/// Both send phone notifications while the notifications are the Python server's: with one key,
+/// Both send phone notifications while some notifications are the Python server's: with one key,
 /// which a new install makes once, and to the same registrations.
 #[tokio::test]
 async fn both_send_phone_notifications_with_one_key() {
@@ -402,31 +434,22 @@ async fn both_send_phone_notifications_with_one_key() {
     server.sql(include_str!("seeds/stock.sql")).await;
     server.sql("DELETE FROM user WHERE id = 90").await;
     let boss = server.session("admin").await;
-    let requester = server.session("viewer").await;
-    server
-        .sql("UPDATE user SET requester = 1 WHERE username = 'viewer'")
-        .await;
+    let viewer = server.session("viewer").await;
+    done_request(&server).await;
     let pixel = WebPushPhone::new("pixel", &push);
-    pixel.register(&server, "admin").await;
+    pixel.register(&server, "viewer").await;
     let config = server.get("/api/v1/push/config");
-    let config = send(config.header("Cookie", cookie(&boss))).await.json();
+    let config = send(config.header("Cookie", cookie(&viewer))).await.json();
     let key = config["vapid_public_key"].as_str().unwrap();
-    let request = async || {
-        let request = server.write(Method::POST, "/api/v1/requests", &requester);
-        let body =
-            json!({"title": "A lamp", "notes": "In the box.", "choices": [{"product_id": 1}]});
-        let request = send(request.json(&body)).await;
-        assert_eq!(request.status, 201, "{}", request.text);
-    };
 
-    // Python's: a new request is told to the Admins.
-    request().await;
+    // Python's: the requester is told of a new photo.
+    add_photo(&server, &boss, 1).await;
     let [first] = push.wait_for().await;
-    assert_eq!(pixel.decrypt(&first)["kind"], "new_request");
+    assert_eq!(pixel.decrypt(&first)["kind"], "new_photo");
     pixel.vapid_claims(&first, key);
 
     let test = "/api/v1/push/devices/pixel/test";
-    let test = send(server.write(Method::POST, test, &boss)).await;
+    let test = send(server.write(Method::POST, test, &viewer)).await;
     assert_eq!(test.json()["ok"], true, "{}", test.text);
     let [_, second] = push.wait_for().await;
     assert_eq!(pixel.decrypt(&second)["kind"], "test");
@@ -434,11 +457,11 @@ async fn both_send_phone_notifications_with_one_key() {
 
     // An endpoint that one finds gone is gone for the other.
     push.reply(&[Reply::Status(410)]);
-    request().await;
+    add_photo(&server, &boss, 2).await;
     while server.count("SELECT count(*) FROM push_endpoint").await > 0 {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
     let test = "/api/v1/push/devices/pixel/test";
-    let test = send(server.write(Method::POST, test, &boss)).await;
+    let test = send(server.write(Method::POST, test, &viewer)).await;
     assert_eq!(test.status, 409, "{}", test.text);
 }

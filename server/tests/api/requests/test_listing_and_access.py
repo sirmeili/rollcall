@@ -115,12 +115,3 @@ def test_a_former_requester_still_reads_their_own_requests(
     read = sam.get(f"{REQUESTS}/{mine['id']}").json()
     assert read["title"] == "Lithophane lamp shade"
     assert read["can_edit"] is False
-
-
-def test_the_count_of_submitted_requests_is_for_editors(app: FastAPI, client: TestClient) -> None:
-    sam = person(app, "sam")
-    submitted(sam)
-    submitted(sam)
-
-    assert signed_in(app, Role.EDITOR).get(f"{REQUESTS}/count").json() == {"submitted": 2}
-    assert sam.get(f"{REQUESTS}/count").status_code == 403

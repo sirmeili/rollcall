@@ -20,6 +20,17 @@ pub struct Short {
     pub short_g: i64,
 }
 
+/// How many grams each filament of the requests that hold filament is short of, by its ID. One
+/// that has no grams yet isn't there.
+pub async fn short_by_choice(
+    database: &mut SqliteConnection,
+) -> Result<HashMap<i64, i64>, Failure> {
+    let requests = active(database).await?;
+    let choices = choices(database).await?;
+    let wanted = wanted(&requests, &choices);
+    holds::short(database, FILAMENT_CHOICE, &wanted).await
+}
+
 /// The requests that are short of each product, in the order in which they are listed. One that
 /// is short of a product for several of its filaments is there once. A color that no product is
 /// linked to is left out.
@@ -32,8 +43,7 @@ pub async fn short_of_products(
         return Ok(HashMap::new());
     }
     let choices = choices(database).await?;
-    let wanted = wanted(&requests, &choices);
-    let short = holds::short(database, FILAMENT_CHOICE, &wanted).await?;
+    let short = short_by_choice(database).await?;
     let mut by_product: HashMap<i64, Vec<Short>> = HashMap::new();
     for request in requests {
         let mut grams: HashMap<i64, i64> = HashMap::new();

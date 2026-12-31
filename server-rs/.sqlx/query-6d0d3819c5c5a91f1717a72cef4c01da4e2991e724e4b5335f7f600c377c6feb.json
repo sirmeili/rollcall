@@ -1,0 +1,33 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT holder_id, released_at IS NOT NULL AS \"is_over!: bool\"\n               FROM spool_hold JOIN filament_choice AS choice ON choice.id = holder_id\n               WHERE spool_hold.id = ? AND holder_type = ? AND request_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "holder_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool_hold",
+            "name": "holder_id"
+          }
+        }
+      },
+      {
+        "name": "is_over!: bool",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "6d0d3819c5c5a91f1717a72cef4c01da4e2991e724e4b5335f7f600c377c6feb"
+}

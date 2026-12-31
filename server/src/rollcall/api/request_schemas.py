@@ -1,16 +1,14 @@
 """Request and response bodies for print requests."""
 
 from datetime import date, datetime
-from typing import Annotated, Self
+from typing import Annotated
 from uuid import UUID
 
 from pydantic import (
     BaseModel,
     Field,
     SerializerFunctionWrapHandler,
-    StringConstraints,
     model_serializer,
-    model_validator,
 )
 
 from rollcall.api.cost_schemas import FilamentCostOut
@@ -26,12 +24,7 @@ from rollcall.domain.enums import (
     RequestStatus,
 )
 from rollcall.print_requests.interface import (
-    CHOICE_NOTE_MAX,
-    JOB_COUNT_MAX,
-    LINK_MAX,
     MAX_PHOTOS,
-    NOTES_MAX,
-    TITLE_MAX,
 )
 from rollcall.services.shopping_list import Stage
 
@@ -39,53 +32,10 @@ from rollcall.services.shopping_list import Stage
 MAX_CHOICES = 20
 
 
-class ChoiceIn(Strict):
-    """Exactly one of a product or a catalog color (its OFDB UUID)."""
-
-    product_id: int | None = None
-    catalog_color: Annotated[str, StringConstraints(max_length=36)] | None = None
-    note: Annotated[str, StringConstraints(max_length=CHOICE_NOTE_MAX)] = ""
-    # The model filament it is assigned to, by its number in the request's model file.
-    model_filament: int | None = None
-
-    @model_validator(mode="after")
-    def one_of(self) -> Self:
-        if (self.product_id is None) == (self.catalog_color is None):
-            raise ValueError("give a product_id or a catalog_color, not both")
-        return self
-
-
-class RequestIn(Strict):
-    """A new request, or an edit (every field again). The rules beyond these limits are
-    checked together and reported as `problems`."""
-
-    title: Annotated[str, StringConstraints(max_length=TITLE_MAX)]
-    notes: Annotated[str, StringConstraints(max_length=NOTES_MAX)] = ""
-    quantity: int = 1
-    needed_by: date | None = None
-    priority: Priority = Priority.NORMAL
-    link: Annotated[str, StringConstraints(max_length=LINK_MAX)] | None = None
-    choices: Annotated[list[ChoiceIn], Field(max_length=MAX_CHOICES)]
-    # A checked upload to save as the model file, replacing any it has.
-    upload_id: UUID | None = None
-    # The collection to put it in, or null for none. On an edit, leaving it out keeps the
-    # collection it is in.
-    collection_id: int | None = None
-
-
-class RequestEdit(RequestIn):
-    # Take the model file off the request.
-    remove_file: bool = False
-
-
 class RequestCollectionIn(Strict):
     """The collection to put a request in or move it to; null takes it out."""
 
     collection_id: int | None
-
-
-class PriorityIn(Strict):
-    priority: Priority
 
 
 class MoveIn(Strict):
@@ -101,36 +51,12 @@ class MoveIn(Strict):
     grams: Annotated[dict[int, int], Field(max_length=MAX_CHOICES)] = {}
 
 
-class ChoiceGramsIn(Strict):
-    """A filament choice's new grams, naming the status the caller saw the request in."""
-
-    from_status: RequestStatus
-    grams: int
-
-
 class HoldIn(Strict):
     """Grams of one spool to hold, naming the status the caller saw the request in."""
 
     from_status: RequestStatus
     spool_id: int
     grams: int
-
-
-class NextToPrintIn(Strict):
-    """Mark the request Next to print on a printer, naming the status the caller saw it in.
-    The job count is checked by the action: 1 to 1,000, above the jobs already finished."""
-
-    from_status: RequestStatus
-    printer_id: int
-    # 1 unless given.
-    job_count: Annotated[int, Field(le=JOB_COUNT_MAX * 10)] | None = None
-
-
-class JobCountIn(Strict):
-    """The current attempt's new job count, naming the status the caller saw it in."""
-
-    from_status: RequestStatus
-    job_count: Annotated[int, Field(le=JOB_COUNT_MAX * 10)]
 
 
 class PrintJobLinkIn(Strict):
@@ -376,7 +302,3 @@ class RequestOut(BaseModel):
     # Put it in a collection, move it or take it out: its requester, Editors and Admins,
     # signed in.
     can_change_collection: bool
-
-
-class SubmittedCountOut(BaseModel):
-    submitted: int

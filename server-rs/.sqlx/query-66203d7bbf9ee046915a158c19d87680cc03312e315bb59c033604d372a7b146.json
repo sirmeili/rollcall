@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE print_request SET collection_id = ?, collection_put_in_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "66203d7bbf9ee046915a158c19d87680cc03312e315bb59c033604d372a7b146"
+}

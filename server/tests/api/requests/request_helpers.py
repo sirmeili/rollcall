@@ -18,7 +18,6 @@ UPLOADS = f"{REQUESTS}/uploads"
 # Catalog colors in the faked OFDB export.
 BLACK = "var-black"
 JADE_WHITE = "var-jade"
-GRADIENT = "var-gradient"
 # The owner's real 3MF files.
 FIXTURES = Path(__file__).parents[2] / "print_requests" / "fixtures" / "3mf"
 
@@ -93,10 +92,6 @@ def submitted(user: TestClient, **overrides: Any) -> dict[str, Any]:
     response = submit(user, **overrides)
     assert response.status_code == 201, response.text
     return response.json()
-
-
-def edit(user: TestClient, request_id: int, **overrides: Any) -> Response:
-    return user.patch(f"{REQUESTS}/{request_id}", json=request_body(**overrides), headers=CSRF)
 
 
 def approve_body(request: dict[str, Any], grams: int = 10, note: str = "") -> dict[str, Any]:

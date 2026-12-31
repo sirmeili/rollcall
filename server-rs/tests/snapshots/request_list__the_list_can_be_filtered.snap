@@ -1,0 +1,88 @@
+---
+source: tests/request_list.rs
+expression: said
+---
+
+  editor: [1, 2, 3, 4]
+  rita: [1, 4]
+  sam: [2]
+?mine=true
+  editor: [3]
+  rita: [1, 4]
+  sam: [2]
+?mine=0
+  editor: [1, 2, 3, 4]
+  rita: [1, 4]
+  sam: [2]
+?status=queued
+  editor: [2, 4]
+  rita: [1, 4]
+  sam: [2]
+?status=queued&status=failed
+  editor: [2, 3, 4]
+  rita: [1, 4]
+  sam: [2]
+?status=queued&mine=yes
+  editor: []
+  rita: [1, 4]
+  sam: [2]
+?tab=closed&status=queued
+  editor: [6, 5]
+  rita: [6]
+  sam: []
+?tab=closed
+  editor: [6, 5]
+  rita: [6]
+  sam: []
+?tab=closed&mine=1
+  editor: [5]
+  rita: [6]
+  sam: []
+?collection=1
+  editor: [1, 2]
+  rita: [1]
+  sam: 422 {"detail":{"problems":{"collection":"Choose one of your collections."}}}
+?collection=1&tab=closed
+  editor: [6]
+  rita: [6]
+  sam: 422 {"detail":{"problems":{"collection":"Choose one of your collections."}}}
+?collection=2
+  editor: [3]
+  rita: 422 {"detail":{"problems":{"collection":"Choose one of your collections."}}}
+  sam: 422 {"detail":{"problems":{"collection":"Choose one of your collections."}}}
+?collection=9
+  editor: 422 {"detail":{"problems":{"collection":"Choose one of your collections."}}}
+  rita: 422 {"detail":{"problems":{"collection":"Choose one of your collections."}}}
+  sam: 422 {"detail":{"problems":{"collection":"Choose one of your collections."}}}
+?status=picked_up
+  editor: 422 {"detail":{"problems":{"status":"Filter by open statuses only."}}}
+  rita: 422 {"detail":{"problems":{"status":"Filter by open statuses only."}}}
+  sam: 422 {"detail":{"problems":{"status":"Filter by open statuses only."}}}
+?status=queued&status=rejected&collection=9
+  editor: 422 {"detail":{"problems":{"status":"Filter by open statuses only."}}}
+  rita: 422 {"detail":{"problems":{"status":"Filter by open statuses only."}}}
+  sam: 422 {"detail":{"problems":{"status":"Filter by open statuses only."}}}
+?tab=both&status=x&status=queued&status=&mine=perhaps&collection=x
+  editor: 422 {"detail":[{"type":"enum","loc":["query","tab"],"msg":"Input should be 'active' or 'closed'"},{"type":"enum","loc":["query","status",0],"msg":"Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"},{"type":"enum","loc":["query","status",2],"msg":"Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"},{"type":"bool_parsing","loc":["query","mine"],"msg":"Input should be a valid boolean, unable to interpret input"},{"type":"int_parsing","loc":["query","collection"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+  rita: 422 {"detail":[{"type":"enum","loc":["query","tab"],"msg":"Input should be 'active' or 'closed'"},{"type":"enum","loc":["query","status",0],"msg":"Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"},{"type":"enum","loc":["query","status",2],"msg":"Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"},{"type":"bool_parsing","loc":["query","mine"],"msg":"Input should be a valid boolean, unable to interpret input"},{"type":"int_parsing","loc":["query","collection"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+  sam: 422 {"detail":[{"type":"enum","loc":["query","tab"],"msg":"Input should be 'active' or 'closed'"},{"type":"enum","loc":["query","status",0],"msg":"Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"},{"type":"enum","loc":["query","status",2],"msg":"Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"},{"type":"bool_parsing","loc":["query","mine"],"msg":"Input should be a valid boolean, unable to interpret input"},{"type":"int_parsing","loc":["query","collection"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+?mine=
+  editor: 422 {"detail":[{"type":"bool_parsing","loc":["query","mine"],"msg":"Input should be a valid boolean, unable to interpret input"}]}
+  rita: 422 {"detail":[{"type":"bool_parsing","loc":["query","mine"],"msg":"Input should be a valid boolean, unable to interpret input"}]}
+  sam: 422 {"detail":[{"type":"bool_parsing","loc":["query","mine"],"msg":"Input should be a valid boolean, unable to interpret input"}]}
+?tab=
+  editor: 422 {"detail":[{"type":"enum","loc":["query","tab"],"msg":"Input should be 'active' or 'closed'"}]}
+  rita: 422 {"detail":[{"type":"enum","loc":["query","tab"],"msg":"Input should be 'active' or 'closed'"}]}
+  sam: 422 {"detail":[{"type":"enum","loc":["query","tab"],"msg":"Input should be 'active' or 'closed'"}]}
+?collection=
+  editor: 422 {"detail":[{"type":"int_parsing","loc":["query","collection"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+  rita: 422 {"detail":[{"type":"int_parsing","loc":["query","collection"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+  sam: 422 {"detail":[{"type":"int_parsing","loc":["query","collection"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+a token
+200 [{"id":1,"title":"Request 1","quantity":1,"needed_by":null,"priority":"normal","status":"submitted","requester":{"id":3,"username":"rita"},"model":"notes","choices":[],"created_at":"2026-11-01T08:00:00Z","progress":null},{"id":2,"title":"Request 2","quantity":1,"needed_by":null,"priority":"normal","status":"queued","requester":{"id":4,"username":"sam"},"model":"notes","choices":[],"created_at":"2026-11-02T08:00:00Z","progress":null},{"id":3,"title":"Request 3","quantity":1,"needed_by":null,"priority":"normal","status":"failed","requester":{"id":1,"username":"editor"},"model":"notes","choices":[],"created_at":"2026-11-03T08:00:00Z","progress":null},{"id":4,"title":"Request 4","quantity":1,"needed_by":null,"priority":"normal","status":"queued","requester":{"id":3,"username":"rita"},"model":"notes","choices":[],"created_at":"2026-11-04T08:00:00Z","progress":null}]
+
+a token?mine=true
+200 []
+
+a token?collection=1
+422 {"detail":{"problems":{"collection":"Choose one of your collections."}}}

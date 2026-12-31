@@ -1,0 +1,136 @@
+---
+source: tests/request_detail.rs
+expression: "[&seen[\"file\"], &seen[\"model_details\"]]"
+---
+[
+  {
+    "name": "Lamp.3mf",
+    "size": 1234,
+    "kind": "3mf",
+    "missing": true
+  },
+  {
+    "parser_version": 1,
+    "slicer": {
+      "name": "OrcaSlicer",
+      "version": null
+    },
+    "sliced": true,
+    "plates": [
+      {
+        "number": 1,
+        "seconds": 3600,
+        "grams": 30,
+        "objects": [
+          "Shade"
+        ]
+      },
+      {
+        "number": 2,
+        "seconds": null,
+        "grams": null,
+        "objects": []
+      }
+    ],
+    "model_filaments": [
+      {
+        "number": 1,
+        "type": "PLA",
+        "color": "010101",
+        "grams": 20,
+        "similar": [
+          {
+            "product_id": 1,
+            "name": "Black PLA Basic",
+            "hex": "000000",
+            "material": "PLA",
+            "delta_e": 0.2,
+            "sealed": 1,
+            "open": 1,
+            "different_material": false
+          },
+          {
+            "product_id": 4,
+            "name": "Almost black",
+            "hex": "020202",
+            "material": "PETG",
+            "delta_e": 0.2,
+            "sealed": 1,
+            "open": 0,
+            "different_material": true
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "type": "petg",
+        "color": "010101",
+        "grams": 1,
+        "similar": [
+          {
+            "product_id": 4,
+            "name": "Almost black",
+            "hex": "020202",
+            "material": "PETG",
+            "delta_e": 0.2,
+            "sealed": 1,
+            "open": 0,
+            "different_material": false
+          },
+          {
+            "product_id": 1,
+            "name": "Black PLA Basic",
+            "hex": "000000",
+            "material": "PLA",
+            "delta_e": 0.2,
+            "sealed": 1,
+            "open": 1,
+            "different_material": true
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "type": null,
+        "color": "C12E1F",
+        "grams": null,
+        "similar": [
+          {
+            "product_id": 2,
+            "name": "Shop red",
+            "hex": "C12E1F",
+            "material": "PLA",
+            "delta_e": 0.0,
+            "sealed": 0,
+            "open": 1,
+            "different_material": true
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "type": "PLA",
+        "color": null,
+        "grams": null,
+        "similar": []
+      },
+      {
+        "number": 5,
+        "type": "PLA",
+        "color": "00FF00",
+        "grams": 3,
+        "similar": []
+      }
+    ],
+    "parts": [
+      {
+        "name": "Shade",
+        "plate": 1,
+        "model_filament": 1
+      }
+    ],
+    "warnings": [
+      "Couldn't read the parts list."
+    ]
+  }
+]

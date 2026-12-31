@@ -1,0 +1,27 @@
+---
+source: tests/request_moves.rs
+expression: short(&approved) + &desk.stored().await
+---
+  queued
+    submitted rita -
+    status_changed admin approved
+    status_changed - queued (automatic)
+    900 g, short 0, holds [1: 300 g, 2: 600 g]
+print_request
+1, 3, 'Lamp', 'Look in my folder', 1, NULL, 'normal', NULL, 'queued', NULL, NULL, NULL, NULL, NULL, '<now>', '<now>', NULL, 1, NULL, NULL
+filament_choice
+1, 1, 0, 1, NULL, NULL, NULL, NULL, '', 900, NULL
+request_history
+1, 1, 'submitted', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+2, 1, 'status_changed', 2, '<now>', NULL, 'submitted', 'approved', NULL, 0, NULL, NULL, NULL, NULL
+3, 1, 'status_changed', NULL, '<now>', NULL, 'approved', 'queued', NULL, 1, NULL, NULL, NULL, NULL
+spool_hold
+1, 1, 300, 'filament_choice', 1, '<now>', NULL, NULL
+2, 2, 600, 'filament_choice', 1, '<now>', NULL, NULL
+hold_share
+
+next_to_print
+
+request_upload
+
+request_photo

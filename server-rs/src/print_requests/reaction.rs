@@ -18,15 +18,55 @@ use std::collections::HashMap;
 use sqlx::SqliteConnection;
 
 use super::FILAMENT_CHOICE;
-use super::active::{Choice, Request, active, choices, wanted};
+use super::active::{Choice, active, choices, wanted};
+use super::needs::short_by_choice;
+use super::pipeline::move_on;
+use super::status::Status;
 use crate::answers::Failure;
 use crate::holds;
 use crate::times::Time;
 
-const QUEUED: &str = "queued";
-const WAITING: &str = "waiting_on_filament";
-
 pub async fn stock_changed(database: &mut SqliteConnection, now: Time) -> Result<(), Failure> {
+    react(database, now, None).await
+}
+
+/// The same, after somebody changed what this request holds. It takes no more by itself, or that
+/// change would be undone at once.
+pub async fn holds_changed_by_hand(
+    database: &mut SqliteConnection,
+    request: i64,
+    now: Time,
+) -> Result<(), Failure> {
+    react(database, now, Some(request)).await
+}
+
+/// Queue a request that waits for filament if it holds all it needs now, without taking more.
+pub async fn check(
+    database: &mut SqliteConnection,
+    request: i64,
+    now: Time,
+) -> Result<(), Failure> {
+    let requests = active(database).await?;
+    let Some(request) = requests.iter().find(|it| it.id == request) else {
+        return Ok(());
+    };
+    if request.status == Status::Queued {
+        return Ok(());
+    }
+    let choices = choices(database).await?;
+    let short = short_by_choice(database).await?;
+    let mut own = choices.iter().filter(|choice| choice.request == request.id);
+    if own.all(|choice| choice.grams.is_some() && short.get(&choice.id) == Some(&0)) {
+        move_on(database, request.id, request.status, Status::Queued, now).await?;
+    }
+    Ok(())
+}
+
+async fn react(
+    database: &mut SqliteConnection,
+    now: Time,
+    only_checked: Option<i64>,
+) -> Result<(), Failure> {
     let requests = active(database).await?;
     if requests.is_empty() {
         return Ok(());
@@ -34,8 +74,12 @@ pub async fn stock_changed(database: &mut SqliteConnection, now: Time) -> Result
     let choices = choices(database).await?;
     let wanted = wanted(&requests, &choices);
     for request in &requests {
+        if only_checked == Some(request.id) {
+            check(database, request.id, now).await?;
+            continue;
+        }
         let own = || choices.iter().filter(|choice| choice.request == request.id);
-        let is_queued = request.status == QUEUED;
+        let is_queued = request.status == Status::Queued;
         if is_queued && !request.has_print_job {
             continue;
         }
@@ -47,11 +91,12 @@ pub async fn stock_changed(database: &mut SqliteConnection, now: Time) -> Result
         for choice in own() {
             covered &= hold_more(database, choice, &short, now).await?;
         }
-        match (is_queued, covered) {
-            (false, true) => move_to(database, request, QUEUED, now).await?,
-            (true, false) => move_to(database, request, WAITING, now).await?,
-            _ => {}
-        }
+        let to = match (is_queued, covered) {
+            (false, true) => Status::Queued,
+            (true, false) => Status::WaitingOnFilament,
+            _ => continue,
+        };
+        move_on(database, request.id, request.status, to, now).await?;
     }
     Ok(())
 }
@@ -73,33 +118,4 @@ async fn hold_more(
     let kind = FILAMENT_CHOICE;
     let missing = holds::place(database, kind, choice.id, product, missing, now).await?;
     Ok(missing == 0)
-}
-
-/// An automatic move, which the request's history shows.
-async fn move_to(
-    database: &mut SqliteConnection,
-    request: &Request,
-    status: &str,
-    now: Time,
-) -> Result<(), Failure> {
-    let now = now.stored();
-    sqlx::query!(
-        "INSERT INTO request_history (request_id, kind, at, from_value, to_value, automatic)
-         VALUES (?, 'status_changed', ?, ?, ?, TRUE)",
-        request.id,
-        now,
-        request.status,
-        status
-    )
-    .execute(&mut *database)
-    .await?;
-    sqlx::query!(
-        "UPDATE print_request SET status = ?, updated_at = ? WHERE id = ?",
-        status,
-        now,
-        request.id
-    )
-    .execute(database)
-    .await?;
-    Ok(())
 }

@@ -41,11 +41,15 @@ impl Tally {
                 grams: rounded(self.grams),
                 provisional: self.provisional,
             },
-            filament_cost: Cost {
-                known_minor: rounded(self.known_minor),
-                unpriced_grams: rounded(self.unpriced_grams),
-                provisional: self.provisional,
-            },
+            filament_cost: self.cost(),
+        }
+    }
+
+    pub fn cost(&self) -> Cost {
+        Cost {
+            known_minor: rounded(self.known_minor),
+            unpriced_grams: rounded(self.unpriced_grams),
+            provisional: self.provisional,
         }
     }
 }
@@ -73,7 +77,7 @@ struct Grams {
 }
 
 #[derive(Serialize)]
-struct Cost {
+pub struct Cost {
     known_minor: i64,
     /// These grams aren't free: nobody knows what they cost.
     unpriced_grams: i64,

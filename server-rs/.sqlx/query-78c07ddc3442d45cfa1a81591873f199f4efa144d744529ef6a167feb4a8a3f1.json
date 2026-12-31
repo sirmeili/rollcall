@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM next_to_print WHERE printer_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "78c07ddc3442d45cfa1a81591873f199f4efa144d744529ef6a167feb4a8a3f1"
+}

@@ -1,5 +1,4 @@
-"""Model files: uploading a 3MF or STL, saving it with a request, replacing, removing and
-downloading it."""
+"""Model files: uploading a 3MF or STL, saving it with a request, and downloading it."""
 
 import io
 import struct
@@ -11,7 +10,7 @@ import pytest
 from api_helpers import CSRF, admin, change_user, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from request_helpers import REQUESTS, edit, person, submit, submitted
+from request_helpers import REQUESTS, person, submitted
 
 from rollcall.domain.enums import Role
 
@@ -112,21 +111,6 @@ def test_a_file_saved_with_a_request_counts_as_its_model(sam: TestClient) -> Non
     assert sam.get(REQUESTS).json()[0]["model"] == "file"
 
 
-def test_someone_elses_upload_cannot_be_used(app: FastAPI, sam: TestClient) -> None:
-    file = uploaded(person(app, "maya"), three_mf())
-
-    response = submit(sam, upload_id=file["id"])
-
-    assert "file" in response.json()["detail"]["problems"]
-
-
-def test_an_upload_is_saved_with_one_request_only(sam: TestClient) -> None:
-    file = uploaded(sam, three_mf())
-    submitted(sam, upload_id=file["id"])
-
-    assert submit(sam, upload_id=file["id"]).status_code == 422
-
-
 def test_only_requesters_upload(app: FastAPI, client: TestClient) -> None:
     viewer = person(app, "theo", requester=False)
     editor = signed_in(app, Role.EDITOR)
@@ -134,81 +118,6 @@ def test_only_requesters_upload(app: FastAPI, client: TestClient) -> None:
     assert upload(viewer, three_mf()).status_code == 403
     assert upload(editor, three_mf()).status_code == 403
     assert client.post(UPLOADS, content=three_mf(), headers=admin()).status_code == 403
-
-
-def test_replacing_the_file_deletes_the_old_one(sam: TestClient, files_dir: Path) -> None:
-    first = uploaded(sam, three_mf(), "v1.3mf")
-    created = submitted(sam, upload_id=first["id"])
-    second = uploaded(sam, binary_stl(), "v2.stl")
-
-    response = edit(sam, created["id"], upload_id=second["id"])
-
-    assert response.json()["file"]["name"] == "v2.stl"
-    assert response.json()["history"][0]["fields"] == ["file"]
-    assert len(list(files_dir.iterdir())) == 1
-    download = sam.get(f"{REQUESTS}/{created['id']}/file")
-    assert download.content == binary_stl()
-
-
-def test_a_refused_edit_keeps_the_old_file(sam: TestClient) -> None:
-    original = three_mf()
-    first = uploaded(sam, original, "v1.3mf")
-    created = submitted(sam, upload_id=first["id"])
-    second = uploaded(sam, binary_stl(), "v2.stl")
-
-    response = edit(sam, created["id"], upload_id=second["id"], needed_by="2000-01-01")
-
-    assert response.status_code == 422, response.text
-    download = sam.get(f"{REQUESTS}/{created['id']}/file")
-    assert download.content == original
-
-
-def test_removing_the_file(sam: TestClient, files_dir: Path) -> None:
-    file = uploaded(sam, three_mf())
-    created = submitted(sam, upload_id=file["id"])
-
-    body = {"remove_file": True}
-    response = sam.patch(
-        f"{REQUESTS}/{created['id']}",
-        json={**_body_of(created), **body},
-        headers=CSRF,
-    )
-
-    assert response.status_code == 200, response.text
-    assert response.json()["file"] is None
-    assert response.json()["history"][0]["fields"] == ["file"]
-    assert list(files_dir.iterdir()) == []
-
-
-def test_removing_the_only_model_needs_a_link_or_notes(sam: TestClient) -> None:
-    file = uploaded(sam, three_mf())
-    created = submitted(sam, upload_id=file["id"], link=None)
-
-    response = sam.patch(
-        f"{REQUESTS}/{created['id']}",
-        json={**_body_of(created), "remove_file": True},
-        headers=CSRF,
-    )
-
-    assert "notes" in response.json()["detail"]["problems"]
-
-
-def _body_of(read: dict[str, Any]) -> dict[str, Any]:
-    """An edit body that sends a request's fields back unchanged."""
-    return {
-        "title": read["title"],
-        "notes": read["notes"],
-        "quantity": read["quantity"],
-        "needed_by": read["needed_by"],
-        "priority": read["priority"],
-        "link": read["link"],
-        "choices": [
-            {"catalog_color": c["catalog_color"], "note": c["note"]}
-            if c["kind"] == "catalog_color"
-            else {"product_id": c["product_id"], "note": c["note"]}
-            for c in read["choices"]
-        ],
-    }
 
 
 # --- Downloads -----------------------------------------------------------------------------
@@ -258,9 +167,7 @@ def test_a_request_without_a_file_has_nothing_to_download(sam: TestClient) -> No
     assert sam.get(f"{REQUESTS}/{created['id']}/file").status_code == 404
 
 
-def test_a_file_missing_from_disk_is_shown_as_missing_and_can_be_uploaded_again(
-    sam: TestClient, files_dir: Path
-) -> None:
+def test_a_file_missing_from_disk_is_shown_as_missing(sam: TestClient, files_dir: Path) -> None:
     created = submitted(sam, upload_id=uploaded(sam, three_mf())["id"])
     for path in files_dir.iterdir():
         path.unlink()
@@ -268,19 +175,3 @@ def test_a_file_missing_from_disk_is_shown_as_missing_and_can_be_uploaded_again(
     read = sam.get(f"{REQUESTS}/{created['id']}").json()
     assert read["file"]["missing"] is True
     assert sam.get(f"{REQUESTS}/{created['id']}/file").status_code == 404
-
-    again = edit(sam, created["id"], upload_id=uploaded(sam, three_mf())["id"]).json()
-    assert again["file"]["missing"] is False
-
-
-def test_a_file_missing_from_disk_does_not_count_as_the_model(
-    sam: TestClient, files_dir: Path
-) -> None:
-    created = submitted(sam, link=None, notes="", upload_id=uploaded(sam, three_mf())["id"])
-    for path in files_dir.iterdir():
-        path.unlink()
-
-    response = edit(sam, created["id"], link=None, notes="", title="Dragon v2")
-
-    assert response.status_code == 422
-    assert set(response.json()["detail"]["problems"]) == {"notes"}

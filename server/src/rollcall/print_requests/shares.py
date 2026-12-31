@@ -2,7 +2,8 @@
 
 Each of the request's holds has a **share**: its grams when the job count was set, over the
 jobs still to print then, rounded up. It is set when the request is marked Next to print and
-whenever its job count is set, so rounding never leaves grams behind. A hold placed since
+whenever its job count is set, so rounding never leaves grams behind; the Rust front door does
+that (`server-rs/src/print_requests/printing.rs`). A hold placed since
 (by the retry, or by hand) gets its share at the first finish that needs it, the same way.
 
 Each finished job takes each hold's share off it, never below 0, and keeps what it took
@@ -35,17 +36,6 @@ def _active(session: Session, request: PrintRequest) -> list[SpoolHold]:
 
 def _share(hold: SpoolHold, jobs_left: int) -> int:
     return ceil(hold.grams / max(jobs_left, 1))
-
-
-def set_shares(session: Session, request: PrintRequest, jobs_left: int) -> None:
-    """Set each of the request's holds' shares over the jobs still to print."""
-    for hold in _active(session, request):
-        found = session.get(HoldShare, hold.id)
-        if found is None:
-            session.add(HoldShare(hold=hold, grams=_share(hold, jobs_left)))
-        else:
-            found.grams = _share(hold, jobs_left)
-    session.flush()
 
 
 def take(session: Session, link: RequestPrintJob, jobs_left: int) -> None:

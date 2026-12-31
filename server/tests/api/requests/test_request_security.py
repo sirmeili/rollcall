@@ -28,7 +28,7 @@ from api_helpers import REQUEST_ROUTES as ROUTES
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from PIL import Image
-from request_helpers import REQUESTS, approve, move, person, request_body, stock, submitted
+from request_helpers import REQUESTS, approve, move, person, stock, submitted
 
 from rollcall.domain.enums import Role
 from rollcall.print_requests.files import MAX_MODEL_BYTES, ModelFiles
@@ -91,8 +91,6 @@ def test_another_users_request_reads_as_not_found_on_every_route(
 
     assert sam.get(f"{REQUESTS}/{theirs}").status_code == 404
     assert sam.get(f"{REQUESTS}/{theirs}/file").status_code == 404
-    edit = sam.patch(f"{REQUESTS}/{theirs}", json=request_body(), headers=CSRF)
-    assert edit.status_code == 404
     moved = sam.post(
         f"{REQUESTS}/{theirs}/moves",
         json={"from_status": "submitted", "to_status": "approved"},
@@ -176,15 +174,6 @@ def test_a_streamed_upload_over_95_mb_is_cut_off_and_not_kept(
 
     assert response.status_code == 413
     assert list(files_dir.iterdir()) == []
-
-
-def test_the_larger_limit_is_for_the_upload_route_only(app: FastAPI, client: TestClient) -> None:
-    sam = person(app, "sam")
-    big = request_body(notes="x" * 20_000)
-
-    response = sam.post(REQUESTS, json=big, headers=CSRF)
-
-    assert response.status_code == 413
 
 
 def test_a_file_is_never_served_as_a_page(app: FastAPI, client: TestClient) -> None:

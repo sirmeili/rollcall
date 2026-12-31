@@ -10,7 +10,7 @@ from email_helpers import email_on, notify, sent
 from fake_outbox import FakeOutbox, html_of, text_of
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from request_helpers import REQUESTS, approve_body, edit, move, person, submitted
+from request_helpers import REQUESTS, approve_body, move, person, submitted
 from sqlalchemy.orm import Session
 
 from rollcall.db.request_models import PrintRequest
@@ -225,18 +225,6 @@ def test_no_email_for_an_admins_moves_on_their_own_request(
     assert sent(app, outbox) == []
 
 
-def test_no_email_for_edits_or_priority_changes(
-    app: FastAPI, sam: TestClient, frank: TestClient, outbox: FakeOutbox, request_id: int
-) -> None:
-    assert edit(sam, request_id, title="Lamp shade, smaller").status_code == 200
-    priority = frank.post(
-        f"{REQUESTS}/{request_id}/priority", json={"priority": "urgent"}, headers=CSRF
-    )
-    assert priority.status_code == 200
-
-    assert sent(app, outbox) == []
-
-
 def test_no_email_to_a_requester_with_no_address(
     app: FastAPI, sam: TestClient, frank: TestClient, outbox: FakeOutbox, request_id: int
 ) -> None:
@@ -319,7 +307,9 @@ def test_no_link_without_a_public_url(
 def test_the_title_and_note_are_escaped_in_the_html(
     app: FastAPI, sam: TestClient, frank: TestClient, outbox: FakeOutbox, request_id: int
 ) -> None:
-    edit(sam, request_id, title="Gears <b>& bolts</b>")
+    with app.state.session_factory() as session:
+        session.get_one(PrintRequest, request_id).title = "Gears <b>& bolts</b>"
+        session.commit()
 
     move(frank, request_id, "submitted", "rejected", "<script>alert(1)</script>")
 

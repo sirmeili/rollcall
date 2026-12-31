@@ -1,5 +1,5 @@
 """**Holds by hand**: an Admin changes a request's holds while it is Approved, Waiting on
-Filament or Queued: a choice's grams (holding them again), a hold's spool or grams, a hold
+Filament or Queued: a hold's spool or grams, a hold
 on any Sealed or Open spool (of another product, say, for a similar color), or no hold. A
 hold by hand takes no more than the spool has available, unless its grams are unknown. Each
 change names the status it expects, releases what it replaces as `changed`, writes one
@@ -59,26 +59,6 @@ def _choice_of(request: PrintRequest, choice_id: int) -> FilamentChoice:
     if found is None:
         raise Refused.not_found(_NO_SUCH_CHOICE)
     return found
-
-
-def set_grams(
-    session: Session,
-    request: PrintRequest,
-    choice_id: int,
-    *,
-    expected: RequestStatus,
-    grams: int,
-    by: MadeBy,
-    now: datetime,
-) -> None:
-    """Give the choice new grams and hold them again, as Approve does."""
-    _changing(request, expected)
-    choice = _choice_of(request, choice_id)
-    _grams(grams)
-    holds.release(session, filament.holder(choice), ReleaseReason.CHANGED, now)
-    choice.grams = grams
-    holds.place(session, filament.holder(choice), filament.product_id(session, choice), grams, now)
-    _changed(session, request, by, now)
 
 
 def _hold_of(session: Session, request: PrintRequest, hold_id: int) -> SpoolHold:

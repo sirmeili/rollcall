@@ -1,0 +1,42 @@
+---
+source: tests/request_moves.rs
+expression: said
+---
+attempt 2, 1 jobs
+  queued
+    submitted rita -
+    status_changed admin approved
+    status_changed - queued (automatic)
+    status_changed admin failed
+    status_changed editor queued "Again"
+    500 g, short 0, holds [1: 300 g, 2: 200 g]
+attempt 3, 1 jobs
+  waiting_on_filament
+    submitted rita -
+    status_changed admin approved
+    status_changed - queued (automatic)
+    status_changed admin failed
+    status_changed editor queued "Again"
+    status_changed admin failed
+    status_changed editor waiting_on_filament
+    2000 g, short 700, holds [1: 300 g, 2: 1000 g]
+attempt 4, 1 jobs
+  queued
+    submitted rita -
+    status_changed admin approved
+    status_changed - queued (automatic)
+    status_changed admin failed
+    status_changed editor queued "Again"
+    status_changed admin failed
+    status_changed editor waiting_on_filament
+    status_changed admin failed
+    status_changed editor queued "Third"
+    100 g, short 0, holds [1: 100 g]
+queued {}
+422 {"detail":{"problems":{"grams.1":"Give the grams for this filament."}}}
+
+queued {"1":0}
+422 {"detail":{"problems":{"grams.1":"Grams must be 1 to 100,000."}}}
+
+waiting_on_filament {"1":5}
+403 {"detail":"You can't move this request to that status."}

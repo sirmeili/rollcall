@@ -35,6 +35,8 @@ pub struct User {
     pub id: i64,
     pub username: String,
     pub role: Role,
+    /// Whether they may ask for prints, which no role allows (ADR-0017).
+    pub requester: bool,
     /// The session of this request.
     pub session: i64,
 }
@@ -48,7 +50,8 @@ pub async fn check(request: &Parts, app: &App) -> Result<User, Failure> {
         r#"SELECT session.id AS "id!", expires_at AS "expires_at: Time",
                   last_seen_at AS "last_seen_at: Time",
                   disabled_at IS NOT NULL AS "disabled: bool",
-                  user_id, username, role AS "role: Role"
+                  user_id, username, role AS "role: Role",
+                  requester AS "requester: bool"
            FROM session JOIN user ON user.id = session.user_id WHERE token_hash = ?"#,
         token_hash
     )
@@ -96,6 +99,7 @@ pub async fn check(request: &Parts, app: &App) -> Result<User, Failure> {
         id: session.user_id,
         username: session.username,
         role: session.role,
+        requester: session.requester,
         session: session.id,
     })
 }

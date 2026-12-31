@@ -315,17 +315,6 @@ def test_a_started_request_waiting_on_filament_is_marked_and_its_job_moves_it_to
     assert _subjects(app, outbox) == []
 
 
-def test_a_waiting_request_with_no_job_in_this_attempt_is_not_marked(
-    sam: TestClient, frank: TestClient, pla: int, p1s: Feed
-) -> None:
-    request_id = queued(sam, frank, pla)
-    put_in(frank, request_id, "waiting_on_filament")
-
-    response = mark(frank, request_id, _printer(p1s), from_status="waiting_on_filament")
-
-    assert response.status_code == 403, response.text
-
-
 def test_the_job_count_is_lowered_to_above_the_jobs_finished(
     sam: TestClient, frank: TestClient, pla: int, p1s: Feed
 ) -> None:

@@ -1,0 +1,30 @@
+---
+source: tests/request_submitting.rs
+expression: said + &desk.stored().await
+---
+[{"catalog_color":"jade","note":"for the foot"},{"product_id":1}]
+200 {"id":1,"title":"Lamp","notes":"Look in my folder","quantity":1,"needed_by":null,"priority":"normal","link":null,"status":"submitted","requester":{"id":3,"username":"rita"},"file":null,"model_details":null,"photos":[],"choices":[{"id":3,"kind":"catalog_color","note":"for the foot","name":"Jade White PLA Basic","hexes":["FFFFFF"],"material":null,"product_id":null,"sealed":null,"open":null,"catalog_color":"jade","color_name":"Jade White","line":"PLA Basic","bambu_code":null,"in_catalog":false,"multi_color":false,"similar":[],"model_filament":null,"held":null,"grams":null,"short_g":null,"holds":null,"available_g":null,"shopping":null},{"id":4,"kind":"product","note":"","name":"Black PLA Basic","hexes":["000000"],"material":"PLA","product_id":1,"sealed":0,"open":0,"catalog_color":null,"color_name":null,"line":null,"bambu_code":null,"in_catalog":true,"multi_color":false,"similar":[],"model_filament":null,"held":null,"grams":null,"short_g":null,"holds":null,"available_g":null,"shopping":null}],"history":[{"kind":"edited","username":"rita","token_name":null,"at":"<now>","fields":["filament"],"from_value":null,"to_value":null,"note":null,"automatic":false,"printer_name":null,"from_collection":null,"to_collection":null},{"kind":"submitted","username":"rita","token_name":null,"at":"<now>","fields":null,"from_value":null,"to_value":null,"note":null,"automatic":false,"printer_name":null,"from_collection":null,"to_collection":null}],"created_at":"<now>","updated_at":"<now>","can_edit":true,"can_change_priority":false,"can_change_photos":false,"can_change_holds":false,"moves":[{"to_status":"cancelled","reason_required":false,"photos":false}],"attempt":1,"store_address":"https://us.store.bambulab.com","job_count":1,"progress":null,"print_jobs":[{"attempt":1,"jobs":[]}],"filament_cost":null,"next_to_print":[],"can_mark_next_to_print":false,"can_change_job_count":false,"can_link_print_job":false,"can_fix_print_jobs":false,"can_correct_usage":false,"collection":null,"can_change_collection":true}
+
+[{"product_id":1},{"product_id":3}]
+422 {"detail":{"problems":{"choices":"Pick products with a Sealed or Open spool, or a catalog color."}}}
+
+[{"catalog_color":"jade"},{"catalog_color":"nothing"}]
+422 {"detail":{"problems":{"choices":"One of the catalog colors isn't in the catalog."}}}
+
+print_request
+1, 3, 'Lamp', 'Look in my folder', 1, NULL, 'normal', NULL, 'submitted', NULL, NULL, NULL, NULL, NULL, '<now>', '<now>', NULL, 1, NULL, NULL
+filament_choice
+3, 1, 0, NULL, 'jade', 'PLA Basic', 'Jade White', '["FFFFFF"]', 'for the foot', NULL, NULL
+4, 1, 1, 1, NULL, NULL, NULL, 'null', '', NULL, NULL
+request_history
+1, 1, 'submitted', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+2, 1, 'edited', 3, '<now>', '["filament"]', NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+spool_hold
+
+hold_share
+
+next_to_print
+
+request_upload
+
+request_photo

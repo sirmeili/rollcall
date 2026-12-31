@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\" FROM spool\n           WHERE (state = 'empty' AND emptied_at >= ?1 AND emptied_at < ?2)\n              OR id IN (\n                   SELECT spool_id FROM print_job_slot JOIN print_job ON print_job.id = print_job_id\n                   WHERE ended_at >= ?1 AND ended_at < ?2)",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "032bff6b7cda9c4023bdeac484cf91eee126b99c663b03c9f963e98ac8d98e50"
+}

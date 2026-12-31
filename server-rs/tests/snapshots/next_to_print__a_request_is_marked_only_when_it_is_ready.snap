@@ -1,0 +1,25 @@
+---
+source: tests/next_to_print.rs
+expression: said
+---
+submitted: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.
+approved: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.
+waiting_on_filament: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.
+queued: 200 
+printing: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.
+done: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.
+picked_up: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.
+rejected: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.
+cancelled: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.
+failed: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.
+after a print job
+submitted: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.
+approved: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.
+waiting_on_filament: 200 
+queued: 200 
+printing: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.
+done: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.
+picked_up: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.
+rejected: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.
+cancelled: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.
+failed: 403 Only a Queued request, or one waiting on filament after a print job, can be marked next to print.

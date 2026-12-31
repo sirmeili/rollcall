@@ -6,7 +6,7 @@ import pytest
 from api_helpers import change_user
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from request_helpers import REQUESTS, edit, move, person, submitted
+from request_helpers import REQUESTS, move, person, submitted
 from sqlalchemy.orm import Session
 
 from rollcall.db.request_models import PrintRequest
@@ -70,7 +70,7 @@ def test_a_former_requester_still_cancels_but_cannot_edit(
     created = submitted(sam)
     change_user(sam, requester=False)
 
-    assert edit(sam, created["id"], title="Changed").status_code == 403
+    assert _read(sam, created["id"])["can_edit"] is False
     assert move(sam, created["id"], "submitted", "cancelled").status_code == 200
     assert _read(sam, created["id"])["status"] == "cancelled"
 

@@ -1,0 +1,86 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT request_id, display_name AS \"product?\", color_rgba AS \"color?\",\n                  catalog_line AS line, catalog_name AS name, catalog_hexes AS \"hexes: String\"\n           FROM filament_choice LEFT JOIN product ON product.id = product_id\n           WHERE request_id IN (SELECT value FROM json_each(?))\n           ORDER BY position, filament_choice.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "request_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "filament_choice",
+            "name": "request_id"
+          }
+        }
+      },
+      {
+        "name": "product?",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "name": "color?",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "color_rgba"
+          }
+        }
+      },
+      {
+        "name": "line",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "filament_choice",
+            "name": "catalog_line"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "filament_choice",
+            "name": "catalog_name"
+          }
+        }
+      },
+      {
+        "name": "hexes: String",
+        "ordinal": 5,
+        "type_info": "Null",
+        "origin": {
+          "Table": {
+            "table": "filament_choice",
+            "name": "catalog_hexes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "e32f38f0a3762771ddef614ea04809d0f5d1793bd66591ad66a99f0d2966482d"
+}

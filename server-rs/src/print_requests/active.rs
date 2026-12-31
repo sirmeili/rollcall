@@ -3,6 +3,7 @@
 use sqlx::SqliteConnection;
 
 use super::FILAMENT_CHOICE;
+use super::status::Status;
 use crate::answers::Failure;
 use crate::products::links;
 
@@ -10,7 +11,7 @@ pub struct Request {
     pub id: i64,
     pub title: String,
     pub requester: i64,
-    pub status: String,
+    pub status: Status,
     /// It has a print job since it was last sent back to be printed anew.
     pub has_print_job: bool,
 }
@@ -31,11 +32,20 @@ pub struct Choice {
 impl Choice {
     /// The product that it is held on. None: no product is linked to its color.
     pub async fn product(&self, database: &mut SqliteConnection) -> Result<Option<i64>, Failure> {
-        match (self.product, &self.color) {
-            (Some(product), _) => Ok(Some(product)),
-            (None, Some(color)) => links::product_of(database, color).await,
-            (None, None) => Ok(None),
-        }
+        product_of(database, self.product, self.color.as_deref()).await
+    }
+}
+
+/// The product that a filament is held on: the one that was chosen, or the one that is linked to
+/// the color that was.
+pub async fn product_of(
+    database: &mut SqliteConnection,
+    product: Option<i64>,
+    color: Option<&str>,
+) -> Result<Option<i64>, Failure> {
+    match (product, color) {
+        (None, Some(color)) => links::product_of(database, color).await,
+        _ => Ok(product),
     }
 }
 
@@ -58,7 +68,8 @@ pub fn wanted(requests: &[Request], choices: &[Choice]) -> Vec<(i64, i64)> {
 pub async fn active(database: &mut SqliteConnection) -> Result<Vec<Request>, Failure> {
     let requests = sqlx::query_as!(
         Request,
-        r#"SELECT id AS "id!", title, requester_id AS requester, status, EXISTS (
+        r#"SELECT id AS "id!", title, requester_id AS requester,
+                  status AS "status: Status", EXISTS (
                SELECT 1 FROM request_print_job AS job
                WHERE job.request_id = print_request.id AND job.attempt = 1 + (
                    SELECT count(*) FROM request_history AS history

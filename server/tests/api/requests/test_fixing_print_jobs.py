@@ -24,7 +24,6 @@ from printing_helpers import (
     print_jobs,
     queued,
     read,
-    set_job_count,
     unlink,
 )
 from request_helpers import REQUESTS, move, person, put_in, stock
@@ -461,39 +460,6 @@ def test_the_same_result_again_changes_nothing(
     assert response.status_code == 204, response.text
     assert read(frank, request_id)["history"] == before
     assert print_jobs(frank)[0]["result_corrected"] is False
-
-
-# Lowering the job count
-
-
-def test_lowering_the_job_count_to_the_jobs_finished_moves_the_request_to_done(
-    sam: TestClient, frank: TestClient, eve: TestClient, pla: int, p1s: Feed
-) -> None:
-    request_id = queued(sam, frank, pla, grams=100)
-    marked(frank, request_id, p1s.link.printer_id, job_count=3)
-    _finish(p1s, "2000000001")
-
-    response = set_job_count(eve, request_id, 1)
-
-    assert response.status_code == 200, response.text
-    shown = response.json()
-    assert (shown["status"], _progress(shown), _held(shown)) == ("done", (1, 0, 1), [])
-    entry = _entry(shown, "job_count_changed")
-    assert (entry["username"], entry["from_value"], entry["to_value"]) == ("eve", "3", "1")
-
-
-def test_lowering_the_job_count_below_the_jobs_finished_keeps_the_jobs_finished(
-    sam: TestClient, frank: TestClient, pla: int, p1s: Feed
-) -> None:
-    request_id = queued(sam, frank, pla, grams=100)
-    marked(frank, request_id, p1s.link.printer_id, job_count=4)
-    _finish(p1s, "2000000001")
-    _finish(p1s, "2000000002")
-
-    shown = set_job_count(frank, request_id, 1).json()
-
-    # "2 of 2 printed", never "2 of 1".
-    assert (shown["status"], _progress(shown)) == ("done", (2, 0, 2))
 
 
 # Notifications

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE print_request SET file_stored_name = NULL, file_name = NULL, file_size = NULL,\n             file_sha256 = NULL, file_kind = NULL, model_details = 'null' WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "d2e93b5335eabb8c27acab19f2f1ba81459c8421485135c1b0d0fa14628e94e1"
+}

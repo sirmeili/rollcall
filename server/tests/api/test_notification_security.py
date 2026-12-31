@@ -20,6 +20,7 @@ from rollcall.main import create_app
 sys.path.insert(0, str(Path(__file__).parent / "requests"))
 
 from email_helpers import PUBLIC_URL, email_on, sent  # noqa: E402
+from front_door import serve_requests  # noqa: E402
 from request_helpers import REQUESTS, person, request_body  # noqa: E402
 
 
@@ -32,7 +33,7 @@ def outbox() -> FakeOutbox:
 @pytest.fixture
 def app(db_url: str, outbox: FakeOutbox) -> FastAPI:
     settings = Settings(database_url=db_url, admin_token=ADMIN_TOKEN, _env_file=None)
-    return create_app(settings, mail_transport=outbox)
+    return serve_requests(create_app(settings, mail_transport=outbox))
 
 
 def test_links_ignore_the_requests_host_header(

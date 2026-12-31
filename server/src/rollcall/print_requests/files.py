@@ -33,8 +33,8 @@ from rollcall.db.request_models import FILE_NAME_MAX, RequestUpload
 from rollcall.domain.enums import ModelFileKind
 from rollcall.print_requests.model_details import ModelDetails, read_model_details
 from rollcall.print_requests.refused import Refused
-from rollcall.print_requests.rules import FILE
 
+FILE = "file"
 # Under Cloudflare's 100 MB request cap. The upload route's body limit enforces it.
 MAX_MODEL_BYTES = 95 * 1024 * 1024
 DIRECTORY = "request-files"

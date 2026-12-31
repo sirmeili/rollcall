@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT spool_hold.id AS \"id!\", spool_id, product_id, display_name AS product_name, grams\n           FROM spool_hold\n           JOIN spool ON spool.id = spool_id\n           JOIN product ON product.id = product_id\n           WHERE holder_type = ? AND holder_id = ? AND released_at IS NULL\n           ORDER BY spool_hold.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool_hold",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "spool_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool_hold",
+            "name": "spool_id"
+          }
+        }
+      },
+      {
+        "name": "product_id",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "name": "product_name",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "name": "grams",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool_hold",
+            "name": "grams"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "d6ad0139008913e168ee4be1ebaf4b1b45a48ee868e9bededf147d2cb68d7b56"
+}

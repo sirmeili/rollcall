@@ -1,0 +1,24 @@
+---
+source: tests/request_moves.rs
+expression: said
+---
+queued -> printing
+422 {"detail":{"problems":{"photos":"Photos can be added only when moving a request to Done."}}}
+
+printing -> failed
+422 {"detail":{"problems":{"photos":"Photos can be added only when moving a request to Done."}}}
+
+printing -> done
+422 {"detail":{"problems":{"photos":"That photo's upload wasn't found. Upload it again."}}}
+
+printing -> done
+422 {"detail":{"problems":{"photos":"That photo's upload wasn't found. Upload it again."}}}
+
+printing -> done
+422 {"detail":{"problems":{"photos":"That photo's upload wasn't found. Upload it again."}}}
+
+five
+422 {"detail":{"problems":{"photos":"A request can have up to 4 photos."}}}
+
+a token has no uploads
+422 {"detail":{"problems":{"photos":"That photo's upload wasn't found. Upload it again."}}}

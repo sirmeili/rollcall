@@ -1,0 +1,33 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT grams_left_g AS left, coalesce((\n                      SELECT sum(grams) FROM spool_hold\n                      WHERE spool_id = spool.id AND released_at IS NULL), 0) AS \"held!: i64\"\n           FROM spool WHERE id = ? AND state IN ('sealed', 'open')",
+  "describe": {
+    "columns": [
+      {
+        "name": "left",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "grams_left_g"
+          }
+        }
+      },
+      {
+        "name": "held!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "f3367c6d6031dc373cf16fbd69b56f56003691bef5b4e409a93aa78fa108fb0e"
+}

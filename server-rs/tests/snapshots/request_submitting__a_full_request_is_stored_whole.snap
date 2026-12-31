@@ -1,0 +1,24 @@
+---
+source: tests/request_submitting.rs
+expression: "told(\"\", &answer) + &desk.stored().await"
+---
+
+201 {"id":1,"title":"Lamp","notes":"For the hall.","quantity":3,"needed_by":"2199-01-05","priority":"urgent","link":"https://example.com/lamp","status":"submitted","requester":{"id":3,"username":"rita"},"file":{"name":"Lamp.3mf","size":12,"kind":"3mf","missing":false},"model_details":{"parser_version":1,"slicer":{"name":"BambuStudio","version":"2.1"},"sliced":true,"plates":[{"number":1,"seconds":3600,"grams":30,"objects":["Shade","Foot"]}],"model_filaments":[{"number":1,"type":"PLA","color":"010101","grams":20,"similar":[{"product_id":1,"name":"Black PLA Basic","hex":"000000","material":"PLA","delta_e":0.2,"sealed":1,"open":1,"different_material":false},{"product_id":4,"name":"Almost black","hex":"020202","material":"PETG","delta_e":0.2,"sealed":1,"open":0,"different_material":true}]},{"number":3,"type":null,"color":null,"grams":10,"similar":[]}],"parts":[{"name":"Shade","plate":1,"model_filament":1}],"warnings":["Couldn't read the parts list."]},"photos":[],"choices":[{"id":1,"kind":"catalog_color","note":"the shade","name":"Arctic Whisper PLA Basic","hexes":["9CDBD9","FFFFFF"],"material":"PLA","product_id":null,"sealed":null,"open":null,"catalog_color":"whisper","color_name":"Arctic Whisper","line":"PLA Basic","bambu_code":null,"in_catalog":true,"multi_color":true,"similar":[],"model_filament":3,"held":null,"grams":null,"short_g":null,"holds":null,"available_g":null,"shopping":null},{"id":2,"kind":"product","note":"","name":"Black PLA Basic","hexes":["000000"],"material":"PLA","product_id":1,"sealed":1,"open":1,"catalog_color":null,"color_name":null,"line":null,"bambu_code":null,"in_catalog":true,"multi_color":false,"similar":[],"model_filament":1,"held":null,"grams":null,"short_g":null,"holds":null,"available_g":null,"shopping":null}],"history":[{"kind":"collection_added","username":"rita","token_name":null,"at":"<now>","fields":null,"from_value":null,"to_value":null,"note":null,"automatic":false,"printer_name":null,"from_collection":null,"to_collection":"Rita's house"},{"kind":"submitted","username":"rita","token_name":null,"at":"<now>","fields":null,"from_value":null,"to_value":null,"note":null,"automatic":false,"printer_name":null,"from_collection":null,"to_collection":null}],"created_at":"<now>","updated_at":"<now>","can_edit":true,"can_change_priority":false,"can_change_photos":false,"can_change_holds":false,"moves":[{"to_status":"cancelled","reason_required":false,"photos":false}],"attempt":1,"store_address":"https://us.store.bambulab.com","job_count":1,"progress":null,"print_jobs":[{"attempt":1,"jobs":[]}],"filament_cost":null,"next_to_print":[],"can_mark_next_to_print":false,"can_change_job_count":false,"can_link_print_job":false,"can_fix_print_jobs":false,"can_correct_usage":false,"collection":{"id":1,"name":"Rita's house","can_open":true},"can_change_collection":true}
+
+print_request
+1, 3, 'Lamp', 'For the hall.', 3, '2199-01-05', 'urgent', 'https://example.com/lamp', 'submitted', 'stored-11111111.3mf', 'Lamp.3mf', 12, 'a hash', '3mf', '<now>', '<now>', '{"slicer": {"name": "BambuStudio", "version": "2.1"}, "sliced": true, "plates": [{"number": 1, "seconds": 3600, "grams": 30, "objects": ["Shade", "Foot"]}], "model_filaments": [{"number": 1, "type": "PLA", "color": "010101", "grams": 20}, {"number": 3, "type": null, "color": null, "grams": 10}], "parts": [{"name": "Shade", "plate": 1, "model_filament": 1}], "warnings": ["Couldn''t read the parts list."], "parser_version": 1}', 1, 1, '<now>'
+filament_choice
+1, 1, 0, NULL, 'whisper', 'PLA Basic', 'Arctic Whisper', '["9CDBD9", "FFFFFF"]', 'the shade', NULL, 3
+2, 1, 1, 1, NULL, NULL, NULL, NULL, '', NULL, 1
+request_history
+1, 1, 'submitted', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+2, 1, 'collection_added', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, 'Rita''s house'
+spool_hold
+
+hold_share
+
+next_to_print
+
+request_upload
+
+request_photo

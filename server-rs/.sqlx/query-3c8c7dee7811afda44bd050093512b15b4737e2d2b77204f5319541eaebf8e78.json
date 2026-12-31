@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT model_details AS \"model_details: String\" FROM request_upload\n               WHERE id = ? AND user_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "model_details: String",
+        "ordinal": 0,
+        "type_info": "Null",
+        "origin": {
+          "Table": {
+            "table": "request_upload",
+            "name": "model_details"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "3c8c7dee7811afda44bd050093512b15b4737e2d2b77204f5319541eaebf8e78"
+}

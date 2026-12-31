@@ -14,12 +14,9 @@ from print_job_helpers import at, job, received
 from printing_helpers import link
 from request_helpers import (
     REQUESTS,
-    edit,
     move,
     person,
     put_in,
-    request_body,
-    submit,
     submitted,
 )
 from sqlalchemy import select
@@ -77,59 +74,6 @@ def test_a_request_submitted_with_no_collection_is_in_none(
     assert _history(sam, made["id"]) == []
 
 
-def test_a_requester_may_not_put_a_request_in_someone_elses_collection(
-    app: FastAPI, client: TestClient
-) -> None:
-    theirs = created(person(app, "maya"), "Maya's")
-    sam = person(app, "sam")
-
-    for collection_id in (theirs["id"], 999):
-        refused = submit(sam, collection_id=collection_id)
-
-        assert problems(refused) == {"collection_id": "Choose one of your collections."}
-
-
-# --- Request edit -----------------------------------------------------------------------
-
-
-def test_request_edit_moves_a_request_and_takes_it_out(app: FastAPI, client: TestClient) -> None:
-    sam = person(app, "sam")
-    first = created(sam, "First")
-    second = created(sam, "Second")
-    made = submitted(sam, collection_id=first["id"])
-
-    moved = edit(sam, made["id"], collection_id=second["id"])
-    assert moved.status_code == 200, moved.text
-    assert moved.json()["collection"]["name"] == "Second"
-    taken_out = edit(sam, made["id"], collection_id=None)
-    assert taken_out.json()["collection"] is None
-
-    kinds = [
-        (e["kind"], e["from_collection"], e["to_collection"]) for e in _history(sam, made["id"])
-    ]
-    assert kinds == [
-        ("collection_added", None, "First"),
-        ("collection_moved", "First", "Second"),
-        ("collection_removed", "Second", None),
-    ]
-
-
-def test_an_edit_that_leaves_the_collection_out_or_unchanged_keeps_it(
-    app: FastAPI, client: TestClient
-) -> None:
-    sam = person(app, "sam")
-    first = created(sam, "First")
-    made = submitted(sam, collection_id=first["id"])
-
-    left_out = edit(sam, made["id"], title="Renamed")
-    assert "collection_id" not in request_body()
-    same = edit(sam, made["id"], collection_id=first["id"])
-
-    assert left_out.json()["collection"]["name"] == "First"
-    assert same.json()["collection"]["name"] == "First"
-    assert len(_history(sam, made["id"])) == 1
-
-
 # --- Its own route: putting any request in, moving it, taking it out --------------------
 
 
@@ -175,6 +119,20 @@ def test_a_requester_may_not_place_someone_elses_request(app: FastAPI, client: T
     mine = created(sam, "Mine")
 
     assert place(sam, theirs["id"], mine["id"]).status_code == 404
+
+
+def test_a_requester_may_not_put_a_request_in_someone_elses_collection(
+    app: FastAPI, client: TestClient
+) -> None:
+    theirs = created(person(app, "maya"), "Maya's")
+    sam = person(app, "sam")
+    made = submitted(sam)
+
+    for collection_id in (theirs["id"], 999):
+        refused = place(sam, made["id"], collection_id)
+
+        assert problems(refused) == {"collection_id": "Choose one of your collections."}
+    assert _history(sam, made["id"]) == []
 
 
 def test_a_requester_without_requester_may_not_place_their_request(
@@ -314,7 +272,10 @@ def test_putting_or_moving_a_request_in_is_activity_but_its_status_changes_are_n
     move(signed_in(app, Role.ADMIN), made["id"], "submitted", "rejected", "Not now")
     assert names(sam) == ["Second", "First"]
 
-    edit(sam, other["id"], collection_id=first["id"])
+    moved = sam.put(
+        f"{REQUESTS}/{other['id']}/collection", json={"collection_id": first["id"]}, headers=CSRF
+    )
+    assert moved.status_code == 200
     assert names(sam) == ["First", "Second"]
 
 

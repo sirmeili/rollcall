@@ -11,6 +11,8 @@
 //! no value is repeated. Ask for the fields in the order in which the API's documentation has
 //! them: the answer names the mistakes in that order.
 
+use std::collections::HashMap;
+
 use axum::http::Uri;
 use serde::de::DeserializeOwned;
 use serde::de::IntoDeserializer;
@@ -18,7 +20,8 @@ use serde::de::value::Error;
 
 use crate::answers::Failure;
 use crate::json::Json;
-use crate::query::{Place, Problem, number_in_path};
+use crate::query::{Place, Problem, number_in_path, refused};
+use crate::values::number;
 
 /// What is wrong with a value: the type of mistake, and a sentence.
 pub type Mistake = (&'static str, String);
@@ -77,7 +80,7 @@ impl Fields {
     ) -> Option<T> {
         self.left.as_ref()?;
         let Some(value) = self.take(name) else {
-            self.problem(name, ("missing", "Field required".to_owned()));
+            self.problem(name, missing());
             return None;
         };
         self.read(name, value, read)
@@ -128,6 +131,19 @@ impl Fields {
         Ok(found)
     }
 
+    /// The same, but it can't be left out.
+    pub fn required_list<T>(
+        &mut self,
+        name: &'static str,
+        most: usize,
+        read: impl Fn(Fields) -> Result<T, Failure>,
+    ) -> Result<Vec<T>, Failure> {
+        if self.left.is_some() && !self.has(name) {
+            self.problem(name, missing());
+        }
+        self.list(name, most, read)
+    }
+
     /// A list of `least` to `most` values that aren't objects.
     pub fn values<T>(
         &mut self,
@@ -140,6 +156,26 @@ impl Fields {
             Json::List(items) => within(items, least, most),
             _ => Err(("list_type", "Input should be a valid list".to_owned())),
         })?;
+        Some(self.each(name, items, read))
+    }
+
+    /// The same for at most `most` of them. Left out, it is empty.
+    pub fn values_if_any<T>(
+        &mut self,
+        name: &'static str,
+        most: usize,
+        read: impl Fn(Json) -> Result<T, Mistake>,
+    ) -> Vec<T> {
+        let items = self.items(name, most);
+        self.each(name, items, read)
+    }
+
+    fn each<T>(
+        &mut self,
+        name: &'static str,
+        items: Vec<Json>,
+        read: impl Fn(Json) -> Result<T, Mistake>,
+    ) -> Vec<T> {
         let mut found = Vec::new();
         for (number, item) in items.into_iter().enumerate() {
             match read(item) {
@@ -151,34 +187,62 @@ impl Fields {
                 }
             }
         }
-        Some(found)
+        found
     }
 
     /// An object of at most `most` texts. Left out, it is empty.
     pub fn texts_by_name(&mut self, name: &'static str, most: usize) -> Vec<(String, String)> {
-        let items = match self.take(name) {
-            None => return Vec::new(),
+        let mut found = Vec::new();
+        for (key, value) in self.entries(name, most) {
+            if let Some(text) = self.item(name, Place::Sent(key.clone()), value) {
+                found.push((key, text));
+            }
+        }
+        found
+    }
+
+    /// An object of at most `most` whole numbers, whose names are numbers too. Left out, it is
+    /// empty.
+    pub fn numbers_by_number(&mut self, name: &'static str, most: usize) -> HashMap<i64, i64> {
+        let mut found = HashMap::new();
+        for (key, value) in self.entries(name, most) {
+            let place = [
+                self.place_of(Place::Name(name)),
+                vec![Place::Sent(key.clone())],
+            ]
+            .concat();
+            let read_key = number(Json::Text(key)).map_err(|(kind, message)| {
+                let place = [place.clone(), vec![Place::Name("[key]")]].concat();
+                self.problems.push(Problem::new(kind, place, message));
+            });
+            let read_value = number(value).map_err(|(kind, message)| {
+                self.problems.push(Problem::new(kind, place, message));
+            });
+            if let (Ok(key), Ok(value)) = (read_key, read_value) {
+                found.insert(key, value);
+            }
+        }
+        found
+    }
+
+    /// What is in an object. A mistake about the object itself is told, and then nothing is.
+    fn entries(&mut self, name: &'static str, most: usize) -> Vec<(String, Json)> {
+        match self.take(name) {
+            None => Vec::new(),
             Some(Json::Object(items)) if items.len() <= most => items,
             Some(Json::Object(_)) => {
                 let message = format!(
                     "Dictionary should have at most {most} items after validation, not more"
                 );
                 self.problem(name, ("too_long", message));
-                return Vec::new();
+                Vec::new()
             }
             Some(_) => {
                 let message = "Input should be a valid dictionary".to_owned();
                 self.problem(name, ("dict_type", message));
-                return Vec::new();
-            }
-        };
-        let mut found = Vec::new();
-        for (key, value) in items {
-            if let Some(text) = self.item(name, Place::Sent(key.clone()), value) {
-                found.push((key, text));
+                Vec::new()
             }
         }
-        found
     }
 
     /// A list of at most `most` texts. Left out, it is empty.
@@ -293,6 +357,24 @@ impl Fields {
         }
     }
 
+    /// The same, with something to check once every field by itself is right: `check` gives the
+    /// sentence for what is wrong with them together.
+    pub fn finish_if<T>(
+        self,
+        build: impl FnOnce() -> Option<T>,
+        check: impl FnOnce(&T) -> Result<(), &'static str>,
+    ) -> Result<T, Failure> {
+        let place = self.place.clone();
+        let built = self.finish(build)?;
+        match check(&built) {
+            Ok(()) => Ok(built),
+            Err(why) => {
+                let message = format!("Value error, {why}");
+                Err(refused(Problem::new("value_error", place, message)))
+            }
+        }
+    }
+
     fn take(&mut self, name: &str) -> Option<Json> {
         let fields = self.left.as_mut()?;
         let at = fields.iter().position(|(known, _)| known == name)?;
@@ -320,6 +402,10 @@ impl Fields {
         place.push(field);
         place
     }
+}
+
+fn missing() -> Mistake {
+    ("missing", "Field required".to_owned())
 }
 
 fn within(items: Vec<Json>, least: usize, most: usize) -> Result<Vec<Json>, Mistake> {
