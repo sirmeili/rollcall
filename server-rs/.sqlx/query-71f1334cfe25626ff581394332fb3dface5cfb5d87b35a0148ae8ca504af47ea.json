@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "WITH entry AS (\n             SELECT filament_id AS material,\n                    CASE WHEN substr(filament_id, 1, 2) = 'GF' THEN substr(filament_id, 3)\n                         ELSE filament_id END || '-' || color_code AS variant,\n                    min(bambu_code) AS code\n             FROM bambu_color_code GROUP BY filament_id, color_code HAVING count(*) = 1\n         ), coded AS (\n             SELECT variant_uuid, min(article_number) AS code\n             FROM catalog_size WHERE article_number IS NOT NULL\n             GROUP BY variant_uuid HAVING count(DISTINCT article_number) = 1\n         ), color AS (\n             SELECT code, min(variant_uuid) AS uuid FROM coded GROUP BY code HAVING count(*) = 1\n         )\n         UPDATE product SET catalog_auto_uuid = color.uuid\n         FROM entry JOIN color ON color.code = entry.code\n         WHERE product.material_id = entry.material AND product.variant_id = entry.variant\n           AND NOT product.provisional",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": []
+  },
+  "hash": "71f1334cfe25626ff581394332fb3dface5cfb5d87b35a0148ae8ca504af47ea"
+}

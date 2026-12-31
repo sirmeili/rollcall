@@ -1,0 +1,53 @@
+---
+source: tests/catalog.rs
+expression: said
+---
+Black 6633AA: 35.9
+Black 6C36A5: 35.9
+Black 6030AF: 36.0
+Black 7239A0: 36.0
+Black 5A2DB4: 36.1
+Black 783C9B: 36.1
+Black 542AB9: 36.2
+Black 4E27BE: 36.3
+Black 7E3F96: 36.4
+Black 4824C3: 36.5
+Black 4221C8: 36.6
+Black 844291: 36.7
+Black 3C1ECD: 36.8
+Black 361BD2: 37.0
+Black 8A458C: 37.2
+Black 3018D7: 37.3
+Black 2A15DC: 37.5
+Black 2412E1: 37.8
+Black 904887: 37.8
+Black 1E0FE6: 38.1
+Black 180CEB: 38.4
+Black 964B82: 38.5
+Black 1209F0: 38.7
+Black 0C06F5: 39.0
+Black 0603FA: 39.3
+Black 9C4E7D: 39.3
+Black 0000FF: 39.7
+Black A25178: 40.1
+Black A85473: 41.1
+Black AE576E: 42.1
+Black B45A69: 43.1
+Black BA5D64: 44.3
+Black C0605F: 45.4
+Black C6635A: 46.7
+Black CC6655: 48.0
+Black D26950: 49.4
+Cream EA753C: 30.6
+Cream E47241: 31.4
+Cream DE6F46: 32.3
+Cream D86C4B: 33.3
+Cream D26950: 34.5
+Cream CC6655: 35.8
+Cream C6635A: 37.4
+Cream C0605F: 39.1
+Cream BA5D64: 41.0
+Cream B45A69: 43.0
+Cream AE576E: 45.2
+Cream A85473: 47.3
+Cream A25178: 49.5

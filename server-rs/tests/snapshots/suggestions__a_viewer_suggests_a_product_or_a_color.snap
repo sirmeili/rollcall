@@ -1,0 +1,119 @@
+---
+source: tests/suggestions.rs
+expression: "list.json_without(&[\"at\", \"linked_at\"])"
+---
+{
+  "suggestions": [
+    {
+      "id": 1,
+      "product": {
+        "id": 1,
+        "display_name": "Mine",
+        "filament_type": "PLA",
+        "color_rgba": "FFFFFFFF",
+        "material_id": null,
+        "variant_id": null,
+        "low_stock_threshold": 0,
+        "nearly_out_pct": 15,
+        "almost_gone_pct": 5,
+        "default_price_minor": null,
+        "provisional": true,
+        "from_ams": false,
+        "from_catalog": false,
+        "catalog_link": {
+          "uuid": "jade",
+          "name": "Jade White",
+          "line": "PLA Basic",
+          "hexes": [
+            "FFFFFF"
+          ],
+          "bambu_code": "10100",
+          "how": "hand",
+          "in_catalog": true,
+          "linked_by": "editor",
+          "linked_at": "<linked_at>",
+          "was_line": null,
+          "was_name": null,
+          "tag_link_exists": false
+        }
+      },
+      "catalog_color": null,
+      "spools": 1,
+      "by": "viewer",
+      "at": "<at>"
+    },
+    {
+      "id": 2,
+      "product": {
+        "id": 1,
+        "display_name": "Mine",
+        "filament_type": "PLA",
+        "color_rgba": "FFFFFFFF",
+        "material_id": null,
+        "variant_id": null,
+        "low_stock_threshold": 0,
+        "nearly_out_pct": 15,
+        "almost_gone_pct": 5,
+        "default_price_minor": null,
+        "provisional": true,
+        "from_ams": false,
+        "from_catalog": false,
+        "catalog_link": {
+          "uuid": "jade",
+          "name": "Jade White",
+          "line": "PLA Basic",
+          "hexes": [
+            "FFFFFF"
+          ],
+          "bambu_code": "10100",
+          "how": "hand",
+          "in_catalog": true,
+          "linked_by": "editor",
+          "linked_at": "<linked_at>",
+          "was_line": null,
+          "was_name": null,
+          "tag_link_exists": false
+        }
+      },
+      "catalog_color": null,
+      "spools": 2,
+      "by": "viewer",
+      "at": "<at>"
+    },
+    {
+      "id": 3,
+      "product": null,
+      "catalog_color": {
+        "uuid": "whisper",
+        "name": "Arctic Whisper",
+        "line": "PLA Basic",
+        "hexes": [
+          "9CDBD9",
+          "FFFFFF"
+        ],
+        "bambu_code": null
+      },
+      "spools": 3,
+      "by": "viewer",
+      "at": "<at>"
+    },
+    {
+      "id": 4,
+      "product": null,
+      "catalog_color": {
+        "uuid": "black",
+        "name": null,
+        "line": null,
+        "hexes": null,
+        "bambu_code": null
+      },
+      "spools": 999,
+      "by": "viewer",
+      "at": "<at>"
+    }
+  ],
+  "lines": [],
+  "not_in_catalog": [],
+  "store_address": "https://us.store.bambulab.com",
+  "dismissed": []
+}

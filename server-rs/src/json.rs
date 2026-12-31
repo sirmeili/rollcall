@@ -5,6 +5,9 @@
 //! takes what Python takes besides standard JSON: `NaN`, `Infinity` and `-Infinity`, and an
 //! escape for half of a surrogate pair.
 
+use std::collections::HashMap;
+use std::collections::hash_map::Entry;
+
 /// A value in the body.
 #[derive(Debug, PartialEq)]
 pub enum Json {
@@ -40,44 +43,50 @@ pub fn parse(body: &[u8]) -> Result<Json, Mistake> {
     // Some Windows programs start a text with this invisible character.
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut reader = Reader {
-        text: text.chars().collect(),
+        text,
         at: 0,
         depth: 0,
     };
-    reader.skip_spaces();
-    let value = reader.value()?;
-    reader.skip_spaces();
-    if reader.at < reader.text.len() {
-        return Err(Mistake::At(reader.at));
-    }
-    Ok(value)
+    reader.whole().map_err(|mistake| match mistake {
+        Mistake::At(byte) => Mistake::At(text[..byte].chars().count()),
+        other => other,
+    })
 }
 
-struct Reader {
-    text: Vec<char>,
-    /// The next character to read.
+struct Reader<'a> {
+    text: &'a str,
+    /// The byte where the next character starts. A mistake is at such a byte too, until `parse`
+    /// counts the characters before it.
     at: usize,
     depth: usize,
 }
 
-impl Reader {
+impl Reader<'_> {
+    fn whole(&mut self) -> Result<Json, Mistake> {
+        self.skip_spaces();
+        let value = self.value()?;
+        self.skip_spaces();
+        if self.at < self.text.len() {
+            return Err(Mistake::At(self.at));
+        }
+        Ok(value)
+    }
+
     fn next(&self) -> Option<char> {
-        self.text.get(self.at).copied()
+        self.text[self.at..].chars().next()
     }
 
     /// Move past `character` if it is next.
     fn takes(&mut self, character: char) -> bool {
         let found = self.next() == Some(character);
-        self.at += usize::from(found);
+        self.at += if found { character.len_utf8() } else { 0 };
         found
     }
 
     /// Move past `word` if it is next.
     fn takes_word(&mut self, word: &str) -> bool {
-        let letters = word.chars().count();
-        let next = self.text.iter().skip(self.at).take(letters);
-        let found = next.copied().eq(word.chars());
-        self.at += if found { letters } else { 0 };
+        let found = self.text[self.at..].starts_with(word);
+        self.at += if found { word.len() } else { 0 };
         found
     }
 
@@ -148,9 +157,11 @@ impl Reader {
 
     /// From after the `{`.
     fn object(&mut self) -> Result<Json, Mistake> {
-        let mut fields: Vec<(String, Json)> = Vec::new();
+        // Each with its place. Looking through a list for a name that was given before would take
+        // very long in an object with very many.
+        let mut fields: HashMap<String, (usize, Json)> = HashMap::new();
         if self.takes('}') {
-            return Ok(Json::Object(fields));
+            return Ok(Json::Object(Vec::new()));
         }
         loop {
             if self.next() != Some('"') {
@@ -161,13 +172,16 @@ impl Reader {
             self.must_take(':')?;
             let value = self.value()?;
             // The last value of a name that is given twice counts.
-            match fields.iter_mut().find(|(known, _)| *known == name) {
-                Some((_, known)) => *known = value,
-                None => fields.push((name, value)),
+            let place = fields.len();
+            match fields.entry(name) {
+                Entry::Occupied(mut known) => known.get_mut().1 = value,
+                Entry::Vacant(new) => {
+                    new.insert((place, value));
+                }
             }
             self.skip_spaces();
             if self.takes('}') {
-                return Ok(Json::Object(fields));
+                return Ok(Json::Object(in_order(fields)));
             }
             self.must_take(',')?;
         }
@@ -206,7 +220,7 @@ impl Reader {
             }
         }
         self.at = end;
-        let number: String = self.text[start..end].iter().collect();
+        let number = self.text[start..end].to_owned();
         let whole = !number.contains(['.', 'e', 'E']);
         if whole && digits > MOST_DIGITS {
             return Err(Mistake::Unreadable);
@@ -230,7 +244,7 @@ impl Reader {
                 '\\' => text.push(self.escape(start)?),
                 '\0'..='\u{1f}' => return Err(Mistake::At(self.at)),
                 _ => {
-                    self.at += 1;
+                    self.at += next.len_utf8();
                     text.extend_from_slice(next.encode_utf16(&mut [0; 2]));
                 }
             }
@@ -261,7 +275,10 @@ impl Reader {
     fn four_digits(&mut self) -> Result<u16, Mistake> {
         let mistake = Mistake::At(self.at);
         let digits: Option<Vec<u32>> = (1..=4)
-            .map(|ahead| self.text.get(self.at + ahead)?.to_digit(16))
+            .map(|ahead| {
+                let digit = self.text.as_bytes().get(self.at + ahead)?;
+                char::from(*digit).to_digit(16)
+            })
             .collect();
         let Some(digits) = digits else {
             return Err(mistake);
@@ -272,6 +289,13 @@ impl Reader {
             .iter()
             .fold(0, |number, digit| number * 16 + *digit as u16))
     }
+}
+
+fn in_order(fields: HashMap<String, (usize, Json)>) -> Vec<(String, Json)> {
+    let mut fields: Vec<_> = fields.into_iter().collect();
+    fields.sort_unstable_by_key(|(_, (place, _))| *place);
+    let fields = fields.into_iter();
+    fields.map(|(name, (_, value))| (name, value)).collect()
 }
 
 #[cfg(test)]
@@ -304,6 +328,25 @@ mod tests {
             ),
         ] {
             assert_eq!(parse(body.as_bytes()), Ok(value), "{body}");
+        }
+    }
+
+    #[test]
+    fn a_mistake_is_at_a_character_and_not_a_byte() {
+        for (body, character) in [
+            (r#"{"é🔑": x}"#, 7),
+            (r#"["é", "🔑" 1]"#, 10),
+            ("[\"é\n\"]", 3),
+            (r#"["é\x"]"#, 3),
+            (r#"["é\u00é9"]"#, 4),
+            (r#"["é", "🔑"#, 6),
+            ("[1] é", 4),
+        ] {
+            assert_eq!(
+                parse(body.as_bytes()),
+                Err(Mistake::At(character)),
+                "{body}"
+            );
         }
     }
 

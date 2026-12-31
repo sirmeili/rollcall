@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO shopping_hand_reason (product_id, spools, user_id, machine_token_id, at)\n         VALUES (?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "a68939290aed131193eb3b7392f33c368fd5305875a7c974fd53ec1025f05d8e"
+}

@@ -3,6 +3,7 @@ the automatic move on to Queued or Waiting on Filament, with one email to the re
 
 from typing import Any
 
+import catalog_rows
 import pytest
 from api_helpers import CSRF, admin, change_user
 from email_helpers import email_on, sent
@@ -10,9 +11,8 @@ from fake_outbox import FakeOutbox, text_of
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
-from ofdb_fake import FakeSource, changed_export, gz, ok, refresh, variant
 from request_helpers import BLACK, JADE_WHITE, REQUESTS, person, stock, submitted
-from stock_helpers import Roll, link, scan
+from stock_helpers import Roll, change_product, link, saved, scan
 
 from rollcall.domain.enums import Role
 
@@ -314,17 +314,15 @@ def test_the_requester_gets_one_email_saying_where_it_went(
 
 
 def test_a_catalog_color_merged_into_another_is_held_on_the_product_linked_to_that(
-    client: TestClient, token: str, sam: TestClient, frank: TestClient, ofdb: FakeSource
+    client: TestClient, token: str, sam: TestClient, frank: TestClient
 ) -> None:
     pla = stock(client, token, "FFFFFFFF", "PLA", "received")
     link(client, pla, JADE_WHITE)
     created = submitted(sam, choices=[{"catalog_color": JADE_WHITE, "note": ""}])
-    merged = changed_export()
-    merged["variants"].append(
-        variant("var-white", "White", "#FFFFFF", "id-fil-pla-basic", moved_from=[JADE_WHITE])
-    )
-    ofdb.serve(ok(gz(merged), etag='"v2"'))
-    refresh(client)
+    with saved(client) as session:  # a sync finds it merged into White, and moves the link
+        catalog_rows.drop_jade_white(session)
+        session.add(catalog_rows.color("var-white", 1, "White", "FFFFFF", moved_from=[JADE_WHITE]))
+    change_product(client, pla, catalog_manual_uuid="var-white")
 
     read = approve(frank, created, {_ids(created)[0]: 100}).json()
 

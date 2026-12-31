@@ -1,0 +1,8 @@
+---
+source: tests/suggestions.rs
+expression: "format!(\"{}{}\", email.text(), email.html())"
+---
+editor suggested 1 spool of Black for the shopping list.
+
+You can change these on your Account page.
+<!doctype html><html><body><p>editor suggested 1 spool of Black for the shopping list.</p><p>You can change these on your Account page.</p></body></html>

@@ -15,6 +15,7 @@ use reqwest::{Body, Method, RequestBuilder};
 use serde_json::{Value, json};
 use support::answer::{Answer, send};
 use support::callers::{PASSWORD, cookie, time_from_now};
+use support::fake_catalog::FakeCatalog;
 use support::server::Server;
 
 const USERS: &str = "/api/v1/users";
@@ -23,7 +24,7 @@ const ACCOUNT: &str = "/api/v1/auth/me";
 const ADMIN_TOKEN: &str = "an-admin-token";
 
 /// Every route that is for Admins only.
-const FOR_ADMINS: [(Method, &str); 16] = [
+const FOR_ADMINS: [(Method, &str); 18] = [
     (Method::GET, USERS),
     (Method::POST, USERS),
     (Method::PATCH, "/api/v1/users/99"),
@@ -39,12 +40,14 @@ const FOR_ADMINS: [(Method, &str); 16] = [
     (Method::DELETE, "/api/v1/devices/nobody"),
     (Method::POST, "/api/v1/devices/nobody/revoke"),
     (Method::POST, "/api/v1/devices/nobody/rotate"),
+    (Method::GET, "/api/v1/catalog/sync"),
+    (Method::POST, "/api/v1/catalog/sync"),
     // Also Home Assistant's, which are still the Python server's.
     (Method::PUT, "/api/v1/settings/home-assistant"),
 ];
 
 /// Every route that is for Editors and up. Undoing an event is too, but scanners may do it.
-const FOR_EDITORS: [(Method, &str); 17] = [
+const FOR_EDITORS: [(Method, &str); 26] = [
     (Method::POST, "/api/v1/products"),
     (Method::PATCH, "/api/v1/products/99"),
     (Method::POST, "/api/v1/spools"),
@@ -62,6 +65,15 @@ const FOR_EDITORS: [(Method, &str); 17] = [
     (Method::POST, "/api/v1/review/duplicates/99/keep-separate"),
     (Method::POST, "/api/v1/review/duplicates/99/restore"),
     (Method::POST, "/api/v1/review/duplicates/x/restore"),
+    (Method::POST, "/api/v1/shopping-list/hand-reasons"),
+    (Method::DELETE, "/api/v1/shopping-list/hand-reasons/99"),
+    (Method::POST, "/api/v1/shopping-list/items/99/ordered"),
+    (Method::PUT, "/api/v1/shopping-list/items/99/on-order"),
+    (Method::PUT, "/api/v1/shopping-list/items/99/size"),
+    (Method::POST, "/api/v1/shopping-list/items/99/dismiss"),
+    (Method::POST, "/api/v1/shopping-list/items/99/bring-back"),
+    (Method::POST, "/api/v1/shopping-list/suggestions/99/add"),
+    (Method::POST, "/api/v1/shopping-list/suggestions/99/dismiss"),
 ];
 
 fn with_admin_token() -> Server {
@@ -95,7 +107,10 @@ fn problems(answer: &Answer) -> String {
 
 #[tokio::test]
 async fn a_route_refuses_everyone_whose_role_is_too_low() {
-    let server = with_admin_token();
+    // What an Admin's sync downloads.
+    let catalog = FakeCatalog::start();
+    let settings = [&catalog.settings()[..], &[("ADMIN_TOKEN", ADMIN_TOKEN)]].concat();
+    let server = Server::start_with(&settings);
     server.store_device_token("rcd_phone").await;
     let mut callers = Vec::new();
     for role in ["viewer", "editor", "admin"] {
@@ -650,6 +665,19 @@ async fn another_method_is_refused() {
         ("/api/v1/review/duplicates/1/same-product", "POST"),
         ("/api/v1/review/duplicates/1/keep-separate", "POST"),
         ("/api/v1/review/duplicates/1/restore", "POST"),
+        ("/api/v1/catalog", "GET"),
+        ("/api/v1/catalog/sync", "GET POST"),
+        ("/api/v1/shopping-list", "GET"),
+        ("/api/v1/shopping-list/hand-reasons", "POST"),
+        ("/api/v1/shopping-list/hand-reasons/1", "DELETE"),
+        ("/api/v1/shopping-list/items/1/ordered", "POST"),
+        ("/api/v1/shopping-list/items/1/on-order", "PUT"),
+        ("/api/v1/shopping-list/items/1/size", "PUT"),
+        ("/api/v1/shopping-list/items/1/dismiss", "POST"),
+        ("/api/v1/shopping-list/items/1/bring-back", "POST"),
+        ("/api/v1/shopping-list/suggestions", "POST"),
+        ("/api/v1/shopping-list/suggestions/1/add", "POST"),
+        ("/api/v1/shopping-list/suggestions/1/dismiss", "POST"),
     ] {
         for method in &methods {
             if taken.split(' ').any(|taken| taken == method.as_str()) {

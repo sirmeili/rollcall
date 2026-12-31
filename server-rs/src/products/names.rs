@@ -1,6 +1,7 @@
 //! What a product is called until a person names it.
 //!
-//! The Python server has the same in `services/naming.py`. A change to one is made in both.
+//! The Python server makes the same names in `services/naming.py`, for the AMS and for products
+//! made from the catalog. A change to them is made in both.
 
 use sqlx::SqliteConnection;
 
@@ -12,6 +13,11 @@ const LONGEST: usize = 100;
 /// The name of a product that was first seen on a tag: `PLA Basic #FF0000`.
 pub fn default_name(filament: &str, color_rgba: &str) -> String {
     format!("{filament}{}", ending(color_rgba))
+}
+
+/// What the catalog calls a product of one of its colors, such as `Hot Pink PLA Basic`.
+pub fn catalog_name(color: &str, line: &str) -> String {
+    format!("{color} {line}").chars().take(LONGEST).collect()
 }
 
 /// How a default name ends: with the color, without its transparency.
@@ -27,7 +33,7 @@ fn is_default(name: &str, color_rgba: &str) -> bool {
 }
 
 /// A product just got its catalog color. If it still has the default name, from the color
-/// `color_rgba`, it is now called what the catalog calls it, such as `Hot Pink PLA Basic`.
+/// `color_rgba`, it is now called what the catalog calls it.
 pub async fn name_after(
     database: &mut SqliteConnection,
     product: i64,
@@ -40,10 +46,7 @@ pub async fn name_after(
     if !is_default(&name, color_rgba) {
         return Ok(());
     }
-    let name: String = format!("{} {}", linked.name, linked.line)
-        .chars()
-        .take(LONGEST)
-        .collect();
+    let name = catalog_name(&linked.name, &linked.line);
     sqlx::query!(
         "UPDATE product SET display_name = ? WHERE id = ?",
         name,
@@ -60,8 +63,7 @@ mod tests {
 
     use super::is_default;
 
-    // The same examples as in the web app's tests (web/src/lib/product-names.test.ts) and the
-    // Python server's (server/tests/api/catalog/test_automatic_links.py).
+    // The same examples as in the web app's tests (web/src/lib/product-names.test.ts).
     #[rstest]
     #[case("PLA Basic #FF5C8D", "FF5C8DFF", true)]
     #[case("PLA #FFFFFF", "FFFFFFFF", true)]

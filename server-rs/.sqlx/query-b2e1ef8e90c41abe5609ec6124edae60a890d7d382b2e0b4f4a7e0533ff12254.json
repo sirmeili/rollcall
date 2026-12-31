@@ -1,0 +1,98 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT started_at AS \"started_at: Time\", finished_at AS \"finished_at: Time\",\n                  result AS \"result: Outcome\", reason, dataset_version, etag, last_modified\n           FROM catalog_sync WHERE source = ? AND (? OR result <> 'failed')\n           ORDER BY id DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "started_at: Time",
+        "ordinal": 0,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "catalog_sync",
+            "name": "started_at"
+          }
+        }
+      },
+      {
+        "name": "finished_at: Time",
+        "ordinal": 1,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "catalog_sync",
+            "name": "finished_at"
+          }
+        }
+      },
+      {
+        "name": "result: Outcome",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_sync",
+            "name": "result"
+          }
+        }
+      },
+      {
+        "name": "reason",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_sync",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "name": "dataset_version",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_sync",
+            "name": "dataset_version"
+          }
+        }
+      },
+      {
+        "name": "etag",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_sync",
+            "name": "etag"
+          }
+        }
+      },
+      {
+        "name": "last_modified",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_sync",
+            "name": "last_modified"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "b2e1ef8e90c41abe5609ec6124edae60a890d7d382b2e0b4f4a7e0533ff12254"
+}

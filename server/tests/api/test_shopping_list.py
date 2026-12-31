@@ -1,8 +1,8 @@
-"""The shopping list page's endpoint: every low-stock product as one item, grouped by
+"""The shopping list read: every low-stock product as one item, grouped by
 filament line, with what to buy and why."""
 
 import pytest
-from api_helpers import signed_in
+from api_helpers import shown_shopping_list, signed_in
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -17,7 +17,6 @@ from rollcall.db.catalog_models import (
 from rollcall.db.models import Product
 from rollcall.domain.enums import Role
 
-LIST = "/api/v1/shopping-list"
 JADE = "jade-white-uuid"
 
 
@@ -58,10 +57,7 @@ def _product(db: Session, name: str, threshold: int, color: str | None = None) -
 
 
 def test_an_empty_list(viewer: TestClient) -> None:
-    response = viewer.get(LIST)
-
-    assert response.status_code == 200
-    assert response.json() == {
+    assert shown_shopping_list(viewer) == {
         "suggestions": [],
         "lines": [],
         "not_in_catalog": [],
@@ -80,7 +76,7 @@ def test_low_stock_products_are_listed_by_filament_line_then_not_in_the_catalog(
     jade = _product(db, names[0], threshold=2, color=JADE)
     red = _product(db, names[1], threshold=1)
 
-    body = viewer.get(LIST).json()
+    body = shown_shopping_list(viewer)
 
     [line] = body["lines"]
     assert line["name"] == "PLA Basic"

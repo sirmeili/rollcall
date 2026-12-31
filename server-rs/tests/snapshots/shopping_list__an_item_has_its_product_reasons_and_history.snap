@@ -1,0 +1,94 @@
+---
+source: tests/shopping_list.rs
+expression: answer.json_without(&times)
+---
+{
+  "suggestions": [],
+  "lines": [
+    {
+      "name": "PLA Basic",
+      "to_buy": 3,
+      "items": [
+        {
+          "product": {
+            "id": 1,
+            "display_name": "Black PLA Basic",
+            "filament_type": "PLA",
+            "color_rgba": "000000FF",
+            "material_id": null,
+            "variant_id": null,
+            "low_stock_threshold": 0,
+            "nearly_out_pct": 15,
+            "almost_gone_pct": 5,
+            "default_price_minor": null,
+            "provisional": true,
+            "from_ams": false,
+            "from_catalog": true,
+            "catalog_link": {
+              "uuid": "black",
+              "name": "Black",
+              "line": "PLA Basic",
+              "hexes": [
+                "000000"
+              ],
+              "bambu_code": "10101",
+              "how": "hand",
+              "in_catalog": true,
+              "linked_by": "editor",
+              "linked_at": "<linked_at>",
+              "was_line": null,
+              "was_name": null,
+              "tag_link_exists": false
+            }
+          },
+          "to_buy": 3,
+          "need": 3,
+          "on_order": 0,
+          "reasons": [
+            {
+              "kind": "hand",
+              "id": 1,
+              "spools": 2,
+              "by": "editor",
+              "at": "<at>"
+            },
+            {
+              "kind": "hand",
+              "id": 2,
+              "spools": 1,
+              "by": "editor",
+              "at": "<at>"
+            }
+          ],
+          "size": {
+            "grams": 1000,
+            "source": "catalog"
+          },
+          "shopping_history": [
+            {
+              "action": "added_by_hand",
+              "spools": 1,
+              "size_g": null,
+              "on_order": 0,
+              "by": "editor",
+              "at": "<at>"
+            },
+            {
+              "action": "added_by_hand",
+              "spools": 2,
+              "size_g": null,
+              "on_order": 0,
+              "by": "editor",
+              "at": "<at>"
+            }
+          ],
+          "dismissed_need": null,
+          "new_since_dismissal": null
+        }
+      ]
+    }
+  ],
+  "not_in_catalog": [],
+  "store_address": "https://eu.store.bambulab.com",
+  "dismissed": []
+}

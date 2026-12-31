@@ -1,0 +1,10 @@
+---
+source: tests/catalog.rs
+expression: said
+---
+never worked: false, false
+not failed: true, false
+14 days: true, true
+less: true, false
+works again: true, false
+only BambuStudio's list: true, false

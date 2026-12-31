@@ -1,0 +1,21 @@
+---
+source: tests/catalog_sync.rs
+expression: status(&shelf).await.json()
+---
+{
+  "colors": 0,
+  "ofdb": {
+    "last_success_at": null,
+    "last_attempt_at": null,
+    "last_result": null,
+    "last_reason": null,
+    "dataset_version": null
+  },
+  "bambustudio": {
+    "last_success_at": null,
+    "last_attempt_at": null,
+    "last_result": null,
+    "last_reason": null,
+    "dataset_version": null
+  }
+}

@@ -2,6 +2,7 @@ import json
 from datetime import UTC, datetime
 
 from ha_helpers import add_product, add_spools
+from shopping_by_hand import set_on_order
 from sqlalchemy.orm import Session
 
 from rollcall.db.models import Event, Spool, Tag
@@ -13,7 +14,6 @@ from rollcall.db.shopping_models import (
 from rollcall.domain.enums import DuplicateState, EventSource, EventType, SpoolState
 from rollcall.ha.entities import LOW_STOCK_TOPIC, changes, messages
 from rollcall.ha.snapshot import ProductState, take_snapshot
-from rollcall.services import shopping_list
 from rollcall.services.events import append_event
 
 
@@ -94,9 +94,9 @@ def test_on_order_changes_what_home_assistant_is_sent(session: Session) -> None:
         published = current
         return json.loads(current[LOW_STOCK_TOPIC])["products"][0]["on_order"]
 
-    shopping_list.ordered(session, black, 3, None, now)
+    set_on_order(session, black.id, 3)
     assert sent_on_order() == 3
-    shopping_list.set_on_order(session, black, 2, None, now)
+    set_on_order(session, black.id, 2)
     assert sent_on_order() == 2
     spool = Spool(product_id=black.id)
     session.add(spool)

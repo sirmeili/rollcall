@@ -11,9 +11,7 @@ import pytest
 from api_helpers import (
     ADMIN_TOKEN,
     BASE_URL,
-    CSRF,
     LAN_CLIENT,
-    admin,
     change_user,
     choose,
     signed_in,
@@ -25,7 +23,7 @@ from fastapi.testclient import TestClient
 from phone_helpers import pushed, register_phone, to, users_phone
 from request_helpers import person, submitted
 from sqlalchemy import select
-from stock_helpers import add_product, add_spool, change_product
+from stock_helpers import add_product, add_spool, change_product, set_on_order
 from test_photos import add_photos, jpeg, move, printing, uploaded_photo
 
 from rollcall.config import Settings
@@ -225,34 +223,6 @@ def test_a_move_other_than_done_with_photos_names_no_photo(
     assert "photo" not in failed
 
 
-def test_editors_hear_of_a_suggestion_but_not_the_suggester(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox
-) -> None:
-    eddie = signed_in(app, Role.EDITOR, username="eddie")
-    phone = users_phone(eddie)
-    product = _product(client, "Black PLA Basic", sealed=3)
-
-    response = eddie.post(
-        f"{API}/shopping-list/suggestions", json={"product_id": product, "spools": 2}, headers=CSRF
-    )
-    assert response.status_code == 200, response.text
-    assert pushed(app, pushes) == []
-
-    viewer = signed_in(app, Role.VIEWER, username="vera")
-    viewer.post(
-        f"{API}/shopping-list/suggestions", json={"product_id": product, "spools": 1}, headers=CSRF
-    )
-
-    assert to(phone, pushed(app, pushes)) == [
-        {
-            "kind": "suggestion",
-            "title": "New suggestion from vera: Black PLA Basic",
-            "text": "vera suggested 1 spool of Black PLA Basic for the shopping list.",
-            "path": "/shopping-list",
-        }
-    ]
-
-
 def _product(client: TestClient, name: str, sealed: int, threshold: int = 0) -> int:
     product_id = add_product(client, name, "000000FF", low_stock_threshold=threshold)
     for _ in range(sealed):
@@ -294,12 +264,7 @@ def test_the_phone_hears_what_is_on_order_as_email_does(
 ) -> None:
     phone = users_phone(signed_in(app, Role.VIEWER, username="vera"))
     product = _product(client, "Black PLA Basic", sealed=1)
-    response = client.put(
-        f"{API}/shopping-list/items/{product}/on-order",
-        json={"on_order": on_order},
-        headers=admin(),
-    )
-    assert response.status_code == 200, response.text
+    set_on_order(client, product, on_order)
     app.state.poll.step()
     pushed(app, pushes)
 

@@ -1,0 +1,16 @@
+---
+source: tests/suggestions.rs
+expression: said
+---
+suggestion 1: 9 of "Black" by "a token"
+suggestion 2: 2 of "Black" by "rcm_viewer-token"
+suggestion 1: 9 of "Black" by "a token"
+suggestion 2: 2 of "Black" by "rcm_viewer-token"
+suggestion 3: 2 of "Black" by "a token"
+
+suggestion 1: 9 of "Black" by "a token"
+"Black": 2
+  "suggestion_dismissed" 2 by "rcm_editor-token"
+  "suggestion_added" 2 by "rcm_editor-token"
+  "suggested" 2 by "a token"
+  "suggested" 2 by "rcm_viewer-token"

@@ -23,6 +23,21 @@ pub enum Kind {
     BackupFailed,
 }
 
+impl Kind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::NewRequest => "new_request",
+            Self::RequestUpdate => "request_update",
+            Self::NewPhoto => "new_photo",
+            Self::LowStock => "low_stock",
+            Self::Suggestion => "suggestion",
+            Self::NearlyOut => "nearly_out",
+            Self::AlmostGone => "almost_gone",
+            Self::BackupFailed => "backup_failed",
+        }
+    }
+}
+
 impl Choice for Kind {
     const NAMES: &'static str = "'new_request', 'request_update', 'new_photo', 'low_stock', \
          'suggestion', 'nearly_out', 'almost_gone' or 'backup_failed'";
@@ -71,6 +86,12 @@ impl Person {
         }
     }
 
+    /// Whether they are told of this kind on this channel. `chosen` is what they chose, if they
+    /// did.
+    pub fn is_told(&self, kind: Kind, channel: Channel, chosen: Option<bool>) -> bool {
+        self.may_choose(kind) && chosen.unwrap_or_else(|| self.default(kind, channel))
+    }
+
     /// Whether they are told while they haven't chosen. Setting up a phone is enough to hear of
     /// everything on it.
     fn default(&self, kind: Kind, channel: Channel) -> bool {
@@ -112,7 +133,7 @@ pub async fn settings(
             settings.push(Setting {
                 kind,
                 channel,
-                on: choice.map_or_else(|| person.default(kind, channel), |choice| choice.on),
+                on: person.is_told(kind, channel, choice.map(|choice| choice.on)),
                 default: choice.is_none(),
             });
         }

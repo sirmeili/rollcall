@@ -4,7 +4,7 @@
 mod email;
 pub mod machine_tokens;
 pub mod me;
-mod notifications;
+pub mod notifications;
 mod rules;
 pub mod setup;
 pub mod sign_in;

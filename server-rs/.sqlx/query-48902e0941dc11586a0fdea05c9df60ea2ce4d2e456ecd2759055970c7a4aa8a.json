@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM shopping_hand_reason WHERE product_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "48902e0941dc11586a0fdea05c9df60ea2ce4d2e456ecd2759055970c7a4aa8a"
+}

@@ -1,0 +1,45 @@
+---
+source: tests/suggestions.rs
+expression: said
+---
+{"product_id":99,"spools":1}
+404 {"detail":"no such product"}
+
+{"catalog_color":"gone","spools":1}
+422 {"detail":{"problems":{"catalog_color":"No such catalog color."}}}
+
+{"spools":1}
+422 {"detail":[{"type":"value_error","loc":["body"],"msg":"Value error, give a product_id or a catalog_color, not both"}]}
+
+{"product_id":1,"catalog_color":"jade","spools":1}
+422 {"detail":[{"type":"value_error","loc":["body"],"msg":"Value error, give a product_id or a catalog_color, not both"}]}
+
+{"product_id":1,"spools":0}
+422 {"detail":[{"type":"greater_than_equal","loc":["body","spools"],"msg":"Input should be greater than or equal to 1"}]}
+
+{"product_id":1,"spools":1000,"x":1}
+422 {"detail":[{"type":"less_than_equal","loc":["body","spools"],"msg":"Input should be less than or equal to 999"},{"type":"extra_forbidden","loc":["body","x"],"msg":"Extra inputs are not permitted"}]}
+
+1/add
+409 {"detail":"that suggestion was already decided"}
+
+2/add
+409 {"detail":"that catalog color is no longer in the catalog"}
+
+99/add
+404 {"detail":"no such suggestion"}
+
+x/add
+422 {"detail":[{"type":"int_parsing","loc":["path","suggestion_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+1/dismiss
+409 {"detail":"that suggestion was already decided"}
+
+2/dismiss
+200 {"suggestions":[],"lines":[],"not_in_catalog":[{"product":{"id":1,"display_name":"Black","filament_type":"PLA","color_rgba":"000000FF","material_id":null,"variant_id":null,"low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null},"to_buy":1,"need":1,"on_order":0,"reasons":[{"kind":"hand","id":1,"spools":1,"by":"editor","at":"<now>"}],"size":{"grams":1000,"source":"default"},"shopping_history":[{"action":"suggestion_added","spools":1,"size_g":null,"on_order":0,"by":"editor","at":"<now>"},{"action":"suggested","spools":1,"size_g":null,"on_order":0,"by":"editor","at":"<now>"}],"dismissed_need":null,"new_since_dismissal":null}],"store_address":"https://us.store.bambulab.com","dismissed":[]}
+
+99/dismiss
+404 {"detail":"no such suggestion"}
+
+x/dismiss
+422 {"detail":[{"type":"int_parsing","loc":["path","suggestion_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}

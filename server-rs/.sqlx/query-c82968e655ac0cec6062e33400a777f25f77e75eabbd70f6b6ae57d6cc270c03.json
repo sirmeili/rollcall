@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM shopping_hand_reason WHERE id = ?\n           RETURNING product_id AS \"product!\", spools AS \"spools!\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "product!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_hand_reason",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "name": "spools!",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_hand_reason",
+            "name": "spools"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "c82968e655ac0cec6062e33400a777f25f77e75eabbd70f6b6ae57d6cc270c03"
+}

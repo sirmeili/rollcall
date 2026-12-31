@@ -1,10 +1,8 @@
 """An item's size: the size it turns print requests' grams into spools with, first of: the
 size chosen on the item; the net weight of the product's most recently received spool; its
-catalog color's 1000 g size (refill or not), else its only size, else its smallest; 1000 g.
-Choosing the size goes into the shopping list history."""
+catalog color's 1000 g size (refill or not), else its only size, else its smallest; 1000 g."""
 
 from dataclasses import dataclass
-from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import select
@@ -13,11 +11,8 @@ from sqlalchemy.orm import Session
 from rollcall.db.catalog_models import CatalogSize
 from rollcall.db.models import Product, Spool
 from rollcall.db.shopping_models import ShoppingListItemRow
-from rollcall.domain.enums import ShoppingAction
 from rollcall.services.catalog_links import IndexedColor
 from rollcall.services.grams import FALLBACK_NET_WEIGHT_G
-from rollcall.services.shopping_list import shopping_history
-from rollcall.services.shopping_list.items import item_for
 
 
 class SizeFrom(StrEnum):
@@ -75,25 +70,3 @@ def item_size(session: Session, product: Product, color: IndexedColor | None) ->
     if sized is not None:
         return ItemSize(sized, SizeFrom.CATALOG)
     return ItemSize(FALLBACK_NET_WEIGHT_G, SizeFrom.DEFAULT)
-
-
-def set_size(
-    session: Session,
-    product: Product,
-    size_g: int,
-    user_id: int | None,
-    now: datetime,
-    *,
-    machine_token_id: int | None = None,
-) -> None:
-    item_for(session, product.id).chosen_size_g = size_g
-    session.flush()
-    shopping_history.record(
-        session,
-        product.id,
-        ShoppingAction.SIZE_CHANGED,
-        user_id,
-        now,
-        size_g=size_g,
-        machine_token_id=machine_token_id,
-    )

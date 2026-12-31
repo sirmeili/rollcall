@@ -1,0 +1,7 @@
+---
+source: tests/catalog.rs
+expression: said
+---
+3.25 "https://us.store.bambulab.com"
+1.5 "https://eu.store.bambulab.com"
+20.0 "https://eu.store.bambulab.com"

@@ -1,9 +1,9 @@
-"""Inventory's shopping list service, called directly: on order up on Ordered and set by hand,
+"""Inventory's shopping list service, called directly: on order
 down on each spool's first appearance in stock, and to buy from it."""
 
 from datetime import UTC, datetime, timedelta
 
-import pytest
+from shopping_by_hand import set_on_order
 from sqlalchemy.orm import Session
 from stock_by_hand import add_spool
 from test_ams import printer, trays  # noqa: F401 - the printer fixture
@@ -11,16 +11,11 @@ from test_ams import product as ams_product
 from test_shopping_list_service import product
 
 from rollcall.db.models import Printer, Product, Spool
-from rollcall.domain.enums import EventSource, EventType, ShoppingAction
+from rollcall.domain.enums import EventSource, EventType
 from rollcall.services import shopping_list
 from rollcall.services.ams import ingest
 from rollcall.services.events import append_event
-from rollcall.services.shopping_list import (
-    ShoppingListItem,
-    add_by_hand,
-    ordered,
-    set_on_order,
-)
+from rollcall.services.shopping_list import ShoppingListItem, add_by_hand
 
 NOW = datetime(2026, 11, 22, 12, 0, tzinfo=UTC)
 LATER = NOW + timedelta(hours=1)
@@ -39,32 +34,21 @@ def on_order(session: Session, item: Product) -> int:
     return found.on_order if found else 0
 
 
-def test_ordered_adds_to_on_order_and_takes_it_off_to_buy(session: Session) -> None:
+def test_on_order_is_taken_off_to_buy(session: Session) -> None:
     black = product(session, "Black", threshold=0)
     add_by_hand(session, black, 3, None, NOW)
 
-    ordered(session, black, 1, None, NOW)
-    ordered(session, black, 1, None, NOW)
+    set_on_order(session, black.id, 2)
 
     item = listed(session)["Black"]
     assert (item.need, item.on_order, item.to_buy) == (3, 2, 1)
-
-
-def test_setting_on_order_replaces_it(session: Session) -> None:
-    black = product(session, "Black", threshold=0)
-    add_by_hand(session, black, 3, None, NOW)
-    ordered(session, black, 2, None, NOW)
-
-    set_on_order(session, black, 1, None, NOW)
-
-    assert listed(session)["Black"].on_order == 1
 
 
 def test_to_buy_never_goes_below_0(session: Session) -> None:
     black = product(session, "Black", threshold=0)
     add_by_hand(session, black, 1, None, NOW)
 
-    ordered(session, black, 3, None, NOW)
+    set_on_order(session, black.id, 3)
 
     item = listed(session)["Black"]
     assert (item.need, item.on_order, item.to_buy) == (1, 3, 0)
@@ -73,46 +57,10 @@ def test_to_buy_never_goes_below_0(session: Session) -> None:
 def test_a_product_with_only_on_order_stays_on_the_list(session: Session) -> None:
     black = product(session, "Black", threshold=0)
 
-    ordered(session, black, 2, None, NOW)
+    set_on_order(session, black.id, 2)
 
     item = listed(session)["Black"]
     assert (item.need, item.on_order, item.to_buy) == (0, 2, 0)
-
-
-def test_a_product_with_no_need_and_nothing_on_order_leaves_the_list(session: Session) -> None:
-    black = product(session, "Black", threshold=0)
-    ordered(session, black, 2, None, NOW)
-
-    set_on_order(session, black, 0, None, NOW)
-
-    assert listed(session) == {}
-
-
-def test_ordered_and_set_on_order_go_into_the_history_with_the_resulting_on_order(
-    session: Session,
-) -> None:
-    black = product(session, "Black", threshold=0)
-
-    ordered(session, black, 2, None, NOW)
-    ordered(session, black, 1, None, NOW)
-    set_on_order(session, black, 1, None, LATER)
-
-    history = listed(session)["Black"].shopping_history
-    assert [(e.action, e.spools, e.on_order) for e in history] == [
-        (ShoppingAction.ON_ORDER_CHANGED, None, 1),
-        (ShoppingAction.ORDERED, 1, 3),
-        (ShoppingAction.ORDERED, 2, 2),
-    ]
-
-
-def test_on_order_never_goes_below_0(session: Session) -> None:
-    black = product(session, "Black", threshold=0)
-
-    with pytest.raises(ValueError):
-        set_on_order(session, black, -1, None, NOW)
-    with pytest.raises(ValueError):
-        ordered(session, black, 0, None, NOW)
-    assert on_order(session, black) == 0
 
 
 # --- Arrivals ------------------------------------------------------------------------------
@@ -120,7 +68,7 @@ def test_on_order_never_goes_below_0(session: Session) -> None:
 
 def _ordered_black(session: Session, spools: int = 2) -> Product:
     black = product(session, "Black", threshold=0)
-    ordered(session, black, spools, None, NOW)
+    set_on_order(session, black.id, spools)
     return black
 
 
@@ -169,7 +117,7 @@ def test_a_spool_first_seen_by_the_ams_takes_one_off(
     printer: Printer,  # noqa: F811 - the fixture
 ) -> None:
     black = ams_product(session)
-    ordered(session, black, 2, None, NOW)
+    set_on_order(session, black.id, 2)
 
     ingest(session, printer, trays("pushall"), NOW)
 
@@ -198,7 +146,7 @@ def test_a_scan_linked_to_a_placeholder_does_not_count_it_again(session: Session
 
 def test_an_arrival_never_takes_on_order_below_0(session: Session) -> None:
     black = product(session, "Black", threshold=0)
-    ordered(session, black, 1, None, NOW)
+    set_on_order(session, black.id, 1)
     add_spool(session, black, NOW)
 
     add_spool(session, black, NOW)

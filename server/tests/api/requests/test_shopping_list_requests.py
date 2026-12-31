@@ -1,19 +1,26 @@
-"""The shopping list over the API with the real Print Requests wired in: approved requests
+"""The shopping list with the real Print Requests wired in: approved requests
 short of filament put it on the list, Approve gives an unowned catalog color its "From the
-catalog" product, reasons go by themselves, and choosing an item's size."""
+catalog" product, and reasons go by themselves."""
 
+import sys
+from pathlib import Path
 from typing import Any
 
+import catalog_rows
 import pytest
-from api_helpers import CSRF, make_token
+import shopping_by_hand
+from api_helpers import CSRF, shown_shopping_list
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from ofdb_fake import FakeSource, changed_export, gz, ok, refresh
 from request_helpers import JADE_WHITE, REQUESTS, approve, person, stock, submitted
+from stock_helpers import saved
 
 from rollcall.domain.enums import Role
 
-LIST = "/api/v1/shopping-list"
+sys.path.insert(0, str(Path(__file__).parent.parent / "mcp_server"))
+
+from mcp_helpers import call_tool, machine_token  # noqa: E402
+
 BLACK_PLA = "000000FF"
 
 
@@ -35,7 +42,7 @@ def _requests(user: TestClient) -> list[tuple[int | None, str | None, int]]:
     """Every request reason on the list: its request, title and grams short."""
     return [
         (r["request_id"], r["title"], r["short_g"])
-        for item in _items(user.get(LIST).json())
+        for item in _items(shown_shopping_list(user))
         for r in item["reasons"]
         if r["kind"] == "request"
     ]
@@ -66,7 +73,7 @@ def test_approving_an_unowned_catalog_color_makes_its_from_the_catalog_product_o
     approved = _approved(sam, frank, 300)
     assert approved["status"] == "waiting_on_filament"
 
-    [line] = frank.get(LIST).json()["lines"]
+    [line] = shown_shopping_list(frank)["lines"]
     [item] = line["items"]
     product = item["product"]
     assert (product["display_name"], product["provisional"], product["from_catalog"]) == (
@@ -94,7 +101,7 @@ def test_two_requests_short_300_g_each_on_one_product_need_1_spool(
     first = _approved(sam, frank, 300)
     second = _approved(sam, frank, 300, title="Desk tidy")
 
-    [line] = frank.get(LIST).json()["lines"]
+    [line] = shown_shopping_list(frank)["lines"]
     [item] = line["items"]
     assert item["to_buy"] == 1
     assert [(r["request_id"], r["short_g"]) for r in item["reasons"]] == [
@@ -106,7 +113,7 @@ def test_two_requests_short_300_g_each_on_one_product_need_1_spool(
 def test_a_submitted_request_adds_nothing(sam: TestClient, frank: TestClient) -> None:
     submitted(sam)
 
-    assert _items(frank.get(LIST).json()) == []
+    assert _items(shown_shopping_list(frank)) == []
 
 
 def test_rejecting_a_submitted_request_adds_nothing(sam: TestClient, frank: TestClient) -> None:
@@ -146,49 +153,15 @@ def test_a_request_once_fully_held_loses_its_reason(
 
 
 def test_a_catalog_color_the_catalog_has_dropped_gets_no_product(
-    client: TestClient, ofdb: FakeSource, sam: TestClient, frank: TestClient
+    client: TestClient, sam: TestClient, frank: TestClient
 ) -> None:
     created = submitted(sam)
-    ofdb.serve(ok(gz(changed_export()), etag='"v2"'))
-    refresh(client)
+    with saved(client) as session:
+        catalog_rows.drop_jade_white(session)
 
     assert approve(frank, created, 300).json()["status"] == "waiting_on_filament"
 
-    assert _items(frank.get(LIST).json()) == []
-
-
-def test_choosing_a_size_re_rounds_the_requests_part_and_goes_into_the_history(
-    sam: TestClient, frank: TestClient
-) -> None:
-    _approved(sam, frank, 2500)
-    [line] = frank.get(LIST).json()["lines"]
-    [item] = line["items"]
-    assert item["to_buy"] == 3
-
-    response = frank.put(
-        f"{LIST}/items/{item['product']['id']}/size", json={"size_g": 3000}, headers=CSRF
-    )
-
-    assert response.status_code == 200
-    [line] = response.json()["lines"]
-    [item] = line["items"]
-    assert item["size"] == {"grams": 3000, "source": "chosen"}
-    assert item["to_buy"] == 1
-    [entry] = item["shopping_history"]
-    assert (entry["action"], entry["size_g"], entry["by"]) == ("size_changed", 3000, "frank")
-
-
-@pytest.mark.parametrize("size_g", [0, 10_001])
-def test_a_size_out_of_range_is_refused(frank: TestClient, size_g: int) -> None:
-    response = frank.put(f"{LIST}/items/1/size", json={"size_g": size_g}, headers=CSRF)
-
-    assert response.status_code == 422
-
-
-def test_choosing_the_size_of_no_product_is_not_found(frank: TestClient) -> None:
-    response = frank.put(f"{LIST}/items/999/size", json={"size_g": 1000}, headers=CSRF)
-
-    assert response.status_code == 404
+    assert _items(shown_shopping_list(frank)) == []
 
 
 # --- Who sees each request named --------------------------------------------------------------
@@ -241,10 +214,7 @@ def test_a_machine_token_sees_requests_named_by_its_role(
     named: bool,
     two_requests: tuple[dict[str, Any], dict[str, Any]],
 ) -> None:
-    made = make_token(client, role)
-    bearer = {"Authorization": f"Bearer {made['token']}"}
-
-    body = client.get(LIST, headers=bearer).json()
+    body = call_tool(client, machine_token(client, role), "shopping_list", {})
 
     titles = [r["title"] for item in _items(body) for r in item["reasons"]]
     assert titles == (["Lithophane lamp shade", "Vic's vase"] if named else [None, None])
@@ -254,18 +224,18 @@ def test_an_item_on_the_list_only_for_a_request_stays_dismissed_until_more_is_ne
     sam: TestClient, frank: TestClient
 ) -> None:
     _approved(sam, frank, 300)
-    [line] = frank.get(LIST).json()["lines"]
+    [line] = shown_shopping_list(frank)["lines"]
     [item] = line["items"]
-    dismissed = frank.post(f"{LIST}/items/{item['product']['id']}/dismiss", headers=CSRF)
-    assert dismissed.status_code == 200, dismissed.text
+    with saved(frank) as session:
+        shopping_by_hand.dismiss(session, item["product"]["id"], item["need"])
 
-    body = frank.get(LIST).json()
+    body = shown_shopping_list(frank)
     assert body["lines"] == []
     [hidden] = body["dismissed"]
     assert (hidden["need"], hidden["dismissed_need"]) == (1, 1)
 
     _approved(sam, frank, 800, title="Desk tidy")
 
-    [line] = frank.get(LIST).json()["lines"]
+    [line] = shown_shopping_list(frank)["lines"]
     [shown] = line["items"]
     assert shown["need"] == 2

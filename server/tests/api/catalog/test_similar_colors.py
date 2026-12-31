@@ -3,17 +3,14 @@
 from typing import Any
 
 import pytest
-from api_helpers import admin, save_settings, shown_products
+from api_helpers import save_settings, shown_catalog, shown_products
 from fastapi.testclient import TestClient
-from ofdb_fake import refresh
 from stock_helpers import Roll, add_product, add_spool, scan
-
-CATALOG = "/api/v1/catalog"
 
 
 def colors(client: TestClient) -> dict[str, dict[str, Any]]:
     """The catalog's colors by name."""
-    body = client.get(CATALOG, headers=admin()).json()
+    body = shown_catalog(client)
     return {c["name"]: c for line in body["lines"] for c in line["colors"]}
 
 
@@ -39,7 +36,7 @@ def stock(client: TestClient, token: str, rgba: str, material: str, *actions: st
 
 
 @pytest.fixture
-def shelf(client: TestClient, token: str) -> None:
+def shelf(client: TestClient, token: str, catalog: None) -> None:
     """Black PLA (1 sealed, 1 open), black PETG (open), near-black PLA-CF (sealed), white
     PLA that is empty, and red PLA far from everything."""
     stock(client, token, "000000FF", "PLA", "received")
@@ -48,7 +45,6 @@ def shelf(client: TestClient, token: str) -> None:
     stock(client, token, "0A0A0AFF", "PLA-CF", "received")
     stock(client, token, "FFFFFFFF", "PLA", "received", "opened", "empty")
     stock(client, token, "C12E1FFF", "PLA", "received")
-    refresh(client)
 
 
 def test_lists_in_stock_products_within_the_cutoff_closest_first(
@@ -106,11 +102,11 @@ def test_multi_color_catalog_colors_get_no_matches(client: TestClient, shelf: No
 
 
 def test_the_read_says_which_cutoff_it_used(client: TestClient, shelf: None) -> None:
-    assert client.get(CATALOG, headers=admin()).json()["cutoff"] == 10
+    assert shown_catalog(client)["cutoff"] == 10
 
 
 def test_a_new_cutoff_applies_at_once(client: TestClient, shelf: None) -> None:
     save_settings(client, {"similarity_cutoff": "1.5"})
 
-    assert client.get(CATALOG, headers=admin()).json()["cutoff"] == 1.5
+    assert shown_catalog(client)["cutoff"] == 1.5
     assert [m[1] for m in matches(client, "Black")] == ["PLA", "PETG"]

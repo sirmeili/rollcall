@@ -49,7 +49,6 @@ def record(
     now: datetime,
     *,
     spools: int | None = None,
-    size_g: int | None = None,
     machine_token_id: int | None = None,
 ) -> None:
     session.add(
@@ -57,7 +56,6 @@ def record(
             product_id=product_id,
             action=action,
             spools=spools,
-            size_g=size_g,
             on_order=on_order(session, product_id),
             user_id=user_id,
             machine_token_id=machine_token_id,

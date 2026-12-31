@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO bambu_color_code (bambu_code, filament_id, color_code) VALUES (?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "030ffa97564ed510dc61592ee4b6c1cbb03cfcb39e89274ac65399fa44d7820a"
+}

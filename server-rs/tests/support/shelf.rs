@@ -16,12 +16,14 @@ use serde_json::{Value, json};
 
 use super::answer::{Answer, send};
 use super::callers::hash;
+use super::fake_catalog::FakeCatalog;
 use super::server::Server;
 
 pub const SCANS: &str = "/api/v1/scans";
 pub const SPOOLS: &str = "/api/v1/spools";
 pub const PRODUCTS: &str = "/api/v1/products";
 pub const REVIEW: &str = "/api/v1/review";
+pub const CATALOG_SYNC: &str = "/api/v1/catalog/sync";
 
 pub struct Shelf {
     pub server: Server,
@@ -43,6 +45,13 @@ impl Shelf {
         let catalog = include_str!("../seeds/catalog.sql");
         shelf.server.sql(catalog).await;
         shelf
+    }
+
+    /// Without a catalog yet: `refresh` downloads what the fake serves.
+    pub async fn with_fake_catalog() -> (FakeCatalog, Self) {
+        let catalog = FakeCatalog::start();
+        let server = Server::start_with(&catalog.settings());
+        (catalog, Self::on(server).await)
     }
 
     pub async fn on(server: Server) -> Self {
@@ -113,6 +122,14 @@ impl Shelf {
     /// Undo an event, by its ID in an answer.
     pub async fn undo(&self, event: &Value) -> Answer {
         self.post(&undo_path(event), json!({})).await
+    }
+
+    /// Refresh now, on the Settings page. Returns the new status.
+    pub async fn refresh(&self) -> Value {
+        let answer = self.by(&self.admin, Method::POST, CATALOG_SYNC, json!({}));
+        let answer = answer.await;
+        assert_eq!(answer.status, 200, "{}", answer.text);
+        answer.json()
     }
 
     /// A product made by hand. Returns its ID.

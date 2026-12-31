@@ -1,0 +1,8 @@
+---
+source: tests/catalog_sync.rs
+expression: said
+---
+"download too large" | "download too large"
+"download is not a valid gzip file" | "the file is not valid JSON"
+"export too large" | "the file is not valid JSON"
+"export is not valid JSON" | "the file is not valid JSON"

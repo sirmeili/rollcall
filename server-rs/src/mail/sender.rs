@@ -86,7 +86,7 @@ impl MailSender {
     }
 
     /// Whether email is set up.
-    pub(super) async fn is_on(&self) -> Result<bool, Failure> {
+    pub(crate) async fn is_on(&self) -> Result<bool, Failure> {
         let server = saved_server(&self.database, &self.settings).await?;
         Ok(server.is_some())
     }

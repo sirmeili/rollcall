@@ -32,6 +32,10 @@ const WEB_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../web/build");
 /// Google's push service (FCM), up to the path, and its OAuth token endpoint.
 const FCM_URL: &str = "https://fcm.googleapis.com";
 const OAUTH_URL: &str = "https://oauth2.googleapis.com/token";
+/// The Open Filament Database's export, and BambuStudio's list of color codes.
+const OFDB_URL: &str = "https://api.openfilamentdatabase.org/json/all.json.gz";
+const BAMBUSTUDIO_URL: &str = "https://raw.githubusercontent.com/bambulab/BambuStudio/master/\
+     resources/profiles/BBL/filament/filaments_color_codes.json";
 
 #[derive(Clone, Debug)]
 pub struct Settings {
@@ -62,6 +66,10 @@ pub struct Settings {
     /// docs/configuration.md.
     pub fcm_url: String,
     pub oauth_url: String,
+    /// Where the catalog's two files are. TEST_OFDB_URL and TEST_BAMBUSTUDIO_URL are for tests in
+    /// the same way.
+    pub ofdb_url: String,
+    pub bambustudio_url: String,
     /// The release this server is.
     pub version: String,
 }
@@ -105,6 +113,8 @@ impl Settings {
             web_dir: PathBuf::from(variables.get_or("WEB_DIR", WEB_DIR)),
             fcm_url: unless_empty(variables, "TEST_FCM_URL", FCM_URL),
             oauth_url: unless_empty(variables, "TEST_OAUTH_URL", OAUTH_URL),
+            ofdb_url: unless_empty(variables, "TEST_OFDB_URL", OFDB_URL),
+            bambustudio_url: unless_empty(variables, "TEST_BAMBUSTUDIO_URL", BAMBUSTUDIO_URL),
             version: version(
                 &variables
                     .in_environment("ROLLCALL_VERSION")
@@ -191,6 +201,11 @@ mod tests {
         assert_eq!(settings.time_zone, None);
         assert_eq!(settings.fcm_url, "https://fcm.googleapis.com");
         assert_eq!(settings.oauth_url, "https://oauth2.googleapis.com/token");
+        assert_eq!(
+            settings.ofdb_url,
+            "https://api.openfilamentdatabase.org/json/all.json.gz"
+        );
+        assert_eq!(settings.bambustudio_url, BAMBUSTUDIO_URL);
         assert_eq!(settings.version, "dev");
     }
 

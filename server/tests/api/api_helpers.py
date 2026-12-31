@@ -10,17 +10,19 @@ from contextlib import contextmanager
 from datetime import timedelta
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 from sqlalchemy import inspect, select
 from sqlalchemy.orm import object_session
 
+from rollcall.api import catalog, shopping_list
 from rollcall.api.stock import get_inventory
 from rollcall.auth import (
     DEVICE_TOKEN_PREFIX,
     MACHINE_TOKEN_PREFIX,
     SESSION_COOKIE,
+    Principal,
     hash_token,
 )
 from rollcall.config import Settings
@@ -115,6 +117,27 @@ def shown_review(client: TestClient) -> dict[str, list[Any]]:
             "likely_empty": [spool.id for spool in queries.likely_empty(session)],
             "possible_duplicates": [found.id for found in duplicates.open_duplicates(session)],
         }
+
+
+def shown_catalog(client: TestClient) -> dict[str, Any]:
+    """The catalog, as the MCP tools read it."""
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        return catalog.read(Principal(), session, _request(client)).model_dump(mode="json")
+
+
+def shown_shopping_list(web: TestClient) -> dict[str, Any]:
+    """The shopping list as the signed-in user may see it; signed out, as an Admin may."""
+    with web.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        cookie = web.cookies.get(SESSION_COOKIE)
+        signed_in = UserSession.token_hash == hash_token(cookie or "")
+        user = session.scalar(select(User).join(User.sessions).where(signed_in))
+        listed = shopping_list.read(Principal(user=user), session, _request(web))
+        return listed.model_dump(mode="json")
+
+
+def _request(client: TestClient) -> Request:
+    """A request to the running app, which the tools' reads take its settings from."""
+    return Request({"type": "http", "app": client.app})
 
 
 def _columns(row: Base) -> dict[str, Any]:

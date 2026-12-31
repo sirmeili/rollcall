@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO catalog_variant (uuid, filament_uuid, position, name, color_hex,\n                 extra_hexes, gradient, discontinued, moved_from)\n             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": []
+  },
+  "hash": "bbc8cb7cc6269d33c9dc59e19b43a2ab5e757858f20ea3fc4adf7c21f597edfc"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE product SET catalog_manual_uuid = merged.uuid\n         FROM (\n             SELECT json_each.value AS old, min(uuid) AS uuid\n             FROM catalog_variant, json_each(moved_from)\n             GROUP BY json_each.value HAVING count(*) = 1\n         ) AS merged\n         WHERE catalog_manual_uuid = merged.old\n           AND NOT EXISTS (SELECT 1 FROM catalog_variant WHERE uuid = merged.old)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": []
+  },
+  "hash": "0aa263efbdf3fc715ac638bf3ab7a36056e22d18a8a8d29e364ae4f63b9a4a8c"
+}

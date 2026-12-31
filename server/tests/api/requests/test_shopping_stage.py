@@ -5,19 +5,20 @@ item is gone."""
 from typing import Any
 
 import pytest
-from api_helpers import CSRF
+import shopping_by_hand
+from api_helpers import shown_shopping_list
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from request_helpers import REQUESTS, approve, move, person, stock, submitted
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session
+from stock_helpers import saved, set_on_order
 
 from rollcall.auth import Principal
 from rollcall.db.models import User
 from rollcall.domain.enums import Role
 from rollcall.print_requests.interface import PrintRequests
 
-LIST = "/api/v1/shopping-list"
 BLACK_PLA = "000000FF"
 
 
@@ -46,7 +47,7 @@ def _shopping(user: TestClient, request: dict[str, Any]) -> list[dict[str, Any] 
 
 
 def _product(frank: TestClient) -> int:
-    [line] = frank.get(LIST).json()["lines"]
+    [line] = shown_shopping_list(frank)["lines"]
     [item] = line["items"]
     return item["product"]["id"]
 
@@ -63,8 +64,7 @@ def test_a_short_choice_shows_its_item_on_the_shopping_list(
 
 
 def _ordered(frank: TestClient, product: int, spools: int) -> None:
-    response = frank.post(f"{LIST}/items/{product}/ordered", json={"spools": spools}, headers=CSRF)
-    assert response.status_code == 200, response.text
+    set_on_order(frank, product, spools)
 
 
 def test_a_choice_partly_ordered_shows_how_many_of_its_need_are_ordered(
@@ -142,8 +142,8 @@ def test_a_dismissed_item_shows_nothing_until_it_shows_again(
 ) -> None:
     first = _approved(sam, frank, 300)
     product = _product(frank)
-    response = frank.post(f"{LIST}/items/{product}/dismiss", headers=CSRF)
-    assert response.status_code == 200, response.text
+    with saved(frank) as session:
+        shopping_by_hand.dismiss(session, product, need=1)
 
     assert _shopping(frank, first) == [None]
 

@@ -23,6 +23,7 @@ use axum::http::Request;
 use http_body_util::BodyExt;
 use rollcall::Peer;
 use rollcall::app::{App, routes};
+use rollcall::catalog::CatalogSchedule;
 use rollcall::clock::Clock;
 use rollcall::database::Database;
 use rollcall::mail::MailSender;
@@ -44,6 +45,8 @@ use super::program::DATABASE;
 pub struct TestClock {
     now: Mutex<(OffsetDateTime, std::time::Duration)>,
     moved: Notify,
+    /// The number of each wait that began and hasn't ended, and when it is over.
+    waiting: Mutex<Vec<(usize, std::time::Duration)>>,
     waits: AtomicUsize,
 }
 
@@ -53,6 +56,7 @@ impl TestClock {
         Self {
             now: Mutex::new((start, std::time::Duration::ZERO)),
             moved: Notify::new(),
+            waiting: Mutex::default(),
             waits: AtomicUsize::new(0),
         }
     }
@@ -70,9 +74,37 @@ impl TestClock {
         self.waits.load(Ordering::SeqCst)
     }
 
+    /// How many parts of the server wait for a moment that hasn't come yet.
+    pub fn waiting(&self) -> usize {
+        self.moments().len()
+    }
+
+    /// Let time pass until the first of those moments.
+    pub fn pass_to_the_next_moment(&self) {
+        let next = self.moments().into_iter().min().expect("nothing waits");
+        self.pass((next - self.running()).try_into().unwrap());
+    }
+
+    fn moments(&self) -> Vec<std::time::Duration> {
+        let now = self.running();
+        let waiting = self.waiting.lock().unwrap();
+        let moments = waiting.iter().map(|(_, moment)| *moment);
+        moments.filter(|moment| *moment > now).collect()
+    }
+
     /// Someone sets the system's clock.
     pub fn set_ahead(&self, time: Duration) {
         self.now.lock().unwrap().0 += time;
+    }
+}
+
+/// A wait, which also ends when the server stops waiting.
+struct Wait<'a>(&'a TestClock, usize);
+
+impl Drop for Wait<'_> {
+    fn drop(&mut self) {
+        let mut waiting = self.0.waiting.lock().unwrap();
+        waiting.retain(|(number, _)| *number != self.1);
     }
 }
 
@@ -89,10 +121,13 @@ impl Clock for TestClock {
         &self,
         moment: std::time::Duration,
     ) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
-        if moment < std::time::Duration::MAX {
-            self.waits.fetch_add(1, Ordering::SeqCst);
-        }
+        let wait = (moment < std::time::Duration::MAX).then(|| {
+            let number = self.waits.fetch_add(1, Ordering::SeqCst);
+            self.waiting.lock().unwrap().push((number, moment));
+            Wait(self, number)
+        });
         Box::pin(async move {
+            let _wait = wait;
             loop {
                 let mut moved = pin!(self.moved.notified());
                 // From here on, a move isn't missed.
@@ -112,6 +147,7 @@ pub struct InProcess {
     pub mail: Arc<MailSender>,
     /// What sends its phone notifications.
     pub push: Arc<PushSender>,
+    app: App,
     routes: Router,
     database: Database,
     _folder: TempDir,
@@ -146,10 +182,16 @@ impl InProcess {
             clock,
             mail: app.mail.clone(),
             push: app.push.clone(),
-            routes: routes(app),
+            routes: routes(app.clone()),
+            app,
             database,
             _folder: folder,
         }
+    }
+
+    /// Let the catalog sync by itself, as the program does.
+    pub fn sync_by_schedule(&self) -> CatalogSchedule {
+        CatalogSchedule::start(&self.app)
     }
 
     pub async fn send(&self, mut request: Request<Body>) -> Answer {

@@ -11,12 +11,3 @@ def find_item(session: Session, product_id: int) -> ShoppingListItemRow | None:
     return session.scalar(
         select(ShoppingListItemRow).where(ShoppingListItemRow.product_id == product_id)
     )
-
-
-def item_for(session: Session, product_id: int) -> ShoppingListItemRow:
-    """The product's one item row, made if it has none."""
-    item = find_item(session, product_id)
-    if item is None:
-        item = ShoppingListItemRow(product_id=product_id, on_order=0)
-        session.add(item)
-    return item

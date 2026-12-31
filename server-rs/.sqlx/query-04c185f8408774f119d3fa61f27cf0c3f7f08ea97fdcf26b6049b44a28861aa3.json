@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT device_id AS \"phone!\"\n           FROM push_endpoint JOIN device ON device.id = device_id\n           WHERE revoked_at IS NULL AND user_id IN (SELECT value FROM json_each(?))\n           ORDER BY user_id, device_id",
+  "describe": {
+    "columns": [
+      {
+        "name": "phone!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "push_endpoint",
+            "name": "device_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "04c185f8408774f119d3fa61f27cf0c3f7f08ea97fdcf26b6049b44a28861aa3"
+}

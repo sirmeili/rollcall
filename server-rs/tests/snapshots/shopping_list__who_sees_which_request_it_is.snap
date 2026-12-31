@@ -1,0 +1,14 @@
+---
+source: tests/shopping_list.rs
+expression: said
+---
+viewer: [{"kind":"request","request_id":1,"title":"Lamp 1","short_g":300},{"kind":"request","request_id":null,"title":null,"short_g":300}]
+editor: [{"kind":"request","request_id":1,"title":"Lamp 1","short_g":300},{"kind":"request","request_id":2,"title":"Lamp 2","short_g":300}]
+editor: [{"kind":"request","request_id":1,"title":"Lamp 1","short_g":300},{"kind":"request","request_id":2,"title":"Lamp 2","short_g":300}]
+admin: [{"kind":"request","request_id":1,"title":"Lamp 1","short_g":300},{"kind":"request","request_id":2,"title":"Lamp 2","short_g":300}]
+admin: [{"kind":"request","request_id":1,"title":"Lamp 1","short_g":300},{"kind":"request","request_id":2,"title":"Lamp 2","short_g":300}]
+viewer suggests: [{"kind":"request","request_id":1,"title":"Lamp 1","short_g":300},{"kind":"request","request_id":null,"title":null,"short_g":300}]
+viewer token: [{"kind":"request","request_id":null,"title":null,"short_g":300},{"kind":"request","request_id":null,"title":null,"short_g":300}]
+editor token: [{"kind":"request","request_id":1,"title":"Lamp 1","short_g":300},{"kind":"request","request_id":2,"title":"Lamp 2","short_g":300}]
+admin token: [{"kind":"request","request_id":1,"title":"Lamp 1","short_g":300},{"kind":"request","request_id":2,"title":"Lamp 2","short_g":300}]
+ADMIN_TOKEN: [{"kind":"request","request_id":1,"title":"Lamp 1","short_g":300},{"kind":"request","request_id":2,"title":"Lamp 2","short_g":300}]

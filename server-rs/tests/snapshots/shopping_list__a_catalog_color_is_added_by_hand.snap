@@ -1,0 +1,87 @@
+---
+source: tests/shopping_list.rs
+expression: said
+---
+jade
+PLA Basic (1)
+  Mine: buy 1 of 1, 0 on order, 500 g catalog
+    {"kind":"hand","id":1,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+cream
+PETG HF (1)
+  Cream PETG HF: buy 1 of 1, 0 on order, 1000 g catalog
+    {"kind":"hand","id":2,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+PLA Basic (1)
+  Mine: buy 1 of 1, 0 on order, 500 g catalog
+    {"kind":"hand","id":1,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+old-cream
+PETG HF (2)
+  Cream PETG HF: buy 2 of 2, 0 on order, 1000 g catalog
+    {"kind":"hand","id":2,"spools":1,"by":"editor"}
+    {"kind":"hand","id":3,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+PLA Basic (1)
+  Mine: buy 1 of 1, 0 on order, 500 g catalog
+    {"kind":"hand","id":1,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+red
+PETG HF (2)
+  Cream PETG HF: buy 2 of 2, 0 on order, 1000 g catalog
+    {"kind":"hand","id":2,"spools":1,"by":"editor"}
+    {"kind":"hand","id":3,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+PLA Basic (2)
+  Mine: buy 1 of 1, 0 on order, 500 g catalog
+    {"kind":"hand","id":1,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx P: buy 1 of 1, 0 on order, 1000 g catalog
+    {"kind":"hand","id":4,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+whisper
+PETG HF (2)
+  Cream PETG HF: buy 2 of 2, 0 on order, 1000 g catalog
+    {"kind":"hand","id":2,"spools":1,"by":"editor"}
+    {"kind":"hand","id":3,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+PLA Basic (3)
+  Arctic Whisper PLA Basic: buy 1 of 1, 0 on order, 1000 g default
+    {"kind":"hand","id":5,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+  Mine: buy 1 of 1, 0 on order, 500 g catalog
+    {"kind":"hand","id":1,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx P: buy 1 of 1, 0 on order, 1000 g catalog
+    {"kind":"hand","id":4,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+whisper
+PETG HF (2)
+  Cream PETG HF: buy 2 of 2, 0 on order, 1000 g catalog
+    {"kind":"hand","id":2,"spools":1,"by":"editor"}
+    {"kind":"hand","id":3,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+PLA Basic (4)
+  Arctic Whisper PLA Basic: buy 2 of 2, 0 on order, 1000 g default
+    {"kind":"hand","id":5,"spools":1,"by":"editor"}
+    {"kind":"hand","id":6,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+  Mine: buy 1 of 1, 0 on order, 500 g catalog
+    {"kind":"hand","id":1,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx P: buy 1 of 1, 0 on order, 1000 g catalog
+    {"kind":"hand","id":4,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+gone
+422 {"detail":{"problems":{"catalog_color":"No such catalog color."}}}
+
+
+422 {"detail":{"problems":{"catalog_color":"No such catalog color."}}}
+
+old-black
+422 {"detail":{"problems":{"catalog_color":"No such catalog color."}}}

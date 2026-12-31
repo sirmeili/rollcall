@@ -7,6 +7,7 @@ pub mod answer;
 pub mod callers;
 pub mod certificate;
 pub mod fake_broker;
+pub mod fake_catalog;
 pub mod fake_mail;
 pub mod fake_push;
 pub mod fake_python;

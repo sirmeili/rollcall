@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO catalog_brand (uuid, name, moved_from) VALUES (?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "cde821b7735fbfc0717d043bc0b9df71067e8dd6afd13638fdb41b35ec5e0e22"
+}

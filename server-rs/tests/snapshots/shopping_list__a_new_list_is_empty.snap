@@ -1,0 +1,11 @@
+---
+source: tests/shopping_list.rs
+expression: shelf.read(LIST).await
+---
+{
+  "suggestions": [],
+  "lines": [],
+  "not_in_catalog": [],
+  "store_address": "https://us.store.bambulab.com",
+  "dismissed": []
+}

@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-from api_helpers import CSRF
+from api_helpers import CSRF, shown_shopping_list
 from email_helpers import email_on, sent
 from fake_outbox import FakeOutbox
 from fastapi import FastAPI
@@ -178,7 +178,7 @@ def test_linking_a_product_to_a_catalog_color_queues_a_request_waiting_for_that_
     assert (waiting["status"], _short(waiting)) == ("waiting_on_filament", 400)
     # Approve gave the color a "From the catalog" product; a color links to one product, so
     # that link is cleared first.
-    made = frank.get("/api/v1/shopping-list").json()["lines"][0]["items"][0]["product"]["id"]
+    made = shown_shopping_list(frank)["lines"][0]["items"][0]["product"]["id"]
     link(frank, made, None)
 
     link(frank, pla, JADE_WHITE)

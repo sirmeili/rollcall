@@ -1,0 +1,90 @@
+---
+source: tests/shopping_list.rs
+expression: said
+---
+dismissed
+Not in the catalog
+  Other: buy 3 of 3, 0 on order, 1000 g default
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+    {"kind":"hand","id":2,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+Dismissed
+  Black: buy 2 of 3, 1 on order, 1000 g default, dismissed at 4, null new
+    {"kind":"low_stock","spools":3,"sealed":0,"threshold":2}
+    - {"action":"dismissed","spools":4,"size_g":null,"on_order":1,"by":"editor"}
+    - {"action":"ordered","spools":1,"size_g":null,"on_order":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+shopping_list_item
+1, 1, 1, NULL, 4
+shopping_hand_reason
+2, 2, 1, 1, '<now>', NULL
+shopping_history
+1, 1, 'added_by_hand', 1, NULL, 0, 1, '<now>', NULL
+2, 2, 'added_by_hand', 1, NULL, 0, 1, '<now>', NULL
+3, 1, 'ordered', 1, NULL, 1, 1, '<now>', NULL
+4, 1, 'dismissed', 4, NULL, 1, 1, '<now>', NULL
+shopping_suggestion
+
+again
+409 {"detail":"already dismissed"}
+
+threshold 1
+Not in the catalog
+  Other: buy 3 of 3, 0 on order, 1000 g default
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+    {"kind":"hand","id":2,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+Dismissed
+  Black: buy 1 of 2, 1 on order, 1000 g default, dismissed at 4, null new
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+    - {"action":"dismissed","spools":4,"size_g":null,"on_order":1,"by":"editor"}
+    - {"action":"ordered","spools":1,"size_g":null,"on_order":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+threshold 3
+Not in the catalog
+  Other: buy 3 of 3, 0 on order, 1000 g default
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+    {"kind":"hand","id":2,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+Dismissed
+  Black: buy 3 of 4, 1 on order, 1000 g default, dismissed at 4, null new
+    {"kind":"low_stock","spools":4,"sealed":0,"threshold":3}
+    - {"action":"dismissed","spools":4,"size_g":null,"on_order":1,"by":"editor"}
+    - {"action":"ordered","spools":1,"size_g":null,"on_order":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+threshold 5
+Not in the catalog
+  Black: buy 5 of 6, 1 on order, 1000 g default, dismissed at 4, 2 new
+    {"kind":"low_stock","spools":6,"sealed":0,"threshold":5}
+    - {"action":"dismissed","spools":4,"size_g":null,"on_order":1,"by":"editor"}
+    - {"action":"ordered","spools":1,"size_g":null,"on_order":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+  Other: buy 3 of 3, 0 on order, 1000 g default
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+    {"kind":"hand","id":2,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+threshold 4
+Not in the catalog
+  Black: buy 4 of 5, 1 on order, 1000 g default, dismissed at 4, 1 new
+    {"kind":"low_stock","spools":5,"sealed":0,"threshold":4}
+    - {"action":"dismissed","spools":4,"size_g":null,"on_order":1,"by":"editor"}
+    - {"action":"ordered","spools":1,"size_g":null,"on_order":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+  Other: buy 3 of 3, 0 on order, 1000 g default
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+    {"kind":"hand","id":2,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+back
+Not in the catalog
+  Black: buy 4 of 5, 1 on order, 1000 g default
+    {"kind":"low_stock","spools":5,"sealed":0,"threshold":4}
+    - {"action":"brought_back","spools":null,"size_g":null,"on_order":1,"by":"editor"}
+    - {"action":"dismissed","spools":4,"size_g":null,"on_order":1,"by":"editor"}
+    - {"action":"ordered","spools":1,"size_g":null,"on_order":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+  Other: buy 3 of 3, 0 on order, 1000 g default
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+    {"kind":"hand","id":2,"spools":1,"by":"editor"}
+    - {"action":"added_by_hand","spools":1,"size_g":null,"on_order":0,"by":"editor"}
+again
+409 {"detail":"not dismissed"}

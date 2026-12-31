@@ -1,0 +1,21 @@
+---
+source: tests/catalog_sync.rs
+expression: answer.json_without(&times)
+---
+{
+  "colors": 6,
+  "ofdb": {
+    "last_success_at": "<last_success_at>",
+    "last_attempt_at": "<last_attempt_at>",
+    "last_result": "updated",
+    "last_reason": null,
+    "dataset_version": "2026.11.14"
+  },
+  "bambustudio": {
+    "last_success_at": "<last_success_at>",
+    "last_attempt_at": "<last_attempt_at>",
+    "last_result": "updated",
+    "last_reason": null,
+    "dataset_version": null
+  }
+}

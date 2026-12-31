@@ -1,0 +1,110 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT product_id AS \"product!\", action AS \"action!: Action\", spools, size_g,\n                  on_order AS \"on_order!\", username AS \"user?\", token AS \"token?\",\n                  at AS \"at!: Time\"\n           FROM (\n               SELECT history.*, username, machine_token.name AS token, row_number() OVER (\n                          PARTITION BY product_id ORDER BY at DESC, history.id DESC) AS number\n               FROM shopping_history AS history\n               LEFT JOIN user ON user.id = user_id\n               LEFT JOIN machine_token ON machine_token.id = machine_token_id\n           )\n           WHERE number <= ? ORDER BY product_id, number",
+  "describe": {
+    "columns": [
+      {
+        "name": "product!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_history",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "name": "action!: Action",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shopping_history",
+            "name": "action"
+          }
+        }
+      },
+      {
+        "name": "spools",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_history",
+            "name": "spools"
+          }
+        }
+      },
+      {
+        "name": "size_g",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_history",
+            "name": "size_g"
+          }
+        }
+      },
+      {
+        "name": "on_order!",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_history",
+            "name": "on_order"
+          }
+        }
+      },
+      {
+        "name": "user?",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "token?",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "machine_token",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "at!: Time",
+        "ordinal": 7,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "shopping_history",
+            "name": "at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "430d5294e3c04081f8706954433a27b0b0f837fdf62eb10d12c2bb53f0c9f873"
+}

@@ -1,6 +1,6 @@
 //! While the server moves, two programs share the sessions, tokens and users (ADR-0034). What
-//! changes through one counts at once in the other. The shopping list is read from the Python server
-//! until it moves; then another route takes its place here, until none is left.
+//! changes through one counts at once in the other. The printers are read from the Python server until
+//! they move; then another route takes their place here, until none is left.
 
 mod support;
 
@@ -17,9 +17,9 @@ use support::program;
 use support::server::Server;
 use support::service_account::{PROJECT, ServiceAccount};
 
-/// A route of each server that a Viewer may read.
+/// A route of each server. Only Admins may read the printers.
 const IN_RUST: &str = "/api/v1/spools";
-const IN_PYTHON: &str = "/api/v1/shopping-list";
+const IN_PYTHON: &str = "/api/v1/printers";
 const ADMIN_TOKEN: &str = "an-admin-token";
 
 async fn with_session(server: &Server, session: &str) -> [u16; 2] {
@@ -39,7 +39,9 @@ async fn with_token(server: &Server, token: &str) -> [u16; 2] {
 #[tokio::test]
 async fn both_know_a_session_until_it_ends() {
     let server = Server::start_with(&[("ADMIN_TOKEN", ADMIN_TOKEN)]);
-    let here = server.signed_in("alice", "viewer").await;
+    // The last Admin can't be disabled, so alice isn't the last.
+    let here = server.signed_in("alice", "admin").await;
+    server.user("boss", "admin").await;
     let elsewhere = session_in(&server.sign_in("alice", PASSWORD).await);
     let third = session_in(&server.sign_in("alice", PASSWORD).await);
     for session in [&here, &elsewhere, &third] {
@@ -68,7 +70,7 @@ async fn both_know_a_session_until_it_ends() {
 async fn both_know_a_machine_token_until_it_is_revoked() {
     let server = Server::start_with(&[("ADMIN_TOKEN", ADMIN_TOKEN)]);
     let make = server.request(Method::POST, "/api/v1/tokens");
-    let make = make.json(&json!({"name": "HA", "role": "viewer"}));
+    let make = make.json(&json!({"name": "HA", "role": "admin"}));
     let made = send(make.bearer_auth(ADMIN_TOKEN)).await.json();
     let token = made["token"].as_str().unwrap();
     assert_eq!(with_token(&server, token).await, [200, 200]);
@@ -84,8 +86,8 @@ async fn both_know_a_machine_token_until_it_is_revoked() {
 #[tokio::test]
 async fn both_save_the_last_use_as_one() {
     let server = Server::start();
-    let token = server.machine_token("viewer").await;
-    let session = server.session("viewer").await;
+    let token = server.machine_token("admin").await;
+    let session = server.session("admin").await;
     let last_used = "SELECT last_used_at || ' ' || last_seen_at FROM machine_token, session";
 
     for [first, second] in [[IN_RUST, IN_PYTHON], [IN_PYTHON, IN_RUST]] {
@@ -152,6 +154,10 @@ async fn both_write_at_the_same_time() {
                                         low_stock_threshold, provisional, created_at)
                    VALUES (1, 'PLA', '000000FF', 'PLA', 0, 0, '2026-11-01 08:00:00.000000')";
     server.sql(product).await;
+    // Without an access code, the Python server doesn't connect to it.
+    let printer = "INSERT INTO printer (id, name, serial, host, port)
+                   VALUES (1, 'P1S', 'S1', '127.0.0.1', 8883)";
+    server.sql(printer).await;
 
     let users = async {
         for number in 0..40 {
@@ -176,16 +182,15 @@ async fn both_write_at_the_same_time() {
             assert_eq!(status, 201);
         }
     };
-    let reasons = async {
-        for _ in 0..40 {
-            let path = format!("{IN_PYTHON}/hand-reasons");
-            let request = server.write(Method::POST, &path, &session);
-            let reason = json!({"product_id": 1, "spools": 1});
-            let status = send(request.json(&reason)).await.status;
-            assert!(status == 200 || status == 409, "{status}");
+    let printers = async {
+        for number in 0..40 {
+            let path = format!("{IN_PYTHON}/1");
+            let request = server.write(Method::PATCH, &path, &session);
+            let name = json!({"name": format!("P{number}")});
+            assert_eq!(send(request.json(&name)).await.status, 200);
         }
     };
-    tokio::join!(users, tokens, spools, reasons);
+    tokio::join!(users, tokens, spools, printers);
 
     assert!(!server.program.log().contains("database is locked"));
     assert_eq!(server.count("SELECT count(*) FROM machine_token").await, 40);
@@ -242,14 +247,19 @@ async fn save(server: &Server, group: &str, values: Value) -> Answer {
 #[tokio::test]
 async fn python_uses_the_settings_that_are_saved() {
     let server = Server::start();
-    let session = cookie(&server.session("admin").await);
+    let agent = server.machine_token("viewer").await;
 
     let store = json!({"store_address": "https://eu.store.bambulab.com/"});
     save(&server, "catalog", store).await;
 
-    let catalog = server.get("/api/v1/catalog").header("Cookie", session);
-    let catalog = send(catalog).await.json();
-    assert_eq!(catalog["store_address"], "https://eu.store.bambulab.com");
+    // An MCP client asks for a color of the catalog.
+    let search = json!({"name": "catalog_search", "arguments": {"query": "jade"}});
+    let search = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": search});
+    let request = server.request(Method::POST, "/mcp").bearer_auth(agent);
+    let request = request.header("Accept", "application/json, text/event-stream");
+    let found = send(request.json(&search)).await.json();
+    let found = &found["result"]["structuredContent"]["result"];
+    assert_eq!(found["store_address"], "https://eu.store.bambulab.com");
 }
 
 /// So does a route that has moved.

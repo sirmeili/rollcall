@@ -1,0 +1,98 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT uuid, filament_uuid, name, color_hex, extra_hexes AS \"extra_hexes: String\",\n                  gradient AS \"gradient: bool\", discontinued AS \"discontinued: bool\"\n           FROM catalog_variant ORDER BY position",
+  "describe": {
+    "columns": [
+      {
+        "name": "uuid",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "uuid"
+          }
+        }
+      },
+      {
+        "name": "filament_uuid",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "filament_uuid"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "color_hex",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "color_hex"
+          }
+        }
+      },
+      {
+        "name": "extra_hexes: String",
+        "ordinal": 4,
+        "type_info": "Null",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "extra_hexes"
+          }
+        }
+      },
+      {
+        "name": "gradient: bool",
+        "ordinal": 5,
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "gradient"
+          }
+        }
+      },
+      {
+        "name": "discontinued: bool",
+        "ordinal": 6,
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "discontinued"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "5d788c568b189dc59ee2d712dbff4c8592b08c6603860274206503bd62d5b58e"
+}
