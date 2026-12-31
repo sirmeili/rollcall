@@ -178,7 +178,9 @@ async fn finish(
         details,
     };
     let mut change = Change::start(&app).await?;
-    uploaded.add(&mut change, &sent, &stored_name, &partial.hash()).await?;
+    uploaded
+        .add(&mut change, &sent, &stored_name, &partial.hash())
+        .await?;
     change.commit().await?;
     partial.keep();
     Ok(uploaded)

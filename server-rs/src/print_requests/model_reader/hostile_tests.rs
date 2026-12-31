@@ -38,9 +38,29 @@ impl Change {
         let place = any::<Index>;
         let number = prop_oneof![Just(u32::MAX), Just(1 << 31), 0..100_000_u32];
         let pieces: &[&[u8]] = &[
-            b"<", b">", b"&", b"\"", b"</a>", b"<a>", b"<!DOCTYPE a [", b"<![CDATA[", b"]]>", b"<!--",
-            b"xmlns:a=\"b\" ", b"a:", b"&#x0;", b"&#99999999;", b"\0", b"\xFF\xFE", b"PK\x05\x06",
-            b"PK\x01\x02", b"PK\x06\x07", b"[", b"1e999", b"-", b"99999999999999999999",
+            b"<",
+            b">",
+            b"&",
+            b"\"",
+            b"</a>",
+            b"<a>",
+            b"<!DOCTYPE a [",
+            b"<![CDATA[",
+            b"]]>",
+            b"<!--",
+            b"xmlns:a=\"b\" ",
+            b"a:",
+            b"&#x0;",
+            b"&#99999999;",
+            b"\0",
+            b"\xFF\xFE",
+            b"PK\x05\x06",
+            b"PK\x01\x02",
+            b"PK\x06\x07",
+            b"[",
+            b"1e999",
+            b"-",
+            b"99999999999999999999",
         ];
         prop_oneof![
             (place(), any::<u8>()).prop_map(|(at, byte)| Self::Replace(at, byte)),
@@ -101,7 +121,10 @@ fn read_safely(file: impl Read + Seek) -> ModelDetails {
     let taken = start.elapsed();
     assert!(taken < LONGEST, "it took {taken:?}");
     assert!(size(&details) <= MOST_KEPT);
-    assert_eq!(details.warnings.iter().any(|it| it == UNREADABLE), details.warnings == [UNREADABLE]);
+    assert_eq!(
+        details.warnings.iter().any(|it| it == UNREADABLE),
+        details.warnings == [UNREADABLE]
+    );
     for filament in &details.model_filaments {
         assert!(filament.number >= 1 && filament.grams.unwrap_or(0) >= 0);
     }
@@ -109,12 +132,20 @@ fn read_safely(file: impl Read + Seek) -> ModelDetails {
 }
 
 fn entries() -> [(&'static str, &'static str); 4] {
-    [(MODEL, BAMBU), (SLICE_INFO, SLICED), (MODEL_SETTINGS, PARTS), (PROJECT_SETTINGS, PROJECT)]
+    [
+        (MODEL, BAMBU),
+        (SLICE_INFO, SLICED),
+        (MODEL_SETTINGS, PARTS),
+        (PROJECT_SETTINGS, PROJECT),
+    ]
 }
 
 #[test]
 fn the_files_that_are_changed_can_be_read() {
-    assert_eq!(read_safely(Cursor::new(zipped(&entries()))).warnings, [""; 0]);
+    assert_eq!(
+        read_safely(Cursor::new(zipped(&entries()))).warnings,
+        [""; 0]
+    );
 }
 
 proptest! {
@@ -154,7 +185,11 @@ fn zipped_bytes(entries: &[(&str, &str)], which: usize, content: &[u8]) -> Vec<u
     for (number, (name, text)) in entries.iter().enumerate() {
         let options = zip::write::SimpleFileOptions::default();
         zip.start_file(*name, options).unwrap();
-        let content = if number == which { content } else { text.as_bytes() };
+        let content = if number == which {
+            content
+        } else {
+            text.as_bytes()
+        };
         zip.write_all(content).unwrap();
     }
     zip.finish().unwrap().into_inner()

@@ -1,0 +1,21 @@
+---
+source: tests/model_reading.rs
+expression: read_all(files).await
+---
+objects
+{"parser_version":1,"slicer":{"name":"PrusaSlicer","version":"2.8.1"},"sliced":false,"plates":[{"number":1,"seconds":null,"grams":null,"objects":[" Ball \"x\" ","Cube","Cube"]}],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}
+
+in a namespace
+{"parser_version":1,"slicer":{"name":"A","version":"1"},"sliced":false,"plates":[{"number":1,"seconds":null,"grams":null,"objects":["Cube"]}],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}
+
+none
+{"parser_version":1,"slicer":{"name":"PrusaSlicer","version":"2.8.1"},"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}
+
+another entry
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}
+
+a config of its own
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["Not sliced: no grams or time in this file.","Couldn't read the parts list.","Couldn't read the filament list."]}
+
+an entry with these letters
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":true,"plates":[{"number":1,"seconds":60,"grams":4,"objects":[]},{"number":2,"seconds":62,"grams":1,"objects":["lid"]}],"model_filaments":[{"number":1,"type":"PLA","color":"8E9089","grams":3,"similar":[]},{"number":2,"type":"PETG","color":"000000","grams":2,"similar":[{"product_id":1,"name":"Black PLA Basic","hex":"000000","material":"PLA","delta_e":0.0,"sealed":1,"open":1,"different_material":true},{"product_id":4,"name":"Almost black","hex":"020202","material":"PETG","delta_e":0.3,"sealed":1,"open":0,"different_material":false}]}],"parts":[],"warnings":[]}

@@ -167,6 +167,7 @@ broker.hang_up();                                     // the printer is turned o
 | `src/connections.rs` | Clients' connections |
 | `src/app.rs` | The routes: a route that moves to Rust is added here |
 | `src/unrouted.rs`, `src/paths.rs` | Any other request: forwarding the API's, the web app, and unknown paths; how a path is read |
+| `src/ranges.rs` | The parts of a file that a request asks for |
 | `src/web_app/` | The built web app: its files, its pages and their Content Security Policy |
 | `src/api_docs/` | The OpenAPI document and the pages that show it, and which routes it describes |
 | `src/forward.rs`, `src/client.rs`, `src/headers.rs`, `src/body.rs` | Forwarding a request and its answer |
@@ -180,7 +181,8 @@ broker.hang_up();                                     // the printer is turned o
 | `src/shopping_list/` | The shopping list: what to buy and why, changing it by hand, suggestions, spools on order that arrive, and possible duplicates (ADR-0021) |
 | `src/notifications/` | Telling users that something happened: who is told, by email and on their phones. A suggestion, a new request and a request's moves are here so far; the others are in Python |
 | `src/stats/` | Stats: grams used (ADR-0029), their cost, whose use it is, and how long spools stay open |
-| `src/print_requests/` | Print requests: who may do what (ADR-0017), submitting, editing, moving and reading them, their holds, and what they do when the stock changes. The rest of the server uses only what the module offers (ADR-0014, ADR-0020, ADR-0023). Uploads, photos on their own, print jobs and collections are still in Python |
+| `src/print_requests/` | Print requests: who may do what (ADR-0017), submitting, editing, moving and reading them, their model files, their holds, and what they do when the stock changes. The rest of the server uses only what the module offers (ADR-0014, ADR-0020, ADR-0023). Photos on their own, print jobs and collections are still in Python |
+| `src/print_requests/model_reader/` | Reading a 3MF, which comes from anybody: its zip and its XML, within limits on size, number and time |
 | `src/holds.rs`, `src/tags.rs`, `src/made_by.rs`, `src/pages.rs` | What several of those share: grams held, tags, who did something, a page of a list |
 | `src/accounts/` | Signing in, a user's own account, the Users page, machine tokens and first-start setup |
 | `src/callers/` | Who is asking, and what they may do: sessions, tokens and roles |

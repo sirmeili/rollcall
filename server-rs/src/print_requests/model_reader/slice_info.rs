@@ -3,9 +3,9 @@
 
 use std::io::{Read, Seek};
 
+use super::elements::{Element, Piece, Xml};
 use super::limits::{LARGEST_CONFIG, Limits, Unreadable};
 use super::values::{color, grams, seconds, text, whole};
-use super::elements::{Element, Piece, Xml};
 use super::{Archive, SLICE_INFO};
 
 #[derive(Default)]

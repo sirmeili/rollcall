@@ -1,0 +1,15 @@
+---
+source: tests/model_downloads.rs
+expression: said
+---
+gone from the disk
+404 {"detail":"this request has no file"}
+
+no file
+404 {"detail":"this request has no file"}
+
+no request
+404 {"detail":"no such request"}
+
+a folder
+404 {"detail":"this request has no file"}

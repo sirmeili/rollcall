@@ -9,8 +9,8 @@ use std::cmp::min;
 use std::collections::HashMap;
 use std::io::{self, BufReader, ErrorKind, Read, Seek, SeekFrom};
 
-use flate2::read::DeflateDecoder;
 use flate2::Crc;
+use flate2::read::DeflateDecoder;
 
 use super::limits::{Limits, MOST_ENTRIES, PIECE, Unreadable};
 use super::{MODEL, MODEL_SETTINGS, PROJECT_SETTINGS, SLICE_INFO};
@@ -158,19 +158,16 @@ impl<F: Read + Seek> Archive<F> {
         })
     }
 
-    /// Whether an entry that is read is encrypted. No slicer does that.
+    /// Whether an entry that is read is encrypted, in the way that a password opens. No slicer does
+    /// that. An entry that can't be unpacked in any case is only broken.
     pub fn is_encrypted(&self) -> bool {
         let mut entries = self.entries.values();
-        entries.any(|entry| entry.flags & ENCRYPTED != 0)
+        entries.any(|entry| entry.flags & (ENCRYPTED | CANT_BE_UNPACKED) == ENCRYPTED)
     }
 }
 
 /// Go to where the contents of an entry start.
-fn find_contents<F: Read + Seek>(
-    file: &mut F,
-    entry: &Entry,
-    starts: &[i128],
-) -> io::Result<()> {
+fn find_contents<F: Read + Seek>(file: &mut F, entry: &Entry, starts: &[i128]) -> io::Result<()> {
     if entry.flags & CANT_BE_UNPACKED != 0 {
         return Err(broken());
     }
@@ -247,11 +244,11 @@ fn find_end<F: Read + Seek>(file: &mut F) -> io::Result<Option<Option<Directory>
     let from = size.saturating_sub((END + LONGEST_COMMENT) as u64);
     file.seek(SeekFrom::Start(from))?;
     let mut last = Vec::new();
-    file.take((END + LONGEST_COMMENT) as u64).read_to_end(&mut last)?;
+    file.take((END + LONGEST_COMMENT) as u64)
+        .read_to_end(&mut last)?;
     let is_end = |at: &usize| last[*at..].starts_with(b"PK\x05\x06");
     let without_comment = last.len().checked_sub(END);
-    let without_comment =
-        without_comment.filter(|at| is_end(at) && last.ends_with(&[0, 0]));
+    let without_comment = without_comment.filter(|at| is_end(at) && last.ends_with(&[0, 0]));
     let at = without_comment.or_else(|| (0..last.len()).rev().find(is_end));
     let Some((at, end)) = at.and_then(|at| Some((at, last.get(at..at + END)?))) else {
         return Ok(None);
@@ -269,10 +266,7 @@ fn find_end<F: Read + Seek>(file: &mut F) -> io::Result<Option<Option<Directory>
 
 /// The end of a zip for large files, if there is one before `end`: where it is, and the size and
 /// the start of the directory.
-fn find_large_end<F: Read + Seek>(
-    file: &mut F,
-    end: u64,
-) -> io::Result<Option<(u64, u64, u64)>> {
+fn find_large_end<F: Read + Seek>(file: &mut F, end: u64) -> io::Result<Option<(u64, u64, u64)>> {
     let Some(locator_place) = end.checked_sub(LARGE_END_LOCATOR as u64) else {
         return Ok(None);
     };
@@ -281,8 +275,14 @@ fn find_large_end<F: Read + Seek>(
     if !locator.starts_with(b"PK\x06\x07") {
         return Ok(None);
     }
-    let (disk, said, disks) = (u32_at(&locator, 4), u64_at(&locator, 8), u32_at(&locator, 16));
-    let last_place = locator_place.checked_sub(LARGE_END as u64).ok_or_else(broken)?;
+    let (disk, said, disks) = (
+        u32_at(&locator, 4),
+        u64_at(&locator, 8),
+        u32_at(&locator, 16),
+    );
+    let last_place = locator_place
+        .checked_sub(LARGE_END as u64)
+        .ok_or_else(broken)?;
     if disk != 0 || disks > 1 || said > last_place {
         return Err(broken());
     }

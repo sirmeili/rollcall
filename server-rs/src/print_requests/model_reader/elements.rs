@@ -8,15 +8,13 @@
 use std::io::{self, ErrorKind, Read, Seek};
 use std::ops::Range;
 
-use xml::name::OwnedName;
-use xml::reader::{EventReader, XmlEvent};
 use xml::ParserConfig;
 use xml::attribute::OwnedAttribute;
+use xml::name::OwnedName;
+use xml::reader::{EventReader, XmlEvent};
 
-use super::limits::{
-    DEEPEST, LONGEST_TAG, Limits, MOST_NAMESPACES, PIECE, Unreadable,
-};
 use super::archive::{Archive, Unpacking};
+use super::limits::{DEEPEST, LONGEST_TAG, Limits, MOST_NAMESPACES, PIECE, Unreadable};
 
 pub struct Xml<'a, F: Read> {
     events: EventReader<Bytes<'a, F>>,
@@ -42,9 +40,10 @@ pub struct Element {
 
 impl Element {
     pub fn get(&self, name: &str) -> Option<&str> {
-        let found = self.attributes.iter().find(|attribute| {
-            attribute.name.prefix.is_none() && attribute.name.local_name == name
-        });
+        let found = self
+            .attributes
+            .iter()
+            .find(|attribute| attribute.name.prefix.is_none() && attribute.name.local_name == name);
         found.map(|attribute| attribute.value.as_str())
     }
 }

@@ -101,8 +101,14 @@ mod tests {
 
     #[test]
     fn grams_are_rounded_up_and_seconds_to_the_nearest() {
-        assert_eq!([grams("1.01"), grams("2"), grams("-0")], [Some(2), Some(2), Some(0)]);
-        assert_eq!([seconds("1.5"), seconds("2.5"), seconds("x")], [Some(2), Some(2), None]);
+        assert_eq!(
+            [grams("1.01"), grams("2"), grams("-0")],
+            [Some(2), Some(2), Some(0)]
+        );
+        assert_eq!(
+            [seconds("1.5"), seconds("2.5"), seconds("x")],
+            [Some(2), Some(2), None]
+        );
     }
 
     #[rstest]

@@ -1,0 +1,12 @@
+---
+source: tests/model_uploads.rs
+expression: said
+---
+
+201 {"id":"<id- 0>","name":"model.3mf","size":140,"kind":"3mf","details":{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}}
+
+?name=a.3mf&name=b.3mf
+201 {"id":"<id- 0>","name":"b.3mf","size":140,"kind":"3mf","details":{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}}
+
+?name=%ff.3mf&other=1
+201 {"id":"<id- 0>","name":"_.3mf","size":140,"kind":"3mf","details":{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}}

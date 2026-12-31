@@ -6,9 +6,9 @@ use std::io::{Read, Seek};
 use std::mem::take;
 use std::rc::Rc;
 
+use super::elements::{Element, Piece, Xml};
 use super::limits::{LARGEST_CONFIG, Limits, Unreadable};
 use super::values::{text, whole};
-use super::elements::{Element, Piece, Xml};
 use super::{Archive, MODEL_SETTINGS};
 
 pub struct SettingsPlate {

@@ -39,13 +39,16 @@ async fn request(desk: &Desk, name: &str, file: Vec<u8>, details: &str) -> i64 {
 /// Where the file of a request is.
 async fn path(desk: &Desk, id: i64) -> std::path::PathBuf {
     let name = format!("SELECT file_stored_name FROM print_request WHERE id = {id}");
-    desk.files().join(desk.shelf.server.value(&name).await.unwrap())
+    desk.files()
+        .join(desk.shelf.server.value(&name).await.unwrap())
 }
 
 /// The filament of the file that each choice of a request is for.
 fn assigned(request: &Value) -> Vec<Option<i64>> {
     let choices = request["choices"].as_array().unwrap().iter();
-    choices.map(|choice| choice["model_filament"].as_i64()).collect()
+    choices
+        .map(|choice| choice["model_filament"].as_i64())
+        .collect()
 }
 
 #[tokio::test]

@@ -1,0 +1,6 @@
+---
+source: tests/model_reading.rs
+expression: "desk.shelf.stored(&[\"request_upload\"]).await"
+---
+request_upload
+'<id 0>', 3, 'file', 'model.3mf', 100245, 'd685dee4714129b0b697710578a1452885ef7f274453bb99a47982e143fcc797', '3mf', '<now>', '{"slicer": {"name": "BambuStudio", "version": "02.09.01.70"}, "sliced": true, "plates": [{"number": 1, "seconds": 774, "grams": 4, "objects": ["tile.stl"]}, {"number": 2, "seconds": 564, "grams": 1, "objects": ["peg.stl"]}], "model_filaments": [{"number": 1, "type": "PLA", "color": "8E9089", "grams": 3}, {"number": 2, "type": "PLA", "color": "000000", "grams": 1}, {"number": 3, "type": "PLA", "color": "C12E1F", "grams": 1}], "parts": [], "warnings": [], "parser_version": 1}'

@@ -1,0 +1,51 @@
+---
+source: tests/model_reading.rs
+expression: read_all(files).await
+---
+version
+{"parser_version":1,"slicer":{"name":"PrusaSlicer","version":"2.8.1+win64"},"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}
+
+v
+{"parser_version":1,"slicer":{"name":"Some Slicer","version":"1.2"},"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}
+
+several numbers
+{"parser_version":1,"slicer":{"name":"My-3D-Slicer-4 beta","version":null},"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}
+
+another version
+{"parser_version":1,"slicer":{"name":"Slicer-1","version":"2-3"},"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}
+
+no version
+{"parser_version":1,"slicer":{"name":"SomeSlicer","version":null},"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}
+
+spaces
+{"parser_version":1,"slicer":{"name":"Slic3r","version":"1.3"},"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}
+
+two lines
+{"parser_version":1,"slicer":{"name":"one\ntwo-3","version":null},"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}
+
+nothing
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}
+
+other signs
+{"parser_version":1,"slicer":{"name":"A & B A<&","version":"1"},"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}
+
+with an element
+{"parser_version":1,"slicer":{"name":"Slicer","version":null},"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}
+
+only a header
+{"parser_version":1,"slicer":{"name":"BambuStudio","version":"02.09.01.70"},"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["Not sliced: no grams or time in this file.","Couldn't read the parts list.","Couldn't read the filament list."]}
+
+the header says Orca
+{"parser_version":1,"slicer":{"name":"OrcaSlicer","version":"2.5.2"},"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["Not sliced: no grams or time in this file.","Couldn't read the parts list.","Couldn't read the filament list."]}
+
+the model says Orca
+{"parser_version":1,"slicer":{"name":"OrcaSlicer","version":"2.4"},"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["Not sliced: no grams or time in this file.","Couldn't read the parts list.","Couldn't read the filament list."]}
+
+nobody
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["Not sliced: no grams or time in this file.","Couldn't read the parts list.","Couldn't read the filament list."]}
+
+the last
+{"parser_version":1,"slicer":{"name":"B","version":"2"},"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}
+
+deeper
+{"parser_version":1,"slicer":null,"sliced":false,"plates":[],"model_filaments":[],"parts":[],"warnings":["This file has no slicer details: only its objects are shown."]}

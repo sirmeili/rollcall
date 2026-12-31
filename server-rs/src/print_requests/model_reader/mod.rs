@@ -33,6 +33,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
+pub use self::archive::{Archive, NoArchive};
 #[cfg(test)]
 use self::limits::LONGEST;
 use self::limits::{Limits, MOST_FILAMENTS, Unreadable};
@@ -40,7 +41,6 @@ use self::model::Model;
 use self::model_settings::SettingsPlate;
 use self::project_settings::ProjectFilaments;
 use self::slice_info::{SliceInfo, SlicedPlate};
-pub use self::archive::{Archive, NoArchive};
 use super::model_details::{ModelDetails, ModelFilament, Part, Plate, Slicer};
 use crate::clock::Clock;
 

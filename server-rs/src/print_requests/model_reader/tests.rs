@@ -17,8 +17,7 @@ use super::limits::{
 };
 use super::*;
 
-pub const BAMBU: &str =
-    r#"<model><metadata name="Application">BambuStudio-2.1</metadata></model>"#;
+pub const BAMBU: &str = r#"<model><metadata name="Application">BambuStudio-2.1</metadata></model>"#;
 
 /// A clock that moves on by `step` each time somebody looks at it.
 pub struct Steps {
@@ -86,7 +85,8 @@ fn reading_stops_when_the_time_is_up(#[case] step: Duration, #[case] expected: b
 /// The model was read in time, so what it says stays. The rest is left out, also what is small.
 #[test]
 fn what_was_read_in_time_is_shown() {
-    let plate = r#"<plate><metadata key="prediction" value="1"/><filament id="1" used_g="1"/></plate>"#;
+    let plate =
+        r#"<plate><metadata key="prediction" value="1"/><filament id="1" used_g="1"/></plate>"#;
     let long = format!("<config>{plate}{}</config>", "<a/>".repeat(500_000));
     let file = zipped(&[
         (MODEL, BAMBU),
@@ -119,7 +119,8 @@ fn an_entry_unpacks_to_no_more_than_it_may() {
 
 #[test]
 fn a_config_may_have_20_mb() {
-    let plate = r#"<plate><metadata key="prediction" value="1"/><filament id="1" used_g="1"/></plate>"#;
+    let plate =
+        r#"<plate><metadata key="prediction" value="1"/><filament id="1" used_g="1"/></plate>"#;
     let config = |length: usize| {
         let start = format!("<config>{plate}");
         let end = "</config>";
@@ -180,8 +181,14 @@ fn few_namespaces_may_be_declared() {
         model + "/>"
     };
     // Two are always there, and one more is that there is none.
-    assert!(!is_unreadable(&found(&[(MODEL, &model(MOST_NAMESPACES - 3))])));
-    assert!(is_unreadable(&found(&[(MODEL, &model(MOST_NAMESPACES + 1))])));
+    assert!(!is_unreadable(&found(&[(
+        MODEL,
+        &model(MOST_NAMESPACES - 3)
+    )])));
+    assert!(is_unreadable(&found(&[(
+        MODEL,
+        &model(MOST_NAMESPACES + 1)
+    )])));
 }
 
 /// An object can be printed many times, so a short file could make a very long list.
@@ -242,15 +249,28 @@ fn a_projects_lists_can_have_anything_in_them() {
         r#"{{"filament_type": [1], "filament_colour": [{{"a": [1]}}, "123456"],
             "other": [null, true, -1, 1.5], "filament_type": [[["x"]], {long} "PLA"]}}"#
     );
-    let entries = [(MODEL, BAMBU), (SLICE_INFO, sliced), (PROJECT_SETTINGS, &project)];
+    let entries = [
+        (MODEL, BAMBU),
+        (SLICE_INFO, sliced),
+        (PROJECT_SETTINGS, &project),
+    ];
     let filaments = found(&entries).model_filaments;
-    let said = filaments.iter().map(|it| (it.material.as_deref(), it.color.as_deref()));
+    let said = filaments
+        .iter()
+        .map(|it| (it.material.as_deref(), it.color.as_deref()));
     let said: Vec<_> = said.collect();
-    assert_eq!(said, [(None, None), (Some("PLA"), Some("123456")), (None, None)]);
+    assert_eq!(
+        said,
+        [(None, None), (Some("PLA"), Some("123456")), (None, None)]
+    );
 
     for value in ["null", "true", "-1", "1", "1.5", "\"x\"", "{\"a\": 1}"] {
         let project = format!(r#"{{"filament_type": {value}}}"#);
-        let entries = [(MODEL, BAMBU), (SLICE_INFO, sliced), (PROJECT_SETTINGS, &project)];
+        let entries = [
+            (MODEL, BAMBU),
+            (SLICE_INFO, sliced),
+            (PROJECT_SETTINGS, &project),
+        ];
         assert_eq!(found(&entries).model_filaments[0].material, None);
     }
 }
@@ -319,7 +339,8 @@ fn with_notes(zip: &[u8], name: &str, notes: &[u8]) -> Vec<u8> {
     let (rest, end) = zip.split_at(zip.len() - 22);
     let directory = rest.len() - 46 - name.len();
     let mut zip = rest.to_vec();
-    zip[directory + 30..directory + 32].copy_from_slice(&u16::try_from(notes.len()).unwrap().to_le_bytes());
+    zip[directory + 30..directory + 32]
+        .copy_from_slice(&u16::try_from(notes.len()).unwrap().to_le_bytes());
     zip.extend(notes);
     let mut end = end.to_vec();
     let size = u32::try_from(46 + name.len() + notes.len()).unwrap();
@@ -352,7 +373,10 @@ fn an_entry_can_have_its_name_in_the_notes() {
     assert_eq!(named(2, b"a", b"3D/3dmodel.model"), Ok(false));
     assert_eq!(named(1, b"a", b""), Ok(false));
     assert_eq!(named(1, b"a", b"\xFF"), Err(NoArchive::Broken));
-    assert_eq!(kind(with_notes(&zip, "a", &note(0x7075, b"\x01"))), Err(NoArchive::Broken));
+    assert_eq!(
+        kind(with_notes(&zip, "a", &note(0x7075, b"\x01"))),
+        Err(NoArchive::Broken)
+    );
 }
 
 #[test]
@@ -381,5 +405,8 @@ fn entries_that_overlap_arent_read() {
     // The directory says that the second entry starts inside the first.
     let last = zip.len() - 22 - 5 - 46;
     zip[last + 42..last + 46].copy_from_slice(&50_u32.to_le_bytes());
-    assert!(is_unreadable(&read_details(Cursor::new(zip), &Steps::none())));
+    assert!(is_unreadable(&read_details(
+        Cursor::new(zip),
+        &Steps::none()
+    )));
 }

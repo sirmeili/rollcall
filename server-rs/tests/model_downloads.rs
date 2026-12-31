@@ -130,7 +130,7 @@ async fn several_parts_come_together() {
 async fn a_large_file_arrives_whole() {
     let desk = Desk::new().await;
     // 95 MB, and a little less.
-    let mut content = binary_stl("big", 1_992_294);
+    let mut content = binary_stl("big", 1_992_000);
     for (number, place) in content.chunks_mut(4096).enumerate() {
         place[0] = u8::try_from(number % 128).unwrap();
     }

@@ -63,9 +63,11 @@ async fn a_real_file_is_read(#[case] name: &str) {
     let details = desk.details(real(name)).await;
     // With what is in stock that looks like each filament.
     assert_json_snapshot!(name, details);
-    // As they are kept, without that.
+    // As they are kept, without that. The file's name is another one on every run.
+    desk.sql("UPDATE request_upload SET stored_name = 'file'")
+        .await;
     assert_snapshot!(
-        format!("{name}, stored"),
+        format!("{name}-stored"),
         desk.shelf.stored(&["request_upload"]).await
     );
 }
@@ -347,7 +349,7 @@ async fn a_config_that_cant_be_read_is_left_out() {
         assert_eq!(details["parts"][0]["name"], "box.stl", "{what}");
         slice_info = details;
     }
-    assert_json_snapshot!("without estimates", slice_info);
+    assert_json_snapshot!("without-estimates", slice_info);
 
     let deep = "[".repeat(100_000);
     for project in [

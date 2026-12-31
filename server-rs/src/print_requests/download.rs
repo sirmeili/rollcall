@@ -48,7 +48,9 @@ pub async fn download(
 
     let name = request.file_name.as_deref().filter(|name| !name.is_empty());
     let disposition = content_disposition(name.unwrap_or("model"), "attachment");
-    let path = request.file_stored_name.map(|name| files::path(&app, &name));
+    let path = request
+        .file_stored_name
+        .map(|name| files::path(&app, &name));
     let open = move || path.map(Stored::open).transpose().map(Option::flatten);
     let stored = spawn_blocking(open).await.map_err(|error| failed(&error))?;
     let stored = stored.map_err(|error| failed(&error))?;
@@ -99,7 +101,10 @@ impl Stored {
         // started before an update.
         let seconds = changed.duration_since(UNIX_EPOCH).unwrap_or_default();
         let seconds = seconds.as_secs_f64();
-        let tag = hash(MessageDigest::md5(), format!("{seconds:?}-{size}").as_bytes())?;
+        let tag = hash(
+            MessageDigest::md5(),
+            format!("{seconds:?}-{size}").as_bytes(),
+        )?;
         Ok(Some(Self {
             file,
             size,

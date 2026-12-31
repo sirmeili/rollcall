@@ -69,6 +69,9 @@ async fn a_3mf_and_both_kinds_of_stl_are_kept() {
         assert!(stored.len() == 32 && stored.bytes().all(|c| c.is_ascii_hexdigit()));
         assert_eq!(fs::read(desk.files().join(stored)).unwrap(), content);
     }
+    // They are other ones on every run.
+    desk.sql("UPDATE request_upload SET stored_name = 'file ' || rowid")
+        .await;
     assert_snapshot!(said + &desk.shelf.stored(&["request_upload"]).await);
 }
 

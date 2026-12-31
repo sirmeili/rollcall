@@ -33,7 +33,11 @@ use crate::forward::forward;
 use crate::health::get_health;
 use crate::inventory::{get_inventory, get_product};
 use crate::mail::{MailSender, get_status, send_test_email};
-use crate::print_requests::{add_hold, change_hold, change_priority, count_requests, download, edit, get_request, list_requests, mark_next_to_print, move_request, remove_hold, set_grams, set_job_count, submit, upload};
+use crate::print_requests::{
+    add_hold, change_hold, change_priority, count_requests, download, edit, get_request,
+    list_requests, mark_next_to_print, move_request, remove_hold, set_grams, set_job_count, submit,
+    upload,
+};
 use crate::products::{add_product, list_products, update_product};
 use crate::push::{PushSender, VapidKeys, get_config, register, remove, send_test};
 use crate::review::get_review;

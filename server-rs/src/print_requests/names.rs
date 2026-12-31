@@ -44,7 +44,10 @@ pub fn content_disposition(name: &str, kind: &str) -> String {
         .remove(b'-')
         .remove(b'~');
     let is_safe = |c: char| c.is_ascii() && c != '"' && c != '\\';
-    let ascii: String = name.chars().map(|c| if is_safe(c) { c } else { '_' }).collect();
+    let ascii: String = name
+        .chars()
+        .map(|c| if is_safe(c) { c } else { '_' })
+        .collect();
     let encoded = utf8_percent_encode(name, PLAIN);
     format!("{kind}; filename=\"{ascii}\"; filename*=UTF-8''{encoded}")
 }

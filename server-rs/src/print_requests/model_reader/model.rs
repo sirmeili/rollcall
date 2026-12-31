@@ -4,9 +4,9 @@
 use std::collections::HashMap;
 use std::io::{Read, Seek};
 
+use super::elements::{Piece, Xml};
 use super::limits::{LARGEST_MODEL, Limits, Unreadable};
 use super::values::text;
-use super::elements::{Piece, Xml};
 use super::{Archive, MODEL};
 
 #[derive(Default)]
