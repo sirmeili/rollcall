@@ -3,7 +3,7 @@
 
 import { session } from "#lib/auth/session.svelte.ts";
 
-/** The highest price the server takes, in minor units (server/src/rollcall/services/prices.py). */
+/** The highest price the server takes, in minor units (server-rs/src/values.rs). */
 export const MAX_PRICE_MINOR = 10_000_000;
 
 const DEFAULT_CURRENCY = "USD";

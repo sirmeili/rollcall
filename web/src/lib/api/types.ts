@@ -52,7 +52,7 @@ export interface NotificationSetting extends NotificationChoice {
   default: boolean;
 }
 
-/** Response bodies from server/src/rollcall/api/read_schemas.py. */
+/** Response bodies from server-rs/src/ and server/src/rollcall/api/read_schemas.py. */
 
 export interface Page<T> {
   items: T[];

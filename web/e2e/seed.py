@@ -1,6 +1,8 @@
 """Fill the end-to-end test database, which the front door has made, with one user per role and a
 little stock.
 
+The stock is written as plain rows: the Rust front door has the rules that would make them.
+
 Run with the server's environment: uv run --project ../server python e2e/seed.py <db-url>
 """
 
@@ -10,11 +12,9 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy.orm import Session
 
 from rollcall.db.engine import create_db_engine, create_session_factory
-from rollcall.db.models import Printer, PrinterSlot, Product, Spool
-from rollcall.domain.enums import EventSource, EventType, Role
+from rollcall.db.models import Event, Printer, PrinterSlot, Product, Spool
+from rollcall.domain.enums import EventSource, EventType, Role, SpoolState
 from rollcall.services.accounts import create_user
-from rollcall.services.edits import add_placeholder, record_action
-from rollcall.services.events import append_event
 
 PASSWORD = "e2e password 123"  # noqa: S105 - test value for a throwaway database
 
@@ -37,15 +37,54 @@ def add_stock(session: Session) -> None:
         display_name="Dark Gray PETG HF",
         provisional=True,
     )
-    sealed = add_placeholder(session, black, start, user_id=None, location="Shelf A")
-    append_event(
-        session, sealed, EventType.RECEIVED, EventSource.UI, start + timedelta(days=2), flag=True
-    )
-    opened = add_placeholder(session, black, start, user_id=None, location="AMS slot 1")
-    record_action(session, opened, EventType.OPENED, start + timedelta(days=1), user_id=None)
+    sealed = add_spool(session, black, start, location="Shelf A")
+    add_event(session, sealed, EventType.RECEIVED, start + timedelta(days=2), flagged=True)
+    opened = add_spool(session, black, start, location="AMS slot 1")
+    open_spool(session, opened, start + timedelta(days=1))
     opened.remaining_pct = 12
-    add_placeholder(session, petg, start, user_id=None, location="Shelf B")
+    add_spool(session, petg, start, location="Shelf B")
     add_printer(session, opened, add_likely_empty(session, start))
+
+
+def add_spool(
+    session: Session, product: Product, received_at: datetime, location: str | None = None
+) -> Spool:
+    """A full, sealed spool."""
+    spool = Spool(
+        product=product,
+        state=SpoolState.SEALED,
+        received_at=received_at,
+        net_weight_g=1000,
+        grams_left_g=1000,
+        location=location,
+        arrival_counted=True,
+    )
+    session.add(spool)
+    session.flush()  # Spools are numbered in the order they are added.
+    add_event(session, spool, EventType.RECEIVED, received_at)
+    return spool
+
+
+def open_spool(session: Session, spool: Spool, opened_at: datetime) -> None:
+    spool.state = SpoolState.OPEN
+    spool.opened_at = opened_at
+    add_event(session, spool, EventType.OPENED, opened_at)
+
+
+def add_event(
+    session: Session, spool: Spool, action: EventType, when: datetime, *, flagged: bool = False
+) -> None:
+    session.add(
+        Event(
+            spool=spool,
+            type=action,
+            source=EventSource.UI,
+            occurred_at=when,
+            flagged=flagged,
+            payload_json=None,  # Stored as JSON's null, as the server does.
+        )
+    )
+    session.flush()
 
 
 def add_likely_empty(session: Session, start: datetime) -> Spool:
@@ -57,8 +96,8 @@ def add_likely_empty(session: Session, start: datetime) -> Spool:
         color_rgba="FFFFFFFF",
         display_name="White PLA Basic",
     )
-    spool = add_placeholder(session, white, start, user_id=None, location=None)
-    record_action(session, spool, EventType.OPENED, start + timedelta(days=3), user_id=None)
+    spool = add_spool(session, white, start)
+    open_spool(session, spool, start + timedelta(days=3))
     spool.remaining_pct = 0
     return spool
 
