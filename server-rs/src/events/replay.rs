@@ -3,8 +3,6 @@
 //! The state is worked out anew from all of the spool's events, in the order in which they
 //! happened. An event that doesn't fit, such as opening an empty spool, is never refused. It is
 //! flagged, for a person to look at.
-//!
-//! The Python server has the same rules in `domain/state.py`. A change to one is made in both.
 
 use serde::{Deserialize, Serialize};
 
@@ -43,7 +41,7 @@ impl State {
 }
 
 /// What the replay needs of an event.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct Happened {
     pub action: Action,
     pub at: Given,
@@ -145,6 +143,68 @@ fn apply(spool: &mut Projection, event: &Happened) -> Outcome {
             } else {
                 Outcome::Flagged
             }
+        }
+    }
+}
+
+/// What holds for any history, not just the examples in tests/.
+#[cfg(test)]
+mod tests {
+    use proptest::collection::vec;
+    use proptest::prelude::*;
+    use speedate::DateTime;
+
+    use super::*;
+    use crate::times::Time;
+
+    /// Events, one minute or more after another.
+    fn histories() -> impl Strategy<Value = Vec<Happened>> {
+        let action = prop_oneof![
+            Just(Action::Received),
+            Just(Action::Opened),
+            Just(Action::Empty)
+        ];
+        vec((action, 1..10_000_i64, any::<bool>()), 0..12).prop_map(|events| {
+            let mut minutes = 0;
+            events
+                .into_iter()
+                .map(|(action, later, by_hand)| {
+                    minutes += later;
+                    let at = DateTime::from_timestamp(1_767_225_600 + minutes * 60, 0).unwrap();
+                    let at = Given::read(&at).unwrap();
+                    Happened {
+                        action,
+                        at,
+                        by_hand,
+                    }
+                })
+                .collect()
+        })
+    }
+
+    proptest! {
+        #[test]
+        fn the_dates_match_the_state(events in histories()) {
+            let (spool, steps) = replay(&events);
+
+            prop_assert_eq!(steps.len(), events.len());
+            let dates = [spool.received_at, spool.opened_at, spool.emptied_at];
+            let expected = match spool.state {
+                None => [false, false, false],
+                Some(State::Sealed) => [true, false, false],
+                Some(State::Open) => [true, true, false],
+                Some(State::Empty) => [true, true, true],
+            };
+            prop_assert_eq!(dates.map(|date| date.is_some()), expected);
+        }
+
+        #[test]
+        fn the_dates_never_go_backwards(events in histories()) {
+            let (spool, _) = replay(&events);
+
+            let dates = [spool.received_at, spool.opened_at, spool.emptied_at];
+            let dates: Vec<Time> = dates.iter().flatten().map(|date| date.time).collect();
+            prop_assert!(dates.is_sorted());
         }
     }
 }
