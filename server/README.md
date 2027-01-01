@@ -2,7 +2,7 @@
 
 The FastAPI server for RollCall, and the Docker image it ships in. See the [repository README](../README.md) for the project overview.
 
-The server is moving to Rust, one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)). In the image, a Rust front door runs it as its child process, brings the database up to date before that, and answers health, scans, changes to spools and products, the stock, Activity, Review and Stats pages, print requests, their print jobs and collections, the Printer page's list of print jobs, sign-in, users, machine tokens, scanners, phones, settings and the test email itself: see [server-rs/README.md](../server-rs/README.md).
+The server is moving to Rust, one part at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)). In the image, a Rust front door answers every request and runs this server as its child process, for what is left here: the nightly backups, and telling Admins when one fails. See [server-rs/README.md](../server-rs/README.md).
 
 ## Development
 
@@ -17,9 +17,9 @@ uv run pytest                  # Run tests with the 90% coverage gate
 
 Inner loop, with coverage off: `uv run pytest <test files> --no-cov`.
 
-Changed-file coverage, without the 90% gate: `uv run pytest <test files> -o addopts="" --cov=<module> --cov-branch --cov-report=term-missing`, with one `--cov` per changed module (for example `--cov=rollcall.net`). Clearing `addopts` stops `pyproject.toml` from measuring the whole package.
+Changed-file coverage, without the 90% gate: `uv run pytest <test files> -o addopts="" --cov=<module> --cov-branch --cov-report=term-missing`, with one `--cov` per changed module (for example `--cov=rollcall.services.backup`). Clearing `addopts` stops `pyproject.toml` from measuring the whole package.
 
-Run the Python server alone, with live reload: `uv run uvicorn rollcall.main:create_app --factory --reload`. It needs a database that is already made (Migrations, below); [Run it](#run-it) has the settings it needs, and how to run the whole server, with the routes that have moved to Rust.
+Run the Python server alone, with live reload: `uv run uvicorn rollcall.main:create_app --factory --reload`. It needs a database that is already made (Migrations, below); [Run it](#run-it) has the settings it needs, and how to run the whole server.
 
 **Migrations.** The front door keeps the database's tables, with the migrations in `server-rs/migrations/` ([server-rs/README.md](../server-rs/README.md#migrations)). The tests here make their databases from those too, and check that `db/models.py` matches them. This server only checks, when it starts, that the database is ready, and stops if it isn't. The Alembic migrations in `src/rollcall/migrations/` are frozen as release 1.4.0 left them: never add or change one. They are kept for the tests, and to make a database for running the Python server alone where the front door doesn't run, such as on Windows: `uv run alembic upgrade head`.
 
@@ -55,7 +55,7 @@ $env:ADMIN_TOKEN = "choose-a-long-random-value"
 sh ../server-rs/dev/run.sh --listen 127.0.0.1:8000
 ```
 
-This is the whole server: the front door, which needs Rust and Linux, with the Python server behind it. On Windows, run it in a container ([server-rs/README.md](../server-rs/README.md#on-windows)). The Python server also runs alone, anywhere, on a database already made ([Development](#development), Migrations), with `uv run uvicorn rollcall.main:create_app --factory`, but without what has moved to Rust: health, the stock, Activity, Review and Stats pages' reads, signing in, first-start setup, users, machine tokens, the web app and the API docs.
+This is the whole server: the front door, which needs Rust and Linux, with the Python server behind it. On Windows, run it in a container ([server-rs/README.md](../server-rs/README.md#on-windows)). The Python server also runs alone, anywhere, on a database already made ([Development](#development), Migrations), with `uv run uvicorn rollcall.main:create_app --factory`, but all it does then is make the nightly backups.
 
 This listens on `127.0.0.1` only, so other machines cannot reach it. For scanners and the phone app, which connect over the LAN, listen on every address:
 
@@ -125,7 +125,7 @@ On the server, run `docker compose exec rollcall rc-admin reparse-model-files`. 
 
 ## Catalog
 
-The [front door](../server-rs/README.md) downloads the catalog, links products to it and answers its routes. This server only reads it, from the database, for print requests and the MCP tools.
+The [front door](../server-rs/README.md) downloads the catalog, links products to it and answers its routes.
 
 The server keeps a local **catalog** of Bambu Lab's colors, copied from the Open Filament Database (OFDB, MIT license), and a copy of BambuStudio's color code list (AGPL-3.0, downloaded, never stored in this repo), for the Catalog page (`GET /api/v1/catalog`, any signed-in user). The Settings page's Catalog card (Admin) sets the schedule, the similarity cutoff and the Store address, shows each source's last successful sync, last attempt and its result, and OFDB's dataset version (`GET /api/v1/catalog/sync`), and has **Refresh now** (`POST /api/v1/catalog/sync`).
 
@@ -152,7 +152,7 @@ $env:FORWARDED_ALLOW_IPS = "192.168.1.5"   # the proxy
 $env:TRUSTED_NETWORKS = "192.168.1.0/24"   # optional: narrow the LAN
 ```
 
-Behind the [front door](../server-rs/README.md), `src/rollcall/front_door.py` applies uvicorn's rule for this variable, and the front door the same one for its own routes. Clients coming through the proxy from the internet can sign in and use the web app, but bearer tokens, scanner routes and the API docs are refused for them. Forward only the web app and `/api/v1` from the proxy anyway.
+Clients coming through the proxy from the internet can sign in and use the web app, but bearer tokens, scanner routes and the API docs are refused for them. Forward only the web app and `/api/v1` from the proxy anyway.
 
 ## Machine tokens
 
@@ -170,7 +170,7 @@ Give each script its own token with the lowest role that does the job, so one ca
 
 ## Connect an agent (MCP)
 
-Agents such as Claude Code reach RollCall through its MCP server at `/mcp` (stateless Streamable HTTP), in the same app as the REST API and always on. Make the agent its own machine token as above, with the lowest role that does the job (Viewer to only ask), then add the server to the agent from a computer on the LAN:
+Agents such as Claude Code reach RollCall through its MCP server at `/mcp` (stateless Streamable HTTP), in the same program as the REST API and always on. Make the agent its own machine token as above, with the lowest role that does the job (Viewer to only ask), then add the server to the agent from a computer on the LAN:
 
 ```powershell
 claude mcp add --transport http rollcall http://rollcall.lan:8000/mcp --header "Authorization: Bearer $env:RC_MACHINE_TOKEN"
@@ -195,7 +195,7 @@ claude mcp add --transport http rollcall http://rollcall.lan:8000/mcp --header "
 
 An Editor or Admin machine token moves requests and changes holds as a person of its role does, recorded under its name, over REST as over MCP (ADR-0028). `from_status` is the request status the request was in when read; the change is refused if it has moved on.
 
-To add a tool, write a `Tool` in `src/rollcall/mcp_server/` beside its area's others: its `run` makes the REST route's call, `result` is the route's response model and `role` the role the route needs. Then add it to `TOOLS` in `tools.py`.
+To add a tool, see [server-rs/README.md](../server-rs/README.md#mcp-tools).
 
 ## Register a scanner
 

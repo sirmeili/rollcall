@@ -1,12 +1,11 @@
-"""Helpers for the request email tests: email set up, and the emails the server sent."""
+"""Helpers for the email tests: email set up, and the emails the server sent."""
 
 import time
 from email.message import EmailMessage
 
-from api_helpers import choose, save_settings
+from api_helpers import Person, choose, save_settings
 from fake_outbox import FakeOutbox
 from fastapi import FastAPI
-from fastapi.testclient import TestClient
 
 from rollcall.mail.message import Email
 
@@ -20,9 +19,9 @@ SETUP = {
 _MARKER = Email(to="marker@example.invalid", subject="marker", text="marker\n", html="marker")
 
 
-def email_on(client: TestClient, **values: str) -> None:
+def email_on(app: FastAPI, **values: str) -> None:
     """Save the email settings: a host, a from address and the public URL, unless changed."""
-    save_settings(client, {**SETUP, **values})
+    save_settings(app, {**SETUP, **values})
 
 
 def sent(app: FastAPI, outbox: FakeOutbox, timeout: float = 5.0) -> list[EmailMessage]:
@@ -37,6 +36,6 @@ def sent(app: FastAPI, outbox: FakeOutbox, timeout: float = 5.0) -> list[EmailMe
     return found
 
 
-def notify(user: TestClient, kind: str, on: bool) -> None:
-    """The signed-in user chooses whether to get `kind` by email."""
+def notify(user: Person, kind: str, on: bool) -> None:
+    """The user chooses whether to get `kind` by email."""
     choose(user, kind, "email", on)

@@ -6,14 +6,7 @@ import json
 import time
 
 import pytest
-from api_helpers import (
-    ADMIN_TOKEN,
-    BASE_URL,
-    LAN_CLIENT,
-    save_settings,
-    set_up_phone,
-    signed_in,
-)
+from api_helpers import Person, backup_fails, person, save_settings, set_up_phone
 from fake_push_outbox import (
     FCM,
     FIREBASE,
@@ -27,36 +20,34 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from phone_helpers import pushed, register_phone, send_now
 from pydantic import SecretStr
-from request_helpers import person, submitted
 
 from rollcall.config import Settings
 from rollcall.domain.enums import Role
 from rollcall.main import create_app
 from rollcall.push.messages import Outcome, Result
 
-TITLE = "Lithophane lamp shade"
 SEND_URL = f"{FCM}rollcall-test/messages:send"
 
 
 @pytest.fixture
-def account(client: TestClient) -> ServiceAccount:
+def account(app: FastAPI) -> ServiceAccount:
     """Firebase set up on the Settings page."""
     account = service_account()
-    save_settings(client, {**FIREBASE, "firebase_service_account": account.json})
+    save_settings(app, {**FIREBASE, "firebase_service_account": account.json})
     return account
 
 
-def fcm_phone(user: TestClient, token: str = "fcm-token_abc:123-XYZ") -> FcmPhone:  # noqa: S107
+def fcm_phone(user: Person, token: str = "fcm-token_abc:123-XYZ") -> FcmPhone:  # noqa: S107
     phone = FcmPhone(token)
-    phone.device_id = set_up_phone(user)["id"]
-    register_phone(user.app, phone)  # type: ignore[arg-type]
+    phone.device_id = set_up_phone(user)
+    register_phone(user.app, phone)
     return phone
 
 
 def test_a_phone_with_an_fcm_token_is_sent_a_notification(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox, account: ServiceAccount
+    app: FastAPI, pushes: FakePushOutbox, account: ServiceAccount
 ) -> None:
-    user = signed_in(app, Role.VIEWER)
+    user = person(app, "vic", Role.VIEWER)
     phone = fcm_phone(user)
 
     assert send_now(app, phone.device_id).outcome == Outcome.SENT
@@ -80,9 +71,9 @@ def test_a_phone_with_an_fcm_token_is_sent_a_notification(
 
 
 def test_the_access_token_is_asked_for_with_the_service_account_key(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox, account: ServiceAccount
+    app: FastAPI, pushes: FakePushOutbox, account: ServiceAccount
 ) -> None:
-    user = signed_in(app, Role.VIEWER)
+    user = person(app, "vic", Role.VIEWER)
     phone = fcm_phone(user)
 
     send_now(app, phone.device_id)
@@ -96,59 +87,55 @@ def test_the_access_token_is_asked_for_with_the_service_account_key(
 
 
 def test_the_access_token_is_kept_until_it_nearly_expires(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox, account: ServiceAccount
+    app: FastAPI, pushes: FakePushOutbox, account: ServiceAccount
 ) -> None:
-    frank = person(app, "frank", Role.ADMIN, requester=False)
+    frank = person(app, "frank", Role.ADMIN)
     fcm_phone(frank)
-    sam = person(app, "sam")
 
-    submitted(sam, title=TITLE)
-    submitted(sam, title="Again")
+    backup_fails(app)
+    backup_fails(app)
     pushed(app, pushes)
 
     assert len(pushes.assertions) == 1
 
 
 def test_a_notification_reaches_an_fcm_phone_with_the_web_push_payload(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox, account: ServiceAccount
+    app: FastAPI, pushes: FakePushOutbox, account: ServiceAccount
 ) -> None:
-    frank = person(app, "frank", Role.ADMIN, requester=False)
+    frank = person(app, "frank", Role.ADMIN)
     phone = fcm_phone(frank)
 
-    request_id = submitted(person(app, "sam"), title=TITLE)["id"]
+    backup_fails(app)
 
     assert phone.data(pushed(app, pushes)) == [
         {
-            "kind": "new_request",
-            "title": f"New print request from sam: {TITLE}",
-            "text": f'sam submitted a new print request: "{TITLE}".',
-            "path": f"/requests/{request_id}",
+            "kind": "backup_failed",
+            "title": "Backup failed",
+            "text": "Last night's backup failed: the disk is full.",
+            "path": "/settings",
         }
     ]
 
 
 def test_an_unregistered_token_is_dropped_at_once(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox, account: ServiceAccount
+    app: FastAPI, pushes: FakePushOutbox, account: ServiceAccount
 ) -> None:
-    frank = person(app, "frank", Role.ADMIN, requester=False)
+    frank = person(app, "frank", Role.ADMIN)
     fcm_phone(frank)
-    sam = person(app, "sam")
     # FCM answers 404 (UNREGISTERED) for a token whose app was uninstalled.
     pushes.answer(404)
-    submitted(sam, title=TITLE)
+    backup_fails(app)
     assert pushed(app, pushes) == []
     attempts = pushes.attempts
 
-    submitted(sam, title="Again")
+    backup_fails(app)
     pushed(app, pushes)
 
     assert pushes.attempts == attempts
 
 
-def test_without_firebase_an_fcm_phone_gets_nothing(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox
-) -> None:
-    phone = fcm_phone(signed_in(app, Role.VIEWER))
+def test_without_firebase_an_fcm_phone_gets_nothing(app: FastAPI, pushes: FakePushOutbox) -> None:
+    phone = fcm_phone(person(app, "vic", Role.VIEWER))
 
     result = send_now(app, phone.device_id)
 
@@ -159,23 +146,22 @@ def test_without_firebase_an_fcm_phone_gets_nothing(
 def test_a_bad_key_from_env_leaves_firebase_off(db_url: str, pushes: FakePushOutbox) -> None:
     settings = Settings(
         database_url=db_url,
-        admin_token=ADMIN_TOKEN,
         **FIREBASE,
         firebase_service_account=SecretStr('{"type": "service_account"}'),
         _env_file=None,
     )
     app = create_app(settings, push_transport=pushes)
-    with TestClient(app, base_url=BASE_URL, client=LAN_CLIENT):
-        phone = fcm_phone(signed_in(app, Role.VIEWER))
+    with TestClient(app):
+        phone = fcm_phone(person(app, "vic", Role.VIEWER))
 
         assert send_now(app, phone.device_id).outcome == Outcome.NOWHERE
     assert pushes.attempts == 0
 
 
 def test_a_refused_key_is_a_failure_that_never_repeats_google(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox, account: ServiceAccount
+    app: FastAPI, pushes: FakePushOutbox, account: ServiceAccount
 ) -> None:
-    user = signed_in(app, Role.VIEWER)
+    user = person(app, "vic", Role.VIEWER)
     phone = fcm_phone(user)
     pushes.refuse_tokens()
 

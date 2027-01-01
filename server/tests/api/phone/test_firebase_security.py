@@ -5,12 +5,10 @@ logged. The settings themselves are the front door's (`server-rs/tests/settings.
 import logging
 
 import pytest
-from api_helpers import save_settings, set_up_phone
+from api_helpers import backup_fails, person, save_settings, set_up_phone
 from fake_push_outbox import FIREBASE, FakePushOutbox, FcmPhone, service_account
 from fastapi import FastAPI
-from fastapi.testclient import TestClient
 from phone_helpers import pushed, register_phone
-from request_helpers import person, submitted
 
 from rollcall.app_settings.crypto import SecretBox, Unreadable, new_key_text, parse_key
 from rollcall.db.models import Setting
@@ -19,9 +17,9 @@ from rollcall.domain.enums import Role
 KEY = "firebase_service_account"
 
 
-def _set_up(client: TestClient) -> str:
+def _set_up(app: FastAPI) -> str:
     key = service_account().json
-    save_settings(client, {**FIREBASE, KEY: key})
+    save_settings(app, {**FIREBASE, KEY: key})
     return key
 
 
@@ -31,16 +29,16 @@ def _pem_body(key: str) -> str:
 
 
 def test_the_key_is_never_logged(
-    app: FastAPI, client: TestClient, pushes: FakePushOutbox, caplog: pytest.LogCaptureFixture
+    app: FastAPI, pushes: FakePushOutbox, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG)
-    key = _set_up(client)
-    frank = person(app, "frank", Role.ADMIN, requester=False)
+    key = _set_up(app)
+    frank = person(app, "frank", Role.ADMIN)
     phone = FcmPhone()
-    phone.device_id = set_up_phone(frank)["id"]
+    phone.device_id = set_up_phone(frank)
     register_phone(app, phone)
 
-    submitted(person(app, "sam"), title="Lamp")
+    backup_fails(app)
     assert len(pushed(app, pushes)) == 1
 
     secret = _pem_body(key)
@@ -49,10 +47,8 @@ def test_the_key_is_never_logged(
         assert text not in caplog.text
 
 
-def test_the_key_is_stored_sealed_and_unreadable_without_the_settings_key(
-    app: FastAPI, client: TestClient
-) -> None:
-    key = _set_up(client)
+def test_the_key_is_stored_sealed_and_unreadable_without_the_settings_key(app: FastAPI) -> None:
+    key = _set_up(app)
     with app.state.session_factory() as session:
         stored = session.get(Setting, KEY)
 

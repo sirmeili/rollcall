@@ -1,5 +1,5 @@
 """The email channel. Every notification email has the same shape: one sentence saying what
-happened, labelled details, a link to the page it is about (built from PUBLIC_URL only) and
+happened, a link to the page it is about (built from PUBLIC_URL only) and
 the footer saying where to change notification settings. Each goes to a person told by email
 who has an address."""
 
@@ -31,7 +31,6 @@ def emails(
             user.email,
             subject=n.subject,
             sentence=n.sentence,
-            details=n.details,
             link=link(public_url, n.path),
             link_text=n.link_text,
         )
@@ -46,18 +45,12 @@ def compose(
     *,
     subject: str,
     sentence: str,
-    details: Iterable[tuple[str, str]] = (),
     link: str | None,
     link_text: str,
 ) -> Email:
-    """The sentence, the labelled details, the link and the footer, as text and HTML."""
-    details = list(details)
+    """The sentence, the link and the footer, as text and HTML."""
     text = [sentence]
     html = [f"<p>{escape(sentence)}</p>"]
-    if details:
-        text.append("\n".join(f"{label}: {value}" for label, value in details))
-        lines = (f"<strong>{escape(label)}:</strong> {escape(value)}" for label, value in details)
-        html.append(f"<p>{'<br>'.join(lines)}</p>")
     if link is not None:
         text.append(f"{link_text}: {link}")
         html.append(f'<p><a href="{escape(link)}">{escape(link_text)}</a></p>')

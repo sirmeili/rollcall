@@ -4,10 +4,9 @@ notifications, and the Web Pushes the server sent."""
 import time
 from typing import Any
 
-from api_helpers import set_up_phone
+from api_helpers import Person, saved, set_up_phone
 from fake_push_outbox import FakePushOutbox, FcmPhone, TestPhone
 from fastapi import FastAPI
-from fastapi.testclient import TestClient
 
 from rollcall.db.push_models import PushEndpoint
 from rollcall.push.messages import Push, Result
@@ -17,16 +16,15 @@ from rollcall.push.webpush import PushMessage
 
 def register_phone(app: FastAPI, phone: TestPhone | FcmPhone) -> None:
     """Register the phone for phone notifications, as the front door does."""
-    with app.state.session_factory() as session:
+    with saved(app) as session:
         session.add(PushEndpoint(device_id=phone.device_id, **phone.subscription()))
-        session.commit()
 
 
-def users_phone(user: TestClient, endpoint: str = "https://push.example.com/up/abc") -> TestPhone:
-    """Set up the signed-in user's phone and register it for phone notifications."""
+def users_phone(user: Person, endpoint: str = "https://push.example.com/up/abc") -> TestPhone:
+    """Set up the user's phone and register it for phone notifications."""
     phone = TestPhone(endpoint)
-    phone.device_id = set_up_phone(user)["id"]
-    register_phone(user.app, phone)  # type: ignore[arg-type]
+    phone.device_id = set_up_phone(user)
+    register_phone(user.app, phone)
     return phone
 
 

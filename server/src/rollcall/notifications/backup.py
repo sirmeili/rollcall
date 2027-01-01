@@ -15,7 +15,6 @@ OPEN_SETTINGS = "Open Settings"
 
 
 def backup_failed(reason: str) -> Notification:
-    """Nobody did it, so nobody is left out for having done it."""
     return Notification(
         NotificationKind.BACKUP_FAILED,
         subject=BACKUP_FAILED_SUBJECT,

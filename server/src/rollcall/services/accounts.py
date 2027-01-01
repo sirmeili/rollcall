@@ -1,16 +1,13 @@
-"""User accounts, made for tests and the browser tests' seed, and browser sessions. Signing in,
-the web app's account pages and `rc-admin` are in the Rust front door
-(`server-rs/src/accounts/`, `server-rs/src/tools/rc_admin/`)."""
+"""User accounts, made for tests and the browser tests' seed. The real ones are made by the Rust
+front door (`server-rs/src/accounts/`, `server-rs/src/tools/rc_admin/`)."""
 
-import hashlib
 import re
-from datetime import datetime, timedelta
 
 from argon2 import PasswordHasher
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from rollcall.db.models import User, UserSession
+from rollcall.db.models import User
 from rollcall.domain.enums import Role
 
 MIN_PASSWORD = 12
@@ -60,38 +57,3 @@ def create_user(
     session.add(user)
     session.flush()
     return user
-
-
-# --- Sessions ----------------------------------------------------------------------------
-
-SESSION_TOUCH_INTERVAL = timedelta(minutes=5)
-
-
-def hash_session_token(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
-
-
-def renew_session(found: UserSession, days: int, now: datetime) -> bool:
-    """Extend a session in use to `days` from now when less than half of that is left.
-    Returns whether it was renewed (the caller saves it and sends a fresh cookie)."""
-    if found.expires_at - now >= timedelta(days=days) / 2:
-        return False
-    found.expires_at = now + timedelta(days=days)
-    return True
-
-
-def find_session(session: Session, token: str, now: datetime) -> UserSession | None:
-    """The live session for a cookie value; expired ones are deleted."""
-    found = session.scalar(
-        select(UserSession).where(UserSession.token_hash == hash_session_token(token))
-    )
-    if found is None:
-        return None
-    if found.expires_at <= now or found.user.disabled_at is not None:
-        session.delete(found)
-        session.commit()
-        return None
-    if now - found.last_seen_at >= SESSION_TOUCH_INTERVAL:
-        found.last_seen_at = now
-        session.commit()
-    return found

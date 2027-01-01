@@ -1,34 +1,35 @@
 from collections.abc import Iterator
 
 import pytest
-from api_helpers import ADMIN_TOKEN, BASE_URL, LAN_CLIENT, register
+from fake_outbox import FakeOutbox
+from fake_push_outbox import FakePushOutbox
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
 
 from rollcall.config import Settings
 from rollcall.main import create_app
 
 
 @pytest.fixture
-def app(db_url: str) -> FastAPI:
-    return create_app(Settings(database_url=db_url, admin_token=ADMIN_TOKEN, _env_file=None))
+def outbox() -> FakeOutbox:
+    """Where the server's emails go instead of a mail server."""
+    return FakeOutbox()
 
 
 @pytest.fixture
-def client(app: FastAPI) -> Iterator[TestClient]:
-    """A browser or scanner on the LAN, over HTTPS (so Secure cookies are sent)."""
-    with TestClient(app, base_url=BASE_URL, client=LAN_CLIENT) as client:
-        yield client
+def pushes() -> FakePushOutbox:
+    """Where the server's phone notifications go instead of a push service."""
+    return FakePushOutbox()
 
 
 @pytest.fixture
-def db(app: FastAPI, client: TestClient) -> Iterator[Session]:
-    """A separate session for checking what the API stored."""
-    with app.state.session_factory() as session:
-        yield session
+def settings(db_url: str) -> Settings:
+    return Settings(database_url=db_url, _env_file=None)
 
 
 @pytest.fixture
-def token(client: TestClient) -> str:
-    return register(client)
+def app(settings: Settings, outbox: FakeOutbox, pushes: FakePushOutbox) -> Iterator[FastAPI]:
+    """The app, running until the test ends."""
+    app = create_app(settings, mail_transport=outbox, push_transport=pushes)
+    with TestClient(app):
+        yield app
