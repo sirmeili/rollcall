@@ -1,6 +1,6 @@
 # RollCall's front door
 
-The Rust side of the server. The program, `rollcall`, is the Docker image's entrypoint: it listens on the server's port, keeps the database's tables up to date, serves the web app and the API docs, answers the routes that have moved to Rust, and forwards the API's other requests to the Python server ([server/](../server/README.md)), which it runs as its child process. The server moves here one route group at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)); [ADR 0034](../docs/adr/0034-two-processes-behind-a-rust-front-door.md) explains the two processes and how the client's address is passed. See the [repository README](../README.md) for the project overview.
+The Rust side of the server. The program, `rollcall`, is the Docker image's entrypoint: it listens on the server's port, keeps the database's tables up to date, serves the web app and the API docs, answers the API and the MCP endpoint, and runs the Python server ([server/](../server/README.md)) as its child process, for the nightly backups. The server moves here one part at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)); [ADR 0034](../docs/adr/0034-two-processes-behind-a-rust-front-door.md) explains the two processes. See the [repository README](../README.md) for the project overview.
 
 ## Development
 
@@ -30,7 +30,7 @@ sh dev/refresh-queries.sh --check                      # The saved queries match
 cargo llvm-cov nextest --locked --fail-under-lines 90  # Run tests with the 90% coverage gate
 ```
 
-Inner loop, with coverage off: `cargo nextest run --locked <part of a test's name>`, or `--test forwarding` for one file in `tests/`. With no name it runs every test.
+Inner loop, with coverage off: `cargo nextest run --locked <part of a test's name>`, or `--test connections` for one file in `tests/`. With no name it runs every test.
 
 Changed-file coverage, without the 90% gate: `cargo llvm-cov nextest --locked --show-missing-lines`, with the same choice of tests. It lists every file; read the changed ones.
 
@@ -60,9 +60,13 @@ sqlx checks every query against the database's tables when the code is compiled.
 
 ### API docs
 
-`src/api_docs/openapi.json` describes the whole API, for the routes in both processes, and is served as it is, without its spaces. The front door also reads it to know the routes: a request for one that Rust doesn't have is forwarded, and a path that isn't in it is the web app's, or a 404.
+`src/api_docs/openapi.json` describes the whole API, and is served as it is, without its spaces.
 
-So to move a route, add it to `routes()` in `src/app.rs` and delete it in Python; the document stays as it is. `tests/api_docs.rs` fails if a route it describes is in neither process. To change what a route takes or gives, change the document too: by hand for a route in Rust, and for one in Python until `uv run pytest tests/test_api_docs.py --no-cov` in `server/` passes.
+To change what a route takes or gives, change the document too, by hand. `tests/api_docs.rs` fails if a route it describes isn't there.
+
+### MCP tools
+
+A tool does what one route of the API does, by calling the same code ([ADR 0027](../docs/adr/0027-mcp-tools-call-the-rest-services-in-process-listed-by-role.md)). To add one, describe it in `src/mcp/tools.json`, write what it does in `src/mcp/reads.rs` or `src/mcp/requests.rs`, and add it to the list in `src/mcp/tools.rs` with the role that the route needs.
 
 ### Migrations
 
@@ -101,7 +105,7 @@ docker run --rm -it -v "${PWD}:/repo" -v rollcall-rust-cargo:/usr/local/cargo/re
 
 ## Tests
 
-The tests in `tests/` are black-box tests: each starts the real program, with the Python server behind it, on a database of its own, and calls it over HTTP. They don't know which process answers. A route's tests are written first and run against Python, then the route is moved, and the same tests must still pass.
+The tests in `tests/` are black-box tests: each starts the real program, with the Python server behind it, on a database of its own, and calls it over HTTP.
 
 ```rust
 let server = Server::start();                         // both processes, on a new database
@@ -155,7 +159,7 @@ broker.hang_up();                                     // the printer is turned o
 
 **The command-line tools.** `Tool` runs one as a process: `Tool::new("rc-sim", folder).arguments(&["scan", "t.bin"]).set("RC_TOKEN", token).run()` gives its exit code and output. `SavedDatabase` is what it can read: a server's database and settings key, without the server. `Terminal` runs one on a terminal of its own, for one that asks for a password: `terminal.wait_for("Password: ")`, then `terminal.type_line(..)`; `without_terminal(..)` runs it with no terminal at all.
 
-**Snapshots.** `assert_json_snapshot!` compares an answer with a file in `tests/snapshots/`. A new or different answer fails the test and is saved beside it as `.snap.new` (not on CI). If it is right, rename it to `.snap` and commit it. For a route that is moving, make the snapshots with Python answering, and don't change them afterwards.
+**Snapshots.** `assert_json_snapshot!` compares an answer with a file in `tests/snapshots/`. A new or different answer fails the test and is saved beside it as `.snap.new` (not on CI). If it is right, rename it to `.snap` and commit it. Most were made with the Python server answering: an answer that changes is a change for the clients.
 
 ## Where things are
 
@@ -165,12 +169,14 @@ broker.hang_up();                                     // the printer is turned o
 | `src/options.rs` | The command line |
 | `src/python_server.rs`, `src/backoff.rs` | The Python server's process: starting, starting again, stopping |
 | `src/connections.rs` | Clients' connections |
-| `src/app.rs` | The routes: a route that moves to Rust is added here |
-| `src/unrouted.rs`, `src/paths.rs` | Any other request: forwarding the API's, the web app, and unknown paths; how a path is read |
+| `src/app.rs` | The routes |
+| `src/unrouted.rs`, `src/paths.rs` | Any other request: the web app and unknown paths; how a path is read |
 | `src/ranges.rs` | The parts of a file that a request asks for |
 | `src/web_app/` | The built web app: its files, its pages and their Content Security Policy |
-| `src/api_docs/` | The OpenAPI document and the pages that show it, and which routes it describes |
-| `src/forward.rs`, `src/client.rs`, `src/headers.rs`, `src/body.rs` | Forwarding a request and its answer |
+| `src/api_docs/` | The OpenAPI document and the pages that show it |
+| `src/mcp/` | The MCP endpoint and its tools (ADR-0027) |
+| `src/ask_python.rs` | Asking the Python server something |
+| `src/client.rs`, `src/headers.rs`, `src/body.rs` | A request's client, headers and body |
 | `src/health.rs`, `src/version.rs` | Health |
 | `src/scans/` | Scans: what one does, and what the scanner is told |
 | `src/spools/`, `src/products/`, `src/inventory.rs` | The stock: the spool list, one spool, the products and their spool counts, and changing them by hand |
@@ -179,7 +185,7 @@ broker.hang_up();                                     // the printer is turned o
 | `src/review/` | Review, and dealing with what it shows |
 | `src/catalog/` | The catalog: downloading its two files, checking and storing them, its schedule and status, and reading it with what the household owns (ADR-0016) |
 | `src/shopping_list/` | The shopping list: what to buy and why, changing it by hand, suggestions, spools on order that arrive, and possible duplicates (ADR-0021) |
-| `src/notifications/` | Telling users that something happened: who is told, by email and on their phones. A suggestion, a new request, a request's moves and new photos, and Low stock, Nearly out and Almost gone are here so far; the others are in Python |
+| `src/notifications/` | Telling users that something happened: who is told, by email and on their phones. A suggestion, a new request, a request's moves and new photos, and Low stock, Nearly out and Almost gone are here; a failed backup is told by the Python server |
 | `src/poll.rs` | The database poll (ADR-0009): every 5 seconds, what changed in the stock, told to people and to Home Assistant |
 | `src/home_assistant/` | Home Assistant: the entities over MQTT, the events through its REST API, their settings and the Settings page's Test |
 | `src/stats/` | Stats: grams used (ADR-0029), their cost, whose use it is, and how long spools stay open |
@@ -235,13 +241,14 @@ broker.hang_up();                                     // the printer is turned o
 | `tests/sign_in.rs`, `tests/account.rs`, `tests/users.rs`, `tests/machine_tokens.rs`, `tests/first_start.rs` | `src/accounts/` |
 | `tests/writing.rs` | Who may use a route that changes something, and what it says about a body it refuses |
 | `tests/time_passing.rs` | Sessions, last uses and throttles, with a clock the test moves |
-| `tests/both_servers.rs` | The two servers agreeing on sessions, tokens, saved settings, the email status and the key for phone notifications |
+| `tests/shared_state.rs` | Sessions, tokens, saved settings, the email status and the key for phone notifications, the same for REST, MCP and the Python server |
+| `tests/mcp_access.rs`, `tests/mcp_protocol.rs`, `tests/mcp_tools.rs`, `tests/mcp_requests.rs` | The MCP endpoint: who may use it, the protocol, and each tool |
 | `tests/rc_sim.rs`, `tests/rc_fakeprinter.rs`, `tests/rc_printer.rs`, `tests/rc_ha.rs` | The command-line tools, run as processes |
 | `tests/printer_link.rs`, `tests/printer_connection.rs` | The server's connection to a printer, and the tools' |
 | `tests/printers.rs`, `tests/printer_ams.rs`, `tests/printer_jobs.rs`, `tests/printer_moves.rs`, `tests/reports/` | The Devices page's printers, what the AMS does to the stock, the print jobs a printer records, and what they do to print requests, played from real reports by the fake printer |
 | `tests/printer_link_timing.rs` | The printer link over time, with a clock the test moves |
 | `tests/web_app.rs`, `tests/api_docs.rs`, `tests/unknown_paths.rs` | The web app's files, the API docs, and paths and methods that no route has |
 | `tests/reading.rs` | Who may read a route that Viewers can, and what surrounds its answer |
-| `tests/forwarding.rs` | Forwarding, byte for byte, with a stand-in for the Python server |
+| `tests/connections.rs` | Clients' connections, byte for byte |
 | `tests/schema.rs`, `tests/databases_of_1_4_0/` | The database's tables, and the databases those tests start from: what release 1.4.0 left, as SQL text |
 | `tests/program.rs` | The program with the real Python server |
