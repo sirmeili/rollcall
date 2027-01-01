@@ -283,7 +283,8 @@ impl Running {
     }
 
     /// Add a report to what is known, and save what changed. One that can't be saved is logged,
-    /// and doesn't end the connection: the next full report puts it right.
+    /// and doesn't end the connection: the next report that changes the slots or the job saves
+    /// them whole.
     async fn handle(&mut self, payload: &[u8]) {
         let text = String::from_utf8_lossy(&payload[..payload.len().min(LONGEST_REPORT + 1)]);
         if text.chars().count() > LONGEST_REPORT {

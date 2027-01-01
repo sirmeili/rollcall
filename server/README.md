@@ -31,7 +31,7 @@ Run the Python server alone, with live reload: `uv run uvicorn rollcall.main:cre
 - Scan simulator: `rc-sim scan <dump.bin|export.zip> --action lookup|received|opened|empty` and `rc-sim generate <out.bin>`. `rc-sim check-salt <dumps>` checks the key-derivation constant in use (saved on the Settings page, else `BAMBU_KDF_SALT`) against saved dumps without printing keys. It needs `RC_TOKEN` (a registered device token); see [Register a scanner](#register-a-scanner). Tag dumps never go in the repo.
 - Real printer check: `rc-printer check [--dump <dump.zip>] [--save captures/<name>.jsonl]`, using the printers saved in the app (or `PRINTERS` from `server/.env`); see [Check a real printer](#check-a-real-printer). Captures stay out of the repo.
 - Home Assistant check: `rc-ha check [--event]`, using the Home Assistant settings the server uses; see [Check against Home Assistant](#check-against-home-assistant). It prints counts and states only.
-- Fake printer: `./fakeprinter/make-cert.sh`, then `docker compose -f fakeprinter/compose.yaml up -d --wait`, then `rc-fakeprinter --serial FAKE01 --report tests/printer/reports/pushall.json` with `RC_ACCESS_CODE=fake-access-code`; see [Fake printer](#fake-printer).
+- Fake printer: `./fakeprinter/make-cert.sh`, then `docker compose -f fakeprinter/compose.yaml up -d --wait`, then `rc-fakeprinter --serial FAKE01 --report ../server-rs/tests/reports/pushall.json` with `RC_ACCESS_CODE=fake-access-code`; see [Fake printer](#fake-printer).
 
 ## Docker
 
@@ -377,7 +377,7 @@ docker compose -f fakeprinter/compose.yaml up -d --wait     # TLS on 127.0.0.1:8
 
 ```sh
 export RC_ACCESS_CODE=fake-access-code
-rc-fakeprinter --serial FAKE01 --report tests/printer/reports/pushall.json --then tests/printer/reports/remain-delta.json
+rc-fakeprinter --serial FAKE01 --report ../server-rs/tests/reports/pushall.json --then ../server-rs/tests/reports/remain-delta.json
 ```
 
 It publishes the full report, then each `--then` change every 5 seconds (`--interval`), and answers every `pushall` with the full report until stopped with Ctrl+C. Point the server at it with:
@@ -389,7 +389,7 @@ $env:PRINTERS = '[{"name": "Fake", "host": "127.0.0.1", "serial": "FAKE01", "acc
 **Play back a captured print**, to try the Printer page by hand: a `.jsonl` change file holds one report per line, and each line is published in turn. The captured P1S prints take about 100 reports, so a short interval plays one in a couple of minutes. The paused print shows a print job preparing, printing, paused and finished; the stopped one ends failed. Their tray UIDs are redacted, so the AMS shows the slots but tracks no spools.
 
 ```sh
-rc-fakeprinter --serial FAKE01 --report tests/printer/reports/pushall.json --then tests/printer/reports/p1s-print-paused.jsonl --interval 1
+rc-fakeprinter --serial FAKE01 --report ../server-rs/tests/reports/pushall.json --then ../server-rs/tests/reports/p1s-print-paused.jsonl --interval 1
 ```
 
 Stop it with `docker compose -f fakeprinter/compose.yaml down`.

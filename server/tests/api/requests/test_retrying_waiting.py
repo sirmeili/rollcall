@@ -2,7 +2,6 @@
 requests take more holds, in Active-tab order, and a covered one moves to Queued with no
 person and no email. Spools that are gone stop counting."""
 
-from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -13,18 +12,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
 from request_helpers import JADE_WHITE, REQUESTS, person, put_in, stock, submitted
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 from stock_helpers import Roll, link, scan, set_grams_left, undo
 
-from rollcall.db.models import Printer
 from rollcall.domain.enums import Role
-from rollcall.printer.report import TrayReport
-from rollcall.services.ams import ingest
 
 BLACK_PLA = "000000FF"
 TRAY_UID = "A1B2C3D4E5F60718293A4B5C6D7E8F90"
-T0 = datetime(2026, 11, 20, 9, 0, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -145,31 +138,6 @@ def test_a_hand_edit_of_grams_queues_a_waiting_request_holding_more_on_the_same_
     assert _holds(read) == [(spool_id, 1500)]
 
 
-def _ams_reports(db: Session, pct: int) -> None:
-    """The printer link's report of the AMS, in its own session, as the link makes it."""
-    printer = db.scalar(select(Printer)) or Printer(
-        name="P1S", serial="01P00A000000001", host="192.168.1.40"
-    )
-    db.add(printer)
-    tray = TrayReport(0, 0, TRAY_UID, "GFA00", "PLA", "PLA Basic", BLACK_PLA, pct)
-    ingest(db, printer, [tray], T0)
-    db.commit()
-
-
-def test_an_ams_report_of_more_grams_queues_a_waiting_request(
-    client: TestClient, token: str, sam: TestClient, frank: TestClient, db: Session
-) -> None:
-    tag = Roll(color_rgba=BLACK_PLA, tray_uid=TRAY_UID)
-    pla = scan(client, token, tag, "received")["product"]["id"]
-    _ams_reports(db, 20)
-    waiting = _waiting(sam, frank, pla, 500)
-    assert _short(waiting) == 300
-
-    _ams_reports(db, 60)
-
-    _moved_automatically(frank, waiting["id"])
-
-
 def test_linking_a_product_to_a_catalog_color_queues_a_request_waiting_for_that_color(
     client: TestClient, token: str, sam: TestClient, frank: TestClient
 ) -> None:
@@ -258,16 +226,17 @@ def test_the_first_request_in_active_tab_order_gets_a_new_spool_first(
 
 
 def test_an_over_held_spool_leaves_the_later_request_in_active_tab_order_short(
-    client: TestClient, token: str, sam: TestClient, frank: TestClient, db: Session
+    client: TestClient, token: str, sam: TestClient, frank: TestClient
 ) -> None:
     tag = Roll(color_rgba=BLACK_PLA, tray_uid=TRAY_UID)
-    pla = scan(client, token, tag, "received")["product"]["id"]
+    received = scan(client, token, tag, "received")
+    pla, spool_id = received["product"]["id"], received["spool"]["id"]
     older = _approved(sam, frank, {"product_id": pla}, 400)
     urgent = _approved(sam, frank, {"product_id": pla}, 300, priority="urgent")
     assert (older["status"], urgent["status"]) == ("queued", "queued")
 
-    # 50% of the spool's 1000 g: 500 g left for 700 g held.
-    _ams_reports(db, 50)
+    # Half of the spool's 1000 g: 500 g left for 700 g held.
+    set_grams_left(frank, spool_id, 500)
 
     first, later = _read(frank, urgent["id"]), _read(frank, older["id"])
     assert (first["status"], _short(first)) == ("queued", 0)
@@ -275,17 +244,18 @@ def test_an_over_held_spool_leaves_the_later_request_in_active_tab_order_short(
 
 
 def test_an_over_held_spool_covers_a_requests_first_added_choice_first(
-    client: TestClient, token: str, sam: TestClient, frank: TestClient, db: Session
+    client: TestClient, token: str, sam: TestClient, frank: TestClient
 ) -> None:
     tag = Roll(color_rgba=BLACK_PLA, tray_uid=TRAY_UID)
-    pla = scan(client, token, tag, "received")["product"]["id"]
+    received = scan(client, token, tag, "received")
+    pla, spool_id = received["product"]["id"], received["spool"]["id"]
     body = {"product_id": pla}
     created = submitted(sam, choices=[{**body, "note": "body"}, {**body, "note": "accents"}])
     first, second = (c["id"] for c in created["choices"])
     grams = {str(first): 400, str(second): 300}
     assert _move(frank, created["id"], "submitted", "approved", grams).status_code == 200
 
-    _ams_reports(db, 50)
+    set_grams_left(frank, spool_id, 500)
 
     read = _read(frank, created["id"])
     short = {c["id"]: c["short_g"] for c in read["choices"]}

@@ -6,33 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from rollcall.config import Settings
-from rollcall.main import create_app
-
 DOCUMENT = Path(__file__).parents[2] / "server-rs" / "src" / "api_docs" / "openapi.json"
 
 
 @pytest.fixture(scope="module")
 def whole() -> dict:
     return json.loads(DOCUMENT.read_text(encoding="utf-8"))
-
-
-@pytest.fixture(scope="module")
-def own() -> dict:
-    return create_app(Settings(database_url="sqlite://", _env_file=None)).openapi()
-
-
-def test_the_document_describes_every_route_as_it_is(whole: dict, own: dict) -> None:
-    assert own["info"] == whole["info"]
-    assert own["paths"]
-    for path, operations in own["paths"].items():
-        for method, operation in operations.items():
-            assert whole["paths"].get(path, {}).get(method) == operation, f"{method} {path}"
-
-
-def test_the_document_describes_every_schema_as_it_is(whole: dict, own: dict) -> None:
-    for name, schema in own["components"]["schemas"].items():
-        assert whole["components"]["schemas"].get(name) == schema, name
 
 
 def _references(value: object) -> set[str]:

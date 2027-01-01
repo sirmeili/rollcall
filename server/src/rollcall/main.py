@@ -26,7 +26,6 @@ from rollcall.notifications.notifier import Notifier
 from rollcall.print_requests import filament_retry, needs
 from rollcall.print_requests.files import ModelFiles, files_dir
 from rollcall.print_requests.interface import Clock, Parts
-from rollcall.print_requests.job_requests import JOB_REQUESTS
 from rollcall.print_requests.refused import Refused
 from rollcall.push.fcm import FCM_URL
 from rollcall.push.firebase import firebase
@@ -116,8 +115,6 @@ def create_app(
     app = FastAPI(title="RollCall", lifespan=lifespan, openapi_url=None)
     app.state.settings = settings
     app.state.model_files = ModelFiles(files_dir(settings.database_url))
-    # MCP's printer status names the requests its printers' jobs are for through this.
-    app.state.job_request_reader = JOB_REQUESTS
     app.state.request_needs_reader = needs.request_needs
     app.add_exception_handler(RequestValidationError, validation_error)
     app.add_exception_handler(Refused, requests.refused)

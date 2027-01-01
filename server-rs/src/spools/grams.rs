@@ -1,7 +1,6 @@
 //! How much filament a spool has when it is full, and how much is left (ADR-0019).
 //!
-//! The Python server has the same in `services/grams.py`, for what the printers report. A change to
-//! one is made in both.
+//! The Python server's copy, `services/grams.py`, is used only by its tests now.
 
 use sqlx::SqliteConnection;
 

@@ -35,7 +35,7 @@ pub const STOPPED_NAME: &str = "redacted-33ea2e24f46c";
 
 /// The folder of the captured reports.
 pub fn reports() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../server/tests/printer/reports")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/reports")
 }
 
 /// One report in that folder, as it is.

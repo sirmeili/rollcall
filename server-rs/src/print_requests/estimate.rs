@@ -4,9 +4,7 @@
 //! it is held. If the job used several spools of the product, each used as much. A job that
 //! didn't finish used as much of that as it had printed. If nobody knows how much that was, or
 //! nothing of the product is held, there is no estimate.
-//!
-//! The Python server has the same in `print_requests/usage.py`, for the jobs that the printers
-//! report. A change to one is made in both.
+
 
 use std::collections::HashMap;
 

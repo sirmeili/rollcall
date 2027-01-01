@@ -1,5 +1,5 @@
-"""Printer tools: what each printer is printing and what is loaded in its AMS, as the printer
-status read gives it."""
+"""Printer tools: each printer and what is loaded in its AMS. What each printer does now is
+the Rust front door's (api/print_jobs.py)."""
 
 from rollcall.api import print_jobs
 from rollcall.api.print_jobs import PrinterStatus
@@ -8,7 +8,7 @@ from rollcall.mcp_server.tool import NoArguments, Tool, ToolCall
 
 
 def _printer_status(call: ToolCall, arguments: NoArguments) -> list[PrinterStatus]:
-    return print_jobs.printer_status(call.request, call.caller, call.session)
+    return print_jobs.printer_status(call.session)
 
 
 PRINTER_STATUS = Tool(

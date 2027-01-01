@@ -227,7 +227,7 @@ mod tests {
 
     use super::*;
 
-    /// A report in server/tests/printer/reports.
+    /// A report in tests/reports.
     fn view_of(reports: &[&str]) -> AmsView {
         let mut view = AmsView::default();
         for report in reports {
@@ -236,11 +236,11 @@ mod tests {
         view
     }
 
-    const FULL: &str = include_str!("../../../server/tests/printer/reports/pushall.json");
-    const CHANGE: &str = include_str!("../../../server/tests/printer/reports/remain-delta.json");
-    const NO_AMS: &str = include_str!("../../../server/tests/printer/reports/no-ams.json");
-    const UNLOADED: &str = include_str!("../../../server/tests/printer/reports/unloaded.json");
-    const P1S: &str = include_str!("../../../server/tests/printer/reports/p1s-pushall.json");
+    const FULL: &str = include_str!("../../tests/reports/pushall.json");
+    const CHANGE: &str = include_str!("../../tests/reports/remain-delta.json");
+    const NO_AMS: &str = include_str!("../../tests/reports/no-ams.json");
+    const UNLOADED: &str = include_str!("../../tests/reports/unloaded.json");
+    const P1S: &str = include_str!("../../tests/reports/p1s-pushall.json");
 
     fn one_tray(unit: &Value, tray: &Value) -> Value {
         json!({"print": {"ams": {"ams": [{"id": unit, "tray": [tray]}]}}})

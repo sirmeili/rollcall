@@ -6,14 +6,11 @@ from datetime import UTC, datetime, timedelta
 from shopping_by_hand import set_on_order
 from sqlalchemy.orm import Session
 from stock_by_hand import add_spool
-from test_ams import printer, trays  # noqa: F401 - the printer fixture
-from test_ams import product as ams_product
 from test_shopping_list_service import product
 
-from rollcall.db.models import Printer, Product, Spool
+from rollcall.db.models import Product, Spool
 from rollcall.domain.enums import EventSource, EventType
 from rollcall.services import shopping_list
-from rollcall.services.ams import ingest
 from rollcall.services.events import append_event
 from rollcall.services.shopping_list import ShoppingListItem, add_by_hand
 
@@ -110,18 +107,6 @@ def test_a_placeholder_added_by_hand_takes_one_off(session: Session) -> None:
     add_spool(session, black, NOW)
 
     assert on_order(session, black) == 0
-
-
-def test_a_spool_first_seen_by_the_ams_takes_one_off(
-    session: Session,
-    printer: Printer,  # noqa: F811 - the fixture
-) -> None:
-    black = ams_product(session)
-    set_on_order(session, black.id, 2)
-
-    ingest(session, printer, trays("pushall"), NOW)
-
-    assert on_order(session, black) == 1
 
 
 def test_each_spool_counts_once(session: Session) -> None:

@@ -7,7 +7,8 @@ Any other Queued request that becomes short shows how short it is. An over-held 
 left go to the requests in the same order (`filament.short`).
 
 **Between print jobs** (#354), a choice wants its grams less what the current attempt's
-finished print jobs took off its holds (`shares`).
+finished print jobs took off its holds. Where a request goes once none of its jobs runs is the
+Rust front door's (`server-rs/src/print_requests/settle.rs`).
 
 The Rust front door has the same in `server-rs/src/print_requests/reaction.rs`, for
 the changes to stock that it makes. A change to one is made in both.
@@ -59,10 +60,9 @@ def _hold_more(
     session: Session,
     wanted: list[FilamentChoice],
     now: datetime,
-    also: PrintRequest | None = None,
 ) -> bool:
     """Hold more for each short choice, toward its grams; whether every choice is covered."""
-    short_by_choice = filament.short(session, also)
+    short_by_choice = filament.short(session)
     covered = True
     for choice in wanted:
         missing = short_by_choice[choice.id]
@@ -95,16 +95,6 @@ def _between_jobs(request: PrintRequest) -> bool:
     return request.status is RequestStatus.QUEUED and any(
         link.attempt == attempt for link in request.print_jobs
     )
-
-
-def between_jobs(session: Session, request: PrintRequest, now: datetime) -> RequestStatus:
-    """Where a Printing request goes once none of its print jobs runs: Queued when its
-    grams still to print are covered, holding more for any short choice, else Waiting on
-    Filament (#354)."""
-    wanted = [c for c in request.choices if c.grams is not None]
-    if _hold_more(session, wanted, now, also=request):
-        return RequestStatus.QUEUED
-    return RequestStatus.WAITING_ON_FILAMENT
 
 
 def retry(session: Session) -> None:

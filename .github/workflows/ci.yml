@@ -42,12 +42,10 @@ jobs:
               - "server-rs/migrations/**"
               - "server-rs/src/api_docs/openapi.json"
               - ".github/workflows/ci.yml"
-            # Its tests start the Python server, play back its printer reports, and check the
-            # image's compiler version.
+            # Its tests start the Python server and check the image's compiler version.
             server-rs:
               - "server-rs/**"
               - "server/src/**"
-              - "server/tests/printer/reports/**"
               - "server/pyproject.toml"
               - "server/uv.lock"
               - "Dockerfile"
