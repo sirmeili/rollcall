@@ -40,9 +40,10 @@ fn link_waits(app: &InProcess) -> bool {
 /// Wait until what `query` gives is something, and changes from `before`.
 async fn stored_other_than(app: &InProcess, query: &str, before: Option<&str>) -> String {
     for _ in 0..250 {
-        let found = app.value(query).await;
-        if found.is_some() && found.as_deref() != before {
-            return found.unwrap();
+        if let Some(found) = app.value(query).await
+            && Some(found.as_str()) != before
+        {
+            return found;
         }
         tokio::time::sleep(Wait::from_millis(20)).await;
     }

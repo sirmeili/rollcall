@@ -5,7 +5,6 @@
 //! didn't finish used as much of that as it had printed. If nobody knows how much that was, or
 //! nothing of the product is held, there is no estimate.
 
-
 use std::collections::HashMap;
 
 use super::shares;

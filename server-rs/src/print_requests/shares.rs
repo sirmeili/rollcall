@@ -7,7 +7,6 @@
 //! What a job took is remembered. It is given back when the job is unlinked, or turns out not to
 //! have finished.
 
-
 use std::collections::HashMap;
 
 use super::FILAMENT_CHOICE;
