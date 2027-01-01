@@ -193,8 +193,10 @@ fn is_hex(text: &str) -> bool {
     text.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
+/// One to sixteen hex digits.
 fn exist_bits(value: &Value) -> Option<u64> {
-    let text = value.as_str().filter(|text| is_hex(text))?;
+    let usable = |text: &&str| (1..=16).contains(&text.len()) && is_hex(text);
+    let text = value.as_str().filter(usable)?;
     u64::from_str_radix(text, 16).ok()
 }
 
@@ -317,6 +319,20 @@ mod tests {
         let mut view = view_of(&[FULL]);
         view.apply(&json!({"print": {"ams": {"tray_exist_bits": "1"}}}));
         assert_eq!(loaded(&view), [true, false, false, false]);
+    }
+
+    #[test]
+    fn the_slots_that_exist_are_one_to_sixteen_hex_digits() {
+        for (bits, expected) in [
+            ("0000000000000001", [true, false, false, false]),
+            ("00000000000000001", [true, false, true, true]),
+            (" 1", [true, false, true, true]),
+            ("", [true, false, true, true]),
+        ] {
+            let mut view = view_of(&[FULL]);
+            view.apply(&json!({"print": {"ams": {"tray_exist_bits": bits}}}));
+            assert_eq!(loaded(&view), expected, "{bits:?}");
+        }
     }
 
     #[test]
