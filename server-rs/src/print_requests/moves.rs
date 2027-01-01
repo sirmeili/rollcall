@@ -5,13 +5,15 @@
 
 use std::collections::HashMap;
 
+use axum::Json;
 use axum::extract::State;
 use axum::http::Uri;
+use uuid::Uuid;
 
 use super::access::movers;
 use super::active::product_of;
 use super::choices::{self, Choice};
-use super::detail::{Answer, answer};
+use super::detail::{Answer, Detail, answer};
 use super::gates::Opens;
 use super::history::Who;
 use super::notices::{self, Moved};
@@ -31,7 +33,8 @@ use crate::shopping_list::product_for_color;
 use crate::stock::Change;
 use crate::values::uuid;
 
-const MOST_CHOICES: usize = 20;
+/// The most filaments that a request has.
+pub const MOST_CHOICES: usize = 20;
 /// The grams of one filament, or of one hold.
 pub const GRAMS: std::ops::RangeInclusive<i64> = 1..=100_000;
 pub const GRAMS_RANGE: &str = "Grams must be 1 to 100,000.";
@@ -48,22 +51,56 @@ pub async fn move_request(
     let from = fields.required("from_status", choice);
     let to = fields.required("to_status", choice);
     let note = fields.or_default("note", String::new(), any_text);
-    let photo_ids = fields.values_if_any("photo_ids", photos::MOST_PHOTOS, uuid);
+    let photos = fields.values_if_any("photo_ids", photos::MOST_PHOTOS, uuid);
     let grams = fields.numbers_by_number("grams", MOST_CHOICES);
-    let (id, from, to, note) = fields.finish(|| Some((id?, from?, to?, note?)))?;
+    let asked = fields.finish(|| {
+        Some(MoveAsked {
+            request: id?,
+            from: from?,
+            to: to?,
+            note: note?,
+            photos,
+            grams,
+        })
+    })?;
+    make_move(&app, &caller, asked).await.map(Json)
+}
 
-    let settings = CatalogSettings::read(&app).await?;
-    let mut change = Change::start(&app).await?;
-    let request = PrintRequest::find(&mut change, &caller, id).await?;
-    let (the_move, note) = check(&request, from, to, movers(&caller, &request), &note)?;
-    let who = Who::of(&caller);
+/// A move that somebody wants to make.
+pub struct MoveAsked {
+    pub request: i64,
+    /// The status that they saw it in.
+    pub from: Status,
+    pub to: Status,
+    pub note: String,
+    /// Photos that were uploaded.
+    pub photos: Vec<Uuid>,
+    /// Of each filament, by its ID.
+    pub grams: HashMap<i64, i64>,
+}
+
+/// For the route and the MCP tool.
+pub async fn make_move(app: &App, caller: &Caller, asked: MoveAsked) -> Result<Detail, Failure> {
+    let MoveAsked {
+        request: id,
+        from,
+        to,
+        note,
+        photos: photo_ids,
+        grams,
+    } = asked;
+    let settings = CatalogSettings::read(app).await?;
+    let mut change = Change::start(app).await?;
+    let request = PrintRequest::find(&mut change, caller, id).await?;
+    let (the_move, note) = check(&request, from, to, movers(caller, &request), &note)?;
+    let who = Who::of(caller);
     let mut then = None;
     match (from, to) {
         (_, Status::Approved) => {
             record(&mut change, &request, to, who, &note).await?;
             let choices = choices::read(&mut change, id).await?;
             check_grams(&choices, &grams)?;
-            give_products(&mut change, &choices, &caller).await?;
+            give_products(&mut change, &choices, caller).await?;
             let next = hold(&mut change, &choices, &grams).await?;
             let now = change.now;
             move_on(&mut change, id, Status::Approved, next, now, None).await?;
@@ -95,7 +132,7 @@ pub async fn move_request(
     };
 
     let database = change.finish().await?;
-    let shown = answer(database, &app, settings, &caller, id).await?;
+    let Json(shown) = answer(database, app, settings, caller, id).await?;
     let moved = Moved {
         the_move,
         then,
@@ -103,7 +140,7 @@ pub async fn move_request(
         by: caller.user_id(),
         photos,
     };
-    notices::moved(&app, &request, &moved).await;
+    notices::moved(app, &request, &moved).await;
     Ok(shown)
 }
 

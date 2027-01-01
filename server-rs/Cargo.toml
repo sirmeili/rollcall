@@ -54,6 +54,8 @@ png = "0.18.1"
 regex = { version = "1", default-features = false, features = ["std", "unicode-gencat", "unicode-perl"] }
 # native-tls: OpenSSL, as for the printer. rustls needs a licence that deny.toml doesn't allow.
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "native-tls"] }
+# The MCP protocol, for `/mcp`. Without `chrono`, a default feature.
+rmcp = { version = "3.17.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
 # Only for its MQTT messages (mqtt.rs): its client sends the login before the certificate can be
 # compared with the pinned one.
 rumqttc = { version = "0.25.1", default-features = false }

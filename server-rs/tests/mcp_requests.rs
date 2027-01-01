@@ -8,6 +8,7 @@ use reqwest::Method;
 use serde_json::{Value, json};
 use support::mcp::Agent;
 use support::requests::{APPROVED, CANCELLED, Desk, PRINTING, QUEUED, REJECTED, SUBMITTED, with};
+use support::server::Server;
 use support::shelf::{done, id_of};
 
 /// The detail of REST's refusal as a tool error has it: as it is, or as JSON if it isn't text.
@@ -338,10 +339,6 @@ async fn bad_arguments_are_a_tool_error() {
         let good = json!({"request_id": id, "from_status": SUBMITTED, "to_status": REJECTED});
         ("request_set_status", with(good, more))
     };
-    let many = |count: i64| -> Value {
-        let grams = (1..=count).map(|choice| (choice.to_string(), json!(1)));
-        grams.collect::<serde_json::Map<_, _>>().into()
-    };
     let hold = json!({
         "request_id": "one", "choice_id": 1.5, "hold_id": null, "from_status": "rcm_secret",
         "spool_id": [], "grams": 0,
@@ -388,11 +385,23 @@ async fn bad_arguments_are_a_tool_error() {
     }
 
     assert_snapshot!(said);
-    // More filaments than a request can have.
-    let (tool, arguments) = moved(json!({"grams": many(21)}));
-    let call = json!({"name": tool, "arguments": arguments});
-    let answer = agent.ask("tools/call", &call).await;
-    assert_snapshot!("more_grams_than_a_request_has_filaments", answer.summary());
+}
+
+/// The Python server told an agent nothing about this one but that its request was wrong.
+#[tokio::test]
+async fn more_grams_than_a_request_has_filaments_is_a_tool_error() {
+    let server = Server::start();
+    let agent = Agent::new(&server, "editor").await;
+    let grams: Value = (1..=21).map(|id| (id.to_string(), json!(5))).collect();
+
+    let arguments = json!({
+        "request_id": 1, "from_status": "submitted", "to_status": "approved", "grams": grams,
+    });
+    let told = agent.refused("request_set_status", arguments).await;
+
+    let why = "Dictionary should have at most 20 items after validation, not more";
+    let expected = json!([{"type": "too_long", "loc": ["grams"], "msg": why}]);
+    assert_eq!(serde_json::from_str::<Value>(&told).unwrap(), expected);
 }
 
 /// A number may come as text, as in REST.

@@ -1,10 +1,10 @@
 ---
 source: tests/mcp_protocol.rs
-expression: "connected.json_without(&[\"version\"])"
+expression: "in_order(connected.json_without(&[\"version\"]))"
 ---
 {
-  "jsonrpc": "2.0",
   "id": 1,
+  "jsonrpc": "2.0",
   "result": {
     "capabilities": {
       "tools": {

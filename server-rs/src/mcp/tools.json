@@ -1,0 +1,505 @@
+{
+  "tools": {
+    "stock_lookup": {
+      "description": "Find products by name, material or color. Gives each matching product's ID, spool counts by spool state (sealed, open, empty, unknown) and available grams (grams of its Sealed and Open spools not held for a print request), as the inventory read (GET /api/v1/inventory) does.",
+      "arguments": {
+        "properties": {
+          "query": {
+            "description": "Words to find, such as 'white PETG'. A product matches when its name, material or color (name or RRGGBB hex code) has every word.",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "StockQuery",
+        "type": "object"
+      },
+      "result": {
+        "items": {
+          "$ref": "#/components/schemas/ProductSummary"
+        },
+        "type": "array"
+      }
+    },
+    "catalog_search": {
+      "description": "Find Bambu Lab catalog colors by filament line, material, color name, Bambu code or hex code, including colors the household doesn't own. Gives the catalog read (GET /api/v1/catalog) with only the matching catalog colors, and only the filament lines that have one. Each catalog color has its ID (uuid), catalog name, Bambu code and whether it is owned (a product linked to it has a Sealed or Open spool).",
+      "arguments": {
+        "properties": {
+          "query": {
+            "description": "Words to find, such as 'jade white pla'. A catalog color matches when its filament line (name or material), its catalog name, its Bambu code or its RRGGBB hex codes have every word.",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "CatalogQuery",
+        "type": "object"
+      },
+      "result": {
+        "$ref": "#/components/schemas/CatalogOut"
+      }
+    },
+    "request_list": {
+      "description": "List print requests with their request status and priority, as the request list read (GET /api/v1/requests) does, with its filters and order.",
+      "arguments": {
+        "properties": {
+          "tab": {
+            "$ref": "#/components/schemas/Tab",
+            "default": "active",
+            "description": "active: the open requests, most urgent first, then by needed-by date (no date last), then oldest first. closed: Picked Up, Rejected and Cancelled, latest move first."
+          },
+          "status": {
+            "description": "On the active tab, keep only these open request statuses; empty keeps them all.",
+            "items": {
+              "$ref": "#/components/schemas/RequestStatus"
+            },
+            "title": "Status",
+            "type": "array"
+          },
+          "mine": {
+            "default": false,
+            "description": "Keep only the caller's own requests.",
+            "title": "Mine",
+            "type": "boolean"
+          }
+        },
+        "title": "RequestFilters",
+        "type": "object"
+      },
+      "result": {
+        "items": {
+          "$ref": "#/components/schemas/RequestRowOut"
+        },
+        "type": "array"
+      }
+    },
+    "request_get": {
+      "description": "One print request in full, with its filament choices and each choice's holds (grams of a spool kept for it), as the request read (GET /api/v1/requests/{request_id}) gives it.",
+      "arguments": {
+        "description": "The arguments of a tool that takes one print request.",
+        "properties": {
+          "request_id": {
+            "description": "The print request's ID, from request_list.",
+            "title": "Request Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "title": "RequestId",
+        "type": "object"
+      },
+      "result": {
+        "$ref": "#/components/schemas/RequestOut"
+      }
+    },
+    "check_request": {
+      "description": "Whether there is enough filament for a print request. For each filament choice: the grams wanted (from Approve), the grams held, the grams short and whether it is covered (short 0 g), and, when short, the grams of its product not yet held by any request. Built from the request read (GET /api/v1/requests/{request_id}); it does not use the model file's estimates.",
+      "arguments": {
+        "description": "The arguments of a tool that takes one print request.",
+        "properties": {
+          "request_id": {
+            "description": "The print request's ID, from request_list.",
+            "title": "Request Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "title": "RequestId",
+        "type": "object"
+      },
+      "result": {
+        "$ref": "#/components/schemas/RequestCheck"
+      }
+    },
+    "shopping_list": {
+      "description": "The shopping list, as its read (GET /api/v1/shopping-list) gives it: each product to buy as one shopping list item, with the spools to buy, its reasons (print requests short of it, low stock, spools added by hand) and the spools on order, grouped by filament line, then the products not in the catalog.",
+      "arguments": {
+        "description": "The arguments of a tool that takes none.",
+        "properties": {},
+        "title": "NoArguments",
+        "type": "object"
+      },
+      "result": {
+        "$ref": "#/components/schemas/ShoppingListOut"
+      }
+    },
+    "shopping_list_add": {
+      "description": "Add spools to the shopping list by hand, for a product (product_id, from stock_lookup) or a catalog color (catalog_color, its ID from catalog_search); give one, not both. A catalog color with no linked product gets a provisional 'From the catalog' product. Adds to the product's item, as its own reason, by this token. Gives the shopping list as it now stands, as the hand-reason add (POST /api/v1/shopping-list/hand-reasons) does.",
+      "arguments": {
+        "additionalProperties": false,
+        "description": "Spools to add by hand to exactly one of a product or a catalog color (its OFDB UUID).\nA catalog color with no linked product gets a \"From the catalog\" one.",
+        "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Product Id"
+          },
+          "catalog_color": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Catalog Color"
+          },
+          "spools": {
+            "maximum": 999,
+            "minimum": 1,
+            "title": "Spools",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "spools"
+        ],
+        "title": "HandReasonIn",
+        "type": "object"
+      },
+      "result": {
+        "$ref": "#/components/schemas/ShoppingListOut"
+      }
+    },
+    "printer_status": {
+      "description": "Each printer, by name: its link status (connection, and whether it reported in the last 5 minutes), its current job (name, state, progress, the AMS slot in use and the print request it belongs to) and its AMS slots with the spool loaded in each, as the printer status read (GET /api/v1/printers/status) does.",
+      "arguments": {
+        "description": "The arguments of a tool that takes none.",
+        "properties": {},
+        "title": "NoArguments",
+        "type": "object"
+      },
+      "result": {
+        "items": {
+          "$ref": "#/components/schemas/PrinterStatus"
+        },
+        "type": "array"
+      }
+    },
+    "request_set_status": {
+      "description": "Move a print request to another request status, as the request move (POST /api/v1/requests/{request_id}/moves) does, with its allowed moves, required reasons and role rules, recorded under this token's name. Approve takes grams for each filament choice and moves on by itself to Queued or Waiting on Filament. Takes no photos. Gives the request as it now stands.",
+      "arguments": {
+        "description": "A move's arguments: the move REST makes (POST /api/v1/requests/{request_id}/moves),\nwithout photos.",
+        "properties": {
+          "request_id": {
+            "description": "The print request's ID, from request_list.",
+            "title": "Request Id",
+            "type": "integer"
+          },
+          "from_status": {
+            "$ref": "#/components/schemas/RequestStatus",
+            "description": "The request status the request was in when you read it; the change is refused if it has moved on since."
+          },
+          "to_status": {
+            "$ref": "#/components/schemas/RequestStatus",
+            "description": "The request status to move it to: one of the request's moves, which request_get lists for you."
+          },
+          "note": {
+            "default": "",
+            "description": "A note, or the reason, which a move with reason_required (such as Reject) must have. Up to 500 characters.",
+            "title": "Note",
+            "type": "string"
+          },
+          "grams": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Approve only: the grams for each filament choice, by its ID, for the whole quantity.",
+            "title": "Grams",
+            "type": "object"
+          }
+        },
+        "required": [
+          "request_id",
+          "from_status",
+          "to_status"
+        ],
+        "title": "RequestMove",
+        "type": "object"
+      },
+      "result": {
+        "$ref": "#/components/schemas/RequestOut"
+      }
+    },
+    "hold_add": {
+      "description": "Hold grams of a spool for a filament choice of a print request, as adding a hold (POST /api/v1/requests/{request_id}/choices/{choice_id}/holds) does, recorded under this token's name. Gives the request as it now stands.",
+      "arguments": {
+        "properties": {
+          "request_id": {
+            "description": "The print request's ID.",
+            "title": "Request Id",
+            "type": "integer"
+          },
+          "choice_id": {
+            "description": "The filament choice's ID, from request_get.",
+            "title": "Choice Id",
+            "type": "integer"
+          },
+          "from_status": {
+            "$ref": "#/components/schemas/RequestStatus",
+            "description": "The request status the request was in when you read it; the change is refused if it has moved on since."
+          },
+          "spool_id": {
+            "description": "A Sealed or Open spool's ID, of any product.",
+            "title": "Spool Id",
+            "type": "integer"
+          },
+          "grams": {
+            "description": "The grams to hold: no more than the spool has available.",
+            "title": "Grams",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id",
+          "choice_id",
+          "from_status",
+          "spool_id",
+          "grams"
+        ],
+        "title": "HoldAdd",
+        "type": "object"
+      },
+      "result": {
+        "$ref": "#/components/schemas/RequestOut"
+      }
+    },
+    "hold_set": {
+      "description": "Replace a hold with grams of a spool, the same one or another, as changing a hold (PUT /api/v1/requests/{request_id}/holds/{hold_id}) does, recorded under this token's name. Gives the request as it now stands.",
+      "arguments": {
+        "properties": {
+          "request_id": {
+            "description": "The print request's ID.",
+            "title": "Request Id",
+            "type": "integer"
+          },
+          "hold_id": {
+            "description": "The hold's ID, from the request's holds in request_get.",
+            "title": "Hold Id",
+            "type": "integer"
+          },
+          "from_status": {
+            "$ref": "#/components/schemas/RequestStatus",
+            "description": "The request status the request was in when you read it; the change is refused if it has moved on since."
+          },
+          "spool_id": {
+            "description": "The spool to hold: the hold's own spool_id to keep it, or another Sealed or Open spool's ID.",
+            "title": "Spool Id",
+            "type": "integer"
+          },
+          "grams": {
+            "description": "The grams to hold: no more than the spool has available.",
+            "title": "Grams",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id",
+          "hold_id",
+          "from_status",
+          "spool_id",
+          "grams"
+        ],
+        "title": "HoldSet",
+        "type": "object"
+      },
+      "result": {
+        "$ref": "#/components/schemas/RequestOut"
+      }
+    },
+    "hold_release": {
+      "description": "Release a hold, so its grams are available again, as removing a hold (DELETE /api/v1/requests/{request_id}/holds/{hold_id}) does, recorded under this token's name. Gives the request as it now stands.",
+      "arguments": {
+        "properties": {
+          "request_id": {
+            "description": "The print request's ID.",
+            "title": "Request Id",
+            "type": "integer"
+          },
+          "hold_id": {
+            "description": "The hold's ID, from the request's holds in request_get.",
+            "title": "Hold Id",
+            "type": "integer"
+          },
+          "from_status": {
+            "$ref": "#/components/schemas/RequestStatus",
+            "description": "The request status the request was in when you read it; the change is refused if it has moved on since."
+          }
+        },
+        "required": [
+          "request_id",
+          "hold_id",
+          "from_status"
+        ],
+        "title": "HoldRelease",
+        "type": "object"
+      },
+      "result": {
+        "$ref": "#/components/schemas/RequestOut"
+      }
+    }
+  },
+  "models": {
+    "ChoiceCheck": {
+      "description": "One filament choice. The grams are null while the request holds no filament: before\nApprove, and once it is Printing or closed.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "name": {
+          "description": "The product's name, or the catalog color's name and line.",
+          "title": "Name",
+          "type": "string"
+        },
+        "product_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Product Id"
+        },
+        "catalog_color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Catalog Color"
+        },
+        "wanted_g": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The grams for the whole quantity, from Approve; null until then.",
+          "title": "Wanted G"
+        },
+        "held_g": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The grams its holds hold.",
+          "title": "Held G"
+        },
+        "short_g": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The grams not yet held.",
+          "title": "Short G"
+        },
+        "covered": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Short 0 g.",
+          "title": "Covered"
+        },
+        "available_g": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When short: the grams not held of the product it would be held on (0 with none).",
+          "title": "Available G"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "product_id",
+        "catalog_color",
+        "wanted_g",
+        "held_g",
+        "short_g",
+        "covered",
+        "available_g"
+      ],
+      "title": "ChoiceCheck",
+      "type": "object"
+    },
+    "RequestCheck": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/components/schemas/RequestStatus"
+        },
+        "choices": {
+          "items": {
+            "$ref": "#/components/schemas/ChoiceCheck"
+          },
+          "title": "Choices",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "status",
+        "choices"
+      ],
+      "title": "RequestCheck",
+      "type": "object"
+    }
+  }
+}

@@ -8,7 +8,8 @@ use axum::Router;
 use axum::extract::{Path, State};
 use axum::handler::Handler;
 use axum::middleware::{from_fn, from_fn_with_state};
-use axum::routing::{MethodRouter, any, delete, get, patch, post, put};
+use axum::response::Response;
+use axum::routing::{MethodRouter, delete, get, patch, post, put};
 
 use crate::accounts::machine_tokens::{add_token, list_tokens, revoke_token};
 use crate::accounts::me::{change_password, get_me, update_me};
@@ -16,6 +17,7 @@ use crate::accounts::setup::{finish_setup, get_setup};
 use crate::accounts::sign_in::{login, logout};
 use crate::accounts::users::{add_user, list_users, update_user};
 use crate::accounts::{Setup, Throttle};
+use crate::answers::wrong_method;
 use crate::api_docs;
 use crate::app_settings::{get_group, reset_setting, save_group, test_home_assistant};
 use crate::around::around;
@@ -29,11 +31,11 @@ use crate::devices::{
     revoke_device, rotate_token, set_up_phone, unlink,
 };
 use crate::events::{list_events, undo_event};
-use crate::forward::forward;
 use crate::health::get_health;
 use crate::home_assistant::HomeAssistant;
 use crate::inventory::{get_inventory, get_product};
 use crate::mail::{MailSender, get_status, send_test_email};
+use crate::mcp::answer_agent;
 use crate::print_jobs::{list_people, list_print_jobs, set_person};
 use crate::print_requests::{
     add_hold, add_photos, change_hold, change_owner, change_priority, collection_labels,
@@ -275,11 +277,25 @@ pub fn routes(app: App) -> Router {
             "/api/v1/settings/home-assistant/test",
             route_without_get(post(test_home_assistant).delete(reset_setting)),
         )
-        // Not in the API's document, so it is named here until it moves.
-        .route("/mcp", any(forward))
+        .route("/mcp", mcp_route())
         .merge(api_docs::routes(&app))
         .fallback(unrouted)
         .with_state(app)
+}
+
+/// The MCP tools, for agents. A GET or a DELETE is for a session, which this server has none of: it
+/// is refused, but only to a caller who may ask.
+fn mcp_route() -> MethodRouter<App> {
+    get(answer_agent)
+        .post(answer_agent)
+        .delete(answer_agent)
+        .head(wrong_mcp_method)
+        .fallback(wrong_mcp_method)
+        .layer(from_fn(around))
+}
+
+async fn wrong_mcp_method() -> Response {
+    wrong_method("GET, POST, DELETE")
 }
 
 /// Deleting the device with this ID, on a route that has no ID in its path.

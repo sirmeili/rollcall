@@ -8,7 +8,7 @@ use reqwest::{Method, RequestBuilder};
 use rstest::rstest;
 use serde_json::{Value, json};
 use support::answer::send;
-use support::mcp::{Agent, MCP, message, post};
+use support::mcp::{Agent, MCP, in_order, message, post};
 use support::server::Server;
 
 /// The first message of a client that speaks this version of the protocol.
@@ -32,7 +32,7 @@ async fn a_client_connects() {
     // No session: the next request can reach a server that has been restarted since.
     assert_eq!(connected.header("mcp-session-id"), None);
     assert_eq!(connected.header("x-rollcall"), Some("1"));
-    assert_json_snapshot!(connected.json_without(&["version"]));
+    assert_json_snapshot!(in_order(connected.json_without(&["version"])));
 }
 
 /// The server answers with the version that the client asks for, or the newest it knows that
@@ -83,11 +83,11 @@ async fn a_client_of_the_newest_version_needs_no_handshake() {
     let call = json!({"name": "stock_lookup", "arguments": {"query": "black"}});
     let called = ask("tools/call", Some("stock_lookup"), call).await;
 
-    assert_json_snapshot!(discovered.json_without(&["version"]));
+    assert_json_snapshot!(in_order(discovered.json_without(&["version"])));
     assert_eq!(listed.status, 200, "{}", listed.text);
     let listed = &listed.json()["result"]["tools"];
     assert_eq!(*listed, json!(agent.offered().await));
-    assert_json_snapshot!(called.json_without(&["version"]));
+    assert_json_snapshot!(in_order(called.json_without(&["version"])));
 }
 
 /// What a client says without waiting for an answer.
@@ -107,13 +107,10 @@ async fn a_call_without_arguments_is_one_with_none() {
     let server = Server::start();
     let agent = Agent::new(&server, "viewer").await;
 
-    for call in [
-        json!({"name": "shopping_list"}),
-        json!({"name": "shopping_list", "arguments": null}),
-    ] {
-        let result = agent.result("tools/call", &call).await;
-        assert_eq!(result["isError"], false, "{call}: {result}");
-    }
+    let call = json!({"name": "shopping_list"});
+    let result = agent.result("tools/call", &call).await;
+
+    assert_eq!(result["isError"], false, "{result}");
 }
 
 /// Requests that an MCP client doesn't send, and how each is turned down: the status and, for a

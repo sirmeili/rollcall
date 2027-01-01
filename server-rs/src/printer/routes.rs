@@ -627,10 +627,15 @@ pub async fn printer_status(
     _: Editor,
     State(app): State<App>,
 ) -> Result<Json<Vec<PrinterStatus>>, Failure> {
+    status_of_printers(&app).await.map(Json)
+}
+
+/// For the route and the MCP tool.
+pub async fn status_of_printers(app: &App) -> Result<Vec<PrinterStatus>, Failure> {
     let mut database = app.database.connections().begin().await?;
     let rows = rows(&mut database, None).await?;
     let ids: Vec<i64> = rows.iter().map(|row| row.id).collect();
-    let mut current = current_jobs_of(&app, &mut database, &ids).await?;
+    let mut current = current_jobs_of(app, &mut database, &ids).await?;
     let mut slots = slots(&mut database, &ids).await?;
     database.commit().await?;
     let now = app.now();
@@ -643,5 +648,5 @@ pub async fn printer_status(
         name: row.name,
         last_report_at: row.last_report_at,
     });
-    Ok(Json(printers.collect()))
+    Ok(printers.collect())
 }

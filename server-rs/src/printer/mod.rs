@@ -20,6 +20,6 @@ mod seed;
 pub use links::PrinterLinks;
 pub use routes::{
     add_printer, current_jobs, edit_printer, list_printers, printer_status, remove_printer,
-    test_printer, unpin,
+    status_of_printers, test_printer, unpin,
 };
 pub use seed::seed;

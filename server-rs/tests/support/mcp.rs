@@ -32,6 +32,29 @@ pub fn post(server: &Server, message: &Value) -> RequestBuilder {
     request.json(message)
 }
 
+/// JSON with the names of each object in order, except a schema's properties: a reader sees theirs.
+pub fn in_order(value: Value) -> Value {
+    match value {
+        Value::Array(items) => items.into_iter().map(in_order).collect(),
+        Value::Object(fields) => {
+            let mut fields: Vec<(String, Value)> = fields
+                .into_iter()
+                .map(|(name, value)| match value {
+                    Value::Object(properties) if name == "properties" => {
+                        let properties = properties.into_iter();
+                        let properties = properties.map(|(name, it)| (name, in_order(it)));
+                        (name, Value::Object(properties.collect()))
+                    }
+                    value => (name, in_order(value)),
+                })
+                .collect();
+            fields.sort_by(|(one, _), (other, _)| one.cmp(other));
+            Value::Object(fields.into_iter().collect())
+        }
+        other => other,
+    }
+}
+
 impl<'a> Agent<'a> {
     /// With a new machine token of this role.
     pub async fn new(server: &'a Server, role: &str) -> Self {

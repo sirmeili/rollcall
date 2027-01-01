@@ -36,6 +36,7 @@ mod inventory;
 mod json;
 mod made_by;
 pub mod mail;
+mod mcp;
 pub mod mqtt;
 mod networks;
 mod notifications;

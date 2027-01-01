@@ -14,7 +14,7 @@ use crate::app::App;
 use crate::callers::{Caller, Editor};
 use crate::catalog::saved_store_address;
 use crate::fields::{Fields, text};
-use crate::query::{Place, Problem, id_in_path, number_before_last, refused};
+use crate::query::{Problem, id_in_path, number_before_last, refused};
 use crate::sent::Sent;
 use crate::stock::Change;
 use crate::values::{number, number_between};
@@ -42,14 +42,14 @@ pub fn read_wanted(mut fields: Fields) -> Result<(Wanted, i64), Failure> {
     let product = fields.optional("product_id", number);
     let color = fields.optional("catalog_color", text(0, LONGEST_UUID));
     let spools = fields.required("spools", number_between(1, MOST_SPOOLS));
+    let place = fields.place();
     let spools = fields.finish(|| spools)?;
     let wanted = match (product, color) {
         (Some(product), None) => Wanted::Product(product),
         (None, Some(color)) => Wanted::Color(color),
         _ => {
             let why = "Value error, give a product_id or a catalog_color, not both";
-            let body = vec![Place::Name("body")];
-            return Err(refused(Problem::new("value_error", body, why.to_owned())));
+            return Err(refused(Problem::new("value_error", place, why.to_owned())));
         }
     };
     Ok((wanted, spools))
@@ -89,7 +89,9 @@ pub async fn add_reason(
 
 /// Commit a change, and answer with the list as it is now.
 pub async fn finish(change: Change, caller: &Caller, store: String) -> Answer {
-    answer(change.finish().await?, caller, store).await
+    answer(change.finish().await?, caller, store)
+        .await
+        .map(Json)
 }
 
 pub async fn add_by_hand(
@@ -99,23 +101,32 @@ pub async fn add_by_hand(
         fields,
     }: Sent<Editor>,
 ) -> Answer {
+    add_wanted(&app, &caller, fields).await.map(Json)
+}
+
+/// Add what the fields say is wanted, for the route and the MCP tool.
+pub async fn add_wanted(
+    app: &App,
+    caller: &Caller,
+    fields: Fields,
+) -> Result<ShoppingList, Failure> {
     let (wanted, spools) = read_wanted(fields)?;
-    let store = saved_store_address(&app).await?;
-    let mut change = Change::start(&app).await?;
-    let done = Done::by(&caller, change.now);
+    let store = saved_store_address(app).await?;
+    let mut change = Change::start(app).await?;
+    let done = Done::by(caller, change.now);
     let product = match wanted {
         Wanted::Product(product) => {
             check_product(&mut change, product).await?;
             product
         }
-        Wanted::Color(color) => product_for_color(&mut change, &color, &caller)
+        Wanted::Color(color) => product_for_color(&mut change, &color, caller)
             .await?
             .ok_or(Failure::InForm(vec![NO_SUCH_COLOR]))?,
     };
     add_reason(&mut change, product, spools, done).await?;
     let amount = Amount::Spools(spools);
     record(&mut change, product, Action::AddedByHand, amount, done).await?;
-    finish(change, &caller, store).await
+    answer(change.finish().await?, caller, store).await
 }
 
 pub async fn remove_by_hand(Editor(caller): Editor, State(app): State<App>, uri: Uri) -> Answer {

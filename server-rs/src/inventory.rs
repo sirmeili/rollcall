@@ -59,21 +59,29 @@ pub async fn get_inventory(
     let sort = query.choice("sort", &["name", LOW_STOCK_FIRST]);
     query.check()?;
 
-    // One transaction, so every query sees the same stock.
-    let mut database = app.database.connections().begin().await?;
-    let mut products = products::read_all(&mut database).await?;
-    if let Some(wanted) = filament_type.map(|text| tidy(&text)) {
-        products.retain(|product| product.filament_type.to_ascii_lowercase() == wanted);
-    }
-    let mut items = summaries(&mut database, products).await?;
-    database.commit().await?;
-
-    products::sort_by_name(&mut items, |item| &item.product);
+    let mut items = products_by_name(&app, filament_type.as_deref()).await?;
     if sort == LOW_STOCK_FIRST {
         // Each part stays sorted by name.
         items.sort_by_key(|item| !item.low_stock);
     }
     Ok(Json(items))
+}
+
+/// Every product, or those of one type of filament.
+pub async fn products_by_name(
+    app: &App,
+    filament_type: Option<&str>,
+) -> Result<Vec<Summary>, Failure> {
+    // One transaction, so every query sees the same stock.
+    let mut database = app.database.connections().begin().await?;
+    let mut products = products::read_all(&mut database).await?;
+    if let Some(wanted) = filament_type.map(tidy) {
+        products.retain(|product| product.filament_type.to_ascii_lowercase() == wanted);
+    }
+    let mut items = summaries(&mut database, products).await?;
+    database.commit().await?;
+    products::sort_by_name(&mut items, |item| &item.product);
+    Ok(items)
 }
 
 pub async fn get_product(

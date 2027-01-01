@@ -21,7 +21,9 @@ mod store;
 mod sync;
 
 pub use color::Color;
-pub use read::{BambuCodes, CatalogSettings, get_catalog, saved_store_address};
+pub use read::{
+    BambuCodes, Catalog, CatalogSettings, get_catalog, read_catalog, saved_store_address,
+};
 pub use schedule::CatalogSchedule;
 pub use similar::{Similar, Stock};
 pub use sync::{CatalogSync, get_sync_status, refresh_now};

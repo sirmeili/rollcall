@@ -7,7 +7,7 @@ mod support;
 use insta::{assert_json_snapshot, assert_snapshot};
 use serde_json::{Value, json};
 use support::answer::send;
-use support::mcp::Agent;
+use support::mcp::{Agent, in_order};
 use support::requests::{APPROVED, Desk, SUBMITTED};
 use support::server::Server;
 
@@ -70,7 +70,7 @@ async fn stock_lookup_gives_the_products_that_match_every_word() {
     }
 }
 
-/// The whole answer, as it is sent: the text in it is written as Python writes JSON.
+/// The text in the answer is written as Python writes JSON.
 #[tokio::test]
 async fn what_a_tool_gives_is_sent_twice() {
     let desk = Desk::new().await;
@@ -81,7 +81,7 @@ async fn what_a_tool_gives_is_sent_twice() {
     let call = json!({"name": "stock_lookup", "arguments": {"query": "crème"}});
     let answer = agent.ask("tools/call", &call).await;
 
-    assert_snapshot!(answer.summary());
+    assert_json_snapshot!(in_order(answer.json()));
 }
 
 #[tokio::test]

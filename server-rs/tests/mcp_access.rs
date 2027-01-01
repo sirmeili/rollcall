@@ -10,7 +10,7 @@ use reqwest::{Method, RequestBuilder};
 use serde_json::{Value, json};
 use support::answer::send;
 use support::callers::{WRITES, cookie};
-use support::mcp::{Agent, MCP, message, post};
+use support::mcp::{Agent, MCP, in_order, message, post};
 use support::program::ADMIN_TOKEN;
 use support::server::Server;
 
@@ -167,29 +167,6 @@ async fn every_tool_is_described() {
     assert_json_snapshot!(
         json!({"tools": in_order(json!(tools)), "$defs": in_order(json!(shared))})
     );
-}
-
-/// With the names of each object in order, except a schema's properties: a reader sees theirs.
-fn in_order(value: Value) -> Value {
-    match value {
-        Value::Array(items) => items.into_iter().map(in_order).collect(),
-        Value::Object(fields) => {
-            let mut fields: Vec<(String, Value)> = fields
-                .into_iter()
-                .map(|(name, value)| match value {
-                    Value::Object(properties) if name == "properties" => {
-                        let properties = properties.into_iter();
-                        let properties = properties.map(|(name, it)| (name, in_order(it)));
-                        (name, Value::Object(properties.collect()))
-                    }
-                    value => (name, in_order(value)),
-                })
-                .collect();
-            fields.sort_by(|(one, _), (other, _)| one.cmp(other));
-            Value::Object(fields.into_iter().collect())
-        }
-        other => other,
-    }
 }
 
 #[tokio::test]

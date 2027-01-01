@@ -82,7 +82,12 @@ struct Linked {
 }
 
 pub async fn get_catalog(_: Viewer, State(app): State<App>) -> Result<Json<Catalog>, Failure> {
-    let settings = CatalogSettings::read(&app).await?;
+    read_catalog(&app).await.map(Json)
+}
+
+/// For the route and the MCP tool.
+pub async fn read_catalog(app: &App) -> Result<Catalog, Failure> {
+    let settings = CatalogSettings::read(app).await?;
     // One transaction, so every query sees the same stock.
     let mut database = app.database.connections().begin().await?;
     let stock = Stock::read(&mut database).await?;
@@ -91,7 +96,7 @@ pub async fn get_catalog(_: Viewer, State(app): State<App>) -> Result<Json<Catal
     let last = last_attempt(&mut database, Source::Ofdb).await?;
     let fails = last.is_some_and(|last| last.outcome == Outcome::Failed);
     let too_old = app.now().plus_days(-DAYS);
-    Ok(Json(Catalog {
+    Ok(Catalog {
         lines,
         synced: success.is_some(),
         last_success_at: success.as_ref().map(|success| success.finished),
@@ -99,7 +104,23 @@ pub async fn get_catalog(_: Viewer, State(app): State<App>) -> Result<Json<Catal
         out_of_date: fails && success.as_ref().is_some_and(|it| it.finished <= too_old),
         store_address: settings.store_address,
         dataset_version: success.and_then(|success| success.dataset_version),
-    }))
+    })
+}
+
+impl Catalog {
+    /// Keep only the colors that `matches` says yes to, and the lines that have one. It is given
+    /// what a color can be found by: its line, material, name, code and hexes.
+    pub fn keep_colors(&mut self, matches: impl Fn(&str) -> bool) {
+        for line in &mut self.lines {
+            let (name, material) = (&line.name, &line.material);
+            line.colors.retain(|color| {
+                let code = color.bambu_code.as_deref().unwrap_or_default();
+                let hexes = color.hexes.join(" ");
+                matches(&format!("{name} {material} {} {code} {hexes}", color.name))
+            });
+        }
+        self.lines.retain(|line| !line.colors.is_empty());
+    }
 }
 
 pub struct CatalogSettings {

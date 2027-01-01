@@ -32,19 +32,19 @@ pub type Answer = Result<Json<Detail>, Failure>;
 
 #[derive(Serialize)]
 pub struct Detail {
-    id: i64,
-    title: String,
+    pub id: i64,
+    pub title: String,
     notes: String,
     quantity: i64,
     needed_by: Option<String>,
     priority: Priority,
     link: Option<String>,
-    status: Status,
+    pub status: Status,
     requester: Requester,
     file: Option<ModelFile>,
     model_details: Option<ModelDetails>,
     photos: Vec<photos::Shown>,
-    choices: Vec<shown_choices::Shown>,
+    pub choices: Vec<shown_choices::Shown>,
     history: Vec<history::Shown>,
     created_at: Time,
     updated_at: Time,
@@ -105,13 +105,18 @@ struct Collection {
 
 pub async fn get_request(Opens(caller): Opens, State(app): State<App>, uri: Uri) -> Answer {
     let id = id_in_path("request_id", &uri)?;
-    let settings = CatalogSettings::read(&app).await?;
+    read_request(&app, &caller, id).await.map(Json)
+}
+
+/// For the route and the MCP tools.
+pub async fn read_request(app: &App, caller: &Caller, id: i64) -> Result<Detail, Failure> {
+    let settings = CatalogSettings::read(app).await?;
     // One transaction, so every part is as it was at one moment.
     let mut database = app.database.connections().begin().await?;
-    let request = PrintRequest::find(&mut database, &caller, id).await?;
-    let detail = Detail::read(&mut database, &app, settings, &caller, request).await?;
+    let request = PrintRequest::find(&mut database, caller, id).await?;
+    let detail = Detail::read(&mut database, app, settings, caller, request).await?;
     database.commit().await?;
-    Ok(Json(detail))
+    Ok(detail)
 }
 
 /// The request after a change, which this commits.

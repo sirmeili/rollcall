@@ -15,6 +15,8 @@ use axum::http::header::{CONTENT_SECURITY_POLICY, CONTENT_TYPE};
 use axum::middleware::{Next, from_fn, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
+use serde::Deserialize;
+use serde_json::{Map, Value};
 
 use crate::answers::{Failure, wrong_method};
 use crate::app::App;
@@ -59,6 +61,20 @@ pub fn routes(app: &App) -> Router<App> {
         )
         .route_layer(from_fn(around))
         .route_layer(from_fn_with_state(app.clone(), only_on_the_lan))
+}
+
+/// What the document calls its schemas: the models that the routes take and give.
+pub fn models() -> Result<Map<String, Value>, serde_json::Error> {
+    #[derive(Deserialize)]
+    struct Document {
+        components: Components,
+    }
+    #[derive(Deserialize)]
+    struct Components {
+        schemas: Map<String, Value>,
+    }
+    let document: Document = serde_json::from_str(DOCUMENT)?;
+    Ok(document.components.schemas)
 }
 
 fn page(content_type: &'static str, text: impl IntoResponse) -> Response {

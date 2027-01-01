@@ -1,11 +1,17 @@
 ---
 source: tests/mcp_protocol.rs
-expression: "called.json_without(&[\"version\"])"
+expression: "in_order(called.json_without(&[\"version\"]))"
 ---
 {
-  "jsonrpc": "2.0",
   "id": 1,
+  "jsonrpc": "2.0",
   "result": {
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": {
+        "name": "RollCall",
+        "version": "<version>"
+      }
+    },
     "content": [
       {
         "text": "[]",
@@ -16,12 +22,6 @@ expression: "called.json_without(&[\"version\"])"
     "resultType": "complete",
     "structuredContent": {
       "result": []
-    },
-    "_meta": {
-      "io.modelcontextprotocol/serverInfo": {
-        "name": "RollCall",
-        "version": "<version>"
-      }
     }
   }
 }

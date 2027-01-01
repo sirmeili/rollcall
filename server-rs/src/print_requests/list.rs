@@ -54,11 +54,39 @@ pub async fn list_requests(
     RawQuery(query): RawQuery,
 ) -> Result<Json<Vec<Row>>, Failure> {
     let mut query = Query::parse(&query.unwrap_or_default());
-    let is_closed = query.choice("tab", &["active", CLOSED]) == CLOSED;
-    let statuses: Vec<Status> = query.chosen("status");
-    let mine = query.flag("mine");
-    let collection = query.number("collection");
+    let filter = Filter {
+        is_closed: query.choice("tab", &["active", CLOSED]) == CLOSED,
+        statuses: query.chosen("status"),
+        mine: query.flag("mine"),
+        collection: query.number("collection"),
+    };
     query.check()?;
+    read_requests(&app, &caller, filter).await.map(Json)
+}
+
+/// Which requests to list.
+pub struct Filter {
+    /// Those on the Closed tab, or those on the Active one.
+    pub is_closed: bool,
+    /// Only these, if there are any. Only who sees every request picks from them.
+    pub statuses: Vec<Status>,
+    /// Only the caller's own.
+    pub mine: bool,
+    pub collection: Option<i64>,
+}
+
+/// For the route and the MCP tool.
+pub async fn read_requests(
+    app: &App,
+    caller: &Caller,
+    filter: Filter,
+) -> Result<Vec<Row>, Failure> {
+    let Filter {
+        is_closed,
+        statuses,
+        mine,
+        collection,
+    } = filter;
     if statuses.iter().any(|status| status.is_closed()) {
         let why = "Filter by open statuses only.";
         return Err(Failure::InForm(vec![("status", why)]));
@@ -67,27 +95,26 @@ pub async fn list_requests(
     // One transaction, so every query sees the same requests.
     let mut database = app.database.connections().begin().await?;
     if let Some(collection) = collection {
-        check_collection(&mut database, &caller, collection).await?;
+        check_collection(&mut database, caller, collection).await?;
     }
-    let sees_all = sees_every_request(&caller);
+    let sees_all = sees_every_request(caller);
     let whose = if sees_all && !mine {
         None
     } else {
         // A token has no requests of its own.
         Some(caller.user_id().unwrap_or(-1))
     };
-    let filter = Filter {
+    let filter = Selection {
         is_closed,
         whose,
         collection,
     };
     let mut rows = read(&mut database, &filter).await?;
     database.commit().await?;
-    // Only who sees every request picks from the statuses.
     if sees_all && !is_closed && !statuses.is_empty() {
         rows.retain(|row| statuses.contains(&row.status));
     }
-    Ok(Json(rows))
+    Ok(rows)
 }
 
 async fn check_collection(
@@ -106,14 +133,14 @@ async fn check_collection(
     }
 }
 
-struct Filter {
+struct Selection {
     is_closed: bool,
     /// Only those of this user.
     whose: Option<i64>,
     collection: Option<i64>,
 }
 
-async fn read(database: &mut SqliteConnection, filter: &Filter) -> Result<Vec<Row>, Failure> {
+async fn read(database: &mut SqliteConnection, filter: &Selection) -> Result<Vec<Row>, Failure> {
     let rows = sqlx::query!(
         r#"WITH shown AS (
                SELECT *, 1 + (

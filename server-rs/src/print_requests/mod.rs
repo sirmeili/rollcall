@@ -22,9 +22,6 @@
 //! - Photos of the print: `photo_routes.rs`, and `photos.rs` for what is stored.
 //! - `collections/`: groups of requests and print jobs (ADR-0031).
 //! - `notices.rs`: what people are told.
-//!
-//! The Python server (`print_requests/`) still has what is here for its MCP tools. A change to one
-//! is made in both.
 
 mod access;
 mod active;
@@ -85,6 +82,14 @@ pub use photo_routes::{add_photos, get_photo, remove_photo, upload_photo};
 pub use printing::{mark_next_to_print, set_job_count};
 pub use submit::submit;
 pub use uploading::upload;
+
+// For the MCP tools (mcp/requests.rs).
+pub use detail::{Detail, read_request};
+pub use holds_by_hand::{HoldChange, change_holds};
+pub use list::{Filter, Row, read_requests};
+pub use moves::{MOST_CHOICES, MoveAsked, make_move};
+pub use shown_choices::Shown as ShownChoice;
+pub use status::Status;
 
 // For `rc-admin`.
 pub use reread::{Reread, reread_model_files};

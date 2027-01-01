@@ -1,11 +1,17 @@
 ---
 source: tests/mcp_protocol.rs
-expression: "discovered.json_without(&[\"version\"])"
+expression: "in_order(discovered.json_without(&[\"version\"]))"
 ---
 {
-  "jsonrpc": "2.0",
   "id": 1,
+  "jsonrpc": "2.0",
   "result": {
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": {
+        "name": "RollCall",
+        "version": "<version>"
+      }
+    },
     "cacheScope": "private",
     "capabilities": {
       "tools": {
@@ -16,12 +22,6 @@ expression: "discovered.json_without(&[\"version\"])"
     "supportedVersions": [
       "2026-07-28"
     ],
-    "ttlMs": 0,
-    "_meta": {
-      "io.modelcontextprotocol/serverInfo": {
-        "name": "RollCall",
-        "version": "<version>"
-      }
-    }
+    "ttlMs": 0
   }
 }

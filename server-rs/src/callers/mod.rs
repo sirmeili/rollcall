@@ -5,8 +5,8 @@
 //! have the `X-Requested-With` header, which a page on another site can't send.
 //!
 //! A handler says who may call it by taking one of `Viewer`, `Editor`, `Admin`, `SignedIn`,
-//! `Scanner` or `EditorOrScanner`. It is run only for such a caller; anyone else is refused before
-//! it starts.
+//! `Scanner`, `EditorOrScanner` or `MachineToken`. It is run only for such a caller; anyone else is
+//! refused before it starts.
 
 mod role;
 mod sessions;
@@ -66,12 +66,17 @@ impl Caller {
         }
     }
 
+    /// Whether they may do what this role may.
+    pub fn may(&self, needed: Role) -> bool {
+        self.role().is_ok_and(|role| role >= needed)
+    }
+
     pub fn is_editor(&self) -> bool {
-        self.role().is_ok_and(|role| role >= Role::Editor)
+        self.may(Role::Editor)
     }
 
     pub fn is_admin(&self) -> bool {
-        self.role().is_ok_and(|role| role == Role::Admin)
+        self.may(Role::Admin)
     }
 
     fn must_be(self, needed: Role) -> Result<Self, Failure> {
@@ -161,14 +166,33 @@ impl FromRequestParts<App> for Scanner {
     type Rejection = Failure;
 
     async fn from_request_parts(request: &mut Parts, app: &App) -> Result<Self, Failure> {
-        if bearer_token(&request.headers).is_none() {
-            return Err(Failure::NotSignedIn);
-        }
-        match Caller::from_request_parts(request, app).await? {
+        match with_token(request, app).await? {
             Caller::Scanner(device) => Ok(Self(device)),
             _ => Err(Failure::OnlyScanners),
         }
     }
+}
+
+/// A machine token: an agent that uses the MCP tools. A session isn't looked at, as for a scanner.
+pub struct MachineToken(pub Caller);
+
+impl FromRequestParts<App> for MachineToken {
+    type Rejection = Failure;
+
+    async fn from_request_parts(request: &mut Parts, app: &App) -> Result<Self, Failure> {
+        match with_token(request, app).await? {
+            machine @ Caller::Machine { .. } => Ok(Self(machine)),
+            _ => Err(Failure::OnlyMachineTokens),
+        }
+    }
+}
+
+/// The caller, who must have sent a token.
+async fn with_token(request: &mut Parts, app: &App) -> Result<Caller, Failure> {
+    if bearer_token(&request.headers).is_none() {
+        return Err(Failure::NotSignedIn);
+    }
+    Caller::from_request_parts(request, app).await
 }
 
 /// A scanner, or a caller who may do what an Editor may.

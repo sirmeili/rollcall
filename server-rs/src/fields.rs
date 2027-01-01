@@ -49,6 +49,12 @@ impl Fields {
         }
     }
 
+    /// The arguments of an MCP tool (mcp/). They are in nothing, so a mistake is told with only
+    /// the name of its field.
+    pub fn of_arguments(arguments: Json) -> Self {
+        Self::of(arguments, Vec::new())
+    }
+
     fn of(value: Json, place: Vec<Place>) -> Self {
         if let Json::Object(fields) = value {
             return Self {
@@ -344,13 +350,22 @@ impl Fields {
     /// What `build` makes of the fields, unless there was something wrong with one, or one was
     /// sent that nobody asked for.
     pub fn finish<T>(mut self, build: impl FnOnce() -> Option<T>) -> Result<T, Failure> {
-        self.problems.extend(self.not_an_object.take());
+        // What is wrong with the body as a whole leaves no fields.
         for (name, _) in self.left.take().into_iter().flatten() {
             let place = self.place_of(Place::Sent(name));
             let message = "Extra inputs are not permitted".to_owned();
             self.problems
                 .push(Problem::new("extra_forbidden", place, message));
         }
+        self.finish_with_others(build)
+    }
+
+    /// The same, but fields that nobody asked for are ignored.
+    pub fn finish_with_others<T>(
+        mut self,
+        build: impl FnOnce() -> Option<T>,
+    ) -> Result<T, Failure> {
+        self.problems.extend(self.not_an_object.take());
         match build() {
             Some(built) if self.problems.is_empty() => Ok(built),
             _ => Err(Failure::Invalid(self.problems)),
@@ -373,6 +388,11 @@ impl Fields {
                 Err(refused(Problem::new("value_error", place, message)))
             }
         }
+    }
+
+    /// Where the fields are, for a mistake about all of them.
+    pub fn place(&self) -> Vec<Place> {
+        self.place.clone()
     }
 
     fn take(&mut self, name: &str) -> Option<Json> {
