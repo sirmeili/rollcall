@@ -25,9 +25,8 @@ jobs:
       pull-requests: read # list the pull request's files
     outputs:
       server: ${{ github.event_name == 'push' || steps.filter.outputs.server == 'true' }}
-      server-rs: ${{ github.event_name == 'push' || steps.filter.outputs.server-rs == 'true' }}
       web: ${{ github.event_name == 'push' || steps.filter.outputs.web == 'true' }}
-      e2e: ${{ github.event_name == 'push' || steps.filter.outputs.server == 'true' || steps.filter.outputs.server-rs == 'true' || steps.filter.outputs.web == 'true' }}
+      e2e: ${{ github.event_name == 'push' || steps.filter.outputs.server == 'true' || steps.filter.outputs.web == 'true' }}
       android: ${{ github.event_name == 'push' || steps.filter.outputs.android == 'true' }}
     steps:
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -35,19 +34,12 @@ jobs:
         if: github.event_name == 'pull_request'
         with:
           filters: |
-            # Its tests make their databases with the front door's migrations, and compare its
-            # routes with the front door's API document.
+            # Its tests check the image's compiler version, the settings' document and the tags
+            # that the web app decodes too.
             server:
               - "server/**"
-              - "server-rs/migrations/**"
-              - "server-rs/src/api_docs/openapi.json"
-              - ".github/workflows/ci.yml"
-            # Its tests start the Python server and check the image's compiler version.
-            server-rs:
-              - "server-rs/**"
-              - "server/src/**"
-              - "server/pyproject.toml"
-              - "server/uv.lock"
+              - "docs/configuration.md"
+              - "web/src/test/tags.json"
               - "Dockerfile"
               - ".github/workflows/ci.yml"
             web:
@@ -107,6 +99,8 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: uv run checklist_scope.py --check "$BASE" HEAD
 
+  # The server (server/README.md). rustup installs the compiler, rustfmt and clippy
+  # that rust-toolchain.toml pins.
   server:
     needs: changes
     if: needs.changes.outputs.server == 'true'
@@ -116,55 +110,15 @@ jobs:
         working-directory: server
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-      - name: Install uv
-        run: pip install uv==0.13.5
-      - name: Install dependencies
-        run: uv sync --locked
-      - name: Lint
-        run: uv run ruff check .
-      - name: Check formatting
-        run: uv run ruff format --check .
-      - name: Run tests with coverage gate
-        run: uv run pytest
-      - name: Audit dependencies
-        run: |
-          uv export --quiet --no-hashes --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
-          # Pillow's advisory is an approved exception (CODING_STANDARDS.md, Approved exceptions).
-          uv run pip-audit --disable-pip --no-deps --ignore-vuln CVE-2026-137940 -r "$RUNNER_TEMP/requirements.txt"
-
-  # The Rust front door (server-rs/README.md). rustup installs the compiler, rustfmt and clippy
-  # that rust-toolchain.toml pins.
-  server-rs:
-    needs: changes
-    if: needs.changes.outputs.server-rs == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: server-rs
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-      # The tests start the real Python server, with uvicorn from the PATH.
-      - name: Install the Python server
-        working-directory: server
-        run: |
-          pip install uv==0.13.5
-          uv sync --locked
-          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Install the compiler
         run: rustup toolchain install
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
-            server-rs/target
-          key: server-rs-${{ hashFiles('server-rs/Cargo.lock', 'server-rs/rust-toolchain.toml') }}
-      # The versions in server-rs/dev/Dockerfile.
+            server/target
+          key: server-${{ hashFiles('server/Cargo.lock', 'server/rust-toolchain.toml') }}
+      # The versions in server/dev/Dockerfile.
       - name: Install the tools
         uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
         with:
@@ -217,10 +171,10 @@ jobs:
       - name: Build
         run: npm run build
 
-  # Runs when any side changes, once none of server, server-rs and web has failed (some may
-  # have been skipped). It runs the front door with the Python server behind it.
+  # Runs when either side changes, once neither server nor web has failed (one may have been
+  # skipped).
   e2e:
-    needs: [changes, server, server-rs, web]
+    needs: [changes, server, web]
     if: ${{ !cancelled() && !failure() && needs.changes.outputs.e2e == 'true' }}
     runs-on: ubuntu-latest
     defaults:
@@ -228,29 +182,21 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - name: Install uv
-        run: pip install uv==0.13.5
-      - name: Install server dependencies
-        run: uv sync --locked
-        working-directory: server
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
-            server-rs/target
-          key: server-rs-e2e-${{ hashFiles('server-rs/Cargo.lock', 'server-rs/rust-toolchain.toml') }}
+            server/target
+          key: server-e2e-${{ hashFiles('server/Cargo.lock', 'server/rust-toolchain.toml') }}
       # Here rather than when Playwright starts the server, which waits only so long.
-      - name: Build the front door
+      - name: Build the server
         run: rustup toolchain install && cargo build --locked
-        working-directory: server-rs
+        working-directory: server
       - name: Install web dependencies
         run: npm ci
       - name: Install the browser
@@ -338,7 +284,7 @@ jobs:
   # because its area did not change, so adding a job means adding it here, not to the ruleset.
   ci-ok:
     if: always()
-    needs: [changes, docs, scripts, server, server-rs, web, e2e, android]
+    needs: [changes, docs, scripts, server, web, e2e, android]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any job failed or was cancelled

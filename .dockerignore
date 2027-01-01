@@ -1,15 +1,12 @@
 # Only what the image needs is sent to the build. Secrets, databases, tag dumps and
 # captures never are.
 *
-!server/pyproject.toml
-!server/uv.lock
+!server/Cargo.toml
+!server/Cargo.lock
+!server/.sqlx/
+!server/build.rs
+!server/migrations/
 !server/src/
-!server-rs/Cargo.toml
-!server-rs/Cargo.lock
-!server-rs/.sqlx/
-!server-rs/build.rs
-!server-rs/migrations/
-!server-rs/src/
 !web/
 web/node_modules/
 web/build/

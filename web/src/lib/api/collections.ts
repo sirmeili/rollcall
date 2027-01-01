@@ -1,4 +1,4 @@
-/** Calls for collections (server/src/rollcall/api/collections.py): groups of print requests
+/** Calls for collections (server/src/print_requests/collections/): groups of print requests
  * and print jobs (ADR-0031), for signed-in Requesters, Editors and Admins. */
 
 import { api } from "#lib/api/client.ts";

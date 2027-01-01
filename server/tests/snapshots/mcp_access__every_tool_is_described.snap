@@ -1,0 +1,3992 @@
+---
+source: tests/mcp_access.rs
+expression: "json!({\"tools\": in_order(json!(tools)), \"$defs\": in_order(json!(shared))})"
+---
+{
+  "tools": [
+    {
+      "description": "Find products by name, material or color. Gives each matching product's ID, spool counts by spool state (sealed, open, empty, unknown) and available grams (grams of its Sealed and Open spools not held for a print request), as the inventory read (GET /api/v1/inventory) does.",
+      "inputSchema": {
+        "properties": {
+          "query": {
+            "description": "Words to find, such as 'white PETG'. A product matches when its name, material or color (name or RRGGBB hex code) has every word.",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "StockQuery",
+        "type": "object"
+      },
+      "name": "stock_lookup",
+      "outputSchema": {
+        "$defs": {
+          "CatalogLinkOut": "shared",
+          "Counts": "shared",
+          "OpenSpool": "shared",
+          "ProductDetail": "shared",
+          "ProductSummary": "shared"
+        },
+        "properties": {
+          "result": {
+            "items": {
+              "$ref": "#/$defs/ProductSummary"
+            },
+            "title": "Result",
+            "type": "array"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "stock_lookup_result",
+        "type": "object"
+      }
+    },
+    {
+      "description": "Find Bambu Lab catalog colors by filament line, material, color name, Bambu code or hex code, including colors the household doesn't own. Gives the catalog read (GET /api/v1/catalog) with only the matching catalog colors, and only the filament lines that have one. Each catalog color has its ID (uuid), catalog name, Bambu code and whether it is owned (a product linked to it has a Sealed or Open spool).",
+      "inputSchema": {
+        "properties": {
+          "query": {
+            "description": "Words to find, such as 'jade white pla'. A catalog color matches when its filament line (name or material), its catalog name, its Bambu code or its RRGGBB hex codes have every word.",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "CatalogQuery",
+        "type": "object"
+      },
+      "name": "catalog_search",
+      "outputSchema": {
+        "$defs": {
+          "CatalogColorOut": "shared",
+          "CatalogOut": "shared",
+          "FilamentLineOut": "shared",
+          "LinkedProductOut": "shared",
+          "OwnedProductOut": "shared",
+          "SimilarColorOut": "shared"
+        },
+        "properties": {
+          "result": {
+            "$ref": "#/$defs/CatalogOut"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "catalog_search_result",
+        "type": "object"
+      }
+    },
+    {
+      "description": "List print requests with their request status and priority, as the request list read (GET /api/v1/requests) does, with its filters and order.",
+      "inputSchema": {
+        "$defs": {
+          "RequestStatus": "shared",
+          "Tab": "shared"
+        },
+        "properties": {
+          "tab": {
+            "$ref": "#/$defs/Tab",
+            "default": "active",
+            "description": "active: the open requests, most urgent first, then by needed-by date (no date last), then oldest first. closed: Picked Up, Rejected and Cancelled, latest move first."
+          },
+          "status": {
+            "description": "On the active tab, keep only these open request statuses; empty keeps them all.",
+            "items": {
+              "$ref": "#/$defs/RequestStatus"
+            },
+            "title": "Status",
+            "type": "array"
+          },
+          "mine": {
+            "default": false,
+            "description": "Keep only the caller's own requests.",
+            "title": "Mine",
+            "type": "boolean"
+          }
+        },
+        "title": "RequestFilters",
+        "type": "object"
+      },
+      "name": "request_list",
+      "outputSchema": {
+        "$defs": {
+          "ModelSource": "shared",
+          "Priority": "shared",
+          "ProgressOut": "shared",
+          "RequestRowOut": "shared",
+          "RequestStatus": "shared",
+          "RequesterOut": "shared",
+          "SwatchOut": "shared"
+        },
+        "properties": {
+          "result": {
+            "items": {
+              "$ref": "#/$defs/RequestRowOut"
+            },
+            "title": "Result",
+            "type": "array"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "request_list_result",
+        "type": "object"
+      }
+    },
+    {
+      "description": "One print request in full, with its filament choices and each choice's holds (grams of a spool kept for it), as the request read (GET /api/v1/requests/{request_id}) gives it.",
+      "inputSchema": {
+        "description": "The arguments of a tool that takes one print request.",
+        "properties": {
+          "request_id": {
+            "description": "The print request's ID, from request_list.",
+            "title": "Request Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "title": "RequestId",
+        "type": "object"
+      },
+      "name": "request_get",
+      "outputSchema": {
+        "$defs": {
+          "AttemptJobsOut": "shared",
+          "ChoiceKind": "shared",
+          "ChoiceOut": "shared",
+          "FilamentCostOut": "shared",
+          "HistoryKind": "shared",
+          "HistoryOut": "shared",
+          "HoldOut": "shared",
+          "MarkOut": "shared",
+          "ModelDetailsOut": "shared",
+          "ModelFilamentOut": "shared",
+          "ModelFileKind": "shared",
+          "ModelFileOut": "shared",
+          "MoveOut": "shared",
+          "PartOut": "shared",
+          "PhotoOut": "shared",
+          "PlateOut": "shared",
+          "PrintJobResult": "shared",
+          "Priority": "shared",
+          "ProgressOut": "shared",
+          "RequestCollectionOut": "shared",
+          "RequestJobOut": "shared",
+          "RequestOut": "shared",
+          "RequestStatus": "shared",
+          "RequesterOut": "shared",
+          "ShoppingStageOut": "shared",
+          "SimilarOut": "shared",
+          "SlicerOut": "shared",
+          "SpoolUsageOut": "shared",
+          "Stage": "shared",
+          "UsageSource": "shared"
+        },
+        "properties": {
+          "result": {
+            "$ref": "#/$defs/RequestOut"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "request_get_result",
+        "type": "object"
+      }
+    },
+    {
+      "description": "Whether there is enough filament for a print request. For each filament choice: the grams wanted (from Approve), the grams held, the grams short and whether it is covered (short 0 g), and, when short, the grams of its product not yet held by any request. Built from the request read (GET /api/v1/requests/{request_id}); it does not use the model file's estimates.",
+      "inputSchema": {
+        "description": "The arguments of a tool that takes one print request.",
+        "properties": {
+          "request_id": {
+            "description": "The print request's ID, from request_list.",
+            "title": "Request Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "title": "RequestId",
+        "type": "object"
+      },
+      "name": "check_request",
+      "outputSchema": {
+        "$defs": {
+          "ChoiceCheck": "shared",
+          "RequestCheck": "shared",
+          "RequestStatus": "shared"
+        },
+        "properties": {
+          "result": {
+            "$ref": "#/$defs/RequestCheck"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "check_request_result",
+        "type": "object"
+      }
+    },
+    {
+      "description": "The shopping list, as its read (GET /api/v1/shopping-list) gives it: each product to buy as one shopping list item, with the spools to buy, its reasons (print requests short of it, low stock, spools added by hand) and the spools on order, grouped by filament line, then the products not in the catalog.",
+      "inputSchema": {
+        "description": "The arguments of a tool that takes none.",
+        "properties": {},
+        "title": "NoArguments",
+        "type": "object"
+      },
+      "name": "shopping_list",
+      "outputSchema": {
+        "$defs": {
+          "CatalogLinkOut": "shared",
+          "HandReasonOut": "shared",
+          "LineOut": "shared",
+          "LowStockReasonOut": "shared",
+          "ProductDetail": "shared",
+          "RequestReasonOut": "shared",
+          "ShoppingAction": "shared",
+          "ShoppingHistoryEntryOut": "shared",
+          "ShoppingListItemOut": "shared",
+          "ShoppingListOut": "shared",
+          "SizeFrom": "shared",
+          "SizeOut": "shared",
+          "SuggestedColorOut": "shared",
+          "SuggestionOut": "shared"
+        },
+        "properties": {
+          "result": {
+            "$ref": "#/$defs/ShoppingListOut"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "shopping_list_result",
+        "type": "object"
+      }
+    },
+    {
+      "description": "Add spools to the shopping list by hand, for a product (product_id, from stock_lookup) or a catalog color (catalog_color, its ID from catalog_search); give one, not both. A catalog color with no linked product gets a provisional 'From the catalog' product. Adds to the product's item, as its own reason, by this token. Gives the shopping list as it now stands, as the hand-reason add (POST /api/v1/shopping-list/hand-reasons) does.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "description": "Spools to add by hand to exactly one of a product or a catalog color (its OFDB UUID).\nA catalog color with no linked product gets a \"From the catalog\" one.",
+        "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Product Id"
+          },
+          "catalog_color": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Catalog Color"
+          },
+          "spools": {
+            "maximum": 999,
+            "minimum": 1,
+            "title": "Spools",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "spools"
+        ],
+        "title": "HandReasonIn",
+        "type": "object"
+      },
+      "name": "shopping_list_add",
+      "outputSchema": {
+        "$defs": {
+          "CatalogLinkOut": "shared",
+          "HandReasonOut": "shared",
+          "LineOut": "shared",
+          "LowStockReasonOut": "shared",
+          "ProductDetail": "shared",
+          "RequestReasonOut": "shared",
+          "ShoppingAction": "shared",
+          "ShoppingHistoryEntryOut": "shared",
+          "ShoppingListItemOut": "shared",
+          "ShoppingListOut": "shared",
+          "SizeFrom": "shared",
+          "SizeOut": "shared",
+          "SuggestedColorOut": "shared",
+          "SuggestionOut": "shared"
+        },
+        "properties": {
+          "result": {
+            "$ref": "#/$defs/ShoppingListOut"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "shopping_list_add_result",
+        "type": "object"
+      }
+    },
+    {
+      "description": "Each printer, by name: its link status (connection, and whether it reported in the last 5 minutes), its current job (name, state, progress, the AMS slot in use and the print request it belongs to) and its AMS slots with the spool loaded in each, as the printer status read (GET /api/v1/printers/status) does.",
+      "inputSchema": {
+        "description": "The arguments of a tool that takes none.",
+        "properties": {},
+        "title": "NoArguments",
+        "type": "object"
+      },
+      "name": "printer_status",
+      "outputSchema": {
+        "$defs": {
+          "CatalogLinkOut": "shared",
+          "Connection": "shared",
+          "CurrentJob": "shared",
+          "JobRequestOut": "shared",
+          "JobState": "shared",
+          "PrinterStatus": "shared",
+          "ProductDetail": "shared",
+          "ProgressOut": {
+            "properties": {
+              "finished": {
+                "title": "Finished",
+                "type": "integer"
+              },
+              "failed": {
+                "title": "Failed",
+                "type": "integer"
+              },
+              "job_count": {
+                "title": "Job Count",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "finished",
+              "failed",
+              "job_count"
+            ],
+            "title": "ProgressOut",
+            "type": "object"
+          },
+          "RequestStatus": "shared",
+          "SlotInUse": "shared",
+          "SlotOut": "shared",
+          "SlotSpool": "shared"
+        },
+        "properties": {
+          "result": {
+            "items": {
+              "$ref": "#/$defs/PrinterStatus"
+            },
+            "title": "Result",
+            "type": "array"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "printer_status_result",
+        "type": "object"
+      }
+    },
+    {
+      "description": "Move a print request to another request status, as the request move (POST /api/v1/requests/{request_id}/moves) does, with its allowed moves, required reasons and role rules, recorded under this token's name. Approve takes grams for each filament choice and moves on by itself to Queued or Waiting on Filament. Takes no photos. Gives the request as it now stands.",
+      "inputSchema": {
+        "$defs": {
+          "RequestStatus": "shared"
+        },
+        "description": "A move's arguments: the move REST makes (POST /api/v1/requests/{request_id}/moves),\nwithout photos.",
+        "properties": {
+          "request_id": {
+            "description": "The print request's ID, from request_list.",
+            "title": "Request Id",
+            "type": "integer"
+          },
+          "from_status": {
+            "$ref": "#/$defs/RequestStatus",
+            "description": "The request status the request was in when you read it; the change is refused if it has moved on since."
+          },
+          "to_status": {
+            "$ref": "#/$defs/RequestStatus",
+            "description": "The request status to move it to: one of the request's moves, which request_get lists for you."
+          },
+          "note": {
+            "default": "",
+            "description": "A note, or the reason, which a move with reason_required (such as Reject) must have. Up to 500 characters.",
+            "title": "Note",
+            "type": "string"
+          },
+          "grams": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Approve only: the grams for each filament choice, by its ID, for the whole quantity.",
+            "title": "Grams",
+            "type": "object"
+          }
+        },
+        "required": [
+          "request_id",
+          "from_status",
+          "to_status"
+        ],
+        "title": "RequestMove",
+        "type": "object"
+      },
+      "name": "request_set_status",
+      "outputSchema": {
+        "$defs": {
+          "AttemptJobsOut": "shared",
+          "ChoiceKind": "shared",
+          "ChoiceOut": "shared",
+          "FilamentCostOut": "shared",
+          "HistoryKind": "shared",
+          "HistoryOut": "shared",
+          "HoldOut": "shared",
+          "MarkOut": "shared",
+          "ModelDetailsOut": "shared",
+          "ModelFilamentOut": "shared",
+          "ModelFileKind": "shared",
+          "ModelFileOut": "shared",
+          "MoveOut": "shared",
+          "PartOut": "shared",
+          "PhotoOut": "shared",
+          "PlateOut": "shared",
+          "PrintJobResult": "shared",
+          "Priority": "shared",
+          "ProgressOut": "shared",
+          "RequestCollectionOut": "shared",
+          "RequestJobOut": "shared",
+          "RequestOut": "shared",
+          "RequestStatus": "shared",
+          "RequesterOut": "shared",
+          "ShoppingStageOut": "shared",
+          "SimilarOut": "shared",
+          "SlicerOut": "shared",
+          "SpoolUsageOut": "shared",
+          "Stage": "shared",
+          "UsageSource": "shared"
+        },
+        "properties": {
+          "result": {
+            "$ref": "#/$defs/RequestOut"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "request_set_status_result",
+        "type": "object"
+      }
+    },
+    {
+      "description": "Hold grams of a spool for a filament choice of a print request, as adding a hold (POST /api/v1/requests/{request_id}/choices/{choice_id}/holds) does, recorded under this token's name. Gives the request as it now stands.",
+      "inputSchema": {
+        "$defs": {
+          "RequestStatus": "shared"
+        },
+        "properties": {
+          "request_id": {
+            "description": "The print request's ID.",
+            "title": "Request Id",
+            "type": "integer"
+          },
+          "choice_id": {
+            "description": "The filament choice's ID, from request_get.",
+            "title": "Choice Id",
+            "type": "integer"
+          },
+          "from_status": {
+            "$ref": "#/$defs/RequestStatus",
+            "description": "The request status the request was in when you read it; the change is refused if it has moved on since."
+          },
+          "spool_id": {
+            "description": "A Sealed or Open spool's ID, of any product.",
+            "title": "Spool Id",
+            "type": "integer"
+          },
+          "grams": {
+            "description": "The grams to hold: no more than the spool has available.",
+            "title": "Grams",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id",
+          "choice_id",
+          "from_status",
+          "spool_id",
+          "grams"
+        ],
+        "title": "HoldAdd",
+        "type": "object"
+      },
+      "name": "hold_add",
+      "outputSchema": {
+        "$defs": {
+          "AttemptJobsOut": "shared",
+          "ChoiceKind": "shared",
+          "ChoiceOut": "shared",
+          "FilamentCostOut": "shared",
+          "HistoryKind": "shared",
+          "HistoryOut": "shared",
+          "HoldOut": "shared",
+          "MarkOut": "shared",
+          "ModelDetailsOut": "shared",
+          "ModelFilamentOut": "shared",
+          "ModelFileKind": "shared",
+          "ModelFileOut": "shared",
+          "MoveOut": "shared",
+          "PartOut": "shared",
+          "PhotoOut": "shared",
+          "PlateOut": "shared",
+          "PrintJobResult": "shared",
+          "Priority": "shared",
+          "ProgressOut": "shared",
+          "RequestCollectionOut": "shared",
+          "RequestJobOut": "shared",
+          "RequestOut": "shared",
+          "RequestStatus": "shared",
+          "RequesterOut": "shared",
+          "ShoppingStageOut": "shared",
+          "SimilarOut": "shared",
+          "SlicerOut": "shared",
+          "SpoolUsageOut": "shared",
+          "Stage": "shared",
+          "UsageSource": "shared"
+        },
+        "properties": {
+          "result": {
+            "$ref": "#/$defs/RequestOut"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "hold_add_result",
+        "type": "object"
+      }
+    },
+    {
+      "description": "Replace a hold with grams of a spool, the same one or another, as changing a hold (PUT /api/v1/requests/{request_id}/holds/{hold_id}) does, recorded under this token's name. Gives the request as it now stands.",
+      "inputSchema": {
+        "$defs": {
+          "RequestStatus": "shared"
+        },
+        "properties": {
+          "request_id": {
+            "description": "The print request's ID.",
+            "title": "Request Id",
+            "type": "integer"
+          },
+          "hold_id": {
+            "description": "The hold's ID, from the request's holds in request_get.",
+            "title": "Hold Id",
+            "type": "integer"
+          },
+          "from_status": {
+            "$ref": "#/$defs/RequestStatus",
+            "description": "The request status the request was in when you read it; the change is refused if it has moved on since."
+          },
+          "spool_id": {
+            "description": "The spool to hold: the hold's own spool_id to keep it, or another Sealed or Open spool's ID.",
+            "title": "Spool Id",
+            "type": "integer"
+          },
+          "grams": {
+            "description": "The grams to hold: no more than the spool has available.",
+            "title": "Grams",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id",
+          "hold_id",
+          "from_status",
+          "spool_id",
+          "grams"
+        ],
+        "title": "HoldSet",
+        "type": "object"
+      },
+      "name": "hold_set",
+      "outputSchema": {
+        "$defs": {
+          "AttemptJobsOut": "shared",
+          "ChoiceKind": "shared",
+          "ChoiceOut": "shared",
+          "FilamentCostOut": "shared",
+          "HistoryKind": "shared",
+          "HistoryOut": "shared",
+          "HoldOut": "shared",
+          "MarkOut": "shared",
+          "ModelDetailsOut": "shared",
+          "ModelFilamentOut": "shared",
+          "ModelFileKind": "shared",
+          "ModelFileOut": "shared",
+          "MoveOut": "shared",
+          "PartOut": "shared",
+          "PhotoOut": "shared",
+          "PlateOut": "shared",
+          "PrintJobResult": "shared",
+          "Priority": "shared",
+          "ProgressOut": "shared",
+          "RequestCollectionOut": "shared",
+          "RequestJobOut": "shared",
+          "RequestOut": "shared",
+          "RequestStatus": "shared",
+          "RequesterOut": "shared",
+          "ShoppingStageOut": "shared",
+          "SimilarOut": "shared",
+          "SlicerOut": "shared",
+          "SpoolUsageOut": "shared",
+          "Stage": "shared",
+          "UsageSource": "shared"
+        },
+        "properties": {
+          "result": {
+            "$ref": "#/$defs/RequestOut"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "hold_set_result",
+        "type": "object"
+      }
+    },
+    {
+      "description": "Release a hold, so its grams are available again, as removing a hold (DELETE /api/v1/requests/{request_id}/holds/{hold_id}) does, recorded under this token's name. Gives the request as it now stands.",
+      "inputSchema": {
+        "$defs": {
+          "RequestStatus": "shared"
+        },
+        "properties": {
+          "request_id": {
+            "description": "The print request's ID.",
+            "title": "Request Id",
+            "type": "integer"
+          },
+          "hold_id": {
+            "description": "The hold's ID, from the request's holds in request_get.",
+            "title": "Hold Id",
+            "type": "integer"
+          },
+          "from_status": {
+            "$ref": "#/$defs/RequestStatus",
+            "description": "The request status the request was in when you read it; the change is refused if it has moved on since."
+          }
+        },
+        "required": [
+          "request_id",
+          "hold_id",
+          "from_status"
+        ],
+        "title": "HoldRelease",
+        "type": "object"
+      },
+      "name": "hold_release",
+      "outputSchema": {
+        "$defs": {
+          "AttemptJobsOut": "shared",
+          "ChoiceKind": "shared",
+          "ChoiceOut": "shared",
+          "FilamentCostOut": "shared",
+          "HistoryKind": "shared",
+          "HistoryOut": "shared",
+          "HoldOut": "shared",
+          "MarkOut": "shared",
+          "ModelDetailsOut": "shared",
+          "ModelFilamentOut": "shared",
+          "ModelFileKind": "shared",
+          "ModelFileOut": "shared",
+          "MoveOut": "shared",
+          "PartOut": "shared",
+          "PhotoOut": "shared",
+          "PlateOut": "shared",
+          "PrintJobResult": "shared",
+          "Priority": "shared",
+          "ProgressOut": "shared",
+          "RequestCollectionOut": "shared",
+          "RequestJobOut": "shared",
+          "RequestOut": "shared",
+          "RequestStatus": "shared",
+          "RequesterOut": "shared",
+          "ShoppingStageOut": "shared",
+          "SimilarOut": "shared",
+          "SlicerOut": "shared",
+          "SpoolUsageOut": "shared",
+          "Stage": "shared",
+          "UsageSource": "shared"
+        },
+        "properties": {
+          "result": {
+            "$ref": "#/$defs/RequestOut"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "hold_release_result",
+        "type": "object"
+      }
+    }
+  ],
+  "$defs": {
+    "AttemptJobsOut": {
+      "properties": {
+        "attempt": {
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "jobs": {
+          "items": {
+            "$ref": "#/$defs/RequestJobOut"
+          },
+          "title": "Jobs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "attempt",
+        "jobs"
+      ],
+      "title": "AttemptJobsOut",
+      "type": "object"
+    },
+    "CatalogColorOut": {
+      "properties": {
+        "uuid": {
+          "title": "Uuid",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "hexes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Hexes",
+          "type": "array"
+        },
+        "discontinued": {
+          "title": "Discontinued",
+          "type": "boolean"
+        },
+        "multi_color": {
+          "title": "Multi Color",
+          "type": "boolean"
+        },
+        "gradient": {
+          "title": "Gradient",
+          "type": "boolean"
+        },
+        "bambu_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bambu Code"
+        },
+        "similar": {
+          "items": {
+            "$ref": "#/$defs/SimilarColorOut"
+          },
+          "title": "Similar",
+          "type": "array"
+        },
+        "owned": {
+          "title": "Owned",
+          "type": "boolean"
+        },
+        "owned_products": {
+          "items": {
+            "$ref": "#/$defs/OwnedProductOut"
+          },
+          "title": "Owned Products",
+          "type": "array"
+        },
+        "linked_none_in_stock": {
+          "items": {
+            "$ref": "#/$defs/LinkedProductOut"
+          },
+          "title": "Linked None In Stock",
+          "type": "array"
+        },
+        "on_order": {
+          "title": "On Order",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "uuid",
+        "name",
+        "hexes",
+        "discontinued",
+        "multi_color",
+        "gradient",
+        "bambu_code",
+        "similar",
+        "owned",
+        "owned_products",
+        "linked_none_in_stock",
+        "on_order"
+      ],
+      "title": "CatalogColorOut",
+      "type": "object"
+    },
+    "CatalogLinkOut": {
+      "description": "A product's catalog link. The color's fields are null when it is no longer in the\ncatalog (a manual link to a color OFDB dropped).",
+      "properties": {
+        "uuid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Uuid"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The filament line, such as PLA Basic",
+          "title": "Line"
+        },
+        "hexes": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "RRGGBB, the main color first",
+          "title": "Hexes"
+        },
+        "bambu_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bambu Code"
+        },
+        "how": {
+          "description": "tag (automatic) or hand (manual)",
+          "title": "How",
+          "type": "string"
+        },
+        "in_catalog": {
+          "title": "In Catalog",
+          "type": "boolean"
+        },
+        "linked_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a manual link: who set it, a username or the machine token's name, even once revoked; \"a token\" for the admin token or a machine token before tokens were recorded",
+          "title": "Linked By"
+        },
+        "linked_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a manual link: when",
+          "title": "Linked At"
+        },
+        "was_line": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "No longer in the catalog: the line it was in",
+          "title": "Was Line"
+        },
+        "was_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "No longer in the catalog: the color it was",
+          "title": "Was Name"
+        },
+        "tag_link_exists": {
+          "description": "The product's tag gives a catalog color, which clearing a manual link goes back to",
+          "title": "Tag Link Exists",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "uuid",
+        "name",
+        "line",
+        "hexes",
+        "bambu_code",
+        "how",
+        "in_catalog",
+        "linked_by",
+        "linked_at",
+        "was_line",
+        "was_name",
+        "tag_link_exists"
+      ],
+      "title": "CatalogLinkOut",
+      "type": "object"
+    },
+    "CatalogOut": {
+      "properties": {
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/FilamentLineOut"
+          },
+          "title": "Lines",
+          "type": "array"
+        },
+        "synced": {
+          "title": "Synced",
+          "type": "boolean"
+        },
+        "dataset_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Dataset Version"
+        },
+        "last_success_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Success At"
+        },
+        "cutoff": {
+          "title": "Cutoff",
+          "type": "number"
+        },
+        "out_of_date": {
+          "title": "Out Of Date",
+          "type": "boolean"
+        },
+        "store_address": {
+          "title": "Store Address",
+          "type": "string"
+        }
+      },
+      "required": [
+        "lines",
+        "synced",
+        "dataset_version",
+        "last_success_at",
+        "cutoff",
+        "out_of_date",
+        "store_address"
+      ],
+      "title": "CatalogOut",
+      "type": "object"
+    },
+    "ChoiceCheck": {
+      "description": "One filament choice. The grams are null while the request holds no filament: before\nApprove, and once it is Printing or closed.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "name": {
+          "description": "The product's name, or the catalog color's name and line.",
+          "title": "Name",
+          "type": "string"
+        },
+        "product_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Product Id"
+        },
+        "catalog_color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Catalog Color"
+        },
+        "wanted_g": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The grams for the whole quantity, from Approve; null until then.",
+          "title": "Wanted G"
+        },
+        "held_g": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The grams its holds hold.",
+          "title": "Held G"
+        },
+        "short_g": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The grams not yet held.",
+          "title": "Short G"
+        },
+        "covered": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Short 0 g.",
+          "title": "Covered"
+        },
+        "available_g": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When short: the grams not held of the product it would be held on (0 with none).",
+          "title": "Available G"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "product_id",
+        "catalog_color",
+        "wanted_g",
+        "held_g",
+        "short_g",
+        "covered",
+        "available_g"
+      ],
+      "title": "ChoiceCheck",
+      "type": "object"
+    },
+    "ChoiceKind": {
+      "description": "What a filament choice is: an in-stock product or a catalog color.",
+      "enum": [
+        "product",
+        "catalog_color"
+      ],
+      "title": "ChoiceKind",
+      "type": "string"
+    },
+    "ChoiceOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "kind": {
+          "$ref": "#/$defs/ChoiceKind"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "hexes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Hexes",
+          "type": "array"
+        },
+        "material": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Material"
+        },
+        "product_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Product Id"
+        },
+        "sealed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sealed"
+        },
+        "open": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Open"
+        },
+        "catalog_color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Catalog Color"
+        },
+        "color_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Color Name"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Line"
+        },
+        "bambu_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bambu Code"
+        },
+        "in_catalog": {
+          "title": "In Catalog",
+          "type": "boolean"
+        },
+        "multi_color": {
+          "title": "Multi Color",
+          "type": "boolean"
+        },
+        "similar": {
+          "items": {
+            "$ref": "#/$defs/SimilarOut"
+          },
+          "title": "Similar",
+          "type": "array"
+        },
+        "model_filament": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model Filament"
+        },
+        "suggested_grams": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggested Grams"
+        },
+        "held": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Held"
+        },
+        "grams": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Grams"
+        },
+        "short_g": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Short G"
+        },
+        "holds": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/HoldOut"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Holds"
+        },
+        "available_g": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Available G"
+        },
+        "shopping": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShoppingStageOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "note",
+        "name",
+        "hexes",
+        "material",
+        "product_id",
+        "sealed",
+        "open",
+        "catalog_color",
+        "color_name",
+        "line",
+        "bambu_code",
+        "in_catalog",
+        "multi_color",
+        "similar",
+        "model_filament",
+        "held",
+        "grams",
+        "short_g",
+        "holds",
+        "available_g",
+        "shopping"
+      ],
+      "title": "ChoiceOut",
+      "type": "object"
+    },
+    "Connection": {
+      "description": "A printer's link as the API gives it: its link state, or not configured.",
+      "enum": [
+        "starting",
+        "connected",
+        "disconnected",
+        "pin_mismatch",
+        "not_configured"
+      ],
+      "title": "Connection",
+      "type": "string"
+    },
+    "Counts": {
+      "properties": {
+        "sealed": {
+          "default": 0,
+          "title": "Sealed",
+          "type": "integer"
+        },
+        "open": {
+          "default": 0,
+          "title": "Open",
+          "type": "integer"
+        },
+        "empty": {
+          "default": 0,
+          "title": "Empty",
+          "type": "integer"
+        },
+        "unknown": {
+          "default": 0,
+          "title": "Unknown",
+          "type": "integer"
+        }
+      },
+      "title": "Counts",
+      "type": "object"
+    },
+    "CurrentJob": {
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The print job recorded for it, to link it to a request; null until recorded",
+          "title": "Id"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "state": {
+          "$ref": "#/$defs/JobState"
+        },
+        "percent": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "0-100; null before the first layer",
+          "title": "Percent"
+        },
+        "layer": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Layer"
+        },
+        "total_layers": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Total Layers"
+        },
+        "remaining_minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Remaining Minutes"
+        },
+        "slot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SlotInUse"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The AMS slot in use"
+        },
+        "request": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobRequestOut"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The print request the job belongs to, if any"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "state",
+        "percent",
+        "layer",
+        "total_layers",
+        "remaining_minutes",
+        "slot",
+        "request"
+      ],
+      "title": "CurrentJob",
+      "type": "object"
+    },
+    "FilamentCostOut": {
+      "properties": {
+        "known_minor": {
+          "description": "The cost of the grams on priced spools, in minor units of the currency",
+          "title": "Known Minor",
+          "type": "integer"
+        },
+        "unpriced_grams": {
+          "description": "Grams on spools with no price or no net weight: not counted as free",
+          "title": "Unpriced Grams",
+          "type": "integer"
+        },
+        "provisional": {
+          "description": "Some of it is on a spool not yet Empty, so it may change: shown as \"about\"",
+          "title": "Provisional",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "known_minor",
+        "unpriced_grams",
+        "provisional"
+      ],
+      "title": "FilamentCostOut",
+      "type": "object"
+    },
+    "FilamentLineOut": {
+      "properties": {
+        "uuid": {
+          "title": "Uuid",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "material": {
+          "title": "Material",
+          "type": "string"
+        },
+        "colors": {
+          "items": {
+            "$ref": "#/$defs/CatalogColorOut"
+          },
+          "title": "Colors",
+          "type": "array"
+        }
+      },
+      "required": [
+        "uuid",
+        "name",
+        "material",
+        "colors"
+      ],
+      "title": "FilamentLineOut",
+      "type": "object"
+    },
+    "HandReasonOut": {
+      "properties": {
+        "kind": {
+          "const": "hand",
+          "default": "hand",
+          "title": "Kind",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "spools": {
+          "title": "Spools",
+          "type": "integer"
+        },
+        "by": {
+          "description": "Who added them: a username, or the machine token's name, even once revoked; \"a token\" for the admin token or a machine token before tokens were recorded",
+          "title": "By",
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "spools",
+        "by",
+        "at"
+      ],
+      "title": "HandReasonOut",
+      "type": "object"
+    },
+    "HistoryKind": {
+      "description": "What one request history entry records.",
+      "enum": [
+        "submitted",
+        "edited",
+        "priority_changed",
+        "status_changed",
+        "photo_added",
+        "photo_removed",
+        "holds_changed",
+        "next_to_print",
+        "unmarked",
+        "job_count_changed",
+        "job_linked",
+        "job_unlinked",
+        "result_corrected",
+        "collection_added",
+        "collection_moved",
+        "collection_removed"
+      ],
+      "title": "HistoryKind",
+      "type": "string"
+    },
+    "HistoryOut": {
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/HistoryKind"
+        },
+        "username": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Username"
+        },
+        "token_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The machine token that made it, even once revoked; \"a token\" for one with no user or token that isn't automatic, such as the admin token's or a token's before #341",
+          "title": "Token Name"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "fields": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fields"
+        },
+        "from_value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "From Value"
+        },
+        "to_value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "To Value"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Note"
+        },
+        "automatic": {
+          "title": "Automatic",
+          "type": "boolean"
+        },
+        "printer_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Printer Name"
+        },
+        "from_collection": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "From Collection"
+        },
+        "to_collection": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "To Collection"
+        }
+      },
+      "required": [
+        "kind",
+        "username",
+        "token_name",
+        "at",
+        "fields",
+        "from_value",
+        "to_value",
+        "note",
+        "automatic",
+        "printer_name",
+        "from_collection",
+        "to_collection"
+      ],
+      "title": "HistoryOut",
+      "type": "object"
+    },
+    "HoldOut": {
+      "description": "Grams held on one spool. Its `id` names it when changing holds.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "spool_id": {
+          "title": "Spool Id",
+          "type": "integer"
+        },
+        "product_id": {
+          "title": "Product Id",
+          "type": "integer"
+        },
+        "product_name": {
+          "title": "Product Name",
+          "type": "string"
+        },
+        "grams": {
+          "title": "Grams",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "spool_id",
+        "product_id",
+        "product_name",
+        "grams"
+      ],
+      "title": "HoldOut",
+      "type": "object"
+    },
+    "JobRequestOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/RequestStatus"
+        },
+        "progress": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProgressOut"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The current attempt's print jobs, while it has one"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "status",
+        "progress"
+      ],
+      "title": "JobRequestOut",
+      "type": "object"
+    },
+    "JobState": {
+      "description": "A running or just-ended print job's state, as its printer last reported it: Bambu's\nPREPARE, RUNNING, PAUSE, FINISH and FAILED (`printer.job_report`).",
+      "enum": [
+        "preparing",
+        "printing",
+        "paused",
+        "finished",
+        "failed"
+      ],
+      "title": "JobState",
+      "type": "string"
+    },
+    "LineOut": {
+      "properties": {
+        "name": {
+          "description": "The filament line, such as PLA Basic",
+          "title": "Name",
+          "type": "string"
+        },
+        "to_buy": {
+          "description": "The line's items' to buy, added up",
+          "title": "To Buy",
+          "type": "integer"
+        },
+        "items": {
+          "description": "By product name",
+          "items": {
+            "$ref": "#/$defs/ShoppingListItemOut"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "to_buy",
+        "items"
+      ],
+      "title": "LineOut",
+      "type": "object"
+    },
+    "LinkedProductOut": {
+      "properties": {
+        "product_id": {
+          "title": "Product Id",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "product_id",
+        "name"
+      ],
+      "title": "LinkedProductOut",
+      "type": "object"
+    },
+    "LowStockReasonOut": {
+      "properties": {
+        "kind": {
+          "const": "low_stock",
+          "default": "low_stock",
+          "title": "Kind",
+          "type": "string"
+        },
+        "spools": {
+          "description": "Enough spools to stop being low: threshold - sealed + 1",
+          "title": "Spools",
+          "type": "integer"
+        },
+        "sealed": {
+          "title": "Sealed",
+          "type": "integer"
+        },
+        "threshold": {
+          "title": "Threshold",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "spools",
+        "sealed",
+        "threshold"
+      ],
+      "title": "LowStockReasonOut",
+      "type": "object"
+    },
+    "MarkOut": {
+      "properties": {
+        "printer_id": {
+          "title": "Printer Id",
+          "type": "integer"
+        },
+        "printer_name": {
+          "title": "Printer Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "printer_id",
+        "printer_name"
+      ],
+      "title": "MarkOut",
+      "type": "object"
+    },
+    "ModelDetailsOut": {
+      "description": "What RollCall read from a 3MF when it was uploaded.",
+      "properties": {
+        "parser_version": {
+          "title": "Parser Version",
+          "type": "integer"
+        },
+        "slicer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SlicerOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sliced": {
+          "title": "Sliced",
+          "type": "boolean"
+        },
+        "plates": {
+          "items": {
+            "$ref": "#/$defs/PlateOut"
+          },
+          "title": "Plates",
+          "type": "array"
+        },
+        "model_filaments": {
+          "items": {
+            "$ref": "#/$defs/ModelFilamentOut"
+          },
+          "title": "Model Filaments",
+          "type": "array"
+        },
+        "parts": {
+          "items": {
+            "$ref": "#/$defs/PartOut"
+          },
+          "title": "Parts",
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "parser_version",
+        "slicer",
+        "sliced",
+        "plates",
+        "model_filaments",
+        "parts",
+        "warnings"
+      ],
+      "title": "ModelDetailsOut",
+      "type": "object"
+    },
+    "ModelFilamentOut": {
+      "properties": {
+        "number": {
+          "title": "Number",
+          "type": "integer"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Type"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Color"
+        },
+        "grams": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Grams"
+        },
+        "similar": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SimilarOut"
+          },
+          "title": "Similar",
+          "type": "array"
+        }
+      },
+      "required": [
+        "number",
+        "type",
+        "color",
+        "grams"
+      ],
+      "title": "ModelFilamentOut",
+      "type": "object"
+    },
+    "ModelFileKind": {
+      "description": "What a print request's model file is, judged from its contents.",
+      "enum": [
+        "3mf",
+        "stl"
+      ],
+      "title": "ModelFileKind",
+      "type": "string"
+    },
+    "ModelFileOut": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "size": {
+          "title": "Size",
+          "type": "integer"
+        },
+        "kind": {
+          "$ref": "#/$defs/ModelFileKind"
+        },
+        "missing": {
+          "title": "Missing",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "size",
+        "kind",
+        "missing"
+      ],
+      "title": "ModelFileOut",
+      "type": "object"
+    },
+    "ModelSource": {
+      "description": "What a print request has for its model: a file, a link, both, or only its notes.",
+      "enum": [
+        "file",
+        "link",
+        "both",
+        "notes"
+      ],
+      "title": "ModelSource",
+      "type": "string"
+    },
+    "MoveOut": {
+      "description": "A move the caller may make now.",
+      "properties": {
+        "to_status": {
+          "$ref": "#/$defs/RequestStatus"
+        },
+        "reason_required": {
+          "title": "Reason Required",
+          "type": "boolean"
+        },
+        "photos": {
+          "title": "Photos",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "to_status",
+        "reason_required",
+        "photos"
+      ],
+      "title": "MoveOut",
+      "type": "object"
+    },
+    "OpenSpool": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "remaining_pct": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "From the AMS; null until it reports one",
+          "title": "Remaining Pct"
+        },
+        "nearly_out": {
+          "description": "Remaining % known and at or below the product's cutoff",
+          "title": "Nearly Out",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "remaining_pct",
+        "nearly_out"
+      ],
+      "title": "OpenSpool",
+      "type": "object"
+    },
+    "OwnedProductOut": {
+      "properties": {
+        "product_id": {
+          "title": "Product Id",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "hex": {
+          "title": "Hex",
+          "type": "string"
+        },
+        "material": {
+          "title": "Material",
+          "type": "string"
+        },
+        "how": {
+          "title": "How",
+          "type": "string"
+        },
+        "sealed": {
+          "title": "Sealed",
+          "type": "integer"
+        },
+        "open": {
+          "title": "Open",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "product_id",
+        "name",
+        "hex",
+        "material",
+        "how",
+        "sealed",
+        "open"
+      ],
+      "title": "OwnedProductOut",
+      "type": "object"
+    },
+    "PartOut": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "plate": {
+          "title": "Plate",
+          "type": "integer"
+        },
+        "model_filament": {
+          "title": "Model Filament",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "plate",
+        "model_filament"
+      ],
+      "title": "PartOut",
+      "type": "object"
+    },
+    "PhotoOut": {
+      "description": "A photo of the finished print. Its `id` names it in the photo's address.",
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "uploaded_at": {
+          "format": "date-time",
+          "title": "Uploaded At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "uploaded_at"
+      ],
+      "title": "PhotoOut",
+      "type": "object"
+    },
+    "PlateOut": {
+      "properties": {
+        "number": {
+          "title": "Number",
+          "type": "integer"
+        },
+        "seconds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Seconds"
+        },
+        "grams": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Grams"
+        },
+        "objects": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Objects",
+          "type": "array"
+        }
+      },
+      "required": [
+        "number",
+        "seconds",
+        "grams",
+        "objects"
+      ],
+      "title": "PlateOut",
+      "type": "object"
+    },
+    "PrintJobResult": {
+      "description": "How a print job ended. A job still running has no result.",
+      "enum": [
+        "finished",
+        "failed",
+        "end_not_seen"
+      ],
+      "title": "PrintJobResult",
+      "type": "string"
+    },
+    "PrinterStatus": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "connection": {
+          "$ref": "#/$defs/Connection",
+          "description": "The printer's link: starting, connected, disconnected, pin_mismatch, or not_configured"
+        },
+        "online": {
+          "description": "Reported in the last 5 minutes",
+          "title": "Online",
+          "type": "boolean"
+        },
+        "last_report_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Report At"
+        },
+        "current_job": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CurrentJob"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The job as the printer last reported it, while the server has heard one"
+        },
+        "slots": {
+          "description": "Its AMS slots, each with the spool loaded there",
+          "items": {
+            "$ref": "#/$defs/SlotOut"
+          },
+          "title": "Slots",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "connection",
+        "online",
+        "last_report_at",
+        "current_job",
+        "slots"
+      ],
+      "title": "PrinterStatus",
+      "type": "object"
+    },
+    "Priority": {
+      "description": "How soon a print request is wanted, most pressing first.",
+      "enum": [
+        "urgent",
+        "normal",
+        "no_rush"
+      ],
+      "title": "Priority",
+      "type": "string"
+    },
+    "ProductDetail": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "filament_type": {
+          "title": "Filament Type",
+          "type": "string"
+        },
+        "color_rgba": {
+          "description": "RRGGBBAA, for the color swatch",
+          "title": "Color Rgba",
+          "type": "string"
+        },
+        "material_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Material Id"
+        },
+        "variant_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Variant Id"
+        },
+        "low_stock_threshold": {
+          "description": "Low on stock at or below this; 0 is off",
+          "title": "Low Stock Threshold",
+          "type": "integer"
+        },
+        "nearly_out_pct": {
+          "description": "An open spool at or below this AMS % is nearly out",
+          "title": "Nearly Out Pct",
+          "type": "integer"
+        },
+        "almost_gone_pct": {
+          "description": "An open spool at or below this AMS % is almost gone; 0 is off, otherwise lower than the nearly-out %",
+          "title": "Almost Gone Pct",
+          "type": "integer"
+        },
+        "default_price_minor": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The price of a spool of it, in minor units of the currency (cents for USD), for its spools without their own price; null when unknown",
+          "title": "Default Price Minor"
+        },
+        "provisional": {
+          "title": "Provisional",
+          "type": "boolean"
+        },
+        "from_ams": {
+          "description": "Made from an AMS report rather than by hand",
+          "title": "From Ams",
+          "type": "boolean"
+        },
+        "from_catalog": {
+          "description": "Made from a catalog color put on the shopping list, until a tag fills it in",
+          "title": "From Catalog",
+          "type": "boolean"
+        },
+        "catalog_link": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CatalogLinkOut"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Its catalog color; null when it has none"
+        }
+      },
+      "required": [
+        "id",
+        "display_name",
+        "filament_type",
+        "color_rgba",
+        "material_id",
+        "variant_id",
+        "low_stock_threshold",
+        "nearly_out_pct",
+        "almost_gone_pct",
+        "default_price_minor",
+        "provisional",
+        "from_ams",
+        "from_catalog"
+      ],
+      "title": "ProductDetail",
+      "type": "object"
+    },
+    "ProductSummary": {
+      "description": "A product with its spool counts: one inventory card.",
+      "properties": {
+        "product": {
+          "$ref": "#/$defs/ProductDetail"
+        },
+        "counts": {
+          "$ref": "#/$defs/Counts"
+        },
+        "low_stock": {
+          "title": "Low Stock",
+          "type": "boolean"
+        },
+        "open_spools": {
+          "description": "Open spools, oldest opened first",
+          "items": {
+            "$ref": "#/$defs/OpenSpool"
+          },
+          "title": "Open Spools",
+          "type": "array"
+        },
+        "available_g": {
+          "description": "About how many grams of its Sealed and Open spools are not held, leaving out spools whose grams are unknown",
+          "title": "Available G",
+          "type": "integer"
+        },
+        "available_unknown": {
+          "description": "An Open spool's grams are unknown",
+          "title": "Available Unknown",
+          "type": "boolean"
+        },
+        "on_order": {
+          "description": "Spools of the product ordered and not yet received; 0 when it has no shopping list item. Never one of its spool counts",
+          "title": "On Order",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "product",
+        "counts",
+        "low_stock",
+        "open_spools",
+        "available_g",
+        "available_unknown",
+        "on_order"
+      ],
+      "title": "ProductSummary",
+      "type": "object"
+    },
+    "ProgressOut": {
+      "description": "The current attempt's print jobs: \"finished of job_count printed, failed failed\".",
+      "properties": {
+        "finished": {
+          "title": "Finished",
+          "type": "integer"
+        },
+        "failed": {
+          "title": "Failed",
+          "type": "integer"
+        },
+        "job_count": {
+          "title": "Job Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "finished",
+        "failed",
+        "job_count"
+      ],
+      "title": "ProgressOut",
+      "type": "object"
+    },
+    "RequestCheck": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/RequestStatus"
+        },
+        "choices": {
+          "items": {
+            "$ref": "#/$defs/ChoiceCheck"
+          },
+          "title": "Choices",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "status",
+        "choices"
+      ],
+      "title": "RequestCheck",
+      "type": "object"
+    },
+    "RequestCollectionOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "can_open": {
+          "description": "May open the collection: its owner, Editors and Admins",
+          "title": "Can Open",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "can_open"
+      ],
+      "title": "RequestCollectionOut",
+      "type": "object"
+    },
+    "RequestJobOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "printer_name": {
+          "title": "Printer Name",
+          "type": "string"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ended At"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrintJobResult"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result_corrected": {
+          "title": "Result Corrected",
+          "type": "boolean"
+        },
+        "usage": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SpoolUsageOut"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Usage"
+        },
+        "filament_cost": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FilamentCostOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "printer_name",
+        "started_at",
+        "ended_at",
+        "result",
+        "result_corrected",
+        "usage",
+        "filament_cost"
+      ],
+      "title": "RequestJobOut",
+      "type": "object"
+    },
+    "RequestOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "notes": {
+          "title": "Notes",
+          "type": "string"
+        },
+        "quantity": {
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "needed_by": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Needed By"
+        },
+        "priority": {
+          "$ref": "#/$defs/Priority"
+        },
+        "link": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Link"
+        },
+        "status": {
+          "$ref": "#/$defs/RequestStatus"
+        },
+        "requester": {
+          "$ref": "#/$defs/RequesterOut"
+        },
+        "file": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelFileOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model_details": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelDetailsOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "photos": {
+          "items": {
+            "$ref": "#/$defs/PhotoOut"
+          },
+          "title": "Photos",
+          "type": "array"
+        },
+        "choices": {
+          "items": {
+            "$ref": "#/$defs/ChoiceOut"
+          },
+          "title": "Choices",
+          "type": "array"
+        },
+        "history": {
+          "items": {
+            "$ref": "#/$defs/HistoryOut"
+          },
+          "title": "History",
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "can_edit": {
+          "title": "Can Edit",
+          "type": "boolean"
+        },
+        "can_change_priority": {
+          "title": "Can Change Priority",
+          "type": "boolean"
+        },
+        "can_change_photos": {
+          "title": "Can Change Photos",
+          "type": "boolean"
+        },
+        "can_change_holds": {
+          "title": "Can Change Holds",
+          "type": "boolean"
+        },
+        "moves": {
+          "items": {
+            "$ref": "#/$defs/MoveOut"
+          },
+          "title": "Moves",
+          "type": "array"
+        },
+        "attempt": {
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "store_address": {
+          "title": "Store Address",
+          "type": "string"
+        },
+        "job_count": {
+          "title": "Job Count",
+          "type": "integer"
+        },
+        "progress": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProgressOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "print_jobs": {
+          "items": {
+            "$ref": "#/$defs/AttemptJobsOut"
+          },
+          "title": "Print Jobs",
+          "type": "array"
+        },
+        "filament_cost": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FilamentCostOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_to_print": {
+          "items": {
+            "$ref": "#/$defs/MarkOut"
+          },
+          "title": "Next To Print",
+          "type": "array"
+        },
+        "can_mark_next_to_print": {
+          "title": "Can Mark Next To Print",
+          "type": "boolean"
+        },
+        "can_change_job_count": {
+          "title": "Can Change Job Count",
+          "type": "boolean"
+        },
+        "can_link_print_job": {
+          "title": "Can Link Print Job",
+          "type": "boolean"
+        },
+        "can_fix_print_jobs": {
+          "title": "Can Fix Print Jobs",
+          "type": "boolean"
+        },
+        "can_correct_usage": {
+          "title": "Can Correct Usage",
+          "type": "boolean"
+        },
+        "collection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequestCollectionOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "can_change_collection": {
+          "title": "Can Change Collection",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "notes",
+        "quantity",
+        "needed_by",
+        "priority",
+        "link",
+        "status",
+        "requester",
+        "file",
+        "model_details",
+        "photos",
+        "choices",
+        "history",
+        "created_at",
+        "updated_at",
+        "can_edit",
+        "can_change_priority",
+        "can_change_photos",
+        "can_change_holds",
+        "moves",
+        "attempt",
+        "store_address",
+        "job_count",
+        "progress",
+        "print_jobs",
+        "filament_cost",
+        "next_to_print",
+        "can_mark_next_to_print",
+        "can_change_job_count",
+        "can_link_print_job",
+        "can_fix_print_jobs",
+        "can_correct_usage",
+        "collection",
+        "can_change_collection"
+      ],
+      "title": "RequestOut",
+      "type": "object"
+    },
+    "RequestReasonOut": {
+      "properties": {
+        "kind": {
+          "const": "request",
+          "default": "request",
+          "title": "Kind",
+          "type": "string"
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The request, for people allowed to see it; otherwise null",
+          "title": "Request Id"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The request's title, for people allowed to see it; otherwise null, read as a print request",
+          "title": "Title"
+        },
+        "short_g": {
+          "description": "How many grams it is short",
+          "title": "Short G",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "request_id",
+        "title",
+        "short_g"
+      ],
+      "title": "RequestReasonOut",
+      "type": "object"
+    },
+    "RequestRowOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "quantity": {
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "needed_by": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Needed By"
+        },
+        "priority": {
+          "$ref": "#/$defs/Priority"
+        },
+        "status": {
+          "$ref": "#/$defs/RequestStatus"
+        },
+        "requester": {
+          "$ref": "#/$defs/RequesterOut"
+        },
+        "model": {
+          "$ref": "#/$defs/ModelSource"
+        },
+        "choices": {
+          "items": {
+            "$ref": "#/$defs/SwatchOut"
+          },
+          "title": "Choices",
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "progress": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProgressOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "quantity",
+        "needed_by",
+        "priority",
+        "status",
+        "requester",
+        "model",
+        "choices",
+        "created_at",
+        "progress"
+      ],
+      "title": "RequestRowOut",
+      "type": "object"
+    },
+    "RequestStatus": {
+      "description": "Where a print request is. While it goes ahead: Submitted to Picked Up. When it stops:\nRejected, Cancelled or Failed. The moves between them are in print_requests/pipeline.rs.",
+      "enum": [
+        "submitted",
+        "approved",
+        "waiting_on_filament",
+        "queued",
+        "printing",
+        "done",
+        "picked_up",
+        "rejected",
+        "cancelled",
+        "failed"
+      ],
+      "title": "RequestStatus",
+      "type": "string"
+    },
+    "RequesterOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "username": {
+          "title": "Username",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "username"
+      ],
+      "title": "RequesterOut",
+      "type": "object"
+    },
+    "ShoppingAction": {
+      "description": "What one shopping list history entry records.",
+      "enum": [
+        "added_by_hand",
+        "removed_by_hand",
+        "suggested",
+        "suggestion_added",
+        "suggestion_dismissed",
+        "ordered",
+        "on_order_changed",
+        "dismissed",
+        "brought_back",
+        "size_changed",
+        "same_product"
+      ],
+      "title": "ShoppingAction",
+      "type": "string"
+    },
+    "ShoppingHistoryEntryOut": {
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/ShoppingAction"
+        },
+        "spools": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The spools the action concerned, if any",
+          "title": "Spools"
+        },
+        "size_g": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size in grams it concerned, if any",
+          "title": "Size G"
+        },
+        "on_order": {
+          "description": "The item's on order once it was done",
+          "title": "On Order",
+          "type": "integer"
+        },
+        "by": {
+          "description": "Who did it: a username, or the machine token's name, even once revoked; \"a token\" for the admin token or a machine token before tokens were recorded",
+          "title": "By",
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "spools",
+        "size_g",
+        "on_order",
+        "by",
+        "at"
+      ],
+      "title": "ShoppingHistoryEntryOut",
+      "type": "object"
+    },
+    "ShoppingListItemOut": {
+      "properties": {
+        "product": {
+          "$ref": "#/$defs/ProductDetail"
+        },
+        "to_buy": {
+          "description": "need - on order, never below 0",
+          "title": "To Buy",
+          "type": "integer"
+        },
+        "need": {
+          "description": "The spools its reasons add up to",
+          "title": "Need",
+          "type": "integer"
+        },
+        "on_order": {
+          "description": "Spools ordered and not yet arrived",
+          "title": "On Order",
+          "type": "integer"
+        },
+        "reasons": {
+          "description": "Low stock first, then the requests short of it, then hand-added, oldest first",
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "hand": "#/$defs/HandReasonOut",
+                "low_stock": "#/$defs/LowStockReasonOut",
+                "request": "#/$defs/RequestReasonOut"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/LowStockReasonOut"
+              },
+              {
+                "$ref": "#/$defs/RequestReasonOut"
+              },
+              {
+                "$ref": "#/$defs/HandReasonOut"
+              }
+            ]
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "size": {
+          "$ref": "#/$defs/SizeOut",
+          "description": "The size the requests' grams, added up, are rounded up to spools with"
+        },
+        "shopping_history": {
+          "description": "The most recent entries, newest first",
+          "items": {
+            "$ref": "#/$defs/ShoppingHistoryEntryOut"
+          },
+          "title": "Shopping History",
+          "type": "array"
+        },
+        "dismissed_need": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The need it was dismissed at; null when it is not dismissed",
+          "title": "Dismissed Need"
+        },
+        "new_since_dismissal": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How many spools more it needs than when it was dismissed, once that is more",
+          "title": "New Since Dismissal"
+        }
+      },
+      "required": [
+        "product",
+        "to_buy",
+        "need",
+        "on_order",
+        "reasons",
+        "size",
+        "shopping_history",
+        "dismissed_need",
+        "new_since_dismissal"
+      ],
+      "title": "ShoppingListItemOut",
+      "type": "object"
+    },
+    "ShoppingListOut": {
+      "properties": {
+        "suggestions": {
+          "description": "Open suggestions, oldest first; they count toward nothing",
+          "items": {
+            "$ref": "#/$defs/SuggestionOut"
+          },
+          "title": "Suggestions",
+          "type": "array"
+        },
+        "lines": {
+          "description": "By name",
+          "items": {
+            "$ref": "#/$defs/LineOut"
+          },
+          "title": "Lines",
+          "type": "array"
+        },
+        "not_in_catalog": {
+          "description": "Products with no catalog link, by name",
+          "items": {
+            "$ref": "#/$defs/ShoppingListItemOut"
+          },
+          "title": "Not In Catalog",
+          "type": "array"
+        },
+        "store_address": {
+          "description": "The store Find in store searches, no trailing slash",
+          "title": "Store Address",
+          "type": "string"
+        },
+        "dismissed": {
+          "description": "Dismissed items still hidden: no more is needed than when dismissed. By name",
+          "items": {
+            "$ref": "#/$defs/ShoppingListItemOut"
+          },
+          "title": "Dismissed",
+          "type": "array"
+        }
+      },
+      "required": [
+        "suggestions",
+        "lines",
+        "not_in_catalog",
+        "store_address",
+        "dismissed"
+      ],
+      "title": "ShoppingListOut",
+      "type": "object"
+    },
+    "ShoppingStageOut": {
+      "description": "A short choice's product's shopping list item: on the list, partly ordered (on_order\nof need spools) or ordered.",
+      "properties": {
+        "stage": {
+          "$ref": "#/$defs/Stage"
+        },
+        "product_id": {
+          "title": "Product Id",
+          "type": "integer"
+        },
+        "on_order": {
+          "title": "On Order",
+          "type": "integer"
+        },
+        "need": {
+          "title": "Need",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "stage",
+        "product_id",
+        "on_order",
+        "need"
+      ],
+      "title": "ShoppingStageOut",
+      "type": "object"
+    },
+    "SimilarColorOut": {
+      "properties": {
+        "product_id": {
+          "title": "Product Id",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "hex": {
+          "title": "Hex",
+          "type": "string"
+        },
+        "material": {
+          "title": "Material",
+          "type": "string"
+        },
+        "delta_e": {
+          "title": "Delta E",
+          "type": "number"
+        },
+        "sealed": {
+          "title": "Sealed",
+          "type": "integer"
+        },
+        "open": {
+          "title": "Open",
+          "type": "integer"
+        },
+        "different_material": {
+          "title": "Different Material",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "product_id",
+        "name",
+        "hex",
+        "material",
+        "delta_e",
+        "sealed",
+        "open",
+        "different_material"
+      ],
+      "title": "SimilarColorOut",
+      "type": "object"
+    },
+    "SimilarOut": {
+      "properties": {
+        "product_id": {
+          "title": "Product Id",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "hex": {
+          "title": "Hex",
+          "type": "string"
+        },
+        "material": {
+          "title": "Material",
+          "type": "string"
+        },
+        "delta_e": {
+          "title": "Delta E",
+          "type": "number"
+        },
+        "sealed": {
+          "title": "Sealed",
+          "type": "integer"
+        },
+        "open": {
+          "title": "Open",
+          "type": "integer"
+        },
+        "different_material": {
+          "title": "Different Material",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "product_id",
+        "name",
+        "hex",
+        "material",
+        "delta_e",
+        "sealed",
+        "open",
+        "different_material"
+      ],
+      "title": "SimilarOut",
+      "type": "object"
+    },
+    "SizeFrom": {
+      "description": "Where an item's size came from.",
+      "enum": [
+        "chosen",
+        "last_spool",
+        "catalog",
+        "default"
+      ],
+      "title": "SizeFrom",
+      "type": "string"
+    },
+    "SizeOut": {
+      "properties": {
+        "grams": {
+          "title": "Grams",
+          "type": "integer"
+        },
+        "source": {
+          "$ref": "#/$defs/SizeFrom",
+          "description": "chosen on the item, the last spool received's net weight, the catalog color's size, or the default 1000 g"
+        }
+      },
+      "required": [
+        "grams",
+        "source"
+      ],
+      "title": "SizeOut",
+      "type": "object"
+    },
+    "SlicerOut": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "title": "SlicerOut",
+      "type": "object"
+    },
+    "SlotInUse": {
+      "properties": {
+        "ams_index": {
+          "description": "0-3: AMS 1 to 4; 128 and up: AMS HT 1, 2...",
+          "title": "Ams Index",
+          "type": "integer"
+        },
+        "tray_index": {
+          "description": "0-based; shown as slot 1 to 4",
+          "title": "Tray Index",
+          "type": "integer"
+        },
+        "color_rgba": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the AMS reports loaded there",
+          "title": "Color Rgba"
+        },
+        "product_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The spool's product, when the AMS knows it",
+          "title": "Product Name"
+        }
+      },
+      "required": [
+        "ams_index",
+        "tray_index",
+        "color_rgba",
+        "product_name"
+      ],
+      "title": "SlotInUse",
+      "type": "object"
+    },
+    "SlotOut": {
+      "properties": {
+        "ams_index": {
+          "description": "0-3: AMS 1 to 4; 128 and up: AMS HT 1, 2...",
+          "title": "Ams Index",
+          "type": "integer"
+        },
+        "tray_index": {
+          "description": "0-based; shown as slot 1 to 4",
+          "title": "Tray Index",
+          "type": "integer"
+        },
+        "filament_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Filament Type"
+        },
+        "color_rgba": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Color Rgba"
+        },
+        "remaining_pct": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Remaining Pct"
+        },
+        "spool": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SlotSpool"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null for an empty slot or a spool without a tag"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ams_index",
+        "tray_index",
+        "filament_type",
+        "color_rgba",
+        "remaining_pct",
+        "spool",
+        "updated_at"
+      ],
+      "title": "SlotOut",
+      "type": "object"
+    },
+    "SlotSpool": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        },
+        "product": {
+          "$ref": "#/$defs/ProductDetail"
+        }
+      },
+      "required": [
+        "id",
+        "state",
+        "product"
+      ],
+      "title": "SlotSpool",
+      "type": "object"
+    },
+    "SpoolUsageOut": {
+      "description": "What a print job used on one spool: the grams that count and their source, with the\nAMS figure and the estimate side by side.",
+      "properties": {
+        "spool_id": {
+          "title": "Spool Id",
+          "type": "integer"
+        },
+        "product_name": {
+          "title": "Product Name",
+          "type": "string"
+        },
+        "color_rgba": {
+          "title": "Color Rgba",
+          "type": "string"
+        },
+        "used_g": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Used G"
+        },
+        "source": {
+          "$ref": "#/$defs/UsageSource"
+        },
+        "ams_g": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ams G"
+        },
+        "estimate_g": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Estimate G"
+        },
+        "corrected_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Corrected By"
+        },
+        "corrected_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Corrected At"
+        }
+      },
+      "required": [
+        "spool_id",
+        "product_name",
+        "color_rgba",
+        "used_g",
+        "source",
+        "ams_g",
+        "estimate_g",
+        "corrected_by",
+        "corrected_at"
+      ],
+      "title": "SpoolUsageOut",
+      "type": "object"
+    },
+    "Stage": {
+      "enum": [
+        "on_list",
+        "partly_ordered",
+        "ordered"
+      ],
+      "title": "Stage",
+      "type": "string"
+    },
+    "SuggestedColorOut": {
+      "description": "A suggested catalog color. Its fields are null once the catalog has dropped it.",
+      "properties": {
+        "uuid": {
+          "title": "Uuid",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The filament line, such as PLA Basic",
+          "title": "Line"
+        },
+        "hexes": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "RRGGBB, the main color first",
+          "title": "Hexes"
+        },
+        "bambu_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bambu Code"
+        }
+      },
+      "required": [
+        "uuid",
+        "name",
+        "line",
+        "hexes",
+        "bambu_code"
+      ],
+      "title": "SuggestedColorOut",
+      "type": "object"
+    },
+    "SuggestionOut": {
+      "description": "An open suggestion: of a product, or of a catalog color no product was linked to.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "product": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProductDetail"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "catalog_color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SuggestedColorOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spools": {
+          "title": "Spools",
+          "type": "integer"
+        },
+        "by": {
+          "description": "Who suggested it: a username, or the machine token's name, even once revoked; \"a token\" for the admin token or a machine token before tokens were recorded",
+          "title": "By",
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "product",
+        "catalog_color",
+        "spools",
+        "by",
+        "at"
+      ],
+      "title": "SuggestionOut",
+      "type": "object"
+    },
+    "SwatchOut": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "hexes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Hexes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "hexes"
+      ],
+      "title": "SwatchOut",
+      "type": "object"
+    },
+    "Tab": {
+      "enum": [
+        "active",
+        "closed"
+      ],
+      "title": "Tab",
+      "type": "string"
+    },
+    "UsageSource": {
+      "description": "Where the grams a print job used on a spool came from (#356).",
+      "enum": [
+        "ams",
+        "estimate",
+        "unknown",
+        "admin"
+      ],
+      "title": "UsageSource",
+      "type": "string"
+    }
+  }
+}

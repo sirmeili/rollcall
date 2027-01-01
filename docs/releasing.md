@@ -13,7 +13,7 @@ RollCall has one release target: all of RollCall, the phone app's two flavors (`
 
 - **Name:** `RollCall`, so records are titled `RollCall release <version>`.
 - **Tags:** `v<version>`, such as `v1.4.0-rc.1` and `v1.4.0`, on a commit in `main`. Releases come only from `main`: there are no maintenance branches. Releases up to 1.3.0 were the app alone, tagged `app-v<version>`; those tags stay.
-- **What counts as a change:** anything under `android/`, `web/`, `server/`, `server-rs/` or `deploy/`, and the image's build files `Dockerfile` and `.dockerignore`. The app holds its own copy of the web app, and everyday servers run only final releases, so a change reaches phones and servers only in a new release.
+- **What counts as a change:** anything under `android/`, `web/`, `server/` or `deploy/`, and the image's build files `Dockerfile` and `.dockerignore`. The app holds its own copy of the web app, and everyday servers run only final releases, so a change reaches phones and servers only in a new release.
 
 The scanner firmware joins this release once it exists.
 
@@ -93,7 +93,7 @@ In Portainer:
 
 1. **Stack.** Stacks › Add stack, named `rollcall-candidate`, Web editor, and paste `deploy/candidate/compose.yaml`. The registry set up for the live stack ([docs/deploy.md, With Portainer instead](deploy.md#with-portainer-instead)) serves it too.
 2. **Settings.** Under Environment variables, load a filled-in copy of `deploy/candidate/.env.example`:
-   - `SETTINGS_KEY`: the live server's, from the live stack's Environment variables, or, if the live server has none, the contents of its `/data/settings.key` (Containers › rollcall › Console, `cat /data/settings.key`). The restored Firebase settings, the Cloudflare Access service token and the salt can then be read, so notifications and away-from-home steps work on a test phone. Keep it as private as the live one.
+   - `SETTINGS_KEY`: the live server's, from the live stack's Environment variables, or, if the live server has none, the contents of its `/data/settings.key` (on the Docker host, `docker run --rm -v rollcall-data:/data:ro busybox:1.37 cat /data/settings.key`). The restored Firebase settings, the Cloudflare Access service token and the salt can then be read, so notifications and away-from-home steps work on a test phone. Keep it as private as the live one.
    - `TRUSTED_NETWORKS` and `TZ` as on the live server, and `COOKIE_SECURE` and `FORWARDED_ALLOW_IPS` as in step 4.
    - `ROLLCALL_TAG`, `CANDIDATE_TAG` and `RESTORE=1` as for the first release candidate's restore ([Testing a release candidate](#testing-a-release-candidate), step 3). The stack can't start without both tags, so deploying it is that first restore.
 3. **The live backups.** `prepare` reads the live stack's backup volume, `rollcall-backups`, read only. If the live stack keeps its backups on a host path instead ([docs/deploy.md, Backups](deploy.md#backups)), change `prepare`'s `live-backups:/live-backups:ro` to that path, such as `/mnt/backup/rollcall:/live-backups:ro`, and delete the `live-backups:` volume at the bottom of the file. A volume of another name only needs `LIVE_BACKUPS_VOLUME` set to it.
@@ -132,7 +132,7 @@ In Portainer:
 
    Then check it as the live server's tunnel is checked ([A Cloudflare Tunnel](deploy.md#a-cloudflare-tunnel)), with the test hostname, and that the live hostname still opens the live server: its Account shows its own version, not the candidate's.
 
-Commands in the test server's Console (Containers › rollcall-candidate › Console) are for looking only. Never run `rc-admin backup` there: the Console's shell has the image's `BACKUP_DIR`, which the server itself is started without, so it would write a backup into the container's own `/backups` volume, nowhere near the live backups, and nothing would use it.
+Commands in the test server's Console (Containers › rollcall-candidate › Console) are for looking only. Never run `rc-admin backup` there: a command run there has the image's `BACKUP_DIR`, which the server itself is started without, so it would write a backup into the container's own `/backups` volume, nowhere near the live backups, and nothing would use it.
 
 ## Testing a release candidate
 
@@ -147,7 +147,7 @@ Each release candidate starts from a fresh restore of the live data on the previ
 
    Check Containers › rollcall-candidate-prepare-1 › Logs: it says `restored rollcall-<time>.db; removed …` (`filament-<time>.db` while the live server is on a release from before the RollCall names). rollcall-candidate then shows healthy.
 4. **Set up the test phone on the previous release.** On a test phone with the previous release of the app (Account shows it), of the flavor the scope script prints for step 48 ([Checklist](#checklist)), sign out or unlink if it is still set up from an earlier candidate: the restore removed its pairing. Then, at home, set it up by signing in to the test server, at the test hostname (`https://rollcall-candidate.example.com`), or `http://<server>:8001` without the tunnel. Choose its start page, as in step 26, which step 48 checks. Don't update the app yet.
-5. **Upgrade the test server to the release candidate.** Update the stack with `RESTORE=0` and `ROLLCALL_TAG` set to the release candidate, the same as `CANDIDATE_TAG`. `RESTORE` must be back to 0, or the update restores again. `prepare` logs `RESTORE is not 1`, and the server upgrades the restored database as it starts. For the first release after the RollCall names, `prepare` restores into `filament.db`, the name the previous release reads, so the candidate's server also moves it to `rollcall.db` as it starts.
+5. **Upgrade the test server to the release candidate.** Update the stack with `RESTORE=0` and `ROLLCALL_TAG` set to the release candidate, the same as `CANDIDATE_TAG`. `RESTORE` must be back to 0, or the update restores again. With 0 there is no `prepare` container, and the server upgrades the restored database as it starts.
 6. **Check the upgrade.** `http://<server>:8001/api/v1/health` answers with the candidate's version, such as `"version": "1.4.0-rc.1"`, and the checklist's step 62 passes. Step 64's first half runs now, before the phone is updated.
 7. **Update the test phone.** In Obtainium, update RollCall to the release candidate: the checklist's step 48.
 8. **Run the checklist** ([Checklist](#checklist)) on the test phone and in a desktop browser at the test server's address, and post each result on the record. Step 65, when it is in scope, empties the test server, so it runs last.
@@ -159,7 +159,7 @@ The next release candidate reruns only the steps the changes since the previous 
 The checklist's steps and rules are in [docs/checklist.md](checklist.md), and its Always list, each section's triggers, the shared web code, the files that trigger nothing, the full-run triggers and the run order are data in [docs/checklist.toml](checklist.toml); this page doesn't repeat them.
 
 - A release runs the Always steps, plus every section its changes since the previous release trigger, unless a full-run trigger fires.
-- A changed non-test file in the app, web or server source, or under `server/`, `server-rs/` or `deploy/`, that no section names makes it a full run, and the record lists the file, so the checklist can name it next time. Such a file is now caught in its pull request: CI runs the scope script with `--check` and fails on it, so it gets named there. Test files trigger nothing, nor do docs and the checks in `android/scripts/` and `web/scripts/`, which aren't app or web source.
+- A changed non-test file in the app, web or server source, or under `server/` or `deploy/`, that no section names makes it a full run, and the record lists the file, so the checklist can name it next time. Such a file is now caught in its pull request: CI runs the scope script with `--check` and fails on it, so it gets named there. Test files trigger nothing, nor do docs and the checks in `android/scripts/` and `web/scripts/`, which aren't app or web source.
 - To fill in the record's steps in scope, run the scope script on the first release candidate, in the repository with its tags fetched, with the previous release's tag ([Previous release](#previous-release)) and the candidate's:
 
   ```sh

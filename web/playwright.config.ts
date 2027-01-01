@@ -18,7 +18,7 @@ export default defineConfig({
     command: "node e2e/server.mjs",
     url: `http://127.0.0.1:${port}/api/v1/health`,
     reuseExistingServer: false,
-    // So that the front door can stop the Python server. The default kills it alone.
+    // So that the server can stop in order. The default kills it.
     gracefulShutdown: { signal: "SIGTERM", timeout: 15_000 },
     timeout: 120_000,
   },

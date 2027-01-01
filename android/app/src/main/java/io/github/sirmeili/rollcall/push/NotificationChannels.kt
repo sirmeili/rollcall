@@ -13,7 +13,7 @@ data class AndroidChannel(
 
 /**
  * The channel for each kind of phone notification. The kinds are the server's
- * (server/src/rollcall/notifications/kinds.py), plus the test notification. A kind the
+ * (server/src/accounts/notifications.rs), plus the test notification. A kind the
  * app doesn't know yet shows under [OTHER] until it gets its own channel here.
  */
 object NotificationChannels {

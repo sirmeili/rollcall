@@ -18,7 +18,7 @@
 
 # What counts as a change (docs/releasing.md, Target). A changed file here that no section
 # names and that isn't in trigger_nothing is an unmapped file, which makes a full run.
-changes = ["android/", "web/", "server/", "server-rs/", "deploy/", "Dockerfile", ".dockerignore"]
+changes = ["android/", "web/", "server/", "deploy/", "Dockerfile", ".dockerignore"]
 
 # Run on every release candidate, whatever changed.
 always = [3, 5, 6, 14, 16, 25, 48, 49, 62, 64]
@@ -76,8 +76,8 @@ web = [
 ]
 files = ["web/package.json", "web/package-lock.json", "web/vite.config.ts", "web/tsconfig.json"]
 
-# Files that trigger nothing: test files, and the files in android/, web/, server/ or
-# server-rs/ that are not app, web or server source.
+# Files that trigger nothing: test files, and the files in android/, web/ or
+# server/ that are not app, web or server source.
 [trigger_nothing]
 files = [
     "**/*.test.ts",
@@ -90,7 +90,6 @@ files = [
     # The emulator tests, which drive the installed app from their own APK (ADR-0030).
     "android/emulator-tests/",
     "server/tests/",
-    "server-rs/tests/",
     # The end-to-end stack.
     "deploy/test/",
     # The fake printer's broker.
@@ -99,15 +98,14 @@ files = [
     "android/**/*.md",
     "web/**/*.md",
     "server/**/*.md",
-    "server-rs/**/*.md",
     # Checks that aren't built into the app.
     "android/scripts/",
     "web/scripts/",
-    "server-rs/deny.toml",
-    # How the tests are run.
-    "server-rs/.config/",
+    "server/deny.toml",
+    # The Python server's, deleted before 1.5.0. It can go from here once that is released.
+    "server/cosmic-ray.toml",
     # The Rust tools for working on Windows, and scripts for development.
-    "server-rs/dev/",
+    "server/dev/",
 ]
 # The androidComponents block only hands unit tests the merged manifest, and the emulator tests'
 # module and its libraries' versions are built into the tests' APK, not the app.
@@ -173,19 +171,13 @@ match = '<uses-permission'
 name = "a change to the image's base, other than a digest update"
 kind = "lines"
 files = ["Dockerfile"]
-match = '^FROM\s+python:'
+match = '^FROM\s+gcr\.io/distroless/'
 ignore = '@sha256:[0-9a-f]+'
-
-[[full_run]]
-name = "a change to the server's Python version"
-kind = "lines"
-files = ["server/pyproject.toml"]
-match = '^requires-python\s*='
 
 [[full_run]]
 name = "a migration that restoring a backup can't undo, such as one that changes files outside the database"
 kind = "manual"
-files = ["server/src/rollcall/migrations/", "server-rs/migrations/"]
+files = ["server/migrations/"]
 
 # The sections, in checklist.md's order, each with its triggers and its steps' flavors. A step
 # given as a table has triggers of its own: it runs only on a full run or when one of them
@@ -400,7 +392,7 @@ web = [
     "lib/components/settings/PhoneNotificationSettings.svelte",
 ]
 # The server's push sender, though it ships in the server image, not the app.
-files = ["server/src/rollcall/push/", "server-rs/src/push/"]
+files = ["server/src/push/"]
 
 [sections.steps]
 43 = "either"
@@ -469,7 +461,7 @@ shared_web = true
 # logic. A page of the full web app is named here, so it never makes an unmapped file.
 web = ["**"]
 except = { web = ["lib/phone/", "lib/components/phone/", "routes/scan/", "routes/pair/"] }
-files = ["server-rs/src/web_app/"]
+files = ["server/src/web_app/"]
 
 # Its steps are all release specs now (web/e2e/release/), so it runs none by hand. It stays, so
 # that the web app's files are still named by a section.
@@ -479,19 +471,19 @@ files = ["server-rs/src/web_app/"]
 name = "Server"
 # Its source, migrations, dependencies and settings, the image's build files and the deploy files.
 files = [
-    "server/src/rollcall/",
-    "server-rs/src/",
+    "server/src/",
     # What the compiler knows about the queries in src/.
-    "server-rs/.sqlx/",
-    "server-rs/migrations/",
-    "server-rs/build.rs",
-    "server-rs/Cargo.toml",
-    "server-rs/Cargo.lock",
-    "server-rs/rust-toolchain.toml",
+    "server/.sqlx/",
+    "server/migrations/",
+    "server/build.rs",
+    "server/Cargo.toml",
+    "server/Cargo.lock",
+    "server/rust-toolchain.toml",
+    "server/.env.example",
+    # The Python server's, deleted before 1.5.0. They can go from here once it is released.
     "server/pyproject.toml",
     "server/uv.lock",
     "server/alembic.ini",
-    "server/.env.example",
     "Dockerfile",
     ".dockerignore",
     "deploy/compose.yaml",
@@ -510,8 +502,7 @@ web = ["lib/components/account/ReleaseVersions.svelte", "lib/release-versions.ts
 [sections.steps.65]
 flavor = "browser"
 files = [
-    "server-rs/src/accounts/setup.rs",
-    "server/src/rollcall/migrations/",
-    "server-rs/migrations/",
+    "server/src/accounts/setup.rs",
+    "server/migrations/",
 ]
 web = ["routes/setup/", "lib/components/SetupForm.svelte"]

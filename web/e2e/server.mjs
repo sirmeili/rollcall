@@ -2,10 +2,11 @@
 // serving the built web app (run `npm run build` first). Playwright starts and stops it.
 //
 // The server needs Linux. Anywhere else it runs in the container with the Rust tools, which must
-// have been built (server-rs/README.md, On Windows).
+// have been built (server/README.md, On Windows). seed.sql fills the database, with the sqlite3
+// command.
 
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,7 +17,7 @@ const settings = {
   // The tests use plain HTTP on 127.0.0.1.
   COOKIE_SECURE: "false",
   ADMIN_TOKEN: "",
-  // Never watch a real printer from a developer's server/.env; the seed has its own.
+  // Never watch a real printer from a developer's environment; the seed has its own.
   PRINTERS: "[]",
   // Nor a real Home Assistant: the Settings tests start from nothing set.
   MQTT_URL: "",
@@ -35,45 +36,54 @@ function startHere() {
   const data = join(repo, "web", "e2e", ".data");
   rmSync(data, { recursive: true, force: true });
   mkdirSync(data, { recursive: true });
-  const databaseUrl = `sqlite:///${join(data, "e2e.db")}`;
+  const database = join(data, "e2e.db");
 
   const environment = {
     ...process.env,
     ...settings,
-    DATABASE_URL: databaseUrl,
+    DATABASE_URL: `sqlite:///${database}`,
     WEB_DIR: join(repo, "web", "build"),
   };
-  const server = join(repo, "server");
+  // Away from a developer's .env.
+  const options = { cwd: data, env: environment };
+  const program = join(repo, "server", "dev", "run.sh");
 
-  // The front door makes the database, and starts the server once it has been filled.
-  const migrate = ["../server-rs/dev/run.sh", "--migrate-only"];
-  const migrated = spawnSync("sh", migrate, { cwd: server, stdio: "inherit", env: environment });
+  // The server makes the database, and starts once it has been filled.
+  const migrate = [program, "--migrate-only"];
+  const migrated = spawnSync("sh", migrate, { ...options, stdio: "inherit" });
   if (migrated.status !== 0) process.exit(migrated.status ?? 1);
 
-  const seed = ["run", "--project", "../server", "python", "e2e/seed.py", databaseUrl];
-  const seeded = spawnSync("uv", seed, { cwd: join(repo, "web"), stdio: "inherit" });
+  const input = readFileSync(join(repo, "web", "e2e", "seed.sql"));
+  const seeded = spawnSync("sqlite3", ["-bail", database], {
+    input,
+    stdio: ["pipe", "inherit", "inherit"],
+  });
   if (seeded.status !== 0) process.exit(seeded.status ?? 1);
 
-  const run = ["../server-rs/dev/run.sh", "--listen", `127.0.0.1:${port}`];
-  return spawn("sh", run, { cwd: server, stdio: "inherit", env: environment });
+  const run = [program, "--listen", `127.0.0.1:${port}`];
+  return spawn("sh", run, { ...options, stdio: "inherit" });
 }
 
 function startInContainer() {
-  const databaseUrl = "sqlite:////tmp/e2e.db";
+  const database = "/tmp/e2e.db";
   // Playwright can only kill this script, not the container. But then the container's input
   // ends, so `cat` does, and the server is stopped.
   const script = `
-    cd /repo/server && sh ../server-rs/dev/run.sh --migrate-only
-    cd /repo/web && uv run --locked --project ../server python e2e/seed.py ${databaseUrl}
-    cd /repo/server && sh ../server-rs/dev/run.sh --listen 0.0.0.0:${port} &
+    cd /tmp
+    sh /repo/server/dev/run.sh --migrate-only
+    sqlite3 -bail ${database} < /repo/web/e2e/seed.sql
+    sh /repo/server/dev/run.sh --listen 0.0.0.0:${port} &
     cat > /dev/null; kill $!; wait`;
   const volumes = [
     `${repo}:/repo`,
     "rollcall-rust-cargo:/usr/local/cargo/registry",
     "rollcall-rust-target:/target",
-    "rollcall-rust-venv:/venv",
   ];
-  const environment = { ...settings, DATABASE_URL: databaseUrl, WEB_DIR: "/repo/web/build" };
+  const environment = {
+    ...settings,
+    DATABASE_URL: `sqlite:///${database}`,
+    WEB_DIR: "/repo/web/build",
+  };
   const run = [
     ...["run", "--rm", "--interactive", "--init"],
     ...["--publish", `127.0.0.1:${port}:${port}`],

@@ -1,6 +1,6 @@
 /** Assigning the form's filament choices to the model file's model filaments. Each model
  * filament has exactly one choice assigned to it, and a choice is assigned to at most one;
- * the server checks the same (server/src/rollcall/print_requests/choices.py). */
+ * the server checks the same (server/src/print_requests/choices.rs). */
 
 import type { SimilarColor } from "#lib/api/catalog.ts";
 import type { Choice, ModelFilament } from "#lib/api/requests.ts";

@@ -1,4 +1,4 @@
-/** Calls for print requests (server/src/rollcall/api/requests.py). */
+/** Calls for print requests (server/src/print_requests/). */
 
 import {
   accessHeaders,
