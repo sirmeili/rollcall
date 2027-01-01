@@ -1,0 +1,11 @@
+---
+source: tests/mcp_tools.rs
+expression: "agent.call(\"shopping_list\", json!({})).await"
+---
+{
+  "suggestions": [],
+  "lines": [],
+  "not_in_catalog": [],
+  "store_address": "https://us.store.bambulab.com",
+  "dismissed": []
+}

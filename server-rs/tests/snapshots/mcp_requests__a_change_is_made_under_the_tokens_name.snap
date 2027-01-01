@@ -1,0 +1,11 @@
+---
+source: tests/mcp_requests.rs
+expression: "history.collect::<Vec<_>>().join(\"\\n\")"
+---
+submitted | rita | - | - | -
+status_changed | - | rcm_admin-token | approved | -
+status_changed | - | - | queued | -
+holds_changed | - | rcm_admin-token | - | -
+holds_changed | - | rcm_admin-token | - | -
+holds_changed | - | rcm_admin-token | - | -
+status_changed | - | rcm_admin-token | cancelled | No time.

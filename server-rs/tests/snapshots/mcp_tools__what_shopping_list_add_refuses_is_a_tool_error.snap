@@ -1,0 +1,33 @@
+---
+source: tests/mcp_tools.rs
+expression: said
+---
+{}
+[{"type": "missing", "loc": ["spools"], "msg": "Field required"}]
+
+{"spools":1}
+[{"type": "value_error", "loc": [], "msg": "Value error, give a product_id or a catalog_color, not both"}]
+
+{"product_id":1,"catalog_color":"jade","spools":1}
+[{"type": "value_error", "loc": [], "msg": "Value error, give a product_id or a catalog_color, not both"}]
+
+{"product_id":1,"spools":0}
+[{"type": "greater_than_equal", "loc": ["spools"], "msg": "Input should be greater than or equal to 1"}]
+
+{"product_id":1,"spools":1000}
+[{"type": "less_than_equal", "loc": ["spools"], "msg": "Input should be less than or equal to 999"}]
+
+{"product_id":"Black PLA Basic","spools":1.5}
+[{"type": "int_parsing", "loc": ["product_id"], "msg": "Input should be a valid integer, unable to parse string as an integer"}, {"type": "int_from_float", "loc": ["spools"], "msg": "Input should be a valid integer, got a number with a fractional part"}]
+
+{"product_id":1,"spools":1,"color":"rcm_secret"}
+[{"type": "extra_forbidden", "loc": ["color"], "msg": "Extra inputs are not permitted"}]
+
+{"catalog_color":"no-such-color","spools":1}
+{"problems": {"catalog_color": "No such catalog color."}}
+
+{"catalog_color":"","spools":1}
+{"problems": {"catalog_color": "No such catalog color."}}
+
+{"product_id":999,"spools":1}
+no such product

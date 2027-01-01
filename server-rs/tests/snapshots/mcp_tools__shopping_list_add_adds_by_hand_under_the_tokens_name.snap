@@ -1,0 +1,13 @@
+---
+source: tests/mcp_tools.rs
+expression: stored
+---
+shopping_hand_reason
+1, 2, 2, NULL, '<now>', 1
+2, 5, 1, NULL, '<now>', 1
+product
+1, 'GFA00', 'A00-K0', 'PLA', '000000FF', 'Black PLA Basic', 0, 0, '2026-10-01 08:00:00.000000', 15, 0, 'black', NULL, NULL, NULL, NULL, NULL, 0, NULL, 5, 2000
+2, NULL, NULL, 'PLA', 'c12e1fff', 'Shop red', 0, 1, '2026-10-02 08:00:00.000000', 15, 0, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 5, NULL
+3, 'GFG02', 'G02-Y0', 'PETG', 'F3E0B8FF', 'Cream PETG', 0, 0, '2026-10-03 08:00:00.000000', 15, 0, 'cream', NULL, NULL, NULL, NULL, NULL, 0, NULL, 5, NULL
+4, NULL, NULL, 'PETG', '020202FF', 'Almost black', 0, 1, '2026-10-04 08:00:00.000000', 15, 0, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 5, NULL
+5, NULL, NULL, 'PLA', 'FFFFFFFF', 'Jade White PLA Basic', 0, 1, '<now>', 15, 0, NULL, 'jade', NULL, '<now>', 'PLA Basic', 'Jade White', 1, 1, 5, NULL
