@@ -57,6 +57,7 @@ mod query;
 mod queue;
 mod random;
 mod ranges;
+mod request_log;
 mod review;
 mod saved;
 mod scans;

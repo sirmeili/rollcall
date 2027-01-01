@@ -32,6 +32,11 @@ pub fn address(peer: IpAddr, headers: &HeaderMap, settings: &Settings) -> Option
         .and_then(|address| rollcalls_client(address, headers, &settings.proxies.rollcall))
 }
 
+/// Whom the log names as the client, which is by uvicorn's rule alone.
+pub fn sent_from(peer: IpAddr, headers: &HeaderMap, settings: &Settings) -> Option<IpAddr> {
+    uvicorns_client(peer, headers, &settings.proxies.uvicorn)
+}
+
 /// Whether the client's browser keeps a Secure cookie: it came over HTTPS, or is on this
 /// computer. A proxy says which in `X-Forwarded-Proto`, and is believed as for the address.
 pub fn keeps_secure_cookies(peer: IpAddr, headers: &HeaderMap, settings: &Settings) -> bool {

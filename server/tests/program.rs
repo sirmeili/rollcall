@@ -92,6 +92,56 @@ fn a_trusted_proxy_says_who_its_client_is() {
     }
 }
 
+/// The log names each request's client, so that whoever sets up a proxy sees whom the server takes
+/// for it.
+#[test]
+fn each_request_is_logged() {
+    for (proxies, client) in [("", "127.0.0.1:"), ("127.0.0.1", "203.0.113.7:0")] {
+        let settings = [("FORWARDED_ALLOW_IPS", proxies)];
+        let program = Program::start_with(&ANY_PORT, &settings);
+        program.wait_until_ready();
+
+        let forwarded = "X-Forwarded-For: 203.0.113.7\r\n";
+        program.get("/api/v1/spools?limit=2&search=a%20b", forwarded);
+        program.get("/api/v1/%68ealth", forwarded);
+        program.get("/", &format!("Authorization: Bearer secret\r\n{forwarded}"));
+
+        let log = program.log();
+        let lines: Vec<_> = log
+            .lines()
+            .filter(|line| line.starts_with("INFO:"))
+            .collect();
+        assert_eq!(lines.len(), 3, "{log}");
+        for (line, rest) in lines.iter().zip([
+            r#" - "GET /api/v1/spools?limit=2&search=a%20b HTTP/1.1" 401 Unauthorized"#,
+            r#" - "GET /api/v1/health HTTP/1.1" 200 OK"#,
+            r#" - "GET / HTTP/1.1" 200 OK"#,
+        ]) {
+            assert!(line.starts_with(&format!("INFO:     {client}")), "{line}");
+            assert!(line.ends_with(rest), "{line}");
+        }
+        assert!(!log.contains("secret"), "{log}");
+    }
+}
+
+/// What a proxy or a client says can't add a line to the log.
+#[test]
+fn a_request_can_not_write_its_own_log_line() {
+    let settings = [("FORWARDED_ALLOW_IPS", "127.0.0.1")];
+    let program = Program::start_with(&ANY_PORT, &settings);
+    program.wait_until_ready();
+
+    let claim = "X-Forwarded-For: made up\r\n";
+    program.get("/a%0AINFO:%20made%20up", claim);
+
+    let log = program.log();
+    assert!(
+        log.contains("INFO:     unknown:0 - \"GET /a%0AINFO:%20made%20up HTTP/1.1\""),
+        "{log}"
+    );
+    assert!(!log.contains("\nINFO: made up"), "{log}");
+}
+
 #[test]
 fn a_stop_signal_stops_it_in_order() {
     for signal in [Signal::SIGTERM, Signal::SIGINT] {

@@ -6,7 +6,7 @@ use std::time::Duration;
 use axum::Router;
 use axum::extract::{Path, State};
 use axum::handler::Handler;
-use axum::middleware::from_fn;
+use axum::middleware::{from_fn, from_fn_with_state};
 use axum::response::Response;
 use axum::routing::{MethodRouter, delete, get, patch, post, put};
 
@@ -50,6 +50,7 @@ use crate::printer::{
 };
 use crate::products::{add_product, list_products, update_product};
 use crate::push::{PushSender, VapidKeys, get_config, register, remove, send_test};
+use crate::request_log::log_request;
 use crate::review::get_review;
 use crate::review::resolve::{
     accept_event, accept_event_as_new, dismiss_likely_empty, dismiss_tag, keep_duplicate_separate,
@@ -269,6 +270,7 @@ pub fn routes(app: App) -> Router {
         .route("/mcp", mcp_route())
         .merge(api_docs::routes(&app))
         .fallback(unrouted)
+        .layer(from_fn_with_state(app.clone(), log_request))
         .with_state(app)
 }
 
