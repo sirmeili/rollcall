@@ -1,0 +1,11 @@
+info: experimental features enabled: setup-scripts
+   Compiling rollcall v0.1.0 (/home/sirmeili/rollcall-306-scratch/work-465/at-473f5f80/server-rs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.85s
+────────────
+ Nextest run ID 209b2e19-e660-4155-9ce4-552aab9c484e with nextest profile: default
+    Starting 1 test across 1 binary (15 tests skipped)
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [   0.047s] python-server: sh tests/prepare-python-server.sh
+        PASS [   2.601s] (1/1) rollcall::writing a_route_refuses_everyone_whose_role_is_too_low
+────────────
+     Summary [   2.648s] 1 test run: 1 passed, 15 skipped

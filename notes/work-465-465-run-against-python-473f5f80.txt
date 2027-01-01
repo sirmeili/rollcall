@@ -1,0 +1,121 @@
+info: experimental features enabled: setup-scripts
+   Compiling rollcall v0.1.0 (/home/sirmeili/rollcall-306-scratch/work-465/at-473f5f80/server-rs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.41s
+────────────
+ Nextest run ID e814f847-4c6b-4188-b74c-a3ca88117cc0 with nextest profile: default
+    Starting 85 tests across 4 binaries
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [   0.022s] python-server: sh tests/prepare-python-server.sh
+        PASS [   2.500s] ( 1/85) rollcall::printer_ams a_new_spool_is_of_the_one_product_with_its_material_and_color
+        PASS [   2.508s] ( 2/85) rollcall::printer_ams a_provisional_product_keeps_the_trays_material_and_is_used_again
+        PASS [   2.548s] ( 3/85) rollcall::printer_ams a_sealed_spool_is_opened_by_the_ams_without_a_flag
+        PASS [   2.653s] ( 4/85) rollcall::printer_ams a_real_p1s_report_tracks_the_spool_in_its_ams_ht
+        PASS [   2.370s] ( 5/85) rollcall::printer_ams a_tray_that_says_little_still_gets_a_product
+        PASS [   2.507s] ( 6/85) rollcall::printer_ams an_unchanged_report_writes_nothing_and_a_change_is_written
+        PASS [   4.577s] ( 7/85) rollcall::printer_ams a_spool_the_ams_sees_first_takes_the_usual_weight
+        PASS [   4.578s] ( 8/85) rollcall::printer_ams an_open_or_empty_spool_gets_no_new_event
+        PASS [   2.387s] ( 9/85) rollcall::printer_ams an_undone_ams_opened_is_not_recorded_again
+        PASS [   7.279s] (10/85) rollcall::printer_ams a_spool_the_ams_sees_first_takes_the_one_weight_its_color_is_sold_in
+        PASS [   2.543s] (11/85) rollcall::printer_ams an_unloaded_slot_forgets_its_spool_and_a_removed_unit_its_slots
+        PASS [   2.255s] (12/85) rollcall::printer_ams new_tray_uids_become_open_spools_flagged_for_review
+        PASS [   2.207s] (13/85) rollcall::printer_ams several_products_with_its_material_and_color_give_a_provisional_one
+        PASS [   2.455s] (14/85) rollcall::printer_ams more_grams_from_the_ams_queue_a_request_that_waits_for_them
+        PASS [   2.597s] (15/85) rollcall::printer_ams review_lists_spools_at_nothing_and_more_brings_back_a_dismissed_one
+        PASS [   2.399s] (16/85) rollcall::printer_ams the_remaining_percent_sets_the_grams_left_over_a_figure_by_hand
+        PASS [   2.353s] (17/85) rollcall::printer_jobs a_finished_job_is_recorded_from_start_to_end
+        PASS [   2.210s] (18/85) rollcall::printer_jobs a_job_replaced_without_an_end_ended_unseen
+        PASS [   2.183s] (19/85) rollcall::printer_jobs a_job_stopped_at_the_printer_failed
+        PASS [   2.116s] (20/85) rollcall::printer_jobs a_machine_token_reads_printer_status_only_from_the_lan
+        PASS [   4.449s] (21/85) rollcall::printer_jobs a_job_heard_again_after_a_restart_is_the_same_job
+        PASS [   2.319s] (22/85) rollcall::printer_jobs a_printer_that_went_quiet_still_shows_its_job
+        PASS [   2.125s] (23/85) rollcall::printer_jobs a_printer_with_no_job_heard_has_none
+        PASS [   4.535s] (24/85) rollcall::printer_jobs a_job_that_ended_while_nobody_listened_ends_when_the_printer_is_heard_again
+        PASS [   2.062s] (25/85) rollcall::printer_jobs editors_and_admins_read_the_printers_live_and_viewers_do_not
+        PASS [   2.404s] (26/85) rollcall::printer_jobs pausing_changes_only_the_live_state
+        PASS [   2.211s] (27/85) rollcall::printer_jobs progress_is_not_shown_before_the_first_layer
+        PASS [   2.479s] (28/85) rollcall::printer_jobs printer_status_gives_each_printer_with_its_job_and_slots
+        PASS [   2.570s] (29/85) rollcall::printer_jobs removing_a_printer_keeps_its_jobs_with_its_name
+        PASS [   2.406s] (30/85) rollcall::printer_jobs the_finished_job_that_a_capture_begins_with_is_not_recorded
+        PASS [   2.221s] (31/85) rollcall::printer_jobs the_live_state_follows_the_reports
+        PASS [   2.251s] (32/85) rollcall::printer_jobs the_request_of_a_job_is_named_once_it_is_recorded
+        PASS [   2.349s] (33/85) rollcall::printer_jobs the_slots_that_a_job_used_are_kept_with_the_spools_in_them
+        PASS [   2.461s] (34/85) rollcall::printer_jobs two_jobs_in_a_row_are_two_jobs
+        PASS [   2.752s] (35/85) rollcall::printer_moves a_failed_job_keeps_the_request_printing_while_another_of_its_jobs_runs
+        PASS [   2.592s] (36/85) rollcall::printer_moves a_failed_job_or_one_whose_end_was_never_heard_leaves_the_holds
+        PASS [   2.504s] (37/85) rollcall::printer_moves a_failed_job_that_used_the_filament_sends_the_request_to_wait_for_more
+        PASS [   2.737s] (38/85) rollcall::printer_moves a_failed_job_whose_progress_was_never_heard_has_no_estimate
+        PASS [   3.979s] (39/85) rollcall::printer_moves a_failed_job_sends_the_request_back_to_queued_still_marked_and_tells_no_one
+        PASS [   2.338s] (40/85) rollcall::printer_moves a_failed_jobs_estimate_is_as_much_as_it_printed
+        PASS [   2.650s] (41/85) rollcall::printer_moves a_hold_changed_by_hand_between_jobs_is_shared_by_the_jobs_left
+        PASS [   2.578s] (42/85) rollcall::printer_moves a_job_of_a_request_lowers_the_grams_left_of_a_spool_the_ams_doesnt_measure
+        PASS [   2.607s] (43/85) rollcall::printer_moves a_job_of_a_request_on_a_product_that_it_doesnt_hold_has_no_estimate
+        PASS [   2.514s] (44/85) rollcall::printer_moves a_job_of_a_request_uses_its_estimate_beside_what_the_ams_measured
+        PASS [   2.539s] (45/85) rollcall::printer_moves a_job_of_a_request_uses_its_estimate_when_the_ams_saw_no_drop
+        PASS [   2.378s] (46/85) rollcall::printer_moves a_job_of_no_request_counts_less_than_nothing_measured_as_nothing
+        PASS [   2.522s] (47/85) rollcall::printer_moves a_job_of_no_request_on_a_spool_the_ams_doesnt_measure_used_nobody_knows_what
+        PASS [   2.318s] (48/85) rollcall::printer_moves a_job_of_no_request_uses_what_the_ams_measured
+        PASS [   2.669s] (49/85) rollcall::printer_moves a_job_on_a_printer_that_isnt_marked_belongs_to_no_request
+        PASS [   2.341s] (50/85) rollcall::printer_moves a_job_that_starts_on_a_marked_printer_moves_its_request_to_printing
+        PASS [   2.578s] (51/85) rollcall::printer_moves a_job_on_a_spool_whose_grams_left_nobody_knows_leaves_them_unknown
+        PASS [   2.657s] (52/85) rollcall::printer_moves a_job_whose_end_was_never_heard_sends_the_request_back_to_queued
+        PASS [   2.742s] (53/85) rollcall::printer_moves a_new_attempt_has_its_own_jobs
+        PASS [   3.016s] (54/85) rollcall::printer_moves a_new_job_count_sets_the_share_anew
+        PASS [   2.439s] (55/85) rollcall::printer_moves a_request_between_jobs_waits_for_filament_once_its_holds_cannot_be_covered
+        PASS [   2.610s] (56/85) rollcall::printer_moves a_requester_sees_the_jobs_of_their_request_without_grams
+        PASS [   2.616s] (57/85) rollcall::printer_moves an_estimate_is_shared_evenly_by_the_spools_of_the_product_that_the_job_used
+        PASS [   0.010s] (58/85) rollcall::printer_moves the_captures_begin_with_the_job_before
+        PASS [   2.472s] (59/85) rollcall::printer_moves each_finished_job_takes_its_share_of_the_holds
+        PASS [   2.280s] (60/85) rollcall::printer_moves removing_a_printer_takes_its_mark_away
+        PASS [   4.336s] (61/85) rollcall::printer_moves a_started_request_waiting_on_filament_is_moved_to_printing_by_its_job
+        PASS [   2.598s] (62/85) rollcall::printer_moves each_printer_shows_its_next_to_print_and_the_request_of_its_job
+        PASS [   2.624s] (63/85) rollcall::printer_moves the_current_job_gives_its_print_job_to_link_it
+        PASS [   2.701s] (64/85) rollcall::printer_moves the_job_count_can_be_lowered_to_more_than_the_jobs_finished
+        PASS [   2.518s] (65/85) rollcall::printer_moves the_requester_sees_the_jobs_and_progress_of_their_request
+        PASS [   3.613s] (66/85) rollcall::printer_moves the_request_is_done_once_as_many_jobs_as_its_count_have_finished
+        PASS [   1.748s] (67/85) rollcall::printers a_printer_is_online_when_it_reported_in_the_last_five_minutes
+        PASS [   4.290s] (68/85) rollcall::printer_moves the_retry_after_a_failed_job_is_linked_by_itself_and_only_done_is_told
+        PASS [   2.713s] (69/85) rollcall::printer_moves two_printers_work_through_one_request
+        PASS [   2.106s] (70/85) rollcall::printers a_printer_from_before_takes_the_values_in_printers
+        PASS [   2.336s] (71/85) rollcall::printers a_serial_is_used_once
+        PASS [   2.024s] (72/85) rollcall::printers an_access_code_that_cannot_be_opened_is_reported
+        PASS [   2.179s] (73/85) rollcall::printers adding_one_seals_its_access_code_and_connects_to_it
+        PASS [   2.212s] (74/85) rollcall::printers bad_values_are_refused_without_repeating_them
+        PASS [   2.474s] (75/85) rollcall::printers editing_keeps_the_pin_and_the_access_code_unless_given
+        PASS [   2.236s] (76/85) rollcall::printers only_admins_see_or_change_the_printers
+        PASS [   2.406s] (77/85) rollcall::printers printers_show_their_link_pin_and_slots
+        PASS [   2.420s] (78/85) rollcall::printers removing_one_forgets_it_and_its_slots_and_stops_watching_it
+        PASS [   2.221s] (79/85) rollcall::printers saved_values_that_no_printer_can_have_are_not_connected_to
+        PASS [   2.370s] (80/85) rollcall::printers the_test_connects_once_with_the_values_entered_and_saves_nothing
+        PASS [   2.020s] (81/85) rollcall::printers unpinning_forgets_the_certificate
+        PASS [   2.215s] (82/85) rollcall::printers the_test_never_sends_the_access_code_to_another_certificate
+        PASS [   2.150s] (83/85) rollcall::printers the_test_uses_the_saved_access_code_or_needs_one
+        PASS [   4.066s] (84/85) rollcall::printers the_printers_in_printers_are_added_once
+        SLOW [> 60.000s] (─────) rollcall::printer_ams a_spool_at_more_than_nothing_is_not_likely_empty
+        FAIL [  60.014s] (85/85) rollcall::printer_ams a_spool_at_more_than_nothing_is_not_likely_empty
+  stdout ───
+
+    running 1 test
+    test a_spool_at_more_than_nothing_is_not_likely_empty has been running for over 60 seconds
+    test a_spool_at_more_than_nothing_is_not_likely_empty ... FAILED
+
+    failures:
+
+    failures:
+        a_spool_at_more_than_nothing_is_not_likely_empty
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 60.01s
+
+  stderr ───
+
+    thread 'a_spool_at_more_than_nothing_is_not_likely_empty' (211) panicked at tests/support/program.rs:78:13:
+    no "the Python server is ready" in rollcall: listening on http://127.0.0.1:38745
+    First-start setup is open. Open the web app from your LAN and enter the setup code: 5XFX-6FC9-XT4Y
+    rollcall: catalog sync: off at 04:00 (UTC)
+    rollcall: the Python server can't start: it was killed by SIGSEGV before it was ready
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [  60.037s] 85 tests run: 84 passed, 1 failed, 0 skipped
+        FAIL [  60.014s] (85/85) rollcall::printer_ams a_spool_at_more_than_nothing_is_not_likely_empty
+error: test run failed

@@ -1,0 +1,12 @@
+info: experimental features enabled: setup-scripts
+   Compiling rollcall v0.1.0 (/home/sirmeili/rollcall-306-scratch/work-465/at-473f5f80/server-rs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 27.19s
+────────────
+ Nextest run ID 3e6d7d63-bbca-48de-a551-370b4bc905b7 with nextest profile: default
+    Starting 2 tests across 2 binaries (32 tests skipped)
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [   0.020s] python-server: sh tests/prepare-python-server.sh
+        PASS [   1.936s] (1/2) rollcall::printer_ams a_spool_the_ams_sees_first_takes_one_off_what_is_on_order
+        PASS [   3.326s] (2/2) rollcall::printers the_printers_in_printers_are_added_once
+────────────
+     Summary [   3.346s] 2 tests run: 2 passed, 32 skipped

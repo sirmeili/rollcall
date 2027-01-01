@@ -1,0 +1,11 @@
+# Flaky tests (passed when rerun alone). First failure's output: work-457/gate/nextest.log
+- account a_right_current_password_does_not_count_as_a_wrong_one: 403, wanted 422 (tests/account.rs:430). #457 gate run, 2026-12-31.
+- both_servers rc_admin_makes_users_who_can_sign_in: 401, wanted 200 (both_servers.rs:136). Same run.
+- both_servers sign_ins_wait_for_their_turn_to_write: 401 "invalid username or password" (both_servers.rs:231). Same run.
+- schema a_database_from_a_newer_release_is_refused: "a file was changed" (schema.rs:678). Same run.
+- From #457's implementer (output in work-457/all-1.txt): sign_in a_right_password_among_others_does_not_block_its_user; stats every_period_that_the_range_touches_is_listed; email it_does_not_send_the_password_if_the_mail_server_need_not_see_it; settings email_values.
+- From the handover (fixed): push_queue::only_a_user_s_phone_that_may_get_them_does; suggestions::a_mail_server_that_is_off_or_refuses_stops_nothing.
+- stock_watch the_poll_looks_every_5_seconds: 'waited too long for the first poll' (a race in the test, fixed in #461 e3d30c83).
+- machine_tokens a_new_token_is_shown_once_and_stored_hashed: the Python server was killed by SIGSEGV before it was ready (this VM), #462 gate run 2027-01-01. Passed alone.
+- schema a_database_from_a_newer_release_is_refused failed again in #462's gate run.
+- account a_right_current_password_does_not_count_as_a_wrong_one failed 2 of 8 in #465's gate (403, wanted 422). Needs a real fix.

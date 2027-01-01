@@ -1,0 +1,10 @@
+info: experimental features enabled: setup-scripts
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.19s
+────────────
+ Nextest run ID d25dc6bc-e46b-4365-b7d1-bc8a4d4ce9e8 with nextest profile: default
+    Starting 1 test across 1 binary (16 tests skipped)
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [   0.019s] python-server: sh tests/prepare-python-server.sh
+        PASS [   1.796s] (1/1) rollcall::printer_ams a_spool_at_more_than_nothing_is_not_likely_empty
+────────────
+     Summary [   1.816s] 1 test run: 1 passed, 16 skipped

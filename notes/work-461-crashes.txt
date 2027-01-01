@@ -1,0 +1,6 @@
+crash 1: ld signal 11 linking home_assistant_settings test (ha-py-4)
+crash 2: ld signal 11 linking stock_notifications test (stock-py-1)
+crash 3: rustc SIGSEGV in lib build (build-3.log, online-build)
+crash 4: rust-lld segfault linking rc_printer test (build-4.log)
+crash 5: corrupt libparking_lot rlib (relocation to discarded section, build-5.log); deleted and rebuilt
+crash 6: rustc SIGSEGV compiling lib (timing-1.log)

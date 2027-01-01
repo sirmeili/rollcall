@@ -1,0 +1,12 @@
+info: experimental features enabled: setup-scripts
+   Compiling rollcall v0.1.0 (/home/sirmeili/rollcall-306-scratch/work-465/at-473f5f80/server-rs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 25.92s
+────────────
+ Nextest run ID 17461c1e-1220-4b28-a717-6e3b8a5fda34 with nextest profile: default
+    Starting 2 tests across 1 binary
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [   0.019s] python-server: sh tests/prepare-python-server.sh
+        PASS [   1.785s] (1/2) rollcall::printer_link a_printer_with_another_certificate_never_gets_the_access_code
+        PASS [   1.842s] (2/2) rollcall::printer_link a_new_printer_is_pinned_and_its_ams_is_read
+────────────
+     Summary [   1.861s] 2 tests run: 2 passed, 0 skipped

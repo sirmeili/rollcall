@@ -1,0 +1,661 @@
+Run against Python on 3a281c2588f1f7b0ed006c80bfc2b25bcd15ce21 (merged tip of feat/306-rust-server 65775fc4), 2026-12-31T17:30:23Z
+TARGET=/target
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded adler2 v2.0.1
+  Downloaded spin v0.9.9
+  Downloaded speedate v0.18.0
+  Downloaded spki v0.8.1
+  Downloaded tokio-openssl v0.6.5
+  Downloaded sqlx v0.9.1
+  Downloaded zune-core v0.5.6
+  Downloaded zip v9.10.1
+  Downloaded tempfile v3.27.0
+  Downloaded syn v2.0.119
+  Downloaded cfg-if v1.0.5
+  Downloaded time-macros v0.2.32
+  Downloaded sqlx-postgres v0.9.1
+  Downloaded unicode-properties v0.1.5
+  Downloaded sqlx-macros v0.9.1
+  Downloaded try-lock v0.2.5
+  Downloaded async-trait v0.1.89
+  Downloaded miniz_oxide v0.9.1
+  Downloaded sync_wrapper v1.0.3
+  Downloaded tokio-macros v2.7.2
+  Downloaded tower-service v0.3.3
+  Downloaded num-conv v0.2.2
+  Downloaded openssl-macros v0.1.2
+  Downloaded subtle v2.6.1
+  Downloaded tinystr v0.8.5
+  Downloaded utf_types v1.0.0
+  Downloaded stringprep v0.1.5
+  Downloaded thiserror-impl v2.0.21
+  Downloaded tokio-native-tls v0.3.1
+  Downloaded typed-path v0.13.0
+  Downloaded base64 v0.23.1
+  Downloaded tower v0.5.3
+  Downloaded uuid v1.23.4
+  Downloaded sqlx-mysql v0.9.1
+  Downloaded bytes v1.12.2
+  Downloaded yoke v0.8.4
+  Downloaded unicode-normalization v0.1.26
+  Downloaded vcpkg v0.2.15
+  Downloaded sqlx-macros-core v0.9.1
+  Downloaded whoami v2.1.3
+  Downloaded zeroize_derive v1.5.0
+  Downloaded percent-encoding v2.3.2
+  Downloaded tokio-stream v0.1.19
+  Downloaded unicode-ident v1.0.27
+  Downloaded strum v0.28.0
+  Downloaded tower-layer v0.3.3
+  Downloaded zerovec-derive v0.11.7
+  Downloaded tracing-attributes v0.1.32
+  Downloaded yoke-derive v0.8.4
+  Downloaded zerovec v0.11.9
+  Downloaded argon2 v0.6.0
+  Downloaded blake2 v0.11.0
+  Downloaded allocator-api2 v0.2.22
+  Downloaded tracing v0.1.45
+  Downloaded log v0.4.35
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded axum v0.8.9
+  Downloaded parking v2.2.1
+  Downloaded zeroize v1.9.2
+  Downloaded sqlx-sqlite v0.9.1
+  Downloaded mime v0.3.18
+  Downloaded thiserror v2.0.21
+  Downloaded openssl-probe v0.2.2
+  Downloaded password-hash v0.6.1
+  Downloaded native-tls v0.2.18
+  Downloaded polyval v0.7.3
+  Downloaded byteorder v1.5.1
+  Downloaded pkg-config v0.3.34
+  Downloaded time-core v0.1.9
+  Downloaded atoi v2.0.0
+  Downloaded sha1 v0.11.0
+  Downloaded unicode-bidi v0.3.18
+  Downloaded byteorder-lite v0.1.0
+  Downloaded base64ct v1.8.3
+  Downloaded crypto-common v0.2.2
+  Downloaded powerfmt v0.2.1
+  Downloaded once_cell v1.21.4
+  Downloaded memchr v2.8.4
+  Downloaded pem-rfc7468 v1.0.0
+  Downloaded pkcs8 v0.11.0
+  Downloaded potential_utf v0.1.6
+  Downloaded rfc6979 v0.6.0
+  Downloaded rustc_version v0.4.1
+  Downloaded zerofrom v0.1.8
+  Downloaded signature v3.0.0
+  Downloaded parking_lot_core v0.9.12
+  Downloaded phc v0.6.1
+  Downloaded pin-project-lite v0.2.19
+  Downloaded pkcs1 v0.8.0
+  Downloaded primeorder v0.14.0
+  Downloaded cfg_aliases v0.2.2
+  Downloaded shlex v2.0.1
+  Downloaded simd-adler32 v0.3.10
+  Downloaded slab v0.4.12
+  Downloaded cmov v0.5.4
+  Downloaded displaydoc v0.2.7
+  Downloaded rand_xorshift v0.5.0
+  Downloaded signal-hook-registry v1.4.9
+  Downloaded simdutf8 v0.1.5
+  Downloaded block-buffer v0.12.3
+  Downloaded cpubits v0.1.1
+  Downloaded num-traits v0.2.19
+  Downloaded core_detect v1.0.0
+  Downloaded scopeguard v1.2.0
+  Downloaded primefield v0.14.0
+  Downloaded quote v1.0.47
+  Downloaded rand_core v0.10.1
+  Downloaded sec1 v0.8.1
+  Downloaded serde_path_to_error v0.1.20
+  Downloaded cipher v0.5.3
+  Downloaded digest v0.11.3
+  Downloaded relative-path v1.9.3
+  Downloaded crc v3.4.0
+  Downloaded crc-catalog v2.5.0
+  Downloaded inout v0.2.6
+  Downloaded rustversion v1.0.23
+  Downloaded serdect v0.4.3
+  Downloaded dotenvy v0.15.7
+  Downloaded miniz_oxide v0.8.9
+  Downloaded ctr v0.10.1
+  Downloaded openssl-sys v0.9.119
+  Downloaded constant_time_eq v0.6.2
+  Downloaded cpufeatures v0.3.2
+  Downloaded crossbeam-queue v0.3.14
+  Downloaded deranged v0.5.9
+  Downloaded equivalent v1.0.3
+  Downloaded rustls-pki-types v1.16.0
+  Downloaded serde_derive v1.0.230
+  Downloaded const-oid v0.10.3
+  Downloaded crossbeam-utils v0.8.23
+  Downloaded proc-macro2 v1.0.107
+  Downloaded sha2 v0.11.3
+  Downloaded smallvec v1.16.7
+  Downloaded socket2 v0.6.7
+  Downloaded version_check v0.9.5
+  Downloaded chacha20 v0.10.2
+  Downloaded crc32fast v1.5.6
+  Downloaded base16ct v1.0.0
+  Downloaded p256 v0.14.0
+  Downloaded want v0.3.2
+  Downloaded ctutils v0.4.9
+  Downloaded serde_core v1.0.230
+  Downloaded zmij v1.0.23
+  Downloaded base64 v0.22.1
+  Downloaded synstructure v0.14.0
+  Downloaded tower-http v0.6.11
+  Downloaded errno v0.3.15
+  Downloaded futures-io v0.3.34
+  Downloaded unarray v0.1.4
+  Downloaded semver v1.0.28
+  Downloaded utf8_iter v1.1.0
+  Downloaded atomic-waker v1.1.2
+  Downloaded aead v0.6.1
+  Downloaded universal-hash v0.6.1
+  Downloaded autocfg v1.5.2
+  Downloaded rstest_macros v0.29.1
+  Downloaded writeable v0.6.4
+  Downloaded fastrand v2.5.0
+  Downloaded fdeflate v0.3.7
+  Downloaded generic-array v0.14.9
+  Downloaded serde v1.0.230
+  Downloaded mio v1.2.6
+  Downloaded either v1.19.0
+  Downloaded hashify v0.3.2
+  Downloaded arrayvec v0.7.9
+  Downloaded foreign-types v0.3.2
+  Downloaded hybrid-array v0.4.16
+  Downloaded rstest v0.29.1
+  Downloaded similar v2.7.0
+  Downloaded futures-channel v0.3.34
+  Downloaded glob v0.3.4
+  Downloaded tracing-core v0.1.37
+  Downloaded tinyvec v1.13.3
+  Downloaded typenum v1.20.1
+  Downloaded rumqttc v0.25.1
+  Downloaded icu_locale_core v2.4.0
+  Downloaded icu_normalizer_data v2.4.0
+  Downloaded url v2.5.9
+  Downloaded email_address v0.2.10
+  Downloaded cc v1.15.0
+  Downloaded lexical-util v1.0.7
+  Downloaded zerotrie v0.2.5
+  Downloaded foreign-types-shared v0.1.1
+  Downloaded hashlink v0.11.1
+  Downloaded litemap v0.8.3
+  Downloaded aes v0.9.4
+  Downloaded aes-gcm v0.11.1
+  Downloaded bitflags v2.13.2
+  Downloaded encodify v1.0.3
+  Downloaded flume v0.11.1
+  Downloaded png v0.18.1
+  Downloaded rand v0.10.5
+  Downloaded nom v8.0.0
+  Downloaded zlib-rs v0.6.10
+  Downloaded time v0.3.55
+  Downloaded flume v0.12.0
+  Downloaded der v0.8.3
+  Downloaded bytemuck v1.25.2
+  Downloaded moxcms v0.8.2
+  Downloaded zerofrom-derive v0.1.8
+  Downloaded futures-task v0.3.34
+  Downloaded ghash v0.6.0
+  Downloaded regex v1.13.2
+  Downloaded syn v3.0.10
+  Downloaded futures-core v0.3.34
+  Downloaded http v1.6.0
+  Downloaded reqwest v0.13.5
+  Downloaded serde_json v1.0.157
+  Downloaded find-msvc-tools v0.1.18
+  Downloaded axum-core v0.5.6
+  Downloaded strum_macros v0.28.0
+  Downloaded crypto-primes v0.7.2
+  Downloaded icu_provider v2.4.0
+  Downloaded icu_collections v2.4.0
+  Downloaded icu_normalizer v2.4.0
+  Downloaded rsa v0.10.0
+  Downloaded xml v1.4.0
+  Downloaded lexical-parse-integer v1.0.6
+  Downloaded jpeg-decoder v0.3.2
+  Downloaded proptest v1.12.0
+  Downloaded getrandom v0.4.4
+  Downloaded idna v1.1.0
+  Downloaded hkdf v0.13.0
+  Downloaded aho-corasick v1.1.5
+  Downloaded futures-util v0.3.34
+  Downloaded hyper v1.13.1
+  Downloaded form_urlencoded v1.2.3
+  Downloaded futures-executor v0.3.34
+  Downloaded fixedbitset v0.5.9
+  Downloaded http-body v1.1.0
+  Downloaded jiff-tzdb v1.0.0
+  Downloaded tokio v1.54.2
+  Downloaded tokio-util v0.7.20
+  Downloaded crypto-bigint v0.7.12
+  Downloaded httparse v1.10.1
+  Downloaded nix v0.31.4
+  Downloaded openssl v0.10.83
+  Downloaded libc v0.2.192
+  Downloaded zune-jpeg v0.5.19
+  Downloaded jiff-core v1.1.1
+  Downloaded indexmap v2.15.0
+  Downloaded wnaf v0.14.1
+  Downloaded lettre v0.11.26
+  Downloaded ecdsa v0.17.1
+  Downloaded image v0.25.10
+  Downloaded regex-syntax v0.8.12
+  Downloaded foldhash v0.2.0
+  Downloaded sqlx-core v0.9.1
+  Downloaded rustix v1.1.7
+  Downloaded regex-automata v0.4.19
+  Downloaded httpdate v1.0.4
+  Downloaded pxfm v0.2.3
+  Downloaded heck v0.5.0
+  Downloaded itoa v1.0.19
+  Downloaded icu_properties v2.4.0
+  Downloaded hyper-util v0.1.22
+  Downloaded lexical-parse-float v1.0.6
+  Downloaded hmac v0.13.0
+  Downloaded futures-sink v0.3.34
+  Downloaded group v0.14.0
+  Downloaded mail-parser v1.0.6
+  Downloaded parking_lot v0.12.5
+  Downloaded futures-intrusive v0.5.0
+  Downloaded md-5 v0.11.0
+  Downloaded icu_properties_data v2.4.0
+  Downloaded event-listener v5.4.2
+  Downloaded hashbrown v0.17.2
+  Downloaded ipnet v2.12.3
+  Downloaded flate2 v1.1.11
+  Downloaded jiff v1.1.1
+  Downloaded hashbrown v0.16.1
+  Downloaded http-body-util v0.1.5
+  Downloaded elliptic-curve v0.14.3
+  Downloaded hex v0.4.3
+  Downloaded hyper-tls v0.6.0
+  Downloaded lock_api v0.4.14
+  Downloaded idna_adapter v1.2.2
+  Downloaded ff v0.14.0
+  Downloaded matchit v0.8.4
+  Downloaded insta v1.49.0
+  Downloaded libsqlite3-sys v0.40.0
+  Downloaded linux-raw-sys v0.12.1
+info: experimental features enabled: setup-scripts
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling libc v0.2.192
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling rand_core v0.10.1
+   Compiling getrandom v0.4.4
+   Compiling subtle v2.6.1
+   Compiling futures-core v0.3.34
+   Compiling pin-project-lite v0.2.19
+   Compiling memchr v2.8.4
+   Compiling cmov v0.5.4
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling ctutils v0.4.9
+   Compiling stable_deref_trait v1.2.1
+   Compiling bytes v1.12.2
+   Compiling autocfg v1.5.2
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.18
+   Compiling cc v1.15.0
+   Compiling utf_types v1.0.0
+   Compiling writeable v0.6.4
+   Compiling litemap v0.8.3
+   Compiling const-oid v0.10.3
+   Compiling pkg-config v0.3.34
+   Compiling vcpkg v0.2.15
+   Compiling utf8_iter v1.1.0
+   Compiling errno v0.3.15
+   Compiling cpufeatures v0.3.2
+   Compiling icu_normalizer_data v2.4.0
+   Compiling signal-hook-registry v1.4.9
+   Compiling socket2 v0.6.7
+   Compiling synstructure v0.14.0
+   Compiling mio v1.2.6
+   Compiling icu_properties_data v2.4.0
+   Compiling futures-io v0.3.34
+   Compiling slab v0.4.12
+   Compiling futures-task v0.3.34
+   Compiling num-traits v0.2.19
+   Compiling scopeguard v1.2.0
+   Compiling futures-sink v0.3.34
+   Compiling smallvec v1.16.7
+   Compiling lock_api v0.4.14
+   Compiling zeroize_derive v1.5.0
+   Compiling itoa v1.0.19
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zeroize v1.9.2
+   Compiling zerovec-derive v0.11.7
+   Compiling hybrid-array v0.4.16
+   Compiling crypto-common v0.2.2
+   Compiling displaydoc v0.2.7
+   Compiling zerofrom v0.1.8
+   Compiling block-buffer v0.12.3
+   Compiling yoke v0.8.4
+   Compiling tokio-macros v2.7.2
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tokio v1.54.2
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling percent-encoding v2.3.2
+   Compiling log v0.4.35
+   Compiling digest v0.11.3
+   Compiling serde v1.0.230
+   Compiling bitflags v2.13.2
+   Compiling parking_lot_core v0.9.12
+   Compiling serde_core v1.0.230
+   Compiling icu_provider v2.4.0
+   Compiling base64ct v1.8.3
+   Compiling icu_properties v2.4.0
+   Compiling equivalent v1.0.3
+   Compiling cpubits v0.1.1
+   Compiling serde_derive v1.0.230
+   Compiling form_urlencoded v1.2.3
+   Compiling tracing-attributes v0.1.32
+   Compiling futures-util v0.3.34
+   Compiling openssl-sys v0.9.119
+   Compiling tracing-core v0.1.37
+   Compiling foldhash v0.2.0
+   Compiling hashbrown v0.17.2
+   Compiling tracing v0.1.45
+   Compiling thiserror-impl v2.0.21
+   Compiling indexmap v2.15.0
+   Compiling crossbeam-utils v0.8.23
+   Compiling icu_normalizer v2.4.0
+   Compiling http v1.6.0
+   Compiling spin v0.9.9
+   Compiling allocator-api2 v0.2.22
+   Compiling time-core v0.1.9
+   Compiling num-conv v0.2.2
+   Compiling zmij v1.0.23
+   Compiling hashbrown v0.16.1
+   Compiling time-macros v0.2.32
+   Compiling http-body v1.1.0
+   Compiling idna_adapter v1.2.2
+   Compiling pem-rfc7468 v1.0.0
+   Compiling powerfmt v0.2.1
+   Compiling crc-catalog v2.5.0
+   Compiling foreign-types-shared v0.1.1
+   Compiling deranged v0.5.9
+   Compiling openssl v0.10.83
+   Compiling parking v2.2.1
+   Compiling event-listener v5.4.2
+   Compiling foreign-types v0.3.2
+   Compiling crc v3.4.0
+   Compiling der v0.8.3
+   Compiling crossbeam-queue v0.3.14
+   Compiling hashlink v0.11.1
+   Compiling idna v1.1.0
+   Compiling time v0.3.55
+   Compiling crypto-bigint v0.7.12
+   Compiling hmac v0.13.0
+   Compiling openssl-macros v0.1.2
+   Compiling libsqlite3-sys v0.40.0
+   Compiling sync_wrapper v1.0.3
+   Compiling httparse v1.10.1
+   Compiling regex-syntax v0.8.12
+   Compiling thiserror v2.0.21
+   Compiling base64 v0.22.1
+   Compiling tower-service v0.3.3
+   Compiling parking_lot v0.12.5
+   Compiling url v2.5.9
+   Compiling futures-channel v0.3.34
+   Compiling simd-adler32 v0.3.10
+   Compiling native-tls v0.2.18
+   Compiling heck v0.5.0
+   Compiling rustversion v1.0.23
+   Compiling try-lock v0.2.5
+   Compiling want v0.3.2
+   Compiling tokio-stream v0.1.19
+   Compiling either v1.19.0
+   Compiling futures-intrusive v0.5.0
+   Compiling sha2 v0.11.3
+   Compiling spki v0.8.1
+   Compiling inout v0.2.6
+   Compiling ff v0.14.0
+   Compiling base64 v0.23.1
+   Compiling adler2 v2.0.1
+   Compiling openssl-probe v0.2.2
+   Compiling crc32fast v1.5.6
+   Compiling httpdate v1.0.4
+   Compiling tower-layer v0.3.3
+   Compiling serde_json v1.0.157
+   Compiling atomic-waker v1.1.2
+   Compiling hyper v1.13.1
+   Compiling atoi v2.0.0
+   Compiling sqlx-core v0.9.1
+   Compiling futures-executor v0.3.34
+   Compiling hkdf v0.13.0
+   Compiling http-body-util v0.1.5
+   Compiling flume v0.12.0
+   Compiling ipnet v2.12.3
+   Compiling rustix v1.1.7
+   Compiling constant_time_eq v0.6.2
+   Compiling hyper-util v0.1.22
+   Compiling tokio-native-tls v0.3.1
+   Compiling tower v0.5.3
+   Compiling sqlx-sqlite v0.9.1
+   Compiling miniz_oxide v0.9.1
+   Compiling group v0.14.0
+   Compiling cipher v0.5.3
+   Compiling pkcs8 v0.11.0
+   Compiling universal-hash v0.6.1
+   Compiling semver v1.0.28
+   Compiling hex v0.4.3
+   Compiling linux-raw-sys v0.12.1
+   Compiling cfg_aliases v0.2.2
+   Compiling lexical-util v1.0.7
+   Compiling dotenvy v0.15.7
+   Compiling base16ct v1.0.0
+   Compiling zlib-rs v0.6.10
+   Compiling sec1 v0.8.1
+   Compiling lexical-parse-integer v1.0.6
+   Compiling nix v0.31.4
+   Compiling sqlx-macros-core v0.9.1
+   Compiling rustc_version v0.4.1
+   Compiling polyval v0.7.3
+   Compiling strum_macros v0.28.0
+   Compiling flate2 v1.1.11
+   Compiling phc v0.6.1
+   Compiling aho-corasick v1.1.5
+   Compiling pxfm v0.2.3
+   Compiling zune-core v0.5.6
+   Compiling tokio-openssl v0.6.5
+   Compiling fastrand v2.5.0
+   Compiling once_cell v1.21.4
+   Compiling glob v0.3.4
+   Compiling mime v0.3.18
+   Compiling axum-core v0.5.6
+   Compiling regex-automata v0.4.19
+   Compiling moxcms v0.8.2
+   Compiling tempfile v3.27.0
+   Compiling zune-jpeg v0.5.19
+   Compiling password-hash v0.6.1
+   Compiling strum v0.28.0
+   Compiling sqlx-macros v0.9.1
+   Compiling ghash v0.6.0
+   Compiling rstest_macros v0.29.1
+   Compiling lexical-parse-float v1.0.6
+   Compiling elliptic-curve v0.14.3
+   Compiling aes v0.9.4
+   Compiling ctr v0.10.1
+   Compiling hyper-tls v0.6.0
+   Compiling tower-http v0.6.11
+   Compiling miniz_oxide v0.8.9
+   Compiling primefield v0.14.0
+   Compiling aead v0.6.1
+   Compiling fdeflate v0.3.7
+   Compiling flume v0.11.1
+   Compiling serde_path_to_error v0.1.20
+   Compiling tokio-util v0.7.20
+   Compiling blake2 v0.11.0
+   Compiling signature v3.0.0
+   Compiling rustls-pki-types v1.16.0
+   Compiling async-trait v0.1.89
+   Compiling nom v8.0.0
+   Compiling tinyvec v1.13.3
+   Compiling arrayvec v0.7.9
+   Compiling email_address v0.2.10
+   Compiling jiff-core v1.1.1
+   Compiling matchit v0.8.4
+   Compiling rollcall v0.1.0 (/home/sirmeili/projects/rollcall-457/server-rs)
+   Compiling typed-path v0.13.0
+   Compiling byteorder-lite v0.1.0
+   Compiling encodify v1.0.3
+   Compiling fixedbitset v0.5.9
+   Compiling jiff-tzdb v1.0.0
+   Compiling bytemuck v1.25.2
+   Compiling jiff v1.1.1
+   Compiling image v0.25.10
+   Compiling zip v9.10.1
+   Compiling lettre v0.11.26
+   Compiling rumqttc v0.25.1
+   Compiling axum v0.8.9
+   Compiling unicode-normalization v0.1.26
+   Compiling speedate v0.18.0
+   Compiling reqwest v0.13.5
+   Compiling argon2 v0.6.0
+   Compiling regex v1.13.2
+   Compiling png v0.18.1
+   Compiling aes-gcm v0.11.1
+   Compiling wnaf v0.14.1
+   Compiling sqlx v0.9.1
+   Compiling rfc6979 v0.6.0
+   Compiling uuid v1.23.4
+   Compiling simdutf8 v0.1.5
+   Compiling relative-path v1.9.3
+   Compiling xml v1.4.0
+   Compiling jpeg-decoder v0.3.2
+   Compiling ecdsa v0.17.1
+   Compiling primeorder v0.14.0
+   Compiling pkcs1 v0.8.0
+   Compiling crypto-primes v0.7.2
+   Compiling hashify v0.3.2
+   Compiling chacha20 v0.10.2
+   Compiling rand v0.10.5
+   Compiling rand_xorshift v0.5.0
+   Compiling similar v2.7.0
+   Compiling core_detect v1.0.0
+   Compiling unarray v0.1.4
+   Compiling proptest v1.12.0
+   Compiling insta v1.49.0
+   Compiling mail-parser v1.0.6
+   Compiling rsa v0.10.0
+   Compiling rstest v0.29.1
+   Compiling p256 v0.14.0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 15s
+────────────
+ Nextest run ID 7ed7f6a2-1f58-4187-b4a0-390ce663911f with nextest profile: default
+    Starting 52 tests across 3 binaries
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [   0.206s] python-server: sh tests/prepare-python-server.sh
+        PASS [   5.042s] ( 1/52) rollcall::collections a_collection_can_belong_to_nobody
+        PASS [   5.229s] ( 2/52) rollcall::collections a_collection_is_made_and_changed
+        PASS [   5.234s] ( 3/52) rollcall::collections a_collection_gets_another_owner
+        PASS [   5.351s] ( 4/52) rollcall::collections a_collection_gets_labels
+        PASS [   5.480s] ( 5/52) rollcall::collections a_collection_is_deleted
+        PASS [   5.930s] ( 6/52) rollcall::collections a_collection_shows_what_is_in_it
+        FAIL [   2.765s] ( 7/52) rollcall::collections a_name_is_taken_once
+  stdout ───
+
+    running 1 test
+    test a_name_is_taken_once ... FAILED
+
+    failures:
+
+    failures:
+        a_name_is_taken_once
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17 filtered out; finished in 2.76s
+
+  stderr ───
+
+    thread 'a_name_is_taken_once' (4248) panicked at tests/collections.rs:176:5:
+    assertion `left == right` failed
+      left: [201, 500, 500, 500, 500]
+     right: [201, 422, 422, 422, 422]
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [   2.901s] ( 8/52) rollcall::collections a_name_has_rules
+        PASS [   3.030s] ( 9/52) rollcall::collections a_label_is_written_as_on_the_other_collections
+        PASS [   3.308s] (10/52) rollcall::collections a_collection_with_news_comes_first
+        PASS [   3.097s] (11/52) rollcall::collections a_print_job_can_be_refused
+        PASS [   3.125s] (12/52) rollcall::collections a_print_job_is_put_in_and_taken_out
+        PASS [   2.909s] (13/52) rollcall::collections collections_are_listed_and_filtered
+        PASS [   3.532s] (14/52) rollcall::collections collections_are_for_people
+        PASS [   3.670s] (15/52) rollcall::collections a_request_is_put_in_moved_and_taken_out
+        PASS [   3.569s] (16/52) rollcall::collections collections_have_totals
+        PASS [   2.878s] (17/52) rollcall::collections nobody_learns_of_a_collection_they_may_not_see
+        PASS [   3.446s] (18/52) rollcall::collections labels_are_offered_while_typing
+        PASS [   3.538s] (19/52) rollcall::print_job_fixes a_hold_without_a_share_gets_one
+        PASS [   2.749s] (20/52) rollcall::print_job_fixes a_print_job_is_linked_to_a_request
+        PASS [   2.897s] (21/52) rollcall::print_job_fixes a_print_job_is_linked_only_to_a_request_that_is_ready_to_print
+        FAIL [   2.926s] (22/52) rollcall::print_job_fixes a_print_job_is_linked_once
+  stdout ───
+
+    running 1 test
+    test a_print_job_is_linked_once ... FAILED
+
+    failures:
+
+    failures:
+        a_print_job_is_linked_once
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 2.92s
+
+  stderr ───
+
+    thread 'a_print_job_is_linked_once' (4637) panicked at tests/print_job_fixes.rs:200:5:
+    assertion `left == right` failed
+      left: [200, 500, 500, 500, 500]
+     right: [200, 409, 409, 409, 409]
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [   2.829s] (23/52) rollcall::print_job_fixes a_spool_that_was_in_two_slots_is_corrected_in_the_first
+        PASS [   3.529s] (24/52) rollcall::print_job_fixes a_result_that_belongs_to_no_request_is_corrected_alone
+        PASS [   2.684s] (25/52) rollcall::print_job_fixes an_unlinked_print_job_is_told_with_the_request
+        PASS [   6.402s] (26/52) rollcall::print_job_fixes a_request_keeps_its_place_between_print_jobs
+        PASS [   3.550s] (27/52) rollcall::print_job_fixes correcting_can_be_refused
+        PASS [   3.000s] (28/52) rollcall::print_job_fixes correcting_while_another_job_runs
+        PASS [   3.237s] (29/52) rollcall::print_job_fixes grams_set_by_hand_stay
+        PASS [   3.594s] (30/52) rollcall::print_job_fixes each_finished_print_job_takes_its_share_of_the_holds
+        PASS [  12.847s] (31/52) rollcall::print_job_fixes a_request_between_print_jobs_may_have_to_wait
+        PASS [   2.841s] (32/52) rollcall::print_job_fixes only_editors_who_signed_in_fix_print_jobs
+        PASS [   3.092s] (33/52) rollcall::print_job_fixes linking_can_be_refused
+        PASS [   3.071s] (34/52) rollcall::print_job_fixes linking_takes_a_print_job_out_of_its_collection
+        PASS [   2.736s] (35/52) rollcall::print_job_fixes setting_grams_can_be_refused
+        PASS [   3.287s] (36/52) rollcall::print_job_fixes only_the_current_attempt_can_be_fixed
+        PASS [   3.432s] (37/52) rollcall::print_job_fixes other_requests_react_to_what_a_print_job_took
+        PASS [  23.318s] (38/52) rollcall::print_job_fixes a_linked_print_job_has_an_estimate_for_each_spool
+        PASS [   2.949s] (39/52) rollcall::print_job_fixes the_grams_left_stay_within_the_spool
+        PASS [  18.487s] (40/52) rollcall::print_job_fixes correcting_a_result_counts_the_request_again
+        PASS [   3.507s] (41/52) rollcall::print_job_fixes unlinking_can_be_refused
+        PASS [  26.586s] (42/52) rollcall::print_job_fixes a_linked_print_job_counts_by_how_it_ended
+        PASS [   2.725s] (43/52) rollcall::print_job_list a_person_can_be_refused
+        PASS [   2.367s] (44/52) rollcall::print_job_list a_print_job_gets_a_person
+        PASS [   2.437s] (45/52) rollcall::print_job_list a_request_is_shown_with_how_far_it_is_now
+        PASS [   7.430s] (46/52) rollcall::print_job_fixes the_requester_is_told_when_it_starts_and_when_it_is_done
+        PASS [   2.876s] (47/52) rollcall::print_job_list print_jobs_are_for_editors
+        PASS [   2.992s] (48/52) rollcall::print_job_list the_newest_print_jobs_come_first
+        PASS [   2.410s] (49/52) rollcall::print_job_list the_people_to_choose_from_are_listed
+        PASS [   2.534s] (50/52) rollcall::print_job_list the_print_jobs_are_listed
+        PASS [  10.820s] (51/52) rollcall::print_job_fixes unlinking_gives_back_what_a_print_job_took
+        PASS [  12.509s] (52/52) rollcall::print_job_fixes what_was_taken_is_given_back_whatever_became_of_the_holds
+────────────
+     Summary [  48.977s] 52 tests run: 50 passed, 2 failed, 0 skipped
+        FAIL [   2.765s] ( 7/52) rollcall::collections a_name_is_taken_once
+        FAIL [   2.926s] (22/52) rollcall::print_job_fixes a_print_job_is_linked_once
+error: test run failed

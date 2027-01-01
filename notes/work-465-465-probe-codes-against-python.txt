@@ -1,0 +1,11 @@
+info: experimental features enabled: setup-scripts
+   Compiling rollcall v0.1.0 (/home/sirmeili/rollcall-306-scratch/work-465/at-473f5f80/server-rs)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.14s
+────────────
+ Nextest run ID 812ab371-89c2-41b4-ab93-e586b336a311 with nextest profile: default
+    Starting 1 test across 1 binary (16 tests skipped)
+       SETUP [      1/1] python-server: sh tests/prepare-python-server.sh
+  SETUP PASS [   0.020s] python-server: sh tests/prepare-python-server.sh
+        PASS [   1.785s] (1/1) rollcall::printers the_test_tells_a_refused_access_code_from_another_refusal
+────────────
+     Summary [   1.805s] 1 test run: 1 passed, 16 skipped

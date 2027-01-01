@@ -1,0 +1,135 @@
+Ported black-box tests run against the Python server, at b6821f4e (before the switch), via against-python.sh (rc-ha = /venv/bin/rc-ha).
+Command: cargo nextest run --locked --build-jobs 4 --test-threads 6 --no-fail-fast --test home_assistant --test home_assistant_settings --test rc_ha --test stock_notifications
+
+PASS [   3.820s] ( 1/84) rollcall::home_assistant a_broker_that_refuses_is_tried_again_and_the_link_shows_it
+PASS [   2.024s] ( 2/84) rollcall::home_assistant everything_is_published_again_when_home_assistant_restarts
+PASS [   7.720s] ( 3/84) rollcall::home_assistant each_spool_event_is_fired_once_whatever_made_it
+PASS [   7.909s] ( 4/84) rollcall::home_assistant every_entity_is_published_retained_for_home_assistant
+PASS [   8.676s] ( 5/84) rollcall::home_assistant an_event_that_fails_is_tried_again
+PASS [   2.858s] ( 6/84) rollcall::home_assistant it_connects_again_when_the_broker_hangs_up
+PASS [   9.689s] ( 7/84) rollcall::home_assistant a_token_home_assistant_refuses_shows_as_failing
+PASS [   2.005s] ( 8/84) rollcall::home_assistant saved_settings_apply_at_once
+PASS [   2.108s] ( 9/84) rollcall::home_assistant retained_messages_that_are_no_longer_published_are_cleared
+PASS [   1.885s] (10/84) rollcall::home_assistant the_entities_are_unavailable_when_the_server_stops
+PASS [   1.751s] (11/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_01_mqtt_another_scheme
+PASS [   1.866s] (12/84) rollcall::home_assistant_settings a_new_server_shows_the_defaults
+PASS [   1.764s] (13/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_02_mqtt_no_scheme
+PASS [   1.787s] (14/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_03_mqtt_a_login
+PASS [   1.761s] (15/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_04_mqtt_only_a_user
+PASS [   1.770s] (16/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_05_mqtt_no_host
+PASS [   1.759s] (17/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_06_mqtt_a_path
+PASS [   1.877s] (18/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_07_mqtt_a_query
+PASS [   1.784s] (19/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_08_mqtt_a_fragment
+PASS [   1.765s] (20/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_09_mqtt_too_large_a_port
+PASS [   1.735s] (21/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_10_mqtt_not_a_port
+PASS [  18.062s] (22/84) rollcall::home_assistant a_change_publishes_only_what_it_changed
+PASS [   1.785s] (23/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_11_mqtt_half_brackets
+PASS [   1.829s] (24/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_12_ha_another_scheme
+PASS [   1.830s] (25/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_13_ha_no_scheme
+PASS [   1.932s] (26/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_14_ha_a_login
+PASS [   1.847s] (27/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_15_ha_no_host
+PASS [  12.724s] (28/84) rollcall::home_assistant only_events_recorded_while_it_runs_are_fired
+PASS [   2.084s] (29/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_16_ha_a_query
+PASS [   2.181s] (30/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_17_ha_a_fragment
+PASS [   2.051s] (31/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_18_ha_too_large_a_port
+PASS [   2.221s] (32/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_19_prefix_a_space
+PASS [   2.315s] (33/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_20_prefix_a_slash_first
+PASS [   1.927s] (34/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_22_prefix_empty
+PASS [   2.156s] (35/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_21_prefix_five_parts
+PASS [  16.720s] (36/84) rollcall::home_assistant low_stock_is_fired_when_a_product_goes_low
+PASS [   2.409s] (37/84) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_23_too_long
+PASS [   2.577s] (38/84) rollcall::home_assistant_settings a_saved_value_wins_and_a_secret_is_never_shown
+PASS [   2.169s] (39/84) rollcall::home_assistant_settings a_value_is_kept_as_it_was_given::case_2_mqtts
+PASS [   3.374s] (40/84) rollcall::home_assistant_settings a_save_that_changes_nothing_leaves_the_links_as_they_are
+PASS [   2.196s] (41/84) rollcall::home_assistant_settings a_value_is_kept_as_it_was_given::case_3_an_empty_port
+PASS [   2.261s] (42/84) rollcall::home_assistant_settings a_value_is_kept_as_it_was_given::case_4_an_empty_query
+PASS [   2.210s] (43/84) rollcall::home_assistant_settings a_value_is_kept_as_it_was_given::case_5_ha_with_a_path
+PASS [   2.148s] (44/84) rollcall::home_assistant_settings an_empty_value_in_the_environment_is_none
+PASS [   2.188s] (45/84) rollcall::home_assistant_settings a_value_is_kept_as_it_was_given::case_6_ha_with_its_port
+PASS [   2.095s] (46/84) rollcall::home_assistant_settings only_this_group_s_settings_are_taken::case_1_another_groups
+PASS [   5.027s] (47/84) rollcall::home_assistant_settings a_value_is_kept_as_it_was_given::case_1_mqtt_host_and_port
+PASS [   2.216s] (48/84) rollcall::home_assistant_settings only_this_group_s_settings_are_taken::case_2_clearing_another_groups
+PASS [   2.313s] (49/84) rollcall::home_assistant_settings only_this_group_s_settings_are_taken::case_3_something_else
+PASS [   2.428s] (50/84) rollcall::home_assistant_settings only_this_group_s_settings_can_be_reset
+PASS [   2.470s] (51/84) rollcall::home_assistant_settings only_this_group_s_settings_are_taken::case_4_too_long_a_secret
+PASS [   2.349s] (52/84) rollcall::home_assistant_settings settings_start_as_the_environment_has_them
+PASS [   2.664s] (53/84) rollcall::home_assistant_settings the_test_refuses_what_a_save_would::case_1_a_bad_value
+PASS [   2.710s] (54/84) rollcall::home_assistant_settings the_test_refuses_what_a_save_would::case_2_another_groups_value
+PASS [   2.948s] (55/84) rollcall::home_assistant_settings the_test_refuses_what_a_save_would::case_3_clearing_another_groups
+PASS [   2.460s] (56/84) rollcall::home_assistant_settings the_test_refuses_what_a_save_would::case_4_both
+PASS [   2.681s] (57/84) rollcall::home_assistant_settings the_test_refuses_what_a_save_would::case_5_something_else
+PASS [   2.485s] (58/84) rollcall::home_assistant_settings the_test_says_what_went_wrong_and_only_that
+PASS [   2.547s] (59/84) rollcall::home_assistant_settings the_test_tries_the_values_entered_and_saves_nothing
+PASS [   2.612s] (60/84) rollcall::home_assistant_settings the_test_uses_a_saved_secret_unless_it_is_left_out
+PASS [   1.631s] (61/84) rollcall::rc_ha a_broker_with_nothing_published_is_a_problem
+PASS [   1.346s] (62/84) rollcall::rc_ha a_problem_is_named::case_01_the_broker_refuses_the_password
+PASS [   2.214s] (63/84) rollcall::home_assistant_settings the_test_with_nothing_set_tries_nothing
+PASS [   2.006s] (64/84) rollcall::rc_ha a_link_that_works_passes_every_check
+PASS [   1.337s] (65/84) rollcall::rc_ha a_problem_is_named::case_02_the_broker_refuses_the_user
+PASS [   1.243s] (66/84) rollcall::rc_ha a_problem_is_named::case_03_the_broker_refuses_the_client
+PASS [   1.244s] (67/84) rollcall::rc_ha a_problem_is_named::case_04_the_broker_is_not_there
+PASS [   1.752s] (68/84) rollcall::rc_ha a_problem_is_named::case_05_home_assistant_refuses_the_token
+PASS [   1.648s] (69/84) rollcall::rc_ha a_problem_is_named::case_06_home_assistant_is_not_there
+PASS [   1.477s] (70/84) rollcall::rc_ha a_problem_is_named::case_07_home_assistant_fails
+PASS [   1.674s] (71/84) rollcall::rc_ha a_problem_is_named::case_08_the_states_fail
+PASS [   1.858s] (72/84) rollcall::rc_ha a_problem_is_named::case_09_the_states_are_not_json
+PASS [   1.468s] (73/84) rollcall::rc_ha a_problem_is_named::case_10_the_states_are_not_a_list
+PASS [   1.375s] (74/84) rollcall::rc_ha a_setting_turned_off_in_the_app_is_off
+PASS [   1.667s] (75/84) rollcall::rc_ha an_event_that_cannot_be_fired_is_a_problem
+PASS [   1.538s] (76/84) rollcall::rc_ha it_fires_one_test_event_when_asked
+PASS [   2.208s] (77/84) rollcall::rc_ha entities_of_a_server_that_is_offline_should_be_unavailable
+PASS [   1.410s] (78/84) rollcall::rc_ha it_reads_the_settings_from_the_env_file
+PASS [   2.725s] (79/84) rollcall::rc_ha a_value_saved_in_the_app_wins_over_the_environment
+PASS [   1.053s] (80/84) rollcall::rc_ha with_nothing_set_it_checks_nothing
+PASS [   1.805s] (81/84) rollcall::rc_ha what_differs_is_marked_as_a_problem
+PASS [   5.725s] (82/84) rollcall::rc_ha help_and_mistakes_in_the_options_are_shown_as_before
+PASS [  16.936s] (83/84) rollcall::stock_notifications a_spool_in_an_ams_that_runs_low_is_told_nearly_out_then_almost_gone
+PASS [  18.021s] (84/84) rollcall::stock_notifications a_product_that_goes_low_is_told
+Summary [  57.392s] 84 tests run: 84 passed, 0 skipped
+
+Added later, run against Python at b6821f4e with the test file of ee435117 laid over it:
+SETUP PASS [   0.037s] python-server: sh tests/prepare-python-server.sh
+PASS [  16.918s] (1/1) rollcall::home_assistant a_printer_s_request_sensor_follows_its_print_job_and_its_printer
+Summary [  16.956s] 1 test run: 1 passed, 13 skipped
+
+Review fixes (after ee435117): new black-box tests run against Python at b6821f4e with the test files of the worktree laid over it (py-base.sh, rc-ha = Python's rc-ha):
+  SETUP PASS [   0.052s] python-server: sh tests/prepare-python-server.sh
+        PASS [   2.713s] ( 1/12) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_25_mqtt_after_brackets
+        PASS [   2.717s] ( 2/12) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_27_ha_before_brackets
+        PASS [   2.775s] ( 3/12) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_24_mqtt_before_brackets
+        PASS [   2.787s] ( 4/12) rollcall::home_assistant_settings a_refused_value_names_the_setting_not_the_value::case_26_mqtt_brackets_before_a_login
+        PASS [   3.024s] ( 5/12) rollcall::home_assistant_settings the_settings_are_shown_without_the_settings_key
+        PASS [   2.441s] ( 6/12) rollcall::rc_ha a_wait_too_long_to_count_has_no_end::case_3_past_the_clock
+        PASS [   2.716s] ( 7/12) rollcall::rc_ha a_wait_too_long_to_count_has_no_end::case_1_infinite
+        PASS [   2.759s] ( 8/12) rollcall::rc_ha a_wait_too_long_to_count_has_no_end::case_2_not_a_number
+        FAIL [   3.099s] ( 9/12) rollcall::rc_ha a_broker_with_tls_must_be_trusted
+      left: "Broker: unreachable  <-- problem"
+     right: "Broker: error  <-- problem"
+        PASS [   1.709s] (10/12) rollcall::rc_ha a_wait_too_long_to_count_has_no_end::case_4_far_past_the_clock
+        PASS [  13.135s] (11/12) rollcall::home_assistant the_entities_are_published_without_the_settings_key
+        PASS [  14.092s] (12/12) rollcall::home_assistant_settings the_test_waits_for_a_slow_answer_that_keeps_coming
+     Summary [  16.858s] 12 tests run: 11 passed, 1 failed, 83 skipped
+        FAIL [   3.099s] ( 9/12) rollcall::rc_ha a_broker_with_tls_must_be_trusted
+(the TLS test's expected text was then set to Python's 'unreachable', and run again:)
+  SETUP PASS [   0.025s] python-server: sh tests/prepare-python-server.sh
+        PASS [   2.807s] (1/1) rollcall::rc_ha a_broker_with_tls_must_be_trusted
+     Summary [   2.832s] 1 test run: 1 passed, 25 skipped
+
+Python 3.12.15 parse_mqtt_url / parse_ha_url on the bracket cases now in address.rs's table:
+'mqtt://a[::1]:1883' -> ERR MQTT_URL must look like mqtt://host:1883 or mqtts://host:8883
+'mqtt://[::1]x' -> ERR MQTT_URL must look like mqtt://host:1883 or mqtts://host:8883
+'mqtt://[::1]@host' -> ERR MQTT_URL must look like mqtt://host:1883 or mqtts://host:8883
+'mqtt://u@[::1]:1883' -> ERR put the MQTT user and password in MQTT_USER and MQTT_PASSWORD
+'mqtt://u@a[::1]' -> ERR MQTT_URL must look like mqtt://host:1883 or mqtts://host:8883
+'mqtt://[::1]:1883x' -> ERR MQTT_URL must look like mqtt://host:1883 or mqtts://host:8883
+'mqtt://[::1]@[::2]' -> ERR put the MQTT user and password in MQTT_USER and MQTT_PASSWORD
+'mqtt://[x]@[::2]' -> ERR put the MQTT user and password in MQTT_USER and MQTT_PASSWORD
+'mqtt://[::1]]' -> ERR MQTT_URL must look like mqtt://host:1883 or mqtts://host:8883
+'mqtt://[::1][::2]' -> ERR MQTT_URL must look like mqtt://host:1883 or mqtts://host:8883
+'mqtt://[::1]@a]' -> ERR MQTT_URL must look like mqtt://host:1883 or mqtts://host:8883
+'mqtt://a@[::1]x' -> ERR MQTT_URL must look like mqtt://host:1883 or mqtts://host:8883
+'http://ha[::1]:8123' -> ERR HA_URL must look like http://homeassistant.local:8123
+'http://[::1]x:8123' -> ERR HA_URL must look like http://homeassistant.local:8123
+'http://[::1]@host' -> ERR HA_URL must look like http://homeassistant.local:8123
+'http://[::1]:8123' -> http://[::1]:8123
+Not run against Python: a_look_that_can_t_read_the_database_clears_nothing (in process; Python's publisher thread died on a database error).
