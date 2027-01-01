@@ -5,8 +5,7 @@ mod support;
 
 use rstest::rstest;
 use support::program::Program;
-
-const ANY_PORT: [&str; 2] = ["--listen", "127.0.0.1:0"];
+use support::server::ANY_PORT;
 
 #[rstest]
 #[case::networks("TRUSTED_NETWORKS", "10.0.0.0/8,at-home")]

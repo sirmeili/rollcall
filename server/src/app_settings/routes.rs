@@ -1,6 +1,6 @@
 //! `/api/v1/settings/{group}`: Admins read and change the settings that are saved in the app.
 //!
-//! Nothing has to be told that a setting changed: both servers read it each time they need it.
+//! Nothing has to be told that a setting changed: the server reads it each time it needs it.
 //! Only the Home Assistant links are started again, when theirs change.
 
 use axum::Json;

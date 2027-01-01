@@ -24,7 +24,8 @@ use tempfile::TempDir;
 
 use super::program::{DATABASE, Program};
 
-const ANY_PORT: [&str; 2] = ["--listen", "127.0.0.1:0"];
+/// A port that is free.
+pub const ANY_PORT: [&str; 2] = ["--listen", "127.0.0.1:0"];
 
 pub struct Server {
     pub program: Program,

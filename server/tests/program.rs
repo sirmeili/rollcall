@@ -11,8 +11,7 @@ use std::time::{Duration, Instant};
 
 use nix::sys::signal::Signal;
 use support::program::{ADMIN_TOKEN, DATABASE, Program, WEB_PAGE};
-
-const ANY_PORT: [&str; 2] = ["--listen", "127.0.0.1:0"];
+use support::server::ANY_PORT;
 
 /// Ask with a token, which is accepted only on the LAN (ADR-0006). `/mcp` is only for machine
 /// tokens, so the admin token gets `ON_THE_LAN` there, or `OFF_THE_LAN`.

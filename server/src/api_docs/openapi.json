@@ -9060,7 +9060,7 @@
           "backup_failed"
         ],
         "title": "NotificationKind",
-        "description": "What a notification is about, in the order the Account page lists them. Who may\nchoose each, and its defaults, are in notifications/kinds.py."
+        "description": "What a notification is about, in the order the Account page lists them. Who may\nchoose each, and its defaults, are in the server's notifications/recipients.rs."
       },
       "NotificationSetting": {
         "properties": {
@@ -11444,7 +11444,7 @@
           "failed"
         ],
         "title": "RequestStatus",
-        "description": "Where a print request is. While it goes ahead: Submitted to Picked Up. When it stops:\nRejected, Cancelled or Failed. The moves between them are in print_requests/pipeline.py."
+        "description": "Where a print request is. While it goes ahead: Submitted to Picked Up. When it stops:\nRejected, Cancelled or Failed. The moves between them are in print_requests/pipeline.rs."
       },
       "RequesterOut": {
         "properties": {

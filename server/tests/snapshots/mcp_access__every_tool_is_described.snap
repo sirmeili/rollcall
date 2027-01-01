@@ -3155,7 +3155,7 @@ expression: "json!({\"tools\": in_order(json!(tools)), \"$defs\": in_order(json!
       "type": "object"
     },
     "RequestStatus": {
-      "description": "Where a print request is. While it goes ahead: Submitted to Picked Up. When it stops:\nRejected, Cancelled or Failed. The moves between them are in print_requests/pipeline.py.",
+      "description": "Where a print request is. While it goes ahead: Submitted to Picked Up. When it stops:\nRejected, Cancelled or Failed. The moves between them are in print_requests/pipeline.rs.",
       "enum": [
         "submitted",
         "approved",

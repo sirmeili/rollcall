@@ -2,8 +2,9 @@
 //!
 //! schema.rs brings it up to date before anything here opens it.
 //!
-//! Two processes can use it at once, such as the server and `rc-admin`, because of write-ahead logging, which lets one read while the
-//! other writes, and the busy timeout: only one can write at a time, and the other waits for it.
+//! Two processes can use it at once, such as the server and `rc-admin`, because of write-ahead
+//! logging, which lets one read while the other writes, and the busy timeout: only one can write
+//! at a time, and the other waits for it.
 //! Keep every write short, and never hold a transaction open while waiting for anything else.
 
 use std::path::{Path, PathBuf};
