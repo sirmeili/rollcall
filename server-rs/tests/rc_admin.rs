@@ -1162,3 +1162,83 @@ fn help_and_mistakes_in_the_options_are_shown_as_before() {
     // None of them did anything.
     assert_eq!(names(admin.folder.path()), Vec::<String>::new());
 }
+
+#[test]
+fn dashes_spaces_and_help_with_a_value_are_read_as_before() {
+    let admin = Admin::new();
+    let mut output = String::new();
+    for arguments in [
+        &["--"] as &[&str],
+        &["backup", "--"],
+        &["reparse-model-files", "--"],
+        &["backup", "--", "--"],
+        &["backup", "--", "x"],
+        &["create-user", "--"],
+        &["create-user", "--", "a", "b"],
+        &["create-user", "a", "--", "b"],
+        &["create-user", "a", "--requester", "--"],
+        &["create-user", "a", "--role", "--", "viewer"],
+        &["create-user", "--role b", "a"],
+        &["create-user", "--r=a b"],
+        &["create-user", "--ro=a b"],
+        &["create-user", "--he=a b"],
+        &["restore", "--", "x", "--for-test"],
+        &["restore", "x", "--", "--for-test"],
+        &["restore", "--for-test", "x", "--", "y"],
+        &["backup", "--a b"],
+        &["--a b", "backup"],
+        &["-h=1"],
+        &["--help=1"],
+        &["--he=1"],
+        &["-hx"],
+        &["create-user", "a", "-h=1"],
+        &["create-user", "a", "-h="],
+        &["create-user", "a", "--help=1"],
+        &["create-user", "a", "--he=1"],
+        &["create-user", "a", "-h-x"],
+        &["create-user", "-hx"],
+        &["create-user", "-h x"],
+        &["create-user", "-h", "--", "x"],
+        &["create-user", "-h", "--r"],
+        &["create-user", "--role", "owner", "--r"],
+        &["create-user", "a", "--", "--r"],
+    ] {
+        let ran = admin.run(arguments);
+        output += &format!("$ rc-admin {arguments:?}\n{}\n", ran.summary());
+    }
+    assert_snapshot!(output);
+    // None of them did anything.
+    assert_eq!(names(admin.folder.path()), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn a_value_with_a_space_or_after_dashes_reaches_the_command() {
+    let admin = Admin::new();
+
+    let made = admin.with_password(&["create-user", "--", "--frank"]);
+    let spaced = admin.with_password(&["create-user", "--a b"]);
+    let dashes_after = admin.with_password(&["create-user", "eddie", "--"]);
+    let reset = admin.at_terminal(&["reset-password", "--a b"]).ran();
+    let restore = admin.run(&["restore", "--for-test", "--a b"]);
+    let backup = admin.run(&["--", "backup"]);
+
+    let rule = "rc-admin: usernames are 3 to 32 characters: letters, digits, '.', '_' or '-', \
+                starting with a letter or digit\n";
+    assert_eq!(made, (1, asked_twice(rule)));
+    assert_eq!(spaced, (1, asked_twice(rule)));
+    assert_eq!(dashes_after, (0, asked_twice("created eddie (admin)\n")));
+    assert_eq!(reset, (1, "rc-admin: no user named '--a b'\n".to_owned()));
+    let said = "rc-admin: no backup in --a b\n";
+    assert_eq!(
+        (restore.code, restore.stderr.as_str()),
+        (1, said),
+        "{restore:?}"
+    );
+    let said = "rc-admin: set BACKUP_DIR, and use a database file that exists\n";
+    assert_eq!(
+        (backup.code, backup.stderr.as_str()),
+        (1, said),
+        "{backup:?}"
+    );
+    assert_eq!(admin.users().await, ["eddie admin 0"]);
+}

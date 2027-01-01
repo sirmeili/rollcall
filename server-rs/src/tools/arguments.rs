@@ -98,48 +98,59 @@ impl Command {
 
     fn read(&self, arguments: &[String]) -> Result<Arguments, Stop> {
         let mut given = Arguments::default();
-        let (arguments, after_dashes) = split_at_dashes(arguments);
-        let mut rest = arguments;
-        while let Some((argument, after)) = rest.split_first() {
-            if !looks_like_option(argument) {
-                let values = up_to_next_option(rest);
-                self.take_positional(values, &mut given);
-                rest = &rest[values.len()..];
+        // Only the first `--` says that no options follow; a later one is a value.
+        let dashes = arguments.iter().position(|argument| argument == "--");
+        let dashes = dashes.unwrap_or(arguments.len());
+        let is_option = |at: usize| at < dashes && self.is_option(&arguments[at]);
+        // What an option may take: values, up to the next option or the `--`.
+        let values_at = |at: usize| {
+            let end = (at..arguments.len()).find(|&end| end == dashes || is_option(end));
+            &arguments[at..end.unwrap_or(arguments.len())]
+        };
+        let mut at = 0;
+        while at < arguments.len() {
+            if !is_option(at) {
+                let end = (at..arguments.len()).find(|&end| is_option(end));
+                let end = end.unwrap_or(arguments.len());
+                let dashes = (at..end).contains(&dashes).then(|| dashes - at);
+                self.take_positional(&arguments[at..end], dashes, &mut given);
+                at = end;
                 continue;
             }
-            rest = after;
-            let (name, value) = match argument.split_once('=') {
-                Some((name, value)) => (name, Some(value.to_owned())),
-                None => (argument.as_str(), None),
-            };
-            if name == "-h" {
-                return Err(Stop::Help(self.help));
+            let argument = &arguments[at];
+            at += 1;
+            if let Some(after) = argument.strip_prefix("-h") {
+                self.short_help(after)?;
             }
-            let Some(option) = self.find(name, argument)? else {
+            let value = argument.split_once('=').map(|(_, value)| value.to_owned());
+            let Some(option) = self.find(name_of(argument), argument)? else {
                 given.unrecognized.push(argument.clone());
                 continue;
             };
-            let refuse =
-                |problem: String| self.mistake(&format!("argument {}: {problem}", option.name));
+            let refuse = |problem: String| {
+                let name = if option.name == HELP.name {
+                    "-h/--help"
+                } else {
+                    option.name
+                };
+                self.mistake(&format!("argument {name}: {problem}"))
+            };
             let values = match (&option.takes, value) {
                 (Takes::Nothing, None) if option.name == HELP.name => {
                     return Err(Stop::Help(self.help));
                 }
                 (Takes::Nothing, None) => vec![],
-                (Takes::Nothing, Some(value)) => {
-                    let value = repr_text(&value);
-                    return Err(refuse(format!("ignored explicit argument {value}")));
-                }
+                (Takes::Nothing, Some(value)) => return Err(refuse(ignored(&value))),
                 (_, Some(value)) => vec![value],
                 (Takes::One(_), None) => {
-                    let value = up_to_next_option(rest).first();
+                    let value = values_at(at).first();
                     let value = value.ok_or_else(|| refuse("expected one argument".to_owned()))?;
-                    rest = &rest[1..];
+                    at += 1;
                     vec![value.clone()]
                 }
                 (Takes::Any, None) => {
-                    let values = up_to_next_option(rest);
-                    rest = &rest[values.len()..];
+                    let values = values_at(at);
+                    at += values.len();
                     values.to_vec()
                 }
             };
@@ -148,23 +159,66 @@ impl Command {
             }
             given.options.push((option.name, values));
         }
-        if !after_dashes.is_empty() {
-            self.take_positional(after_dashes, &mut given);
-        }
         self.no_missing(&given)?;
         Ok(given)
     }
 
-    /// The positional argument takes what it can the first time; nothing takes the rest.
-    fn take_positional(&self, values: &[String], given: &mut Arguments) {
+    /// `-h` with something after it: help, unless what follows is a value for it, which it
+    /// doesn't take, or it is run together with another option.
+    fn short_help(&self, after: &str) -> Result<(), Stop> {
+        let value = match after.strip_prefix('=') {
+            Some(value) => value,
+            None if after.starts_with('-') => after,
+            None => return Err(Stop::Help(self.help)),
+        };
+        Err(self.mistake(&format!("argument -h/--help: {}", ignored(value))))
+    }
+
+    /// Whether this is an option, as argparse tells: it starts with a dash, but a dash alone
+    /// and a negative number are values. Text with a space is a value unless it names an option.
+    fn is_option(&self, argument: &str) -> bool {
+        let Some(rest) = argument.strip_prefix('-') else {
+            return false;
+        };
+        let (whole, part) = rest.split_once('.').unwrap_or(("", rest));
+        let is_digits = |text: &str| text.bytes().all(|byte| byte.is_ascii_digit());
+        let is_number = !part.is_empty() && is_digits(whole) && is_digits(part);
+        if rest.is_empty() || is_number {
+            return false;
+        }
+        if !argument.contains(' ') {
+            return true;
+        }
+        let name = name_of(argument);
+        let names =
+            || std::iter::once(HELP.name).chain(self.options.iter().map(|option| option.name));
+        match argument.strip_prefix("--") {
+            Some(_) => names().any(|option| option.starts_with(name)),
+            None => argument.starts_with("-h"),
+        }
+    }
+
+    /// The positional argument takes what it can the first time; nothing takes the rest. Where
+    /// the `--` is among them, the positional argument takes it too if it is just before or
+    /// after what it takes, and drops it.
+    fn take_positional(&self, values: &[String], dashes: Option<usize>, given: &mut Arguments) {
+        let is_value = |at: usize| Some(at) != dashes;
+        let Some(first) = (0..values.len()).find(|&at| is_value(at)) else {
+            given.unrecognized.extend_from_slice(values);
+            return;
+        };
         let taken = match &self.positional {
             Some(_) if !given.positional.is_empty() => 0,
             Some(positional) if positional.several => values.len(),
-            Some(_) => 1,
+            Some(_) if dashes == Some(first + 1) => first + 2,
+            Some(_) => first + 1,
             None => 0,
         };
         let (taken, left) = values.split_at(taken);
-        given.positional.extend_from_slice(taken);
+        let taken = taken.iter().enumerate().filter(|(at, _)| is_value(*at));
+        given
+            .positional
+            .extend(taken.map(|(_, value)| value.clone()));
         given.unrecognized.extend_from_slice(left);
     }
 
@@ -236,10 +290,17 @@ pub struct Tool {
 impl Tool {
     /// The word for the chosen command, and what it was given.
     pub fn parse(&self, arguments: &[String]) -> Result<(&'static str, Arguments), Stop> {
-        let command = arguments.iter().position(|word| !looks_like_option(word));
+        let command = arguments
+            .iter()
+            .position(|word| word == "--" || !self.itself.is_option(word));
         let (before, after) = arguments.split_at(command.unwrap_or(arguments.len()));
         // Only --help can come before the command, so this finds that and what isn't recognized.
         let mut unrecognized = self.itself.read(before)?.unrecognized;
+        // A `--` before the command is dropped; the command reads what follows afresh.
+        let after = match after.split_first() {
+            Some((dashes, after)) if dashes == "--" => after,
+            _ => after,
+        };
         let Some((word, arguments)) = after.split_first() else {
             return Err(self
                 .itself
@@ -278,28 +339,11 @@ pub fn port(text: &str) -> Result<i64, String> {
     number.map_err(|_| format!("invalid int value: {}", repr_text(text)))
 }
 
-/// What is before and after a `--`, which says that no options follow.
-fn split_at_dashes(arguments: &[String]) -> (&[String], &[String]) {
-    match arguments.iter().position(|argument| argument == "--") {
-        Some(at) => (&arguments[..at], &arguments[at + 1..]),
-        None => (arguments, &[]),
-    }
+fn ignored(value: &str) -> String {
+    format!("ignored explicit argument {}", repr_text(value))
 }
 
-fn up_to_next_option(arguments: &[String]) -> &[String] {
-    let next = arguments.iter().position(|word| looks_like_option(word));
-    &arguments[..next.unwrap_or(arguments.len())]
-}
-
-/// A dash alone, a negative number or text with a space is a value, although it starts like an
-/// option.
-fn looks_like_option(argument: &str) -> bool {
-    let Some(rest) = argument.strip_prefix('-') else {
-        return false;
-    };
-    let (whole, part) = rest.split_once('.').unwrap_or(("", rest));
-    let is_digits = |text: &str| text.bytes().all(|byte| byte.is_ascii_digit());
-    let is_number = !part.is_empty() && is_digits(whole) && is_digits(part);
-    let spaced = argument.contains(' ') && !argument.starts_with("--");
-    !rest.is_empty() && !is_number && !spaced
+/// An option's name, without the value after an `=`.
+fn name_of(argument: &str) -> &str {
+    argument.split_once('=').map_or(argument, |(name, _)| name)
 }
