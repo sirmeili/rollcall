@@ -8,6 +8,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::thread::sleep;
+use std::time::Duration;
 
 use insta::assert_snapshot;
 use nix::sys::signal::Signal;
@@ -392,6 +394,45 @@ async fn ctrl_c_at_the_password_leaves_the_terminal_as_it_was() {
     assert!(interrupted, "{status:?}");
     assert!(terminal.echoes());
     assert!(admin.users().await.is_empty());
+}
+
+#[tokio::test]
+async fn ctrl_c_after_the_passwords_stops_before_anything_is_written() {
+    let admin = Admin::new();
+    admin.with_password(&["create-user", "alice"]);
+    let hashes = "SELECT password_hash || ' ' || password_changed_at FROM user";
+    let before = texts(&admin.database(), hashes).await;
+
+    for arguments in [
+        &["create-user", "frank"] as &[&str],
+        &["reset-password", "alice"],
+    ] {
+        // The server is writing, so rc-admin waits to write once the passwords are typed.
+        let mut server = open(&admin.database()).await;
+        sqlx::raw_sql("BEGIN IMMEDIATE")
+            .execute(&mut server)
+            .await
+            .unwrap();
+        let mut terminal = admin.at_terminal(arguments);
+        terminal.wait_for(SAY_THE_PASSWORD);
+        terminal.type_line(PASSWORD);
+        terminal.wait_for(SAY_IT_AGAIN);
+        terminal.type_line(PASSWORD);
+        terminal.wait_for("\n");
+        sleep(Duration::from_millis(500));
+
+        terminal.interrupt();
+        sleep(Duration::from_millis(500));
+        sqlx::raw_sql("COMMIT").execute(&mut server).await.unwrap();
+        server.close().await.unwrap();
+
+        let (status, shown) = terminal.finish();
+        let interrupted =
+            status.signal() == Some(Signal::SIGINT as i32) || status.code() == Some(130);
+        assert!(interrupted, "{arguments:?}: {status:?} {shown:?}");
+    }
+    assert_eq!(admin.users().await, ["alice admin 0"]);
+    assert_eq!(texts(&admin.database(), hashes).await, before);
 }
 
 #[tokio::test]
