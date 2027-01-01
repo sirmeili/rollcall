@@ -1,6 +1,6 @@
 # RollCall's front door
 
-The Rust side of the server. The program, `rollcall`, is the Docker image's entrypoint: it listens on the server's port, keeps the database's tables up to date, serves the web app and the API docs, answers the API and the MCP endpoint, and runs the Python server ([server/](../server/README.md)) as its child process, for the nightly backups. The server moves here one part at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)); [ADR 0034](../docs/adr/0034-two-processes-behind-a-rust-front-door.md) explains the two processes. See the [repository README](../README.md) for the project overview.
+The Rust side of the server. The program, `rollcall`, is the Docker image's entrypoint: it listens on the server's port, keeps the database's tables up to date, serves the web app and the API docs, answers the API and the MCP endpoint, and runs the Python server ([server/](../server/README.md)) as its child process, which checks the settings as it starts. The server moves here one part at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)); [ADR 0034](../docs/adr/0034-two-processes-behind-a-rust-front-door.md) explains the two processes. See the [repository README](../README.md) for the project overview.
 
 ## Development
 
@@ -185,7 +185,7 @@ broker.hang_up();                                     // the printer is turned o
 | `src/review/` | Review, and dealing with what it shows |
 | `src/catalog/` | The catalog: downloading its two files, checking and storing them, its schedule and status, and reading it with what the household owns (ADR-0016) |
 | `src/shopping_list/` | The shopping list: what to buy and why, changing it by hand, suggestions, spools on order that arrive, and possible duplicates (ADR-0021) |
-| `src/notifications/` | Telling users that something happened: who is told, by email and on their phones. A suggestion, a new request, a request's moves and new photos, and Low stock, Nearly out and Almost gone are here; a failed backup is told by the Python server |
+| `src/notifications/` | Telling users that something happened: who is told, by email and on their phones. A suggestion, a new request, a request's moves and new photos, Low stock, Nearly out and Almost gone, and a failed backup are here |
 | `src/poll.rs` | The database poll (ADR-0009): every 5 seconds, what changed in the stock, told to people and to Home Assistant |
 | `src/home_assistant/` | Home Assistant: the entities over MQTT, the events through its REST API, their settings and the Settings page's Test |
 | `src/stats/` | Stats: grams used (ADR-0029), their cost, whose use it is, and how long spools stay open |
@@ -202,7 +202,8 @@ broker.hang_up();                                     // the printer is turned o
 | `src/query.rs`, `src/numbers.rs`, `src/spaces.rs`, `src/times.rs`, `src/dates.rs`, `src/values.rs`, `src/hash.rs` | Reading and writing values as Python does |
 | `src/clock.rs`, `src/random.rs`, `src/passwords.rs` | The clock, random bytes and tokens, and password hashes |
 | `src/tools/` | The command-line tools: `rc_sim/`, `rc_printer/`, `rc_ha.rs`, `rc_fakeprinter.rs` and `rc_admin/`, and what they share, such as reading their options as Python's argparse did |
-| `src/backups.rs` | Backups of the database: taking one while the server uses it, and keeping the newest 14 |
+| `src/backups.rs`, `src/nightly_backups.rs` | Backups of the database: taking one while the server uses it, keeping the newest 14, and doing that every night |
+| `src/daily.rs` | Waiting for an hour of the day, for the backups and the catalog's syncs |
 | `src/decoder/` | Reading Bambu tags, and making synthetic ones |
 | `src/colors.rs` | How different two colors look |
 | `src/printer/`, `src/mqtt.rs` | The printer link: connecting to a printer with a pinned certificate, reading its reports, keeping its AMS slots, spools and print jobs up to date, the Devices page's printers, the Printer page's live state, and the printers in `PRINTERS`; the MQTT client, which Home Assistant's link uses too |
@@ -224,6 +225,7 @@ broker.hang_up();                                     // the printer is turned o
 | `tests/health.rs`, `tests/spool_list.rs`, `tests/stock.rs`, `tests/activity.rs`, `tests/stats.rs` | Those routes |
 | `tests/scans.rs`, `tests/spool_edits.rs`, `tests/product_edits.rs`, `tests/undo.rs`, `tests/review_writes.rs`, `tests/duplicates.rs` | Changes to the stock |
 | `tests/catalog.rs`, `tests/catalog_links.rs`, `tests/catalog_sync.rs` | The catalog, the links a sync makes, and Refresh now |
+| `tests/nightly_backups.rs`, `tests/backup_schedule.rs` | The nightly backups: one at a real 03:00 and who is told that it failed, and several nights with a clock the test moves |
 | `tests/catalog_schedule.rs` | When the catalog syncs by itself, with a clock the test moves |
 | `tests/shopping_list.rs`, `tests/suggestions.rs` | The shopping list, and suggestions with who is told of one |
 | `tests/reaction.rs`, `tests/stock_news.rs` | What follows from a change to the stock: the print requests that wait for filament, and who is told of it |

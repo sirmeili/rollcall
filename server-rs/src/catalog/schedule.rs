@@ -1,13 +1,12 @@
 //! Syncing the catalog by itself: at 04:00 every day, or on Mondays, in the server's time zone.
 //! Turned off, only Refresh now syncs it. A new install syncs a minute after it starts.
 //!
-//! A sync that fails is tried again at the next time, and not sooner. Only this process does
-//! this, not the Python server.
+//! A sync that fails is tried again at the next time, and not sooner.
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use jiff::civil::{Weekday, time};
+use jiff::civil::Weekday;
 use jiff::tz::TimeZone;
 use jiff::{Timestamp, ToSpan};
 use tokio::task::JoinHandle;
@@ -17,13 +16,12 @@ use super::sync::CatalogSync;
 use crate::answers::Failure;
 use crate::app::App;
 use crate::app_settings::read_group;
+use crate::daily::{at_hour, wait_for_the_next};
 use crate::{dates, saved};
 
 const OFF: &str = "off";
 const WEEKLY: &str = "weekly";
 const BEFORE_THE_FIRST: Duration = Duration::from_secs(60);
-/// The settings are read again this often, so a change to them counts without a restart.
-const HOUR: Duration = Duration::from_secs(3600);
 
 pub struct CatalogSchedule(JoinHandle<()>);
 
@@ -41,13 +39,10 @@ impl CatalogSchedule {
 }
 
 async fn keep_syncing(catalog: Arc<CatalogSync>) {
-    let wait = async |time| {
-        let clock = &catalog.clock;
-        clock.wait_until(clock.running() + time).await;
-    };
     match catalog.first_sync_is_due().await {
         Ok(true) => {
-            wait(BEFORE_THE_FIRST).await;
+            let clock = &catalog.clock;
+            clock.wait_until(clock.running() + BEFORE_THE_FIRST).await;
             // It may have been turned off meanwhile.
             if catalog.schedule().await.is_ok_and(|it| it != OFF) {
                 catalog.sync_by_itself().await;
@@ -57,19 +52,7 @@ async fn keep_syncing(catalog: Arc<CatalogSync>) {
         Err(failure) => told(&failure),
     }
     loop {
-        let mut due = catalog.next_or_none().await;
-        loop {
-            let left = due.map(|due| catalog.moment().duration_until(due));
-            // Now, if that has passed.
-            let left = left.map(|left| Duration::try_from(left).unwrap_or_default());
-            if left == Some(Duration::ZERO) {
-                break;
-            }
-            wait(left.unwrap_or(HOUR).min(HOUR)).await;
-            if due.is_none_or(|due| catalog.moment() < due) {
-                due = catalog.next_or_none().await;
-            }
-        }
+        wait_for_the_next(catalog.clock.as_ref(), |now| catalog.next_or_none(now)).await;
         catalog.sync_by_itself().await;
     }
 }
@@ -79,10 +62,6 @@ fn told(failure: &Failure) {
 }
 
 impl CatalogSync {
-    fn moment(&self) -> Timestamp {
-        self.now().moment()
-    }
-
     /// Whether syncing is on, but one of the files was never synced. Says in the log what the
     /// schedule is.
     async fn first_sync_is_due(&self) -> Result<bool, Failure> {
@@ -117,8 +96,8 @@ impl CatalogSync {
             .map_err(|error| Failure::broken("the next catalog sync", error))
     }
 
-    async fn next_or_none(&self) -> Option<Timestamp> {
-        self.next(self.moment()).await.unwrap_or_else(|failure| {
+    async fn next_or_none(&self, now: Timestamp) -> Option<Timestamp> {
+        self.next(now).await.unwrap_or_else(|failure| {
             told(&failure);
             None
         })
@@ -136,13 +115,10 @@ fn next_sync(
     }
     let mut day = now.to_zoned_datetime(zone.clone()).date();
     loop {
-        // On a day without a 04:00, it is as long after 03:00 as usual.
-        let due = day
-            .to_datetime(time(4, 0, 0, 0))
-            .to_zoned_datetime(zone.clone())?;
+        let due = at_hour(day, 4, zone)?;
         let is_its_day = schedule != WEEKLY || day.weekday() == Weekday::Monday;
-        if is_its_day && due.timestamp() > now {
-            return Ok(Some(due.timestamp()));
+        if is_its_day && due > now {
+            return Ok(Some(due));
         }
         day = day.checked_add(1.day())?;
     }

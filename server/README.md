@@ -2,7 +2,7 @@
 
 The FastAPI server for RollCall, and the Docker image it ships in. See the [repository README](../README.md) for the project overview.
 
-The server is moving to Rust, one part at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)). In the image, a Rust front door answers every request and runs this server as its child process, for what is left here: the nightly backups, and telling Admins when one fails. See [server-rs/README.md](../server-rs/README.md).
+The server is moving to Rust, one part at a time ([ADR 0033](../docs/adr/0033-the-server-moves-to-rust.md)). In the image, a Rust front door answers every request and runs this server as its child process, for what is left here: checking the settings as it starts. See [server-rs/README.md](../server-rs/README.md).
 
 ## Development
 
@@ -17,7 +17,7 @@ uv run pytest                  # Run tests with the 90% coverage gate
 
 Inner loop, with coverage off: `uv run pytest <test files> --no-cov`.
 
-Changed-file coverage, without the 90% gate: `uv run pytest <test files> -o addopts="" --cov=<module> --cov-branch --cov-report=term-missing`, with one `--cov` per changed module (for example `--cov=rollcall.services.backup`). Clearing `addopts` stops `pyproject.toml` from measuring the whole package.
+Changed-file coverage, without the 90% gate: `uv run pytest <test files> -o addopts="" --cov=<module> --cov-branch --cov-report=term-missing`, with one `--cov` per changed module (for example `--cov=rollcall.config`). Clearing `addopts` stops `pyproject.toml` from measuring the whole package.
 
 Run the Python server alone, with live reload: `uv run uvicorn rollcall.main:create_app --factory --reload`. It needs a database that is already made (Migrations, below); [Run it](#run-it) has the settings it needs, and how to run the whole server.
 
@@ -55,7 +55,7 @@ $env:ADMIN_TOKEN = "choose-a-long-random-value"
 sh ../server-rs/dev/run.sh --listen 127.0.0.1:8000
 ```
 
-This is the whole server: the front door, which needs Rust and Linux, with the Python server behind it. On Windows, run it in a container ([server-rs/README.md](../server-rs/README.md#on-windows)). The Python server also runs alone, anywhere, on a database already made ([Development](#development), Migrations), with `uv run uvicorn rollcall.main:create_app --factory`, but all it does then is make the nightly backups.
+This is the whole server: the front door, which needs Rust and Linux, with the Python server behind it. On Windows, run it in a container ([server-rs/README.md](../server-rs/README.md#on-windows)). The Python server also runs alone, anywhere, on a database already made ([Development](#development), Migrations), with `uv run uvicorn rollcall.main:create_app --factory`, but all it does then is check the settings.
 
 This listens on `127.0.0.1` only, so other machines cannot reach it. For scanners and the phone app, which connect over the LAN, listen on every address:
 
@@ -104,7 +104,7 @@ The session cookie is marked Secure. Browsers accept it over plain HTTP on `loca
 
 ## Backups
 
-With `BACKUP_DIR` set, the server copies its database there every night at 03:00 in its time zone (the one saved on the Settings page, else `TZ`), using SQLite's online backup, and keeps the newest 14. Files are named by their UTC time, like `rollcall-20261110T090000Z.db`; older `filament-<time>.db` backups are listed and pruned with them. The settings key is never copied into them. `sh ../server-rs/dev/run-tool.sh rc-admin backup` makes one at once. The Docker image sets `BACKUP_DIR=/backups`; see [docs/deploy.md](../docs/deploy.md) for restoring one.
+With `BACKUP_DIR` set, the server copies its database there every night at 03:00 in its time zone (the one saved on the Settings page, else `TZ`), while it stays in use, and keeps the newest 14. Files are named by their UTC time, like `rollcall-20261110T090000Z.db`; older `filament-<time>.db` backups are listed and pruned with them. The settings key is never copied into them. `sh ../server-rs/dev/run-tool.sh rc-admin backup` makes one at once. The Docker image sets `BACKUP_DIR=/backups`; see [docs/deploy.md](../docs/deploy.md) for restoring one.
 
 Backups hold the database only. The model files and photos uploaded with print requests are kept beside the database, in a `request-files` folder next to the database file (`/data/request-files` in the Docker image), each under a random name ([ADR 0018](../docs/adr/0018-request-photos-are-files-beside-model-files.md)); [docs/deploy.md](../docs/deploy.md) shows how to copy them. A file or photo uploaded but never saved with a request is deleted once it is a day old, the next time anyone uploads one of the same kind.
 

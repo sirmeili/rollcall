@@ -13,7 +13,7 @@ use crate::times::Time;
 const DAYS: i64 = 30;
 const HOUR: Duration = Duration::from_secs(3600);
 
-/// Look at the start, and then every hour. Only this process does, not the Python server.
+/// Look at the start, and then every hour.
 pub async fn keep_dropping_stale(database: Database, clock: Arc<dyn Clock>) {
     loop {
         if let Err(error) = drop_stale(&database, Time::of(clock.now())).await {

@@ -13,6 +13,7 @@ use rollcall::clock::SystemClock;
 use rollcall::connections::{Connections, IDLE};
 use rollcall::database::Database;
 use rollcall::home_assistant::HomeAssistant;
+use rollcall::nightly_backups::NightlyBackups;
 use rollcall::options::Options;
 use rollcall::poll::DatabasePoll;
 use rollcall::printer::PrinterLinks;
@@ -94,6 +95,7 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
     let home_assistant = app.home_assistant.clone();
     PrinterLinks::start(&app).await;
     let printers = app.printers.clone();
+    let backups = NightlyBackups::start(&app);
     // Always, whether or not Home Assistant is set up (ADR-0009).
     let poll = DatabasePoll::new(&app).start();
     tokio::select! {
@@ -117,6 +119,11 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
         mail.stop(),
         push.stop(),
         home_assistant.stop(),
+        async {
+            if let Some(backups) = backups {
+                backups.stop().await;
+            }
+        },
         printers.stop()
     );
     // Last, once nothing else uses the database.

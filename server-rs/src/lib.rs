@@ -1,6 +1,5 @@
 //! RollCall's front door: the process that listens on the server's port and answers every request.
-//! It runs the Python server as its child, which still makes the nightly backups (ADR-0033,
-//! ADR-0034).
+//! It still runs the Python server as its child, which has nothing left to do (ADR-0034).
 //!
 //! A request goes from `connections.rs` to `app.rs`, which has every route. README.md says which
 //! file does what.
@@ -22,6 +21,7 @@ pub mod clock;
 mod colors;
 pub mod connections;
 mod cooldown;
+mod daily;
 pub mod database;
 mod dates;
 pub mod decoder;
@@ -40,6 +40,7 @@ pub mod mail;
 mod mcp;
 pub mod mqtt;
 mod networks;
+pub mod nightly_backups;
 mod notifications;
 mod numbers;
 mod old_name;

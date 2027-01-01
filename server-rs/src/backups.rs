@@ -1,5 +1,5 @@
 //! Backups of the database: a copy taken while the server goes on using it, and the newest 14
-//! kept. `rc-admin backup` takes one now; the Python server still takes the nightly ones.
+//! kept. `nightly_backups.rs` takes one every night, and `rc-admin backup` takes one now.
 //!
 //! File names use UTC, like `rollcall-20261110T080000Z.db`, so they sort in order whatever the
 //! time zone. Backups from before the rename, `filament-<time>.db`, are listed and removed with
@@ -21,6 +21,7 @@ use time::macros::format_description;
 use time::{OffsetDateTime, UtcOffset};
 
 use crate::database::beside;
+use crate::python::file_error;
 
 /// How many are kept.
 pub const KEEP: usize = 14;
@@ -42,8 +43,10 @@ pub fn name(now: OffsetDateTime) -> String {
 /// Copy the database into `folder` while it stays in use. The copy is written under another name
 /// and renamed once it is whole, so a backup is never half written. It holds password hashes and
 /// sealed secrets, so only the server's user may read it.
+///
+/// What goes wrong is told as Python told it, since Admins are told (`notifications/backup.rs`).
 pub async fn back_up(source: &Path, folder: &Path, now: OffsetDateTime) -> Result<PathBuf, String> {
-    fs::create_dir_all(folder).map_err(|error| format!("{}: {error}", folder.display()))?;
+    fs::create_dir_all(folder).map_err(|error| file_error(&error, folder))?;
     let target = folder.join(name(now));
     let partial = beside(&target, ".partial");
     remove_if_there(&partial)?;
@@ -65,19 +68,19 @@ pub async fn back_up(source: &Path, folder: &Path, now: OffsetDateTime) -> Resul
             .journal_mode(SqliteJournalMode::Wal);
         copy.connect().await?.close().await
     };
-    copy.await
-        .map_err(|error| format!("could not copy {}: {error}", source.display()))?;
+    copy.await.map_err(|error| match error {
+        sqlx::Error::Database(error) => error.message().to_owned(),
+        error => error.to_string(),
+    })?;
     let only_the_server = Permissions::from_mode(0o600);
-    fs::set_permissions(&partial, only_the_server).map_err(|error| error.to_string())?;
-    fs::rename(&partial, &target).map_err(|error| error.to_string())?;
+    fs::set_permissions(&partial, only_the_server).map_err(|error| file_error(&error, &partial))?;
+    fs::rename(&partial, &target).map_err(|error| file_error(&error, &target))?;
     Ok(target)
 }
 
 fn remove_if_there(file: &Path) -> Result<(), String> {
     match fs::remove_file(file) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => {
-            Err(format!("{}: {error}", file.display()))
-        }
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(file_error(&error, file)),
         _ => Ok(()),
     }
 }
@@ -100,11 +103,11 @@ pub fn backups(folder: &Path) -> Vec<PathBuf> {
 }
 
 /// Delete all but the newest `keep` backups, and return those deleted.
-pub fn prune(folder: &Path, keep: usize) -> io::Result<Vec<PathBuf>> {
+pub fn prune(folder: &Path, keep: usize) -> Result<Vec<PathBuf>, String> {
     let mut old = backups(folder);
     old.truncate(old.len().saturating_sub(keep));
     for path in &old {
-        fs::remove_file(path)?;
+        fs::remove_file(path).map_err(|error| file_error(&error, path))?;
     }
     Ok(old)
 }
@@ -216,6 +219,6 @@ mod tests {
 
         let error = back_up(&source, folder.path(), OffsetDateTime::now_utc()).await;
 
-        assert!(error.unwrap_err().contains("file is not a database"));
+        assert_eq!(error.unwrap_err(), "file is not a database");
     }
 }

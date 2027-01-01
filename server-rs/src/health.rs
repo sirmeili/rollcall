@@ -25,7 +25,7 @@ pub struct Health {
     home_assistant: Status,
 }
 
-/// The nightly backups need the Python server, so without it RollCall is unhealthy.
+/// The Python server is still a part of RollCall, so without it RollCall is unhealthy.
 pub async fn get_health(State(app): State<App>) -> Result<Json<Health>, Failure> {
     let answer = timeout(PATIENCE, get_from_python(&app.python, ALIVE)).await;
     let alive = answer
