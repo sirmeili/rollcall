@@ -4,7 +4,7 @@
 //! The Python server checks every setting when it starts, and ends if one is wrong. So a mistake
 //! here only has to stop the program; it never falls back to a default.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use percent_encoding::percent_decode_str;
 
@@ -60,6 +60,8 @@ pub struct Settings {
     pub starting: Starting,
     /// Whether BAMBU_KDF_SALT is set.
     pub has_tag_key_constant: bool,
+    /// Where the nightly backups go. None: none are taken.
+    pub backup_dir: Option<PathBuf>,
     /// The folder with the built web app.
     pub web_dir: PathBuf,
     /// Where FCM messages go, and where their access tokens come from. TEST_FCM_URL and
@@ -123,6 +125,10 @@ impl Settings {
             smtp_host: given(variables, "SMTP_HOST"),
             starting: Starting::read(variables),
             has_tag_key_constant: given(variables, "BAMBU_KDF_SALT").is_some(),
+            // Empty, it is this folder.
+            backup_dir: variables
+                .get("BACKUP_DIR")
+                .map(|folder| Path::new(".").join(folder)),
             web_dir: PathBuf::from(variables.get_or("WEB_DIR", WEB_DIR)),
             fcm_url: unless_empty(variables, "TEST_FCM_URL", FCM_URL),
             oauth_url: unless_empty(variables, "TEST_OAUTH_URL", OAUTH_URL),

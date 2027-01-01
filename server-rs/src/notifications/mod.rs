@@ -9,9 +9,8 @@
 //! writes the email, and `phone.rs` finds the phones. To add a kind, add a function that makes its
 //! `Notification`, like the one in `suggestion.rs`. Those about print requests are in
 //! `print_requests/notices.rs`.
-//!
-//! The Python server still sends the one for a failed backup (`notifications/`).
 
+mod backup;
 mod email;
 mod phone;
 mod recipients;
@@ -24,6 +23,7 @@ use crate::app::App;
 use crate::app_settings::{EMAIL, read_group};
 use crate::push::Push;
 
+pub use backup::backup_failed;
 pub use stock::{almost_gone, low_stock, nearly_out};
 pub use suggestion::suggested;
 

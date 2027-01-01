@@ -3,26 +3,22 @@
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use super::message::Email;
 use super::sender::Last;
 use crate::answers::Failure;
 use crate::app::App;
-use crate::ask_python::get_from_python;
 use crate::callers::Admin;
 
-/// Answered by the Python server's `front_door.py`.
-const PYTHONS_LAST: &str = "/front-door/email";
-
 /// When an email last went well, and when one last didn't. The times are as they are shown.
-#[derive(Deserialize, Serialize)]
+#[derive(Serialize)]
 struct Shown {
     last_success: Option<String>,
     last_failure: Option<ShownFailure>,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Serialize)]
 struct ShownFailure {
     at: String,
     message: String,
@@ -36,18 +32,9 @@ pub struct Status {
     last: Shown,
 }
 
-/// The Python server still sends the one for a failed backup, so this shows the last email of either.
 pub async fn get_status(State(app): State<App>, _: Admin) -> Result<Json<Status>, Failure> {
     let on = app.mail.is_on().await?;
-    let pythons = get_from_python(&app.python, PYTHONS_LAST).await;
-    let pythons = pythons
-        .map_err(|error| error.to_string())
-        .and_then(|body| serde_json::from_slice(&body).map_err(|error| error.to_string()));
-    let pythons: Shown = pythons.map_err(|error| {
-        eprintln!("rollcall: no email status from the Python server: {error}");
-        Failure::Starting
-    })?;
-    let last = Shown::from(app.mail.last()).or_later(pythons);
+    let last = Shown::from(app.mail.last());
     Ok(Json(Status { on, last }))
 }
 
@@ -59,23 +46,6 @@ impl From<Last> for Shown {
                 at: at.shown(),
                 message: why.to_string(),
             }),
-        }
-    }
-}
-
-impl Shown {
-    fn or_later(self, other: Self) -> Self {
-        // Without the Z, a whole second comes before its parts.
-        let moment = |at: &str| at.trim_end_matches('Z').to_owned();
-        Self {
-            last_success: [self.last_success, other.last_success]
-                .into_iter()
-                .flatten()
-                .max_by_key(|at| moment(at)),
-            last_failure: [self.last_failure, other.last_failure]
-                .into_iter()
-                .flatten()
-                .max_by_key(|failure| moment(&failure.at)),
         }
     }
 }

@@ -2,7 +2,7 @@
 
 While the server moves to Rust (ADR-0033), the container runs two processes. This replaces ADR-0005 until 1.5.0, when Python is removed and the app is one process again.
 
-Since the last route moved (#460, 2027-01-01), nothing is forwarded: the Python server makes the nightly backups, and answers only the front door's own questions, whether it is alive and when its last emails were sent. What is below about forwarding, the client's address and `X-RollCall-Peer` is how it was until then.
+Since the last route moved (#460, 2027-01-01), nothing is forwarded: the Python server only checks the settings and the database as it starts, and answers the front door's question whether it is alive. The nightly backups moved last (#464). What is below about forwarding, the client's address and `X-RollCall-Peer` is how it was until then.
 
 The Rust program `rollcall` (`server-rs/`) is the container's entrypoint and its process 1. It listens on the port, serves the routes that have moved, and forwards requests for the others unchanged to the Python server. That server is its child process, listening on a Unix socket in a folder only RollCall's own user can open. So the port, the settings, the volumes and `docker compose exec rollcall rc-admin …` stay as they were.
 

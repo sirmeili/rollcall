@@ -29,6 +29,7 @@ use rollcall::connections::Connections;
 use rollcall::database::Database;
 use rollcall::home_assistant::HomeAssistant;
 use rollcall::mail::MailSender;
+use rollcall::nightly_backups::NightlyBackups;
 use rollcall::poll::DatabasePoll;
 use rollcall::printer::PrinterLinks;
 use rollcall::push::PushSender;
@@ -236,6 +237,11 @@ impl InProcess {
     /// Let the catalog sync by itself, as the program does.
     pub fn sync_by_schedule(&self) -> CatalogSchedule {
         CatalogSchedule::start(&self.app)
+    }
+
+    /// Take the nightly backups, as the program does.
+    pub fn back_up_nightly(&self) -> Option<NightlyBackups> {
+        NightlyBackups::start(&self.app)
     }
 
     pub async fn send(&self, mut request: Request<Body>) -> Answer {

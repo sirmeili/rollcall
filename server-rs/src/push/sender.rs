@@ -215,8 +215,7 @@ impl PushSender {
 
     // --- What is saved about a registration ----------------------------------------------------
     //
-    // The Python server saves the same while it still sends too. Each is one statement, so
-    // neither can write between the other's reading and writing.
+    // Each is one statement, so nothing else can write between its reading and writing.
 
     async fn save_success(&self, phone: &str) {
         let now = self.now();

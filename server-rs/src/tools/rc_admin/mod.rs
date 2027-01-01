@@ -230,7 +230,7 @@ async fn backup(folder: Option<String>, database: Option<PathBuf>) -> Result<Str
     };
     let folder = PathBuf::from(folder);
     let written = back_up(&file, &folder, now()).await?;
-    let removed = prune(&folder, KEEP).map_err(|error| error.to_string())?;
+    let removed = prune(&folder, KEEP)?;
     let written = python::path(&written);
     Ok(format!(
         "backup written: {written} ({} old removed)",
