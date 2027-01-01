@@ -6,6 +6,7 @@
 pub mod answer;
 pub mod callers;
 pub mod certificate;
+pub mod compose;
 pub mod fake_broker;
 pub mod fake_catalog;
 pub mod fake_home_assistant;

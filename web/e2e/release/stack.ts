@@ -68,13 +68,14 @@ async function healthy(): Promise<void> {
 
 /** A new spool for each fresh tag the simulator in the server's container scans. */
 const receive: ReceiveSpool = (color, scanner) => {
-  const script =
-    `rc-sim generate /tmp/spool.bin --force --color ${color} && ` +
-    "rc-sim scan /tmp/spool.bin --action received --server http://127.0.0.1:8000";
-  compose(["exec", "-T", "-e", "RC_TOKEN", "-e", "RC_DEVICE_ID", "candidate", "sh", "-c", script], {
-    RC_TOKEN: scanner.token,
-    RC_DEVICE_ID: scanner.id,
-  });
+  const sim = (...args: string[]) =>
+    compose(["exec", "-T", "-e", "RC_TOKEN", "-e", "RC_DEVICE_ID", "candidate", "rc-sim", ...args], {
+      RC_TOKEN: scanner.token,
+      RC_DEVICE_ID: scanner.id,
+    });
+  const dump = "/tmp/spool.bin";
+  sim("generate", dump, "--force", "--color", color);
+  sim("scan", dump, "--action", "received", "--server", "http://127.0.0.1:8000");
 };
 
 async function up(image: string | undefined): Promise<void> {
