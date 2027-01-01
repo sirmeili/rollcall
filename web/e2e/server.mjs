@@ -2,7 +2,7 @@
 // serving the built web app (run `npm run build` first). Playwright starts and stops it.
 //
 // The server needs Linux. Anywhere else it runs in the container with the Rust tools, which must
-// have been built (server-rs/README.md, On Windows). seed.sql fills the database, with the sqlite3
+// have been built (server/README.md, On Windows). seed.sql fills the database, with the sqlite3
 // command.
 
 import { spawn, spawnSync } from "node:child_process";
@@ -46,7 +46,7 @@ function startHere() {
   };
   // Away from a developer's .env.
   const options = { cwd: data, env: environment };
-  const program = join(repo, "server-rs", "dev", "run.sh");
+  const program = join(repo, "server", "dev", "run.sh");
 
   // The server makes the database, and starts once it has been filled.
   const migrate = [program, "--migrate-only"];
@@ -70,9 +70,9 @@ function startInContainer() {
   // ends, so `cat` does, and the server is stopped.
   const script = `
     cd /tmp
-    sh /repo/server-rs/dev/run.sh --migrate-only
+    sh /repo/server/dev/run.sh --migrate-only
     sqlite3 -bail ${database} < /repo/web/e2e/seed.sql
-    sh /repo/server-rs/dev/run.sh --listen 0.0.0.0:${port} &
+    sh /repo/server/dev/run.sh --listen 0.0.0.0:${port} &
     cat > /dev/null; kill $!; wait`;
   const volumes = [
     `${repo}:/repo`,

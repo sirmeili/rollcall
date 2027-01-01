@@ -17,19 +17,19 @@ COPY web/ ./
 RUN npm run build
 
 # --- The server -------------------------------------------------------------------------------
-# The version in server-rs/rust-toolchain.toml, which is left out so that rustup doesn't fetch
+# The version in server/rust-toolchain.toml, which is left out so that rustup doesn't fetch
 # the lint and coverage tools it lists. Debian's release is the final image's, for its glibc.
 # An approved exception: listed in CODING_STANDARDS.md, Approved exceptions.
 FROM rust:1.99.1-slim-trixie@sha256:f6c4a35d21dbb3c89d7a8d056c193e94fc09037f2b58dd858b09c39a47dd02d7 AS server
 # OpenSSL's headers. The library itself is in the final image.
 RUN apt-get update && apt-get install --yes --no-install-recommends libssl-dev pkg-config
-WORKDIR /src/server-rs
-COPY server-rs/Cargo.toml server-rs/Cargo.lock ./
+WORKDIR /src/server
+COPY server/Cargo.toml server/Cargo.lock ./
 # The saved answers about the SQL queries, so that no database is needed here.
-COPY server-rs/.sqlx ./.sqlx
-COPY server-rs/build.rs ./
-COPY server-rs/migrations ./migrations
-COPY server-rs/src ./src
+COPY server/.sqlx ./.sqlx
+COPY server/build.rs ./
+COPY server/migrations ./migrations
+COPY server/src ./src
 RUN cargo build --release --locked
 
 # What the image gets. The command-line tools are the same program, which finds out from the name
@@ -65,5 +65,5 @@ VOLUME ["/data", "/backups"]
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD ["rollcall", "healthcheck"]
-# Listens on port 8000 (server-rs/README.md).
+# Listens on port 8000 (server/README.md).
 ENTRYPOINT ["rollcall"]

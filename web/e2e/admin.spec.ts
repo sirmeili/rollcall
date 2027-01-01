@@ -1,5 +1,5 @@
 // Review, manual entry, Devices, Users and Account against the real server. The seed
-// (e2e/seed.py) flags a second Received on Black PLA spool 1 for Review, and seeds a
+// (e2e/seed.sql) flags a second Received on Black PLA spool 1 for Review, and seeds a
 // printer whose AMS reports White PLA spool 4 at 0%.
 
 import { expect, test } from "@playwright/test";

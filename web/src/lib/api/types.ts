@@ -26,7 +26,7 @@ export interface Me extends UserBase {
   phone_registered: boolean;
 }
 
-/** What a notification is about: server/src/rollcall/notifications/kinds.py. */
+/** What a notification is about: server/src/accounts/notifications.rs. */
 export type NotificationKind =
   | "new_request"
   | "request_update"
@@ -52,7 +52,7 @@ export interface NotificationSetting extends NotificationChoice {
   default: boolean;
 }
 
-/** Response bodies from server-rs/src/ and server/src/rollcall/api/read_schemas.py. */
+/** Response bodies from server/src/, described in server/src/api_docs/openapi.json. */
 
 export interface Page<T> {
   items: T[];
