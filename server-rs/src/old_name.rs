@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 
 use crate::database::beside;
 
-const NEW_NAME: &str = "rollcall.db";
-const OLD_NAME: &str = "filament.db";
+pub const NEW_NAME: &str = "rollcall.db";
+pub const OLD_NAME: &str = "filament.db";
 /// SQLite's files beside a database: changes that aren't in the main file yet.
 const SIDE_FILES: [&str; 2] = ["-wal", "-shm"];
 
@@ -33,6 +33,13 @@ pub fn is_half_moved(file: &Path) -> bool {
 }
 
 pub fn move_old_database(old: &Path, file: &Path) -> Result<(), String> {
+    move_quietly(old, file)?;
+    eprintln!("rollcall: moved {} to {}", old.display(), file.display());
+    Ok(())
+}
+
+/// The same, without saying so, as `rc-admin backup` did.
+pub fn move_quietly(old: &Path, file: &Path) -> Result<(), String> {
     // The main file goes last: until it moves, the next start carries on with the move.
     for suffix in SIDE_FILES {
         let side = beside(old, suffix);
@@ -40,9 +47,7 @@ pub fn move_old_database(old: &Path, file: &Path) -> Result<(), String> {
             rename(&side, &beside(file, suffix))?;
         }
     }
-    rename(old, file)?;
-    eprintln!("rollcall: moved {} to {}", old.display(), file.display());
-    Ok(())
+    rename(old, file)
 }
 
 fn rename(from: &Path, to: &Path) -> Result<(), String> {

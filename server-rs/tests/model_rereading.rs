@@ -1,5 +1,5 @@
-//! Reading the stored 3MFs again, for when the reader has learned something new. `rc-admin` does
-//! it, which isn't in Rust yet, so this calls what it will use.
+//! Reading the stored 3MFs again, for when the reader has learned something new. `rc-admin
+//! reparse-model-files` does it (tests/rc_admin.rs); this calls what it uses, in the test.
 
 mod support;
 

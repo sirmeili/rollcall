@@ -1,0 +1,337 @@
+---
+source: tests/rc_admin.rs
+expression: output
+---
+$ rc-admin ["--"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: the following arguments are required: command
+
+$ rc-admin ["backup", "--"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: unrecognized arguments: --
+
+$ rc-admin ["reparse-model-files", "--"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: unrecognized arguments: --
+
+$ rc-admin ["backup", "--", "--"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: unrecognized arguments: -- --
+
+$ rc-admin ["backup", "--", "x"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: unrecognized arguments: -- x
+
+$ rc-admin ["create-user", "--"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+rc-admin create-user: error: the following arguments are required: username
+
+$ rc-admin ["create-user", "--", "a", "b"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: unrecognized arguments: b
+
+$ rc-admin ["create-user", "a", "--", "b"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: unrecognized arguments: b
+
+$ rc-admin ["create-user", "a", "--requester", "--"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: unrecognized arguments: --
+
+$ rc-admin ["create-user", "a", "--role", "--", "viewer"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+rc-admin create-user: error: argument --role: expected one argument
+
+$ rc-admin ["create-user", "--role b", "a"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: unrecognized arguments: a
+
+$ rc-admin ["create-user", "--r=a b"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+rc-admin create-user: error: ambiguous option: --r=a b could match --role, --requester
+
+$ rc-admin ["create-user", "--ro=a b"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+rc-admin create-user: error: argument --role: invalid choice: 'a b' (choose from viewer, editor, admin)
+
+$ rc-admin ["create-user", "--he=a b"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+rc-admin create-user: error: argument -h/--help: ignored explicit argument 'a b'
+
+$ rc-admin ["restore", "--", "x", "--for-test"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin restore [-h] --for-test backups_dir
+rc-admin restore: error: the following arguments are required: --for-test
+
+$ rc-admin ["restore", "x", "--", "--for-test"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin restore [-h] --for-test backups_dir
+rc-admin restore: error: the following arguments are required: --for-test
+
+$ rc-admin ["restore", "--for-test", "x", "--", "y"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: unrecognized arguments: y
+
+$ rc-admin ["backup", "--a b"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: unrecognized arguments: --a b
+
+$ rc-admin ["--a b", "backup"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: argument command: invalid choice: '--a b' (choose from create-user, reset-password, backup, restore, reparse-model-files)
+
+$ rc-admin ["-h=1"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: argument -h/--help: ignored explicit argument '1'
+
+$ rc-admin ["--help=1"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: argument -h/--help: ignored explicit argument '1'
+
+$ rc-admin ["--he=1"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: argument -h/--help: ignored explicit argument '1'
+
+$ rc-admin ["-hx"]
+exit code 0
+--- stdout
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+
+Manage web app accounts.
+
+positional arguments:
+  {create-user,reset-password,backup,restore,reparse-model-files}
+    create-user         create an account
+    reset-password      set a new password and sign the user out everywhere
+    backup              back the database up to BACKUP_DIR now, like the
+                        nightly backup
+    restore             test servers only, never the live server: replace the
+                        database with the newest backup, then remove email,
+                        Home Assistant and printer settings, printers, machine
+                        tokens and push registrations, delete devices with no
+                        history and revoke the rest
+    reparse-model-files
+                        read every request's 3MF again with the current parser
+                        and replace its details
+
+options:
+  -h, --help            show this help message and exit
+--- stderr
+
+$ rc-admin ["create-user", "a", "-h=1"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+rc-admin create-user: error: argument -h/--help: ignored explicit argument '1'
+
+$ rc-admin ["create-user", "a", "-h="]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+rc-admin create-user: error: argument -h/--help: ignored explicit argument ''
+
+$ rc-admin ["create-user", "a", "--help=1"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+rc-admin create-user: error: argument -h/--help: ignored explicit argument '1'
+
+$ rc-admin ["create-user", "a", "--he=1"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+rc-admin create-user: error: argument -h/--help: ignored explicit argument '1'
+
+$ rc-admin ["create-user", "a", "-h-x"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+rc-admin create-user: error: argument -h/--help: ignored explicit argument '-x'
+
+$ rc-admin ["create-user", "-hx"]
+exit code 0
+--- stdout
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+
+positional arguments:
+  username
+
+options:
+  -h, --help            show this help message and exit
+  --role {viewer,editor,admin}
+  --requester           may also submit print requests
+--- stderr
+
+$ rc-admin ["create-user", "-h x"]
+exit code 0
+--- stdout
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+
+positional arguments:
+  username
+
+options:
+  -h, --help            show this help message and exit
+  --role {viewer,editor,admin}
+  --requester           may also submit print requests
+--- stderr
+
+$ rc-admin ["create-user", "-h", "--", "x"]
+exit code 0
+--- stdout
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+
+positional arguments:
+  username
+
+options:
+  -h, --help            show this help message and exit
+  --role {viewer,editor,admin}
+  --requester           may also submit print requests
+--- stderr
+
+$ rc-admin ["create-user", "-h", "--r"]
+exit code 0
+--- stdout
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+
+positional arguments:
+  username
+
+options:
+  -h, --help            show this help message and exit
+  --role {viewer,editor,admin}
+  --requester           may also submit print requests
+--- stderr
+
+$ rc-admin ["create-user", "--role", "owner", "--r"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin create-user [-h] [--role {viewer,editor,admin}] [--requester]
+                            username
+rc-admin create-user: error: argument --role: invalid choice: 'owner' (choose from viewer, editor, admin)
+
+$ rc-admin ["create-user", "a", "--", "--r"]
+exit code 2
+--- stdout
+--- stderr
+usage: rc-admin [-h]
+                {create-user,reset-password,backup,restore,reparse-model-files}
+                ...
+rc-admin: error: unrecognized arguments: --r

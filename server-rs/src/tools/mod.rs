@@ -3,6 +3,7 @@
 
 pub mod arguments;
 mod dumps;
+mod rc_admin;
 mod rc_fakeprinter;
 mod rc_ha;
 mod rc_printer;
@@ -28,6 +29,7 @@ pub async fn run(arguments: impl IntoIterator<Item = OsString>) -> Option<ExitCo
         "rc-fakeprinter" => Some(rc_fakeprinter::run(&arguments).await),
         "rc-printer" => Some(rc_printer::run(&arguments).await),
         "rc-ha" => Some(rc_ha::run(&arguments).await),
+        "rc-admin" => Some(rc_admin::run(&arguments).await),
         _ => None,
     }
 }

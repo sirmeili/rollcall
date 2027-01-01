@@ -47,7 +47,7 @@ jpeg-decoder = { version = "0.3.2", default-features = false }
 # Only for SMTP: `builder`, which writes messages, needs a crate with another licence.
 # native-tls: as for reqwest.
 lettre = { version = "0.11.26", default-features = false, features = ["smtp-transport", "tokio1", "tokio1-native-tls"] }
-nix = { version = "0.31.4", default-features = false, features = ["hostname", "process", "signal"] }
+nix = { version = "0.31.4", default-features = false, features = ["hostname", "process", "signal", "term"] }
 openssl = "0.10.82"
 percent-encoding = "2.3.2"
 png = "0.18.1"

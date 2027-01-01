@@ -82,7 +82,7 @@ fn rollcall(folder: &Path, arguments: &[&str]) -> Command {
     command
 }
 
-/// Only bring the database up to date, as rc-admin does.
+/// Only bring the database up to date.
 fn migrate(folder: &Path) -> Output {
     rollcall(folder, &["--migrate-only"]).output().unwrap()
 }

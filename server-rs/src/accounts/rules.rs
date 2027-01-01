@@ -1,5 +1,4 @@
-//! What a username and a password must be like. `rc-admin` has the same rules
-//! (`services/accounts.py`), for as long as it is Python's.
+//! What a username and a password must be like, on the Users page and for `rc-admin`.
 
 use axum::http::StatusCode;
 

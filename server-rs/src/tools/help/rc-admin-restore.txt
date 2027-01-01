@@ -1,0 +1,8 @@
+usage: rc-admin restore [-h] --for-test backups_dir
+
+positional arguments:
+  backups_dir  the live backups, read only
+
+options:
+  -h, --help   show this help message and exit
+  --for-test   say this is a test server

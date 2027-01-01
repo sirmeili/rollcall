@@ -109,41 +109,6 @@ async fn both_save_the_last_use_as_one() {
     }
 }
 
-/// `rc-admin` is still Python's. A user it makes signs in, and one made here is known to it.
-#[tokio::test]
-async fn rc_admin_makes_users_who_can_sign_in() {
-    let server = Server::start();
-    let database = server.program.folder.path().join("rollcall.db");
-    let rc_admin = |arguments: &[&str], password: &str| {
-        // The password is prompted for, so the commands are run with an answer in its place.
-        let code = "import sys\nfrom rollcall.admin_cli import main\n\
-                    sys.exit(main(sys.argv[2:], prompt=lambda _: sys.argv[1]))";
-        let output = std::process::Command::new("python")
-            .args(["-c", code, password])
-            .args(arguments)
-            .current_dir(server.program.folder.path())
-            .env("DATABASE_URL", format!("sqlite:///{}", database.display()))
-            .output()
-            .unwrap();
-        assert!(output.status.success(), "{output:?}");
-    };
-
-    rc_admin(
-        &["create-user", "alice", "--role", "admin"],
-        "made by rc-admin",
-    );
-    let signed_in = server.sign_in("alice", "made by rc-admin").await;
-    assert_eq!(signed_in.status, 200);
-    let session = session_in(&signed_in);
-    let add = server.write(Method::POST, "/api/v1/users", &session);
-    let bob = json!({"username": "bob", "password": PASSWORD, "role": "viewer"});
-    assert_eq!(send(add.json(&bob)).await.status, 201);
-
-    rc_admin(&["reset-password", "bob"], "reset by rc-admin");
-    assert_eq!(server.sign_in("bob", PASSWORD).await.status, 401);
-    assert_eq!(server.sign_in("bob", "reset by rc-admin").await.status, 200);
-}
-
 /// Both write at the same time. Each takes SQLite's write lock before it reads, so neither is
 /// told that the database is locked.
 #[tokio::test]

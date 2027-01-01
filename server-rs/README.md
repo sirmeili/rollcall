@@ -42,11 +42,11 @@ From `server/`, with your settings ([docs/configuration.md](../docs/configuratio
 sh ../server-rs/dev/run.sh --listen 127.0.0.1:8000
 ```
 
-That builds the front door and starts it with the Python server behind it, as in the image. `--listen <address:port> -- <command>` runs another command in place of the Python server; it is given `--uds <socket>`. `--migrate-only` makes the database, or brings it up to date, and ends; `rc-admin` uses it on a database that isn't ready.
+That builds the front door and starts it with the Python server behind it, as in the image. `--listen <address:port> -- <command>` runs another command in place of the Python server; it is given `--uds <socket>`. `--migrate-only` makes the database, or brings it up to date, and ends; the browser tests use it.
 
 ### The command-line tools
 
-`rc-sim`, `rc-fakeprinter`, `rc-printer` and `rc-ha` are the same program under other names: in the image each is a link to `rollcall`. To build it and run one, from any folder:
+`rc-sim`, `rc-fakeprinter`, `rc-printer`, `rc-ha` and `rc-admin` are the same program under other names: in the image each is a link to `rollcall`. To build it and run one, from any folder:
 
 ```sh
 sh ../server-rs/dev/run-tool.sh rc-sim generate black.bin
@@ -153,7 +153,7 @@ broker.publish("device/FAKE01/report", &change);      // a report now
 broker.hang_up();                                     // the printer is turned off
 ```
 
-**The command-line tools.** `Tool` runs one as a process: `Tool::new("rc-sim", folder).arguments(&["scan", "t.bin"]).set("RC_TOKEN", token).run()` gives its exit code and output. `SavedDatabase` is what it can read: a server's database and settings key, without the server.
+**The command-line tools.** `Tool` runs one as a process: `Tool::new("rc-sim", folder).arguments(&["scan", "t.bin"]).set("RC_TOKEN", token).run()` gives its exit code and output. `SavedDatabase` is what it can read: a server's database and settings key, without the server. `Terminal` runs one on a terminal of its own, for one that asks for a password: `terminal.wait_for("Password: ")`, then `terminal.type_line(..)`; `without_terminal(..)` runs it with no terminal at all.
 
 **Snapshots.** `assert_json_snapshot!` compares an answer with a file in `tests/snapshots/`. A new or different answer fails the test and is saved beside it as `.snap.new` (not on CI). If it is right, rename it to `.snap` and commit it. For a route that is moving, make the snapshots with Python answering, and don't change them afterwards.
 
@@ -195,7 +195,8 @@ broker.hang_up();                                     // the printer is turned o
 | `src/around.rs`, `src/answers.rs` | What every Rust route's answers share: headers, limits and refusals |
 | `src/query.rs`, `src/numbers.rs`, `src/spaces.rs`, `src/times.rs`, `src/dates.rs`, `src/values.rs`, `src/hash.rs` | Reading and writing values as Python does |
 | `src/clock.rs`, `src/random.rs`, `src/passwords.rs` | The clock, random bytes and tokens, and password hashes |
-| `src/tools/` | The command-line tools: `rc_sim/`, `rc_printer/`, `rc_ha.rs` and `rc_fakeprinter.rs`, and what they share, such as reading their options as Python's argparse did |
+| `src/tools/` | The command-line tools: `rc_sim/`, `rc_printer/`, `rc_ha.rs`, `rc_fakeprinter.rs` and `rc_admin/`, and what they share, such as reading their options as Python's argparse did |
+| `src/backups.rs` | Backups of the database: taking one while the server uses it, and keeping the newest 14 |
 | `src/decoder/` | Reading Bambu tags, and making synthetic ones |
 | `src/colors.rs` | How different two colors look |
 | `src/printer/`, `src/mqtt.rs` | Connecting to a printer with a pinned certificate, and reading its reports; the MQTT client, which Home Assistant's link uses too |
