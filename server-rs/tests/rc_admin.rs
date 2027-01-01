@@ -797,7 +797,10 @@ async fn the_newest_backup_replaces_the_database() {
         "filament-20261120T080000Z.db",
         "rollcall-20261119T080000Z.db",
     ] {
-        add_user(&made(&test.backup(name)), &name[9..17]).await;
+        let backup = made(&test.backup(name));
+        add_user(&backup, &name[9..17]).await;
+        // As the backups that rc-admin and the server write are.
+        fs::set_permissions(&backup, fs::Permissions::from_mode(0o600)).unwrap();
     }
     add_user(&made(&test.database()), "replaced").await;
     let backups = test.backups();
@@ -814,6 +817,12 @@ async fn the_newest_backup_replaces_the_database() {
         ["20261120"]
     );
     assert_eq!(test.backups(), backups);
+    // A new file, as the umask makes one, not a copy of the backup's permissions.
+    let folder = tempfile::tempdir().unwrap();
+    let new = fs::File::create(folder.path().join("new")).unwrap();
+    let mode = |file: fs::Metadata| file.permissions().mode() & 0o777;
+    let database = fs::metadata(test.database()).unwrap();
+    assert_eq!(mode(database), mode(new.metadata().unwrap()));
 }
 
 #[tokio::test]

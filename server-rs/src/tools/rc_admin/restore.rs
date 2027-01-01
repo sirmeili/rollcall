@@ -7,7 +7,7 @@
 //! tables and columns that every release has had, and leaves out a table that an older one lacks.
 
 use std::fmt;
-use std::fs;
+use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -100,7 +100,8 @@ fn copy(backup: &Path, target: &Path) -> io::Result<()> {
         }
     }
     let partial = beside(target, ".partial");
-    fs::copy(backup, &partial)?;
+    // Made as any new file is, with the umask: the backup's own permissions aren't copied.
+    io::copy(&mut File::open(backup)?, &mut File::create(&partial)?)?;
     fs::rename(partial, target)
 }
 
