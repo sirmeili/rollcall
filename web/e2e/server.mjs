@@ -79,7 +79,11 @@ function startInContainer() {
     "rollcall-rust-cargo:/usr/local/cargo/registry",
     "rollcall-rust-target:/target",
   ];
-  const environment = { ...settings, DATABASE_URL: `sqlite:///${database}`, WEB_DIR: "/repo/web/build" };
+  const environment = {
+    ...settings,
+    DATABASE_URL: `sqlite:///${database}`,
+    WEB_DIR: "/repo/web/build",
+  };
   const run = [
     ...["run", "--rm", "--interactive", "--init"],
     ...["--publish", `127.0.0.1:${port}:${port}`],

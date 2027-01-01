@@ -1,6 +1,6 @@
 # Mutation testing
 
-One tool per area, for local runs only (no CI). Each is installed with the area's own dependencies, so the area's usual install is all a fresh checkout needs. Commit before running: two of the tools change source files while they run.
+One tool per area, for local runs only (no CI). Each but cargo-mutants is installed with the area's own dependencies, so the area's usual install is all a fresh checkout needs. Commit before running: two of the tools change source files while they run.
 
 ## server/: cargo-mutants
 
