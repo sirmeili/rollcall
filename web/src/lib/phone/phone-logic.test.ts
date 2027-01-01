@@ -337,7 +337,7 @@ describe("card text", () => {
     expect(cardLine(card({ state: "unknown" }), now)).toBe("State unknown · #1");
     expect(cardLine(card({ placeholder: true }), now)).toBe("Added by hand, received Oct 12 · #1");
     expect(cardLine(card({ offline: true }), now)).toMatch(/queued/);
-    expect(cardLine(card({ spoolId: null }))).toBe("Received Oct 12");
+    expect(cardLine(card({ spoolId: null }), now)).toBe("Received Oct 12");
   });
 
   it("labels the state chip", () => {
