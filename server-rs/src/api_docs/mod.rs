@@ -1,9 +1,8 @@
 //! `/openapi.json`, which describes the API, and the pages that show it: `/docs`, `/redoc` and
 //! the page `/docs` signs in with. Only clients on the LAN get them (ADR-0006).
 //!
-//! The document is the file `openapi.json`, for the routes in both processes. A route that moves
-//! to Rust changes nothing in it. A change to the API is made there by hand, as FastAPI
-//! writes it for the routes Python still has (server/tests/test_api_docs.py compares them).
+//! The document is the file `openapi.json`. A change to the API is made there by hand, as FastAPI
+//! wrote the rest of it.
 
 mod described;
 
@@ -22,9 +21,9 @@ use crate::answers::{Failure, wrong_method};
 use crate::app::App;
 use crate::around::{add_headers, around};
 use crate::client::is_on_lan;
-use crate::forward::Peer;
+use crate::connections::Peer;
 
-pub use described::{first_method, is_described};
+pub use described::first_method;
 
 const DOCUMENT: &str = include_str!("openapi.json");
 const HTML: &str = "text/html; charset=utf-8";

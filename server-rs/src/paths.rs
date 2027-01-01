@@ -1,9 +1,8 @@
-//! A request's path as the Python server reads it, for the routes to be compared with.
+//! A request's path as the Python server read it, for the routes to be compared with.
 //!
-//! That server replaces the `%` codes first, so `/api/v1/%73pools` and `/api%2Fv1/spools` are
+//! That server replaced the `%` codes first, so `/api/v1/%73pools` and `/api%2Fv1/spools` are
 //! both `/api/v1/spools`. axum compares the path as it was sent. So before a request gets to the
-//! routes, its path is written in one way, with codes only where a path must have them. A
-//! request for the Python server is sent on with the path it came with.
+//! routes, its path is written in one way, with codes only where a path must have them.
 
 use axum::http::{Request, Uri};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
@@ -17,10 +16,6 @@ const CODED: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'~')
     .remove(b':')
     .remove(b'@');
-
-/// The address as the client sent it, on a request where it was changed.
-#[derive(Clone)]
-pub struct AsSent(pub Uri);
 
 /// Write the request's path in the one way.
 pub fn tidy<B>(mut request: Request<B>) -> Request<B> {
@@ -36,17 +31,9 @@ pub fn tidy<B>(mut request: Request<B>) -> Request<B> {
     let mut parts = request.uri().clone().into_parts();
     parts.path_and_query = path_and_query.parse().ok();
     if let Ok(uri) = Uri::from_parts(parts) {
-        let sent = std::mem::replace(request.uri_mut(), uri);
-        request.extensions_mut().insert(AsSent(sent));
-    }
-    request
-}
-
-/// Put back the address that the client sent.
-pub fn untidy<B>(request: &mut Request<B>) {
-    if let Some(AsSent(uri)) = request.extensions_mut().remove() {
         *request.uri_mut() = uri;
     }
+    request
 }
 
 /// The path with its `%` codes replaced.
@@ -71,11 +58,8 @@ mod tests {
             ("/%zz", "/%25zz"),
             ("http://rollcall.lan/%61", "http://rollcall.lan/a"),
         ] {
-            let mut request = tidy(Request::get(sent).body(()).unwrap());
+            let request = tidy(Request::get(sent).body(()).unwrap());
             assert_eq!(request.uri().to_string(), path);
-
-            untidy(&mut request);
-            assert_eq!(request.uri().to_string(), sent);
         }
     }
 }

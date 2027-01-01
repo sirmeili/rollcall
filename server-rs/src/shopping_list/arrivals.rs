@@ -1,7 +1,5 @@
 //! Spools that were on order and arrive. The first time that a spool comes into stock, in
 //! whichever way, there is one less of its product on order.
-//!
-//! The Python server's copy, `services/shopping_list/arrivals.py`, is used only by its tests now.
 
 use sqlx::SqliteConnection;
 

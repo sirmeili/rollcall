@@ -4,9 +4,8 @@
 //! `X-Forwarded-For`. A client can send that header too, so it is believed only from a proxy
 //! that is trusted, and read from the right: each proxy adds the address it saw at the end.
 //!
-//! The Python server decides this twice, first in uvicorn and then in RollCall's own code, by
-//! rules that differ a little. Both are kept, so a client gets the same answer from either
-//! process.
+//! Release 1.4.0 decided this twice, first in uvicorn and then in RollCall's own code, by rules
+//! that differ a little. Both are kept, so a client gets the same answer as it did.
 
 use std::net::{IpAddr, Ipv6Addr};
 

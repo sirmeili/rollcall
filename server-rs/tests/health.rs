@@ -82,7 +82,7 @@ async fn it_can_only_be_read_with_get() {
     }
 }
 
-/// It is a 502, as for any request the Python server can't answer: the app reads a 503 as "no
+/// It is a 502, as from a proxy: the app reads a 503 as "no
 /// tag key constant". And it has no X-RollCall header, which tells a phone that the server
 /// itself answered.
 #[tokio::test]
@@ -125,11 +125,5 @@ async fn a_client_cannot_ask_the_python_server_what_the_front_door_asks(
 ) {
     let server = Server::start();
 
-    for peer in [None, Some("127.0.0.1 1"), Some("")] {
-        let mut request = server.get(path);
-        if let Some(peer) = peer {
-            request = request.header("X-RollCall-Peer", peer);
-        }
-        assert_eq!(send(request).await.text, WEB_PAGE, "{peer:?}");
-    }
+    assert_eq!(send(server.get(path)).await.text, WEB_PAGE);
 }

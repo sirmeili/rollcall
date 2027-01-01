@@ -1,8 +1,8 @@
 //! How different two colors look: ΔE by the formula CIEDE2000. Below 2 the difference is barely
 //! visible, and above 25 it is clear.
 //!
-//! Each step is computed in the same order as in the Python server's `domain/color.py`, so both
-//! give the same number but for the last digits.
+//! Each step is computed in the same order as in release 1.4.0, so the numbers are the same but
+//! for the last digits.
 
 /// A color by its lightness, and how red (or green) and yellow (or blue) it is: CIELAB.
 #[derive(Clone, Copy, Debug)]

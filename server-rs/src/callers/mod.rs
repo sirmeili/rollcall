@@ -20,7 +20,7 @@ use axum::http::{HeaderMap, HeaderName, Method};
 use crate::answers::Failure;
 use crate::app::App;
 use crate::client::is_on_lan;
-use crate::forward::Peer;
+use crate::connections::Peer;
 use crate::headers::latin1;
 
 pub use role::Role;

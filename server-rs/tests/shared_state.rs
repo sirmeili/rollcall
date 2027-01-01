@@ -1,6 +1,5 @@
-//! While the server moves, two programs share the sessions, tokens and users (ADR-0034). What
-//! changes through one counts at once in the other. The printers are read from the Python server until
-//! they move; then another route takes their place here, until none is left.
+//! What is changed through one route counts at once in every other: sessions, tokens, and the
+//! settings that are saved in the app. And many can write at the same time.
 
 mod support;
 
@@ -12,14 +11,15 @@ use support::answer::{Answer, send};
 use support::callers::{PASSWORD, cookie, session_in, time_from_now};
 use support::fake_mail::{FakeMail, PASSWORD as MAIL_PASSWORD, REFUSAL, Refuse, USER};
 use support::fake_push::{FakePush, Reply};
+use support::mcp::Agent;
 use support::phones::WebPushPhone;
 use support::program;
 use support::server::Server;
 use support::service_account::{PROJECT, ServiceAccount};
 
-/// A route of each server. Only Admins may read the printers.
-const IN_RUST: &str = "/api/v1/spools";
-const IN_PYTHON: &str = "/api/v1/printers";
+/// Two routes to ask with the same session or token. Only Admins may read the printers.
+const SPOOLS: &str = "/api/v1/spools";
+const PRINTERS: &str = "/api/v1/printers";
 const ADMIN_TOKEN: &str = "an-admin-token";
 
 async fn with_session(server: &Server, session: &str) -> [u16; 2] {
@@ -28,16 +28,16 @@ async fn with_session(server: &Server, session: &str) -> [u16; 2] {
             .await
             .status
     };
-    [read(IN_RUST).await, read(IN_PYTHON).await]
+    [read(SPOOLS).await, read(PRINTERS).await]
 }
 
 async fn with_token(server: &Server, token: &str) -> [u16; 2] {
     let read = async |path| send(server.get(path).bearer_auth(token)).await.status;
-    [read(IN_RUST).await, read(IN_PYTHON).await]
+    [read(SPOOLS).await, read(PRINTERS).await]
 }
 
 #[tokio::test]
-async fn both_know_a_session_until_it_ends() {
+async fn a_session_counts_everywhere_until_it_ends() {
     let server = Server::start_with(&[("ADMIN_TOKEN", ADMIN_TOKEN)]);
     // The last Admin can't be disabled, so alice isn't the last.
     let here = server.signed_in("alice", "admin").await;
@@ -67,7 +67,7 @@ async fn both_know_a_session_until_it_ends() {
 }
 
 #[tokio::test]
-async fn both_know_a_machine_token_until_it_is_revoked() {
+async fn a_machine_token_counts_everywhere_until_it_is_revoked() {
     let server = Server::start_with(&[("ADMIN_TOKEN", ADMIN_TOKEN)]);
     let make = server.request(Method::POST, "/api/v1/tokens");
     let make = make.json(&json!({"name": "HA", "role": "admin"}));
@@ -82,15 +82,15 @@ async fn both_know_a_machine_token_until_it_is_revoked() {
     assert_eq!(with_token(&server, token).await, [401, 401]);
 }
 
-/// A use that one saved is recent enough for the other.
+/// A use that one route saved is recent enough for the other.
 #[tokio::test]
-async fn both_save_the_last_use_as_one() {
+async fn the_last_use_is_saved_once() {
     let server = Server::start();
     let token = server.machine_token("admin").await;
     let session = server.session("admin").await;
     let last_used = "SELECT last_used_at || ' ' || last_seen_at FROM machine_token, session";
 
-    for [first, second] in [[IN_RUST, IN_PYTHON], [IN_PYTHON, IN_RUST]] {
+    for [first, second] in [[SPOOLS, PRINTERS], [PRINTERS, SPOOLS]] {
         let past = time_from_now("-10 minutes");
         server
             .sql(&format!(
@@ -109,17 +109,17 @@ async fn both_save_the_last_use_as_one() {
     }
 }
 
-/// Both write at the same time. Each takes SQLite's write lock before it reads, so neither is
-/// told that the database is locked.
+/// Each change takes SQLite's write lock before it reads, so none is told that the database is
+/// locked.
 #[tokio::test]
-async fn both_write_at_the_same_time() {
+async fn many_write_at_the_same_time() {
     let server = Server::start_with(&[("ADMIN_TOKEN", ADMIN_TOKEN)]);
     let session = server.session("admin").await;
     let product = "INSERT INTO product (id, filament_type, color_rgba, display_name,
                                         low_stock_threshold, provisional, created_at)
                    VALUES (1, 'PLA', '000000FF', 'PLA', 0, 0, '2026-11-01 08:00:00.000000')";
     server.sql(product).await;
-    // Without an access code, the Python server doesn't connect to it.
+    // Without an access code, the server doesn't connect to it.
     let printer = "INSERT INTO printer (id, name, serial, host, port)
                    VALUES (1, 'P1S', 'S1', '127.0.0.1', 8883)";
     server.sql(printer).await;
@@ -142,14 +142,14 @@ async fn both_write_at_the_same_time() {
     };
     let spools = async {
         for _ in 0..40 {
-            let request = server.write(Method::POST, IN_RUST, &session);
+            let request = server.write(Method::POST, SPOOLS, &session);
             let status = send(request.json(&json!({"product_id": 1}))).await.status;
             assert_eq!(status, 201);
         }
     };
     let printers = async {
         for number in 0..40 {
-            let path = format!("{IN_PYTHON}/1");
+            let path = format!("{PRINTERS}/1");
             let request = server.write(Method::PATCH, &path, &session);
             let name = json!({"name": format!("P{number}")});
             assert_eq!(send(request.json(&name)).await.status, 200);
@@ -162,7 +162,7 @@ async fn both_write_at_the_same_time() {
     assert_eq!(server.count("SELECT count(*) FROM spool").await, 40);
 }
 
-/// More sign-ins than Rust has connections to the database, all waiting for the other server to
+/// More sign-ins than Rust has connections to the database, all waiting for another program to
 /// finish writing. Then each needs only the connection it has, so none waits for another's.
 #[tokio::test]
 async fn sign_ins_wait_for_their_turn_to_write() {
@@ -208,32 +208,19 @@ async fn save(server: &Server, group: &str, values: Value) -> Answer {
     saved
 }
 
-/// What a tool of the Python server's MCP endpoint answers.
-async fn with_mcp(server: &Server, agent: &str, tool: &str, arguments: Value) -> Value {
-    let call = json!({"name": tool, "arguments": arguments});
-    let call = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": call});
-    let request = server.request(Method::POST, "/mcp").bearer_auth(agent);
-    let request = request.header("Accept", "application/json, text/event-stream");
-    send(request.json(&call)).await.json()
-}
-
-/// The Python server reads a setting each time it needs it, so none has to be told to it.
+/// A setting is read each time it is needed.
 #[tokio::test]
-async fn python_uses_the_settings_that_are_saved() {
+async fn an_agent_gets_the_settings_that_are_saved() {
     let server = Server::start();
-    let agent = server.machine_token("viewer").await;
+    let agent = Agent::new(&server, "viewer").await;
 
     let store = json!({"store_address": "https://eu.store.bambulab.com/"});
     save(&server, "catalog", store).await;
 
-    // An MCP client asks for a color of the catalog.
-    let search = json!({"query": "jade"});
-    let found = with_mcp(&server, &agent, "catalog_search", search).await;
-    let found = &found["result"]["structuredContent"]["result"];
+    let found = agent.call("catalog_search", json!({"query": "jade"})).await;
     assert_eq!(found["store_address"], "https://eu.store.bambulab.com");
 }
 
-/// So does a route that has moved.
 #[tokio::test]
 async fn a_phone_gets_the_settings_that_are_saved() {
     let server = Server::start();
@@ -267,8 +254,7 @@ async fn a_phone_gets_the_settings_that_are_saved() {
     assert_eq!(push["firebase"]["project_id"], PROJECT);
 }
 
-/// Saving a Home Assistant setting starts the links again with it, whichever server serves the
-/// rest of the app.
+/// Saving a Home Assistant setting starts the links again with it.
 #[tokio::test]
 async fn saving_home_assistant_s_settings_starts_its_links_again() {
     let server = Server::start();
@@ -313,17 +299,16 @@ async fn queued_request(server: &Server) {
         .await;
 }
 
-/// Python's part: an MCP client moves that request, which its requester is told of.
-async fn move_on(server: &Server, agent: &str, from: &str, to: &str) {
+/// An MCP client moves that request, which its requester is told of.
+async fn move_on(agent: &Agent<'_>, from: &str, to: &str) {
     let moved = json!({"request_id": 1, "from_status": from, "to_status": to});
-    let moved = with_mcp(server, agent, "request_set_status", moved).await;
-    assert_eq!(moved["result"]["isError"], false, "{moved}");
+    agent.call("request_set_status", moved).await;
 }
 
-/// Both send email while some notifications are the Python server's, and Settings shows the last
+/// Notifications and the test email are sent with the saved settings, and Settings shows the last
 /// one of either.
 #[tokio::test]
-async fn both_send_email_with_the_saved_settings() {
+async fn every_email_is_sent_with_the_saved_settings() {
     let mail = FakeMail::start();
     let server = Server::start();
     server.sql(include_str!("seeds/stock.sql")).await;
@@ -334,7 +319,7 @@ async fn both_send_email_with_the_saved_settings() {
         .sql("UPDATE user SET email = username || '@example.com'")
         .await;
     queued_request(&server).await;
-    let agent = server.machine_token("admin").await;
+    let agent = Agent::new(&server, "admin").await;
     let status = async || {
         let request = server.get("/api/v1/settings/email/status");
         send(request.header("Cookie", cookie(&boss))).await.json()
@@ -347,12 +332,12 @@ async fn both_send_email_with_the_saved_settings() {
     save(&server, "email", settings).await;
     assert_eq!(status().await["on"], true);
 
-    // Python's: the requester is told of a move by an MCP client.
-    move_on(&server, &agent, "queued", "printing").await;
+    // The requester is told of a move by an MCP client.
+    move_on(&agent, "queued", "printing").await;
     let [email] = mail.wait_for().await;
     let login = Some((USER.to_owned(), MAIL_PASSWORD.to_owned()));
     assert_eq!(email.login, login);
-    assert!(email.raw.contains("https://rollcall.example.com/"));
+    assert!(email.text().contains("https://rollcall.example.com/"));
     let mut sent = status().await;
     while sent["last_success"].is_null() {
         tokio::time::sleep(Duration::from_millis(20)).await;
@@ -369,7 +354,7 @@ async fn both_send_email_with_the_saved_settings() {
     let later = status().await["last_success"].clone();
     assert!(later.as_str() > sent["last_success"].as_str(), "{later}");
     mail.refuse(Refuse::Login, 1);
-    move_on(&server, &agent, "printing", "done").await;
+    move_on(&agent, "printing", "done").await;
     let mut failed = status().await;
     while failed["last_failure"].is_null() {
         tokio::time::sleep(Duration::from_millis(20)).await;
@@ -381,10 +366,10 @@ async fn both_send_email_with_the_saved_settings() {
     assert!(!server.program.log().contains(REFUSAL));
 }
 
-/// Both send phone notifications while some notifications are the Python server's: with one key,
-/// which a new install makes once, and to the same registrations.
+/// Notifications and the test are sent to phones with one key, which a new install makes once, and
+/// to the same registrations.
 #[tokio::test]
-async fn both_send_phone_notifications_with_one_key() {
+async fn every_phone_notification_is_sent_with_one_key() {
     let push = FakePush::start();
     let account = ServiceAccount::new();
     let server = Server::start_with(&[push.settings(), account.settings()].concat());
@@ -392,15 +377,15 @@ async fn both_send_phone_notifications_with_one_key() {
     server.sql("DELETE FROM user WHERE id = 90").await;
     let viewer = server.session("viewer").await;
     queued_request(&server).await;
-    let agent = server.machine_token("admin").await;
+    let agent = Agent::new(&server, "admin").await;
     let pixel = WebPushPhone::new("pixel", &push);
     pixel.register(&server, "viewer").await;
     let config = server.get("/api/v1/push/config");
     let config = send(config.header("Cookie", cookie(&viewer))).await.json();
     let key = config["vapid_public_key"].as_str().unwrap();
 
-    // Python's: the requester is told of a move by an MCP client.
-    move_on(&server, &agent, "queued", "printing").await;
+    // The requester is told of a move by an MCP client.
+    move_on(&agent, "queued", "printing").await;
     let [first] = push.wait_for().await;
     assert_eq!(pixel.decrypt(&first)["kind"], "request_update");
     pixel.vapid_claims(&first, key);
@@ -414,7 +399,7 @@ async fn both_send_phone_notifications_with_one_key() {
 
     // An endpoint that one finds gone is gone for the other.
     push.reply(&[Reply::Status(410)]);
-    move_on(&server, &agent, "printing", "done").await;
+    move_on(&agent, "printing", "done").await;
     while server.count("SELECT count(*) FROM push_endpoint").await > 0 {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }

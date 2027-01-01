@@ -1,4 +1,4 @@
-//! What happens around every route that Rust answers, as it does around the Python server's.
+//! What happens around every route.
 
 use axum::extract::Request;
 use axum::http::header::{

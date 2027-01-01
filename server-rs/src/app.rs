@@ -1,4 +1,4 @@
-//! What answers a request: the routes that have moved to Rust, and the Python server for the rest.
+//! What answers each request: the routes, and what they use.
 
 use std::path::Path as FilePath;
 use std::sync::Arc;
@@ -7,7 +7,7 @@ use std::time::Duration;
 use axum::Router;
 use axum::extract::{Path, State};
 use axum::handler::Handler;
-use axum::middleware::{from_fn, from_fn_with_state};
+use axum::middleware::from_fn;
 use axum::response::Response;
 use axum::routing::{MethodRouter, delete, get, patch, post, put};
 
@@ -66,7 +66,7 @@ use crate::shopping_list::{
 use crate::spools::{act_on_spool, add_spool, get_spool, list_spools, move_spools, update_spool};
 use crate::stats::get_stats;
 use crate::times::Time;
-use crate::unrouted::{forward_the_api, web_app_or_nothing};
+use crate::unrouted::web_app_or_nothing;
 use crate::web_app::WebApp;
 
 /// The Unix socket the Python server listens on.
@@ -146,12 +146,9 @@ impl App {
     }
 }
 
-/// Every route that Rust has. A request for any other route of the API goes to the Python server
-/// (`unrouted.rs`), so a route that moves is only added here.
+/// Every route. `unrouted.rs` answers any other request.
 pub fn routes(app: App) -> Router {
-    let unrouted = web_app_or_nothing
-        .layer(from_fn(around))
-        .layer(from_fn_with_state(app.clone(), forward_the_api));
+    let unrouted = web_app_or_nothing.layer(from_fn(around));
     Router::new()
         .route("/api/v1/health", read_only(get(get_health)))
         .route("/api/v1/inventory", read_only(get(get_inventory)))
@@ -566,8 +563,8 @@ fn read_only(get: MethodRouter<App>) -> MethodRouter<App> {
     route(get)
 }
 
-/// A route of Rust's own that GET and maybe other methods have. Any other method is refused as on
-/// a path that no route has. axum would answer HEAD like GET, but the Python server doesn't.
+/// A route that GET and maybe other methods have. Any other method is refused as on
+/// a path that no route has. axum would answer HEAD like GET, but the API never has.
 fn route(methods: MethodRouter<App>) -> MethodRouter<App> {
     methods
         .head(web_app_or_nothing)
@@ -575,7 +572,7 @@ fn route(methods: MethodRouter<App>) -> MethodRouter<App> {
         .layer(from_fn(around))
 }
 
-/// A route of Rust's own that GET doesn't have. It is refused here, because axum adds its own
+/// A route that GET doesn't have. It is refused here, because axum adds its own
 /// `Allow` header to what a fallback answers.
 fn route_without_get(methods: MethodRouter<App>) -> MethodRouter<App> {
     route(methods.get(web_app_or_nothing))

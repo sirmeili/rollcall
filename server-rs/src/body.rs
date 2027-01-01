@@ -8,10 +8,10 @@ use http_body_util::BodyExt;
 use hyper::body::{Frame, SizeHint};
 use tokio::runtime::Handle;
 
-/// A request's body on its way to the Python server, or a file that is uploaded.
+/// A request's body that may be large, such as a file that is uploaded.
 ///
-/// The answer can come before the whole body was read, such as a 413 for a file that is too large,
-/// or the Python server can die while it reads. A client that is still sending then sees a broken
+/// The answer can come before the whole body was read, such as a 413 for a file that is too large.
+/// A client that is still sending then sees a broken
 /// connection instead of the answer, unless someone reads the rest. So the rest is read, and
 /// thrown away.
 pub struct UploadBody {
@@ -52,7 +52,7 @@ impl hyper::body::Body for UploadBody {
         self.body.is_end_stream()
     }
 
-    // The declared length, so the Python server is told it too.
+    // The declared length, so a body that is too large is refused before it is read.
     fn size_hint(&self) -> SizeHint {
         self.body.size_hint()
     }

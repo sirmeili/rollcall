@@ -9,7 +9,7 @@
 //! let answer = app.send(request).await;
 //! ```
 //!
-//! There is no Python server, so only the routes that have moved to Rust answer.
+//! There is no Python server, so the routes that ask it something, such as health, can't answer.
 
 use std::net::SocketAddr;
 use std::path::Path;
@@ -25,6 +25,7 @@ use rollcall::Peer;
 use rollcall::app::{App, routes};
 use rollcall::catalog::CatalogSchedule;
 use rollcall::clock::Clock;
+use rollcall::connections::Connections;
 use rollcall::database::Database;
 use rollcall::home_assistant::HomeAssistant;
 use rollcall::mail::MailSender;
@@ -38,6 +39,7 @@ use rollcall::web_app::WebApp;
 use sqlx::AssertSqlSafe;
 use tempfile::TempDir;
 use time::{Duration, OffsetDateTime};
+use tokio::net::TcpListener;
 use tokio::sync::Notify;
 use tower::ServiceExt;
 
@@ -190,6 +192,15 @@ impl InProcess {
             database,
             _folder: folder,
         }
+    }
+
+    /// Listen as the program does, but with this limit for a connection with no request on it.
+    pub async fn listen(&self, idle: std::time::Duration) -> SocketAddr {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let routes = self.routes.clone();
+        tokio::spawn(async move { Connections::new(idle).accept(&listener, routes).await });
+        address
     }
 
     /// The database poll, which the test runs a step at a time, or starts as the program does.

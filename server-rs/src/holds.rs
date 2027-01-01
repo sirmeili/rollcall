@@ -1,7 +1,4 @@
 //! Grams of a spool set aside for a print request, so they aren't promised twice (ADR-0014).
-//!
-//! The Python server has the same in `services/holds.py`, for what its MCP tools change. A change
-//! to one is made in both.
 
 use std::collections::HashMap;
 

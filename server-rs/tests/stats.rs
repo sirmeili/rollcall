@@ -399,7 +399,7 @@ async fn an_empty_spool_s_jobs_add_up_to_what_it_held() {
     }
 }
 
-/// Recording a spool empty is the Python server's, and so is undoing it.
+/// A spool is recorded empty, and that is undone.
 #[tokio::test]
 async fn undoing_an_empty_undoes_what_it_did_to_the_stats() {
     let stats = Stats::new().await;
