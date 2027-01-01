@@ -6,6 +6,7 @@ mod support;
 
 use insta::assert_json_snapshot;
 use reqwest::Method;
+use rumqttc::mqttbytes::v4::ConnectReturnCode;
 use serde_json::{Value, json};
 use support::answer::{Answer, send};
 use support::fake_broker::{ACCESS_CODE, FakeBroker};
@@ -378,6 +379,32 @@ async fn the_test_connects_once_with_the_values_entered_and_saves_nothing() {
                   || ' ' || coalesce(access_code, 'no code') FROM printer";
     let stored = devices.server.value(stored).await;
     assert_eq!(stored.as_deref(), Some("192.0.2.40 8883 no pin no code"));
+}
+
+/// Only a refused user name or password is a refused access code. (A refused protocol version
+/// isn't here: Python tried MQTT 3.1 then, which the fake printer doesn't read.)
+#[tokio::test]
+async fn the_test_tells_a_refused_access_code_from_another_refusal() {
+    let broker = FakeBroker::start();
+    let devices = Devices::new().await;
+    devices.server.sql(WITHOUT_CODE).await;
+    let entered = json!({"host": "127.0.0.1", "port": broker.port, "access_code": ACCESS_CODE});
+    let mut answers = Vec::new();
+
+    for code in [
+        ConnectReturnCode::BadClientId,
+        ConnectReturnCode::ServiceUnavailable,
+        ConnectReturnCode::BadUserNamePassword,
+        ConnectReturnCode::NotAuthorized,
+    ] {
+        broker.refuse_with(code);
+        let answer = devices.ask(Method::POST, "/1/test", &entered).await;
+        answers.push((answer.status, answer.json()["result"].clone()));
+    }
+
+    let error = (200, json!("error"));
+    let refused = (200, json!("refused"));
+    assert_eq!(answers, [error.clone(), error, refused.clone(), refused]);
 }
 
 #[tokio::test]
