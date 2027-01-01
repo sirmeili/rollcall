@@ -1,0 +1,18 @@
+---
+source: tests/product_edits.rs
+expression: said
+---
+{}
+201 {"id":1,"display_name":"Black TPU","filament_type":"TPU","color_rgba":"0A0B0CFF","material_id":null,"variant_id":null,"low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null}
+
+{"display_name":"  Trimmed ","filament_type":" PLA  "}
+201 {"id":2,"display_name":"Trimmed","filament_type":"PLA","color_rgba":"0A0B0CFF","material_id":null,"variant_id":null,"low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null}
+
+{"low_stock_threshold":1000,"nearly_out_pct":100,"almost_gone_pct":99}
+201 {"id":3,"display_name":"Black TPU","filament_type":"TPU","color_rgba":"0A0B0CFF","material_id":null,"variant_id":null,"low_stock_threshold":1000,"nearly_out_pct":100,"almost_gone_pct":99,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null}
+
+{"low_stock_threshold":"2","nearly_out_pct":0.0,"almost_gone_pct":0}
+201 {"id":4,"display_name":"Black TPU","filament_type":"TPU","color_rgba":"0A0B0CFF","material_id":null,"variant_id":null,"low_stock_threshold":2,"nearly_out_pct":0,"almost_gone_pct":0,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null}
+
+{"nearly_out_pct":6}
+201 {"id":5,"display_name":"Black TPU","filament_type":"TPU","color_rgba":"0A0B0CFF","material_id":null,"variant_id":null,"low_stock_threshold":0,"nearly_out_pct":6,"almost_gone_pct":5,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null}

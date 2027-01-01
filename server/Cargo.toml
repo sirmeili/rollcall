@@ -1,0 +1,125 @@
+[workspace]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.99"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = "warn"
+
+[package]
+name = "rollcall"
+description = "The RollCall server"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+aes-gcm = "0.11.1"
+argon2 = "0.6.0"
+axum = { version = "0.8.9", default-features = false, features = ["json"] }
+base64 = "0.23.1"
+bytes = "1"
+flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs"] }
+form_urlencoded = "1.2.2"
+getrandom = { version = "0.4.4", features = ["std"] }
+glob = "0.3.4"
+hkdf = "0.13.0"
+hmac = "0.13.0"
+# channel: a model file is sent as it is read from the disk.
+http-body-util = { version = "0.1.5", features = ["channel"] }
+httpdate = "1.0.4"
+hyper = { version = "1.13.1", features = ["http1", "server"] }
+hyper-util = { version = "0.1.22", features = ["http1", "server-graceful", "tokio"] }
+# Only to make a photo smaller, and to write JPEGs. It reads JPEGs that are cut off, so jpeg-decoder
+# reads them.
+image = { version = "0.25.10", default-features = false, features = ["jpeg"] }
+# Time zones. The image has no zoneinfo files, so the copy inside jiff is used there.
+jiff = { version = "1.1.1", default-features = false, features = ["serde", "std", "tzdb-bundle-always", "tzdb-zoneinfo"] }
+jpeg-decoder = { version = "0.3.2", default-features = false }
+# Only for SMTP: `builder`, which writes messages, needs a crate with another licence.
+# native-tls: as for reqwest.
+lettre = { version = "0.11.26", default-features = false, features = ["smtp-transport", "tokio1", "tokio1-native-tls"] }
+nix = { version = "0.31.4", default-features = false, features = ["hostname", "term"] }
+openssl = "0.10.82"
+percent-encoding = "2.3.2"
+png = "0.18.1"
+regex = { version = "1", default-features = false, features = ["std", "unicode-gencat", "unicode-perl"] }
+# native-tls: OpenSSL, as for the printer. rustls needs a licence that deny.toml doesn't allow.
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "native-tls"] }
+# The MCP protocol, for `/mcp`. Without `chrono`, a default feature.
+rmcp = { version = "3.17.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
+# Only for its MQTT messages (mqtt.rs): its client sends the login before the certificate can be
+# compared with the pinned one.
+rumqttc = { version = "0.25.1", default-features = false }
+serde = { version = "1.0.229", features = ["derive"] }
+# preserve_order: what a tag held is shown with its fields in the order they were stored, and
+# rc-sim --json shows them in the order the server sent them.
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+sha2 = "0.11.3"
+# What read dates in release 1.4.0, inside Pydantic: another version could take other dates.
+speedate = "=0.18.0"
+sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate", "runtime-tokio", "sqlite-bundled", "time"] }
+# Only for the texts of speedate's errors.
+strum = { version = "0.28.0", default-features = false }
+time = { version = "0.3.55", default-features = false, features = ["formatting", "macros", "std"] }
+tokio = { version = "1.54.2", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-openssl = "0.6.5"
+tower = { version = "0.5.3", features = ["util"] }
+unicode-normalization = { version = "0.1.26", default-features = false }
+# What read UUIDs in release 1.4.0, inside Pydantic: another version could take other UUIDs.
+uuid = { version = "=1.23.4", default-features = false, features = ["serde", "std"] }
+# Reads the XML in a 3MF. It refuses what isn't well-formed, as Python's parser does.
+xml = "1.4.0"
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[dev-dependencies]
+# p256 and rsa: the phones and the Firebase key that the fakes in tests/support check messages with.
+axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
+insta = { version = "1.49.0", default-features = false, features = ["json"] }
+mail-parser = { version = "1.0.6", default-features = false }
+nix = { version = "0.31.4", default-features = false, features = ["signal"] }
+p256 = { version = "0.14.0", features = ["ecdh", "ecdsa"] }
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+rsa = { version = "0.10.0", features = ["pkcs1v15"] }
+rstest = { version = "0.29.1", default-features = false }
+tempfile = "3.27.0"
+tokio = { version = "1.54.2", features = ["test-util"] }
+
+# Making an RSA key in a test takes several seconds without this.
+[profile.dev.package.crypto-bigint]
+opt-level = 3
+[profile.dev.package.crypto-primes]
+opt-level = 3
+
+# So does hashing a password.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
+
+# And photos.
+[profile.dev.package.image]
+opt-level = 3
+[profile.dev.package.jpeg-decoder]
+opt-level = 3
+[profile.dev.package.png]
+opt-level = 3
+
+# And reading a model file, which has a limited time for it.
+[profile.dev.package.xml]
+opt-level = 3
+
+# And zipping the catalog's largest files.
+[profile.dev.package.zlib-rs]
+opt-level = 3
+
+[profile.release]
+strip = true

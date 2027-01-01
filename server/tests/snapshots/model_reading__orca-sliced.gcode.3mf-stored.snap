@@ -1,0 +1,6 @@
+---
+source: tests/model_reading.rs
+expression: "desk.shelf.stored(&[\"request_upload\"]).await"
+---
+request_upload
+'<id 0>', 3, 'file', 'model.3mf', 81766, '4d94d87f32474249a6ad5edd7177f4f9cadec5749649f169b161009cd0853694', '3mf', '<now>', '{"slicer": {"name": "OrcaSlicer", "version": "2.5.2"}, "sliced": true, "plates": [{"number": 1, "seconds": 772, "grams": 4, "objects": ["tile.stl"]}], "model_filaments": [{"number": 1, "type": "PLA", "color": "8E9089", "grams": 3}, {"number": 2, "type": "PLA", "color": "000000", "grams": 1}], "parts": [], "warnings": [], "parser_version": 1}'

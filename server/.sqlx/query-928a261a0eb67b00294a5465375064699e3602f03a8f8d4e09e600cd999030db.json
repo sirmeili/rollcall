@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO device (id, name, token_hash, created_at) VALUES (?, ?, ?, ?)\n         ON CONFLICT (id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "928a261a0eb67b00294a5465375064699e3602f03a8f8d4e09e600cd999030db"
+}

@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT net_weight_g, grams_left_g FROM spool WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "net_weight_g",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "net_weight_g"
+          }
+        }
+      },
+      {
+        "name": "grams_left_g",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "grams_left_g"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "41baa6c032b5687e9c1120f8e46d0f287174fca6bd7f0669def978a9befe9e3f"
+}

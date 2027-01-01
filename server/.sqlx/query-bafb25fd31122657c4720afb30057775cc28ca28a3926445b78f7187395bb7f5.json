@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE product SET catalog_manual_uuid = other.catalog_manual_uuid,\n             catalog_manual_by = other.catalog_manual_by,\n             catalog_manual_token_id = other.catalog_manual_token_id,\n             catalog_manual_at = other.catalog_manual_at,\n             catalog_manual_line = other.catalog_manual_line,\n             catalog_manual_name = other.catalog_manual_name\n         FROM product AS other\n         WHERE product.id = ? AND other.id = ? AND other.catalog_manual_uuid IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "bafb25fd31122657c4720afb30057775cc28ca28a3926445b78f7187395bb7f5"
+}

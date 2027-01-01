@@ -1,0 +1,28 @@
+---
+source: tests/shopping_list.rs
+expression: said
+---
+Not in the catalog
+  Black: buy 11 of 11, 0 on order, 1000 g default
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+    {"kind":"hand","id":1,"spools":7,"by":"a token"}
+    {"kind":"hand","id":2,"spools":2,"by":"rcm_editor-token"}
+    - {"action":"added_by_hand","spools":2,"size_g":null,"on_order":0,"by":"rcm_editor-token"}
+    - {"action":"added_by_hand","spools":7,"size_g":null,"on_order":0,"by":"a token"}
+Not in the catalog
+  Black: buy 13 of 13, 0 on order, 1000 g default
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+    {"kind":"hand","id":1,"spools":7,"by":"a token"}
+    {"kind":"hand","id":2,"spools":2,"by":"rcm_editor-token"}
+    {"kind":"hand","id":3,"spools":2,"by":"a token"}
+    - {"action":"added_by_hand","spools":2,"size_g":null,"on_order":0,"by":"a token"}
+    - {"action":"added_by_hand","spools":2,"size_g":null,"on_order":0,"by":"rcm_editor-token"}
+    - {"action":"added_by_hand","spools":7,"size_g":null,"on_order":0,"by":"a token"}
+Not in the catalog
+  Black: buy 0 of 2, 2 on order, 500 g chosen
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+    - {"action":"size_changed","spools":null,"size_g":500,"on_order":2,"by":"rcm_editor-token"}
+    - {"action":"on_order_changed","spools":null,"size_g":null,"on_order":2,"by":"rcm_editor-token"}
+    - {"action":"ordered","spools":1,"size_g":null,"on_order":1,"by":"rcm_editor-token"}
+    - {"action":"brought_back","spools":null,"size_g":null,"on_order":0,"by":"rcm_editor-token"}
+    - {"action":"dismissed","spools":6,"size_g":null,"on_order":0,"by":"rcm_editor-token"}

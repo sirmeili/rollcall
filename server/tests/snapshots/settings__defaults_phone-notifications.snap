@@ -1,0 +1,54 @@
+---
+source: tests/settings.rs
+expression: answer.json()
+---
+{
+  "group": "phone-notifications",
+  "settings": [
+    {
+      "key": "firebase_project_id",
+      "value": null,
+      "secret": false,
+      "set": false,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    },
+    {
+      "key": "firebase_app_id",
+      "value": null,
+      "secret": false,
+      "set": false,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    },
+    {
+      "key": "firebase_api_key",
+      "value": null,
+      "secret": false,
+      "set": false,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    },
+    {
+      "key": "firebase_sender_id",
+      "value": null,
+      "secret": false,
+      "set": false,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    },
+    {
+      "key": "firebase_service_account",
+      "value": null,
+      "secret": true,
+      "set": false,
+      "source": "default",
+      "has_env": false,
+      "unreadable": false
+    }
+  ]
+}

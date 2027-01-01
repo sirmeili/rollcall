@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT hold_id, taken_share.grams\n           FROM taken_share JOIN spool_hold ON spool_hold.id = hold_id\n           WHERE request_print_job_id = ? AND released_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "hold_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "taken_share",
+            "name": "hold_id"
+          }
+        }
+      },
+      {
+        "name": "grams",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "taken_share",
+            "name": "grams"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "ea934a59169458921a6dc445a21a0d337298403b4b8032ee3078189324331f40"
+}

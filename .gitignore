@@ -17,7 +17,12 @@ settings.key
 *.db-wal
 *.db-shm
 
-# Python
+# Rust
+server/target/
+# Mutation testing (docs/agents/mutation-testing.md)
+server/mutants.out*/
+
+# Python (scripts/)
 .venv/
 __pycache__/
 *.py[cod]
@@ -27,10 +32,6 @@ htmlcov/
 .pytest_cache/
 .ruff_cache/
 dist/
-requirements-audit.txt
-# Mutation testing sessions and one-off configs (cosmic-ray)
-server/cr-*.sqlite
-server/cr-*.toml
 
 # Redacted printer captures (rc-printer check --save)
 server/captures/
@@ -39,3 +40,6 @@ server/captures/
 *.jks
 *.keystore
 *.p12
+
+# A snapshot test's new answer, until it is accepted (server/README.md, Tests).
+*.snap.new

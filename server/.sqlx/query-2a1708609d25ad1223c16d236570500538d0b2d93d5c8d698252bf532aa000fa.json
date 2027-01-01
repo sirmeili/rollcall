@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO event (id, spool_id, type, source, device_id, user_id, machine_token_id,\n                            occurred_at, recorded_at, flagged, payload_json)\n         VALUES (?, ?, 'revert', ?, ?, ?, ?, ?, ?, FALSE, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": []
+  },
+  "hash": "2a1708609d25ad1223c16d236570500538d0b2d93d5c8d698252bf532aa000fa"
+}

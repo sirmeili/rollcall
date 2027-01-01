@@ -1,0 +1,302 @@
+---
+source: tests/printers.rs
+expression: refusals
+---
+[
+  [
+    {
+      "name": ""
+    },
+    422,
+    {
+      "detail": [
+        {
+          "type": "string_too_short",
+          "loc": [
+            "body",
+            "name"
+          ],
+          "msg": "String should have at least 1 character"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "name": " "
+    },
+    422,
+    {
+      "detail": [
+        {
+          "type": "string_too_short",
+          "loc": [
+            "body",
+            "name"
+          ],
+          "msg": "String should have at least 1 character"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    422,
+    {
+      "detail": [
+        {
+          "type": "string_too_long",
+          "loc": [
+            "body",
+            "name"
+          ],
+          "msg": "String should have at most 100 characters"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "host": "http://printer"
+    },
+    422,
+    {
+      "detail": [
+        {
+          "type": "string_pattern_mismatch",
+          "loc": [
+            "body",
+            "host"
+          ],
+          "msg": "String should match pattern '^[A-Za-z0-9.:\\[\\]-]+$'"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "host": "user@printer"
+    },
+    422,
+    {
+      "detail": [
+        {
+          "type": "string_pattern_mismatch",
+          "loc": [
+            "body",
+            "host"
+          ],
+          "msg": "String should match pattern '^[A-Za-z0-9.:\\[\\]-]+$'"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "port": 0
+    },
+    422,
+    {
+      "detail": [
+        {
+          "type": "greater_than_equal",
+          "loc": [
+            "body",
+            "port"
+          ],
+          "msg": "Input should be greater than or equal to 1"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "port": 70000
+    },
+    422,
+    {
+      "detail": [
+        {
+          "type": "less_than_equal",
+          "loc": [
+            "body",
+            "port"
+          ],
+          "msg": "Input should be less than or equal to 65535"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "port": "8883"
+    },
+    201,
+    {
+      "id": 1,
+      "name": "P1S",
+      "host": "192.0.2.40",
+      "port": 8883,
+      "serial": "01P00A1",
+      "configured": true,
+      "access_code_set": true,
+      "access_code_unreadable": false,
+      "connection": "starting",
+      "online": false,
+      "last_report_at": null,
+      "pinned_sha256": null,
+      "presented_sha256": null,
+      "slots": []
+    }
+  ],
+  [
+    {
+      "serial": "has space"
+    },
+    422,
+    {
+      "detail": [
+        {
+          "type": "string_pattern_mismatch",
+          "loc": [
+            "body",
+            "serial"
+          ],
+          "msg": "String should match pattern '^[A-Za-z0-9_-]{1,32}$'"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "access_code": ""
+    },
+    422,
+    {
+      "detail": [
+        {
+          "type": "too_short",
+          "loc": [
+            "body",
+            "access_code"
+          ],
+          "msg": "Value should have at least 1 item after validation, not 0"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "access_code": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+    },
+    422,
+    {
+      "detail": [
+        {
+          "type": "too_long",
+          "loc": [
+            "body",
+            "access_code"
+          ],
+          "msg": "Value should have at most 64 items after validation, not 65"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "access_code": 5
+    },
+    422,
+    {
+      "detail": [
+        {
+          "type": "string_type",
+          "loc": [
+            "body",
+            "access_code"
+          ],
+          "msg": "Input should be a valid string"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "extra": 1
+    },
+    422,
+    {
+      "detail": [
+        {
+          "type": "extra_forbidden",
+          "loc": [
+            "body",
+            "extra"
+          ],
+          "msg": "Extra inputs are not permitted"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "name": null
+    },
+    422,
+    {
+      "detail": [
+        {
+          "type": "string_type",
+          "loc": [
+            "body",
+            "name"
+          ],
+          "msg": "Input should be a valid string"
+        }
+      ]
+    }
+  ],
+  [
+    {},
+    422,
+    {
+      "detail": [
+        {
+          "type": "missing",
+          "loc": [
+            "body",
+            "name"
+          ],
+          "msg": "Field required"
+        },
+        {
+          "type": "missing",
+          "loc": [
+            "body",
+            "host"
+          ],
+          "msg": "Field required"
+        },
+        {
+          "type": "missing",
+          "loc": [
+            "body",
+            "serial"
+          ],
+          "msg": "Field required"
+        },
+        {
+          "type": "missing",
+          "loc": [
+            "body",
+            "access_code"
+          ],
+          "msg": "Field required"
+        }
+      ]
+    }
+  ]
+]

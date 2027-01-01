@@ -1,0 +1,29 @@
+---
+source: tests/writing.rs
+expression: said
+---
+["body","notifications"] "list_type" "Input should be a valid list"
+
+["body","notifications"] "list_type" "Input should be a valid list"
+
+["body","notifications"] "list_type" "Input should be a valid list"
+
+["body","notifications",0] "model_attributes_type" "Input should be a valid dictionary or object to extract fields from"
+["body","notifications",2] "model_attributes_type" "Input should be a valid dictionary or object to extract fields from"
+["body","notifications",3] "model_attributes_type" "Input should be a valid dictionary or object to extract fields from"
+
+["body","notifications",0,"kind"] "missing" "Field required"
+["body","notifications",0,"channel"] "missing" "Field required"
+["body","notifications",0,"on"] "missing" "Field required"
+["body","notifications",2,"kind"] "enum" "Input should be 'new_request', 'request_update', 'new_photo', 'low_stock', 'suggestion', 'nearly_out', 'almost_gone' or 'backup_failed'"
+["body","notifications",2,"channel"] "enum" "Input should be 'email' or 'phone'"
+["body","notifications",2,"on"] "bool_parsing" "Input should be a valid boolean, unable to interpret input"
+["body","notifications",2,"q"] "extra_forbidden" "Extra inputs are not permitted"
+
+["body","notifications",0,"kind"] "enum" "Input should be 'new_request', 'request_update', 'new_photo', 'low_stock', 'suggestion', 'nearly_out', 'almost_gone' or 'backup_failed'"
+["body","notifications",0,"channel"] "enum" "Input should be 'email' or 'phone'"
+["body","notifications",0,"on"] "bool_type" "Input should be a valid boolean"
+
+["body","notifications"] "too_long" "List should have at most 64 items after validation, not 65"
+
+["body","notifications"] "too_long" "List should have at most 64 items after validation, not 70"

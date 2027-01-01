@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM possible_duplicate_candidate WHERE product_id = ? RETURNING duplicate_id",
+  "describe": {
+    "columns": [
+      {
+        "name": "duplicate_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "possible_duplicate_candidate",
+            "name": "duplicate_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "99247a9a1d1261381d0ccfea334cf2a1a7f165fd7d706e685121ae5277e993ad"
+}

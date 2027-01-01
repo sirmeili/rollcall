@@ -1,0 +1,120 @@
+---
+source: tests/scans.rs
+expression: said
+---
+{"tag_uid":"XYZ"}
+422 [{"type":"string_pattern_mismatch","loc":["body","tag_uid"],"msg":"String should match pattern '^[0-9A-Fa-f]{8}$'"}]
+
+{"tag_uid":"A1B2C3D4E5"}
+422 [{"type":"string_pattern_mismatch","loc":["body","tag_uid"],"msg":"String should match pattern '^[0-9A-Fa-f]{8}$'"}]
+
+{"tag_uid":"A1B2C3D4\n"}
+422 [{"type":"string_pattern_mismatch","loc":["body","tag_uid"],"msg":"String should match pattern '^[0-9A-Fa-f]{8}$'"}]
+
+{"tag_uid":12345678}
+422 [{"type":"string_type","loc":["body","tag_uid"],"msg":"Input should be a valid string"}]
+
+{"tag_uid":null,"read_ok":null,"blocks":null}
+422 [{"type":"string_type","loc":["body","tag_uid"],"msg":"Input should be a valid string"},{"type":"list_type","loc":["body","blocks"],"msg":"Input should be a valid list"},{"type":"bool_type","loc":["body","read_ok"],"msg":"Input should be a valid boolean"}]
+
+(long)
+422 [{"type":"too_long","loc":["body","blocks"],"msg":"List should have at most 48 items after validation, not 49"}]
+
+{"blocks":["zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz","00000000000000000000000000000000","000000000000000000000000000000",5,null]}
+422 [{"type":"string_pattern_mismatch","loc":["body","blocks",0],"msg":"String should match pattern '^[0-9A-Fa-f]{32}$'"},{"type":"string_pattern_mismatch","loc":["body","blocks",2],"msg":"String should match pattern '^[0-9A-Fa-f]{32}$'"},{"type":"string_type","loc":["body","blocks",3],"msg":"Input should be a valid string"},{"type":"string_type","loc":["body","blocks",4],"msg":"Input should be a valid string"}]
+
+{"blocks":"00"}
+422 [{"type":"list_type","loc":["body","blocks"],"msg":"Input should be a valid list"}]
+
+{"action":"destroy"}
+422 [{"type":"enum","loc":["body","action"],"msg":"Input should be 'received', 'opened', 'empty' or 'lookup'"}]
+
+{"action":"RECEIVED"}
+422 [{"type":"enum","loc":["body","action"],"msg":"Input should be 'received', 'opened', 'empty' or 'lookup'"}]
+
+{"event_id":"not-a-uuid"}
+422 [{"type":"uuid_parsing","loc":["body","event_id"],"msg":"Input should be a valid UUID, invalid character: found `n` at 0"}]
+
+{"event_id":5}
+422 [{"type":"uuid_type","loc":["body","event_id"],"msg":"UUID input should be a string, bytes or UUID object"}]
+
+{"event_id":""}
+422 [{"type":"uuid_parsing","loc":["body","event_id"],"msg":"Input should be a valid UUID, invalid length: found 0"}]
+
+{"device_id":"Bad Id!"}
+422 [{"type":"string_pattern_mismatch","loc":["body","device_id"],"msg":"String should match pattern '^[a-z0-9][a-z0-9-]{0,63}$'"}]
+
+{"device_id":"-a"}
+422 [{"type":"string_pattern_mismatch","loc":["body","device_id"],"msg":"String should match pattern '^[a-z0-9][a-z0-9-]{0,63}$'"}]
+
+{"device_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+422 [{"type":"string_pattern_mismatch","loc":["body","device_id"],"msg":"String should match pattern '^[a-z0-9][a-z0-9-]{0,63}$'"}]
+
+{"device_id":""}
+422 [{"type":"string_pattern_mismatch","loc":["body","device_id"],"msg":"String should match pattern '^[a-z0-9][a-z0-9-]{0,63}$'"}]
+
+{"scanned_at":"2026-11-05T12:00:00"}
+422 [{"type":"timezone_aware","loc":["body","scanned_at"],"msg":"Input should have timezone info"}]
+
+{"scanned_at":"2026-11-05"}
+422 [{"type":"timezone_aware","loc":["body","scanned_at"],"msg":"Input should have timezone info"}]
+
+{"scanned_at":"yesterday"}
+422 [{"type":"datetime_from_date_parsing","loc":["body","scanned_at"],"msg":"Input should be a valid datetime or date, input is too short"}]
+
+{"scanned_at":"2026-13-05T12:00:00Z"}
+422 [{"type":"datetime_from_date_parsing","loc":["body","scanned_at"],"msg":"Input should be a valid datetime or date, month value is outside expected range of 1-12"}]
+
+{"scanned_at":"2026-11-05T25:00:00Z"}
+422 [{"type":"datetime_from_date_parsing","loc":["body","scanned_at"],"msg":"Input should be a valid datetime or date, unexpected extra characters at the end of the input"}]
+
+{"scanned_at":"2026-11-05T12:00:00+25:00"}
+422 [{"type":"datetime_from_date_parsing","loc":["body","scanned_at"],"msg":"Input should be a valid datetime or date, unexpected extra characters at the end of the input"}]
+
+{"scanned_at":"2026-11-05T12:00:00Z "}
+422 [{"type":"datetime_from_date_parsing","loc":["body","scanned_at"],"msg":"Input should be a valid datetime or date, unexpected extra characters at the end of the input"}]
+
+{"scanned_at":""}
+422 [{"type":"datetime_from_date_parsing","loc":["body","scanned_at"],"msg":"Input should be a valid datetime or date, input is too short"}]
+
+{"scanned_at":1793523600}
+200 taken
+
+{"scanned_at":1.5}
+200 taken
+
+{"scanned_at":true}
+422 [{"type":"datetime_type","loc":["body","scanned_at"],"msg":"Input should be a valid datetime"}]
+
+{"scanned_at":[]}
+422 [{"type":"datetime_type","loc":["body","scanned_at"],"msg":"Input should be a valid datetime"}]
+
+{"fw_version":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+422 [{"type":"string_too_long","loc":["body","fw_version"],"msg":"String should have at most 32 characters"}]
+
+{"fw_version":1}
+422 [{"type":"string_type","loc":["body","fw_version"],"msg":"Input should be a valid string"}]
+
+{"price_minor":-1}
+422 [{"type":"greater_than_equal","loc":["body","price_minor"],"msg":"Input should be greater than or equal to 0"}]
+
+{"price_minor":10000001}
+422 [{"type":"less_than_equal","loc":["body","price_minor"],"msg":"Input should be less than or equal to 10000000"}]
+
+{"price_minor":24.99}
+422 [{"type":"int_type","loc":["body","price_minor"],"msg":"Input should be a valid integer"}]
+
+{"price_minor":24.0}
+422 [{"type":"int_type","loc":["body","price_minor"],"msg":"Input should be a valid integer"}]
+
+{"price_minor":"2499"}
+422 [{"type":"int_type","loc":["body","price_minor"],"msg":"Input should be a valid integer"}]
+
+{"price_minor":true}
+422 [{"type":"int_type","loc":["body","price_minor"],"msg":"Input should be a valid integer"}]
+
+{"unexpected":"field","read_ok":"maybe","price_minor":[]}
+422 [{"type":"bool_parsing","loc":["body","read_ok"],"msg":"Input should be a valid boolean, unable to interpret input"},{"type":"int_type","loc":["body","price_minor"],"msg":"Input should be a valid integer"},{"type":"extra_forbidden","loc":["body","unexpected"],"msg":"Extra inputs are not permitted"}]
+
+{}
+422 {"detail":[{"type":"missing","loc":["body","event_id"],"msg":"Field required"},{"type":"missing","loc":["body","device_id"],"msg":"Field required"},{"type":"missing","loc":["body","action"],"msg":"Field required"},{"type":"missing","loc":["body","tag_uid"],"msg":"Field required"},{"type":"missing","loc":["body","blocks"],"msg":"Field required"},{"type":"missing","loc":["body","read_ok"],"msg":"Field required"}]}

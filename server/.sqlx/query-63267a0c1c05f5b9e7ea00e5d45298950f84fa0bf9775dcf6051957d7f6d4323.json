@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT print_job_id FROM request_print_job AS link\n         JOIN print_request ON print_request.id = link.request_id\n         WHERE collection_id IN (SELECT value FROM json_each(?)) ORDER BY link.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "print_job_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "request_print_job",
+            "name": "print_job_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "63267a0c1c05f5b9e7ea00e5d45298950f84fa0bf9775dcf6051957d7f6d4323"
+}

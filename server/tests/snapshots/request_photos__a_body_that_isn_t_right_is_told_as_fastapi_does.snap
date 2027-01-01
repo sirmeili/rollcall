@@ -1,0 +1,42 @@
+---
+source: tests/request_photos.rs
+expression: said
+---
+{}
+422 {"detail":[{"type":"missing","loc":["body","photo_ids"],"msg":"Field required"}]}
+
+[]
+422 {"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from"}]}
+
+{"photo_ids":[]}
+422 {"detail":[{"type":"too_short","loc":["body","photo_ids"],"msg":"List should have at least 1 item after validation, not 0"}]}
+
+{"photo_ids":null}
+422 {"detail":[{"type":"list_type","loc":["body","photo_ids"],"msg":"Input should be a valid list"}]}
+
+{"photo_ids":"x"}
+422 {"detail":[{"type":"list_type","loc":["body","photo_ids"],"msg":"Input should be a valid list"}]}
+
+{"photo_ids":["00000000-0000-4000-8000-000000000001","00000000-0000-4000-8000-000000000001","00000000-0000-4000-8000-000000000001","00000000-0000-4000-8000-000000000001","00000000-0000-4000-8000-000000000001"]}
+422 {"detail":[{"type":"too_long","loc":["body","photo_ids"],"msg":"List should have at most 4 items after validation, not 5"}]}
+
+{"photo_ids":["x",1,null]}
+422 {"detail":[{"type":"uuid_parsing","loc":["body","photo_ids",0],"msg":"Input should be a valid UUID, invalid character: found `x` at 0"},{"type":"uuid_type","loc":["body","photo_ids",1],"msg":"UUID input should be a string, bytes or UUID object"},{"type":"uuid_type","loc":["body","photo_ids",2],"msg":"UUID input should be a string, bytes or UUID object"}]}
+
+{"photo_ids":[],"other":1}
+422 {"detail":[{"type":"too_short","loc":["body","photo_ids"],"msg":"List should have at least 1 item after validation, not 0"},{"type":"extra_forbidden","loc":["body","other"],"msg":"Extra inputs are not permitted"}]}
+
+POST /x/photos
+422 {"detail":[{"type":"int_parsing","loc":["path","request_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"uuid_parsing","loc":["body","photo_ids",0],"msg":"Input should be a valid UUID, invalid character: found `x` at 0"}]}
+
+GET /x/photos/y
+422 {"detail":[{"type":"int_parsing","loc":["path","request_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"uuid_parsing","loc":["path","photo_id"],"msg":"Input should be a valid UUID, invalid character: found `y` at 0"}]}
+
+DELETE /x/photos/y
+422 {"detail":[{"type":"int_parsing","loc":["path","request_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"uuid_parsing","loc":["path","photo_id"],"msg":"Input should be a valid UUID, invalid character: found `y` at 0"}]}
+
+GET /1/photos/y
+422 {"detail":[{"type":"uuid_parsing","loc":["path","photo_id"],"msg":"Input should be a valid UUID, invalid character: found `y` at 0"}]}
+
+DELETE /1/photos/y
+422 {"detail":[{"type":"uuid_parsing","loc":["path","photo_id"],"msg":"Input should be a valid UUID, invalid character: found `y` at 0"}]}

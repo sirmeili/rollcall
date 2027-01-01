@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE push_endpoint\n             SET failures = failures + 1, failing_since = coalesce(failing_since, ?)\n             WHERE device_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "13d5c097c2e0b93bc42255fc50ac136cb6e1ac7dab8872e888d9d0af8a80c222"
+}

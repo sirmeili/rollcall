@@ -1,0 +1,30 @@
+---
+source: tests/devices.rs
+expression: said
+---
+{}
+422 {"detail":[{"type":"missing","loc":["body","id"],"msg":"Field required"},{"type":"missing","loc":["body","name"],"msg":"Field required"}]}
+
+{"id":"Has Spaces","name":""}
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","id"],"msg":"String should match pattern '^[a-z0-9][a-z0-9-]{0,63}$'"},{"type":"string_too_short","loc":["body","name"],"msg":"String should have at least 1 character"}]}
+
+{"id":"-a","name":1}
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","id"],"msg":"String should match pattern '^[a-z0-9][a-z0-9-]{0,63}$'"},{"type":"string_type","loc":["body","name"],"msg":"Input should be a valid string"}]}
+
+{"id":1,"name":null}
+422 {"detail":[{"type":"string_type","loc":["body","id"],"msg":"Input should be a valid string"},{"type":"string_type","loc":["body","name"],"msg":"Input should be a valid string"}]}
+
+{"id":"","name":"a","owner":"bob"}
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","id"],"msg":"String should match pattern '^[a-z0-9][a-z0-9-]{0,63}$'"},{"type":"extra_forbidden","loc":["body","owner"],"msg":"Extra inputs are not permitted"}]}
+
+{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","name":"a"}
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","id"],"msg":"String should match pattern '^[a-z0-9][a-z0-9-]{0,63}$'"}]}
+
+{"id":"a\n","name":"a"}
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","id"],"msg":"String should match pattern '^[a-z0-9][a-z0-9-]{0,63}$'"}]}
+
+(long)
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","id"],"msg":"String should match pattern '^[a-z0-9][a-z0-9-]{0,63}$'"},{"type":"string_too_long","loc":["body","name"],"msg":"String should have at most 100 characters"}]}
+
+{"id":"scanner-1","name":"Again"}
+409 {"detail":"a device with this id already exists"}

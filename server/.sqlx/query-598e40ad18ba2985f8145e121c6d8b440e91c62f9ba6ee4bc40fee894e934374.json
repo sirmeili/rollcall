@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\", spool_id AS \"spool!\", estimate_g, admin_g, applied_g\n           FROM print_job_slot\n           WHERE print_job_id = ? AND spool_id IS NOT NULL AND ams_g IS NULL\n           ORDER BY ams_index, tray_index",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "spool!",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "spool_id"
+          }
+        }
+      },
+      {
+        "name": "estimate_g",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "estimate_g"
+          }
+        }
+      },
+      {
+        "name": "admin_g",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "admin_g"
+          }
+        }
+      },
+      {
+        "name": "applied_g",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "applied_g"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "598e40ad18ba2985f8145e121c6d8b440e91c62f9ba6ee4bc40fee894e934374"
+}

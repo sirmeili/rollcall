@@ -1,0 +1,58 @@
+---
+source: tests/print_job_fixes.rs
+expression: said
+---
+  queued, progress null, short 0
+  holds 1: 1 300 g, 1: 2 101 g
+  shares 1: 100, 2: 34
+  taken -
+  jobs -
+  used -
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+
+  queued, progress {"finished":1,"failed":0,"job_count":3}, short 0
+  holds 1: 1 200 g, 1: 2 101 g
+  shares 1: 100, 2: 34
+  taken 1 took 100 of 1, 1 took 34 of 2
+  jobs 1 finished of 1/1
+  used 1 of spool 1: ams - estimate 134 by hand - applied 134
+  left 1: 166, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+
+  queued, progress {"finished":2,"failed":0,"job_count":3}, short 0
+  holds 1: 1 100 g, 1: 2 101 g
+  shares 1: 100, 2: 34
+  taken 1 took 100 of 1, 1 took 34 of 2, 2 took 100 of 1, 2 took 34 of 2
+  jobs 1 finished of 1/1, 2 finished of 1/1
+  used 1 of spool 1: ams - estimate 134 by hand - applied 134, 2 of spool 1: ams - estimate 134 by hand - applied 134
+  left 1: 32, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    job_linked by editor: null -> "2", P1S
+
+  done, progress {"finished":3,"failed":0,"job_count":3}, short null
+  holds 1: 1 0 g done, 1: 2 67 g done
+  shares 1: 100, 2: 34
+  taken 1 took 100 of 1, 1 took 34 of 2, 2 took 100 of 1, 2 took 34 of 2, 3 took 100 of 1, 3 took 34 of 2
+  jobs 1 finished of 1/1, 2 finished of 1/1, 3 finished of 1/1
+  used 1 of spool 1: ams - estimate 134 by hand - applied 134, 2 of spool 1: ams - estimate 134 by hand - applied 134, 3 of spool 1: ams - estimate 134 by hand - applied 134
+  left 1: 0, 2: 1000, 3: ?, 4: 0, 5: 500
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    job_linked by editor: null -> "1", P1S
+    job_linked by editor: null -> "2", P1S
+    job_linked by editor: null -> "3", P1S
+    status_changed by nobody automatically: "queued" -> "done"

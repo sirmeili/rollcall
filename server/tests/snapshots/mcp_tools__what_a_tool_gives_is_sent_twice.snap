@@ -1,0 +1,65 @@
+---
+source: tests/mcp_tools.rs
+expression: in_order(answer.json())
+---
+{
+  "id": 1,
+  "jsonrpc": "2.0",
+  "result": {
+    "content": [
+      {
+        "text": "[{\"product\": {\"id\": 3, \"display_name\": \"Cr\\u00e8me \\\"PETG\\\" \\ud83d\\ude00\", \"filament_type\": \"PETG\", \"color_rgba\": \"F3E0B8FF\", \"material_id\": \"GFG02\", \"variant_id\": \"G02-Y0\", \"low_stock_threshold\": 0, \"nearly_out_pct\": 15, \"almost_gone_pct\": 5, \"default_price_minor\": null, \"provisional\": false, \"from_ams\": false, \"from_catalog\": false, \"catalog_link\": {\"uuid\": \"cream\", \"name\": \"Cream\", \"line\": \"PETG HF\", \"hexes\": [\"F3E0B8\"], \"bambu_code\": \"33401\", \"how\": \"tag\", \"in_catalog\": true, \"linked_by\": null, \"linked_at\": null, \"was_line\": null, \"was_name\": null, \"tag_link_exists\": true}}, \"counts\": {\"sealed\": 0, \"open\": 0, \"empty\": 1, \"unknown\": 0}, \"low_stock\": false, \"open_spools\": [], \"available_g\": 0, \"available_unknown\": false, \"on_order\": 0}]",
+        "type": "text"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "result": [
+        {
+          "available_g": 0,
+          "available_unknown": false,
+          "counts": {
+            "empty": 1,
+            "open": 0,
+            "sealed": 0,
+            "unknown": 0
+          },
+          "low_stock": false,
+          "on_order": 0,
+          "open_spools": [],
+          "product": {
+            "almost_gone_pct": 5,
+            "catalog_link": {
+              "bambu_code": "33401",
+              "hexes": [
+                "F3E0B8"
+              ],
+              "how": "tag",
+              "in_catalog": true,
+              "line": "PETG HF",
+              "linked_at": null,
+              "linked_by": null,
+              "name": "Cream",
+              "tag_link_exists": true,
+              "uuid": "cream",
+              "was_line": null,
+              "was_name": null
+            },
+            "color_rgba": "F3E0B8FF",
+            "default_price_minor": null,
+            "display_name": "Crème \"PETG\" 😀",
+            "filament_type": "PETG",
+            "from_ams": false,
+            "from_catalog": false,
+            "id": 3,
+            "low_stock_threshold": 0,
+            "material_id": "GFG02",
+            "nearly_out_pct": 15,
+            "provisional": false,
+            "variant_id": "G02-Y0"
+          }
+        }
+      ]
+    }
+  }
+}

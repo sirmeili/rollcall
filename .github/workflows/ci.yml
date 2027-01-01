@@ -34,8 +34,13 @@ jobs:
         if: github.event_name == 'pull_request'
         with:
           filters: |
+            # Its tests check the image's compiler version, the settings' document and the tags
+            # that the web app decodes too.
             server:
               - "server/**"
+              - "docs/configuration.md"
+              - "web/src/test/tags.json"
+              - "Dockerfile"
               - ".github/workflows/ci.yml"
             web:
               - "web/**"
@@ -94,6 +99,8 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: uv run checklist_scope.py --check "$BASE" HEAD
 
+  # The server (server/README.md). rustup installs the compiler, rustfmt and clippy
+  # that rust-toolchain.toml pins.
   server:
     needs: changes
     if: needs.changes.outputs.server == 'true'
@@ -103,31 +110,39 @@ jobs:
         working-directory: server
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: Install the compiler
+        run: rustup toolchain install
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          python-version: "3.12"
-      - name: Install uv
-        run: pip install uv==0.13.5
-      - name: Install dependencies
-        run: uv sync --locked
-      - name: Lint
-        run: uv run ruff check .
+          path: |
+            ~/.cargo/registry
+            server/target
+          key: server-${{ hashFiles('server/Cargo.lock', 'server/rust-toolchain.toml') }}
+      # The versions in server/dev/Dockerfile.
+      - name: Install the tools
+        uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
+        with:
+          tool: cargo-nextest@0.9.154,cargo-llvm-cov@0.9.4,cargo-deny@0.22.3
+          fallback: none
+      # cargo-sqlx has no ready-made download for install-action, so it is compiled once and kept.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: sqlx
+        with:
+          path: ~/.cargo/bin/cargo-sqlx
+          key: cargo-sqlx-0.9.1
+      - name: Install sqlx's tool
+        if: steps.sqlx.outputs.cache-hit != 'true'
+        run: cargo install --locked sqlx-cli@0.9.1 --no-default-features --features sqlite
       - name: Check formatting
-        run: uv run ruff format --check .
-      - name: Start the fake printer's MQTT broker
-        run: |
-          sh fakeprinter/make-cert.sh
-          docker compose -f fakeprinter/compose.yaml up -d --wait
+        run: cargo fmt --check
+      - name: Lint
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Audit dependencies and licences
+        run: cargo deny --locked check
+      - name: Check the saved queries match the code and the migrations
+        run: sh dev/refresh-queries.sh --check
       - name: Run tests with coverage gate
-        run: uv run pytest
-        env:
-          RC_FAKE_BROKER: 127.0.0.1:8883
-          RC_HA_BROKER: 127.0.0.1:11883
-      - name: Audit dependencies
-        run: |
-          uv export --quiet --no-hashes --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
-          # Pillow's advisory is an approved exception (CODING_STANDARDS.md, Approved exceptions).
-          uv run pip-audit --disable-pip --no-deps --ignore-vuln CVE-2026-137940 -r "$RUNNER_TEMP/requirements.txt"
+        run: cargo llvm-cov nextest --locked --fail-under-lines 90
 
   web:
     needs: changes
@@ -156,8 +171,8 @@ jobs:
       - name: Build
         run: npm run build
 
-  # Runs when either side changes, once neither server nor web has failed (one of them may
-  # have been skipped).
+  # Runs when either side changes, once neither server nor web has failed (one may have been
+  # skipped).
   e2e:
     needs: [changes, server, web]
     if: ${{ !cancelled() && !failure() && needs.changes.outputs.e2e == 'true' }}
@@ -167,18 +182,20 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - name: Install uv
-        run: pip install uv==0.13.5
-      - name: Install server dependencies
-        run: uv sync --locked
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            server/target
+          key: server-e2e-${{ hashFiles('server/Cargo.lock', 'server/rust-toolchain.toml') }}
+      # Here rather than when Playwright starts the server, which waits only so long.
+      - name: Build the server
+        run: rustup toolchain install && cargo build --locked
         working-directory: server
       - name: Install web dependencies
         run: npm ci

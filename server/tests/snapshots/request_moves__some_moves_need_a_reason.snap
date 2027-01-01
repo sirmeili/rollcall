@@ -1,0 +1,34 @@
+---
+source: tests/request_moves.rs
+expression: said
+---
+1 submitted -> rejected ""
+  (422, "{\"problems\":{\"note\":\"Give a reason.\"}}")
+1 submitted -> rejected " \u{1f}\n"
+  (422, "{\"problems\":{\"note\":\"Give a reason.\"}}")
+1 submitted -> rejected "(long)"
+  (422, "{\"problems\":{\"note\":\"Keep it to 500 characters.\"}}")
+1 submitted -> rejected " Too big. "
+  noted "Too big."
+1 submitted -> cancelled ""
+  (422, "{\"problems\":{\"note\":\"Give a reason.\"}}")
+1 queued -> cancelled " "
+  (422, "{\"problems\":{\"note\":\"Give a reason.\"}}")
+1 failed -> cancelled ""
+  (422, "{\"problems\":{\"note\":\"Give a reason.\"}}")
+1 queued -> cancelled "Out of time"
+  noted "Out of time"
+1 queued -> printing ""
+  noted null
+1 queued -> printing "(long)"
+  (422, "{\"problems\":{\"note\":\"Keep it to 500 characters.\"}}")
+1 done -> picked_up "(long)"
+  noted 500 characters
+2 submitted -> rejected ""
+  (422, "{\"problems\":{\"note\":\"Give a reason.\"}}")
+2 submitted -> cancelled ""
+  noted null
+2 failed -> cancelled ""
+  noted null
+2 approved -> cancelled "Changed my mind"
+  noted "Changed my mind"

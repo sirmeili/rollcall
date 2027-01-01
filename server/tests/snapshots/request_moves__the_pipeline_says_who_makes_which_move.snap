@@ -1,0 +1,60 @@
+---
+source: tests/request_moves.rs
+expression: said
+---
+an Admin
+  submitted -> approved: queued
+  submitted -> rejected: 422 {"problems":{"note":"Give a reason."}}
+  submitted -> cancelled: 422 {"problems":{"note":"Give a reason."}}
+  approved -> waiting_on_filament: waiting_on_filament
+  approved -> queued: queued
+  approved -> cancelled: 422 {"problems":{"note":"Give a reason."}}
+  waiting_on_filament -> queued: queued
+  waiting_on_filament -> cancelled: 422 {"problems":{"note":"Give a reason."}}
+  queued -> printing: printing
+  queued -> cancelled: 422 {"problems":{"note":"Give a reason."}}
+  printing -> done: done
+  printing -> failed: failed
+  done -> picked_up: picked_up
+  failed -> queued: queued
+  failed -> cancelled: 422 {"problems":{"note":"Give a reason."}}
+an Editor
+  queued -> printing: printing
+  printing -> done: done
+  printing -> failed: failed
+  done -> picked_up: picked_up
+  failed -> queued: queued
+  failed -> cancelled: 422 {"problems":{"note":"Give a reason."}}
+the requester
+  submitted -> cancelled: cancelled
+  approved -> cancelled: cancelled
+  waiting_on_filament -> cancelled: cancelled
+  queued -> cancelled: cancelled
+  done -> picked_up: picked_up
+an Admin who asked for it
+  submitted -> approved: queued
+  submitted -> rejected: 422 {"problems":{"note":"Give a reason."}}
+  submitted -> cancelled: cancelled
+  approved -> waiting_on_filament: waiting_on_filament
+  approved -> queued: queued
+  approved -> cancelled: cancelled
+  waiting_on_filament -> queued: queued
+  waiting_on_filament -> cancelled: cancelled
+  queued -> printing: printing
+  queued -> cancelled: cancelled
+  printing -> done: done
+  printing -> failed: failed
+  done -> picked_up: picked_up
+  failed -> queued: queued
+  failed -> cancelled: cancelled
+an Editor who asked for it
+  submitted -> cancelled: cancelled
+  approved -> cancelled: cancelled
+  waiting_on_filament -> cancelled: cancelled
+  queued -> printing: printing
+  queued -> cancelled: cancelled
+  printing -> done: done
+  printing -> failed: failed
+  done -> picked_up: picked_up
+  failed -> queued: queued
+  failed -> cancelled: cancelled

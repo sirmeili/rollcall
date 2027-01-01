@@ -1,0 +1,25 @@
+# cargo-deny: known advisories, licences, and where crates come from (README.md).
+
+[graph]
+targets = ["x86_64-unknown-linux-gnu"]
+
+[advisories]
+# An advisory is ignored only as an approved exception (CODING_STANDARDS.md, Approved exceptions).
+ignore = []
+yanked = "deny"
+
+[licenses]
+# All permissive.
+allow = ["Apache-2.0", "BSD-3-Clause", "MIT", "Unicode-3.0", "Zlib"]
+
+[licenses.private]
+# RollCall's own crate.
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

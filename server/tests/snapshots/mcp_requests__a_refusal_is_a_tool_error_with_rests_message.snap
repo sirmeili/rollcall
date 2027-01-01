@@ -1,0 +1,39 @@
+---
+source: tests/mcp_requests.rs
+expression: said
+---
+no such request (404)
+no such request
+
+no such request (404)
+no such request
+
+a closed status can't be filtered on (422)
+{"problems": {"status": "Filter by open statuses only."}}
+
+a move that only Admins make (403)
+You can't move this request to that status.
+
+a move without its reason (422)
+{"problems": {"note": "Give a reason."}}
+
+a move from a status that it has left (409)
+This request has changed. Reload to see it.
+
+a move that there isn't (403)
+You can't move this request to that status.
+
+an approval without grams (422)
+{"problems": {"grams.2": "Give the grams for this filament."}}
+
+more than the spool has (422)
+{"problems": {"grams": "This spool has about 100 g available."}}
+
+no such choice (404)
+no such filament choice
+
+no such hold (404)
+no such hold
+
+a hold of an approved request, which only Admins change (403)
+Editors change holds only while a request is Waiting on Filament or Queued.

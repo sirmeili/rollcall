@@ -1,40 +1,22 @@
 # Mutation testing
 
-One tool per area, for local runs only (no CI). Each is installed with the area's own dependencies, so the area's usual install is all a fresh checkout needs. Commit before running: two of the tools change source files while they run.
+One tool per area, for local runs only (no CI). Each but cargo-mutants is installed with the area's own dependencies, so the area's usual install is all a fresh checkout needs. Commit before running: two of the tools change source files while they run.
 
-## server/: cosmic-ray
+## server/: cargo-mutants
 
-Tool: cosmic-ray 8.9.0 (uv dev dependency), configured in `server/cosmic-ray.toml`. Run from `server/`.
+Tool: cargo-mutants 27.1.0 (`cargo install --locked cargo-mutants@27.1.0`; it is in the tools image for Windows, see `server/README.md`). Run from `server/`.
 
-- One file or folder: write a one-off config, then initialise, run and report it. `cr-*.toml` and `cr-*.sqlite` are git-ignored.
-
-  ```sh
-  cat > cr-run.toml <<'EOF'
-  [cosmic-ray]
-  module-path = ["src/rollcall/<path>.py"]
-  timeout = 120.0
-  excluded-modules = []
-  test-command = "uv run pytest -x -q --no-cov -p no:cacheprovider <test files>"
-
-  [cosmic-ray.distributor]
-  name = "local"
-  EOF
-  uv run cosmic-ray init cr-run.toml cr-run.sqlite
-  uv run cosmic-ray baseline cr-run.toml
-  uv run cosmic-ray exec cr-run.toml cr-run.sqlite
-  uv run cr-report cr-run.sqlite
-  ```
-
-- Changed files: the same, with each changed module in the `module-path` list and the tests of all of them in `test-command`.
-- Whole codebase: `uv run cosmic-ray init cosmic-ray.toml cr-all.sqlite`, then `exec` and `cr-report` as above. It is not practical (see Cost).
-- Survivors: `uv run cr-report cr-run.sqlite --surviving-only --show-diff` lists each survived mutant with its diff. `uv run cr-report cr-run.sqlite` ends with the totals.
-- Killed by: no field. `uv run cr-report cr-run.sqlite --show-output` shows each mutant's pytest output, and with `-x` its `FAILED` line names the first test that failed. A collection `ERROR` there means the mutant broke the import, not an assertion.
-- Worktree prep: `uv sync`
-- Cost: net.py was 71 mutants at ~2.9 s each, so ~3.5 min, run one at a time (the `local` distributor runs serially). The whole package is 18,340 mutants, and the full suite takes ~14 min, so a whole run would take weeks. Always give `test-command` the tests of the code you mutate.
-- In place: yes. Each mutant is written to the source file and undone after its test run. An interrupted run can leave a mutant behind: check `git status` and `git restore src` after one.
+- One file: `cargo mutants --in-place --file src/<path>.rs --test-tool nextest -- --locked --lib --test <test file>`. Add `--re <function>` for the mutants of one function, which is usually all there is time for.
+- Changed files: `git diff main... -- src > /tmp/changes.diff`, then `cargo mutants --in-place --in-diff /tmp/changes.diff` with the same options and the tests of all of them.
+- Whole codebase: `cargo mutants --in-place --test-tool nextest -- --locked`. It is not practical (see Cost).
+- Survivors: `mutants.out/missed.txt` lists them, and `mutants.out/diff/` has each one's diff. `mutants.out/` is git-ignored.
+- Killed by: no field. `mutants.out/log/` has each mutant's test output, where nextest names the tests that failed.
+- Worktree prep: none
+- Cost: colors.rs is 259 mutants at about 2 minutes each, measured in the container on Windows with other work running, so a whole run of that one file would take about 9 hours. Nearly all of it is compiling.
+- In place: yes (`--in-place`). Each mutant is written to the source file and undone after its test run. An interrupted run leaves a mutant behind: check `git status` and `git restore src` after one.
 - Gotchas:
-  - `--no-cov` must stay in `test-command`. Without it, `pyproject.toml`'s 90% coverage gate fails every narrow run, and every mutant shows as killed.
-  - Run `baseline` first: it fails when the tests fail without any mutation, and then every mutant would show as killed.
+  - `--in-place` must stay. Without it, cargo-mutants tests a copy of `server/` alone, and some tests read files outside it (`web/src/test/tags.json`, `docs/`).
+  - Each mutant compiles the crate again. Give it the tests of the code you mutate, after `--`.
 
 ## web/: Stryker
 

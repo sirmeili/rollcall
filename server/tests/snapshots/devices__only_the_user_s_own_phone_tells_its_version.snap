@@ -1,0 +1,12 @@
+---
+source: tests/devices.rs
+expression: said
+---
+{}
+422 {"detail":[{"type":"missing","loc":["body","app_version"],"msg":"Field required"}]}
+
+{"app_version":""}
+422 {"detail":[{"type":"string_too_short","loc":["body","app_version"],"msg":"String should have at least 1 character"}]}
+
+{"app_version":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","x":1}
+422 {"detail":[{"type":"string_too_long","loc":["body","app_version"],"msg":"String should have at most 32 characters"},{"type":"extra_forbidden","loc":["body","x"],"msg":"Extra inputs are not permitted"}]}

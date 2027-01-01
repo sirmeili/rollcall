@@ -7,14 +7,14 @@ export default defineConfig({
   plugins: [
     sveltekit({
       // A single-page app: pages render in the browser, and the server answers unknown
-      // paths with index.html (see server/src/rollcall/webapp.py).
+      // paths with index.html (see server/src/web_app/).
       adapter: adapter({ fallback: "index.html", strict: true }),
       output: { bundleStrategy: "single" },
     }),
     svelteTesting(),
   ],
   server: {
-    // `npm run dev` talks to a local server started with uvicorn on port 8000.
+    // `npm run dev` talks to a local server on port 8000 (README.md, Live reload).
     proxy: { "/api": "http://localhost:8000" },
   },
   test: {

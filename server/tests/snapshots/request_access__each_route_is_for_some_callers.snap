@@ -1,0 +1,208 @@
+---
+source: tests/request_access.rs
+expression: said
+---
+GET 
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 requires Requester or the editor role
+  the requester: 200
+  another Requester: 200
+  an Editor: 200
+  an Admin: 200
+  a scanner: 403 requires Requester or the editor role
+  a Viewer's token: 403 requires Requester or the editor role
+  an Editor's token: 200
+  an Admin's token: 200
+  ADMIN_TOKEN: 200
+GET /count
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 requires the editor role
+  the requester: 403 requires the editor role
+  another Requester: 403 requires the editor role
+  an Editor: 200
+  an Admin: 200
+  a scanner: 403 scanners cannot use this endpoint
+  a Viewer's token: 403 requires the editor role
+  an Editor's token: 200
+  an Admin's token: 200
+  ADMIN_TOKEN: 200
+POST 
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 You can no longer submit or edit print requests.
+  the requester: 422 (fields)
+  another Requester: 422 (fields)
+  an Editor: 403 You can no longer submit or edit print requests.
+  an Admin: 403 You can no longer submit or edit print requests.
+  a scanner: 403 You can no longer submit or edit print requests.
+  a Viewer's token: 403 You can no longer submit or edit print requests.
+  an Editor's token: 403 You can no longer submit or edit print requests.
+  an Admin's token: 403 You can no longer submit or edit print requests.
+  ADMIN_TOKEN: 403 You can no longer submit or edit print requests.
+GET /1
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 requires Requester or the editor role
+  the requester: 200
+  another Requester: 404 no such request
+  an Editor: 200
+  an Admin: 200
+  a scanner: 403 requires Requester or the editor role
+  a Viewer's token: 403 requires Requester or the editor role
+  an Editor's token: 200
+  an Admin's token: 200
+  ADMIN_TOKEN: 200
+PATCH /1
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 requires Requester or the editor role
+  the requester: 422 (fields)
+  another Requester: 422 (fields)
+  an Editor: 422 (fields)
+  an Admin: 422 (fields)
+  a scanner: 403 requires Requester or the editor role
+  a Viewer's token: 403 requires Requester or the editor role
+  an Editor's token: 403 You can no longer submit or edit print requests.
+  an Admin's token: 403 You can no longer submit or edit print requests.
+  ADMIN_TOKEN: 403 You can no longer submit or edit print requests.
+POST /1/priority
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 requires the editor role
+  the requester: 403 requires the editor role
+  another Requester: 403 requires the editor role
+  an Editor: 422 (fields)
+  an Admin: 422 (fields)
+  a scanner: 403 scanners cannot use this endpoint
+  a Viewer's token: 403 requires the editor role
+  an Editor's token: 422 (fields)
+  an Admin's token: 422 (fields)
+  ADMIN_TOKEN: 422 (fields)
+POST /1/moves
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 requires Requester or the editor role
+  the requester: 422 (fields)
+  another Requester: 422 (fields)
+  an Editor: 422 (fields)
+  an Admin: 422 (fields)
+  a scanner: 403 requires Requester or the editor role
+  a Viewer's token: 403 requires Requester or the editor role
+  an Editor's token: 422 (fields)
+  an Admin's token: 422 (fields)
+  ADMIN_TOKEN: 422 (fields)
+POST /1/next-to-print
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  the requester: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  another Requester: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Editor: 422 (fields)
+  an Admin: 422 (fields)
+  a scanner: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  a Viewer's token: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Editor's token: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Admin's token: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  ADMIN_TOKEN: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+PUT /1/job-count
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  the requester: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  another Requester: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Editor: 422 (fields)
+  an Admin: 422 (fields)
+  a scanner: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  a Viewer's token: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Editor's token: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Admin's token: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  ADMIN_TOKEN: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+PUT /1/choices/1/grams
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Only an Editor or Admin changes holds.
+  the requester: 403 Only an Editor or Admin changes holds.
+  another Requester: 403 Only an Editor or Admin changes holds.
+  an Editor: 422 (fields)
+  an Admin: 422 (fields)
+  a scanner: 403 Only an Editor or Admin changes holds.
+  a Viewer's token: 403 Only an Editor or Admin changes holds.
+  an Editor's token: 422 (fields)
+  an Admin's token: 422 (fields)
+  ADMIN_TOKEN: 403 Only an Editor or Admin changes holds.
+POST /1/choices/1/holds
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Only an Editor or Admin changes holds.
+  the requester: 403 Only an Editor or Admin changes holds.
+  another Requester: 403 Only an Editor or Admin changes holds.
+  an Editor: 422 (fields)
+  an Admin: 422 (fields)
+  a scanner: 403 Only an Editor or Admin changes holds.
+  a Viewer's token: 403 Only an Editor or Admin changes holds.
+  an Editor's token: 422 (fields)
+  an Admin's token: 422 (fields)
+  ADMIN_TOKEN: 403 Only an Editor or Admin changes holds.
+PUT /1/holds/1
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Only an Editor or Admin changes holds.
+  the requester: 403 Only an Editor or Admin changes holds.
+  another Requester: 403 Only an Editor or Admin changes holds.
+  an Editor: 422 (fields)
+  an Admin: 422 (fields)
+  a scanner: 403 Only an Editor or Admin changes holds.
+  a Viewer's token: 403 Only an Editor or Admin changes holds.
+  an Editor's token: 422 (fields)
+  an Admin's token: 422 (fields)
+  ADMIN_TOKEN: 403 Only an Editor or Admin changes holds.
+DELETE /1/holds/1
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Only an Editor or Admin changes holds.
+  the requester: 403 Only an Editor or Admin changes holds.
+  another Requester: 403 Only an Editor or Admin changes holds.
+  an Editor: 422 (fields)
+  an Admin: 422 (fields)
+  a scanner: 403 Only an Editor or Admin changes holds.
+  a Viewer's token: 403 Only an Editor or Admin changes holds.
+  an Editor's token: 422 (fields)
+  an Admin's token: 422 (fields)
+  ADMIN_TOKEN: 403 Only an Editor or Admin changes holds.
+POST /photo-uploads
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Only Editors and Admins add or remove photos.
+  the requester: 403 Only Editors and Admins add or remove photos.
+  another Requester: 403 Only Editors and Admins add or remove photos.
+  an Editor: 422 (fields)
+  an Admin: 422 (fields)
+  a scanner: 403 Only Editors and Admins add or remove photos.
+  a Viewer's token: 403 Only Editors and Admins add or remove photos.
+  an Editor's token: 403 Only Editors and Admins add or remove photos.
+  an Admin's token: 403 Only Editors and Admins add or remove photos.
+  ADMIN_TOKEN: 403 Only Editors and Admins add or remove photos.
+POST /1/photos
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Only Editors and Admins add or remove photos.
+  the requester: 403 Only Editors and Admins add or remove photos.
+  another Requester: 403 Only Editors and Admins add or remove photos.
+  an Editor: 422 (fields)
+  an Admin: 422 (fields)
+  a scanner: 403 Only Editors and Admins add or remove photos.
+  a Viewer's token: 403 Only Editors and Admins add or remove photos.
+  an Editor's token: 403 Only Editors and Admins add or remove photos.
+  an Admin's token: 403 Only Editors and Admins add or remove photos.
+  ADMIN_TOKEN: 403 Only Editors and Admins add or remove photos.
+GET /1/photos/00000000-0000-4000-8000-000000000001
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 requires Requester or the editor role
+  the requester: 404 no such photo
+  another Requester: 404 no such request
+  an Editor: 404 no such photo
+  an Admin: 404 no such photo
+  a scanner: 403 requires Requester or the editor role
+  a Viewer's token: 403 requires Requester or the editor role
+  an Editor's token: 404 no such photo
+  an Admin's token: 404 no such photo
+  ADMIN_TOKEN: 404 no such photo
+DELETE /1/photos/00000000-0000-4000-8000-000000000001
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Only Editors and Admins add or remove photos.
+  the requester: 403 Only Editors and Admins add or remove photos.
+  another Requester: 403 Only Editors and Admins add or remove photos.
+  an Editor: 404 no such photo
+  an Admin: 404 no such photo
+  a scanner: 403 Only Editors and Admins add or remove photos.
+  a Viewer's token: 403 Only Editors and Admins add or remove photos.
+  an Editor's token: 403 Only Editors and Admins add or remove photos.
+  an Admin's token: 403 Only Editors and Admins add or remove photos.
+  ADMIN_TOKEN: 403 Only Editors and Admins add or remove photos.

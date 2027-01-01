@@ -1,0 +1,35 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT count(*) AS \"jobs!: i64\",\n                  count(*) FILTER (WHERE result = 'finished') AS \"finished!: i64\",\n                  count(*) FILTER (WHERE result = 'failed') AS \"failed!: i64\"\n           FROM request_print_job JOIN print_job ON print_job.id = print_job_id\n           WHERE request_id = ? AND attempt = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "jobs!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "finished!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "failed!: i64",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "26f3ab8e8d2c7ab5cc61dd577441bcb29c5475f0300909e831b2a4cad78523bd"
+}

@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT max(id) FROM filament_choice WHERE request_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "max(id)",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "b7ae67de0b969879a40a849bafe3d47deea48f43eef444bef490a17c20c99f98"
+}

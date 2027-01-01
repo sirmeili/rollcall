@@ -1,0 +1,106 @@
+---
+source: tests/collections.rs
+expression: hers
+---
+{
+  "id": 1,
+  "name": "Rita's",
+  "description": "",
+  "owner": {
+    "id": 3,
+    "username": "rita"
+  },
+  "created_at": "<created_at>",
+  "last_activity": "<last_activity>",
+  "can_edit": true,
+  "can_change_owner": false,
+  "requests": [
+    {
+      "id": 3,
+      "title": "Empty",
+      "status": "submitted",
+      "requester": "rita",
+      "can_open": true,
+      "filament_cost": null
+    },
+    {
+      "id": 2,
+      "title": "Sam's lamp",
+      "status": "submitted",
+      "requester": "sam",
+      "can_open": false,
+      "filament_cost": null
+    },
+    {
+      "id": 1,
+      "title": "Lamp",
+      "status": "printing",
+      "requester": "rita",
+      "can_open": true,
+      "filament_cost": {
+        "known_minor": 300,
+        "unpriced_grams": 10,
+        "provisional": true
+      }
+    }
+  ],
+  "print_jobs": [
+    {
+      "id": 6,
+      "printer_name": "P1S",
+      "name": "Cable clip",
+      "started_at": "2026-11-05T06:00:00Z",
+      "ended_at": "2026-11-05T06:30:00Z",
+      "result": "finished",
+      "grams_used": {
+        "grams": 0,
+        "provisional": false
+      }
+    },
+    {
+      "id": 5,
+      "printer_name": "P1S",
+      "name": "Cable clip",
+      "started_at": "2026-11-05T05:00:00Z",
+      "ended_at": "2026-11-05T05:30:00Z",
+      "result": "failed",
+      "grams_used": {
+        "grams": 3,
+        "provisional": true
+      }
+    },
+    {
+      "id": 1,
+      "printer_name": "P1S",
+      "name": "Cable clip",
+      "started_at": "2026-11-05T01:00:00Z",
+      "ended_at": "2026-11-05T01:30:00Z",
+      "result": "failed",
+      "grams_used": {
+        "grams": 15,
+        "provisional": true
+      }
+    }
+  ],
+  "totals": {
+    "direct": {
+      "grams": 18,
+      "provisional": true,
+      "known_minor": 30,
+      "unpriced_jobs": 1
+    },
+    "requests": {
+      "grams": 160,
+      "provisional": true,
+      "known_minor": 300,
+      "unpriced_jobs": 1
+    },
+    "total": {
+      "grams": 178,
+      "provisional": true,
+      "known_minor": 330,
+      "unpriced_jobs": 2
+    }
+  },
+  "labels": []
+}

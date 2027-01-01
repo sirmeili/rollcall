@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO next_to_print (printer_id, request_id, printer_name, marked_at)\n             VALUES (?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "6b7996ef63c223b0a26078f30828a0b05b9d37e967e0273f0e78dba23dee8f0f"
+}

@@ -1,0 +1,50 @@
+---
+source: tests/request_notifications.rs
+expression: said
+---
+to admin@example.com
+New print request from rita: A <b>"big"</b> lamp & more
+---
+rita submitted a new print request: "A <b>"big"</b>
+ lamp & more".
+
+Priority: Urgent
+Needed by: 4 Dec 2199
+
+Open the request: https://rollcall.example.com/requests/1
+
+You can change these on your Account page.
+---
+<!doctype html><html><body><p>rita submitted a new print request: &quot;A &lt;b&gt;&quot;big&quot;&lt;/b&gt;
+ lamp &amp; more&quot;.</p><p><strong>Priority:</strong> Urgent<br><strong>Needed by:</strong> 4 Dec 2199</p><p><a href="https://rollcall.example.com/requests/1">Open the request</a></p><p>You can change these on your Account page.</p></body></html>
+
+
+to editor@example.com
+New print request from rita: A <b>"big"</b> lamp & more
+---
+rita submitted a new print request: "A <b>"big"</b>
+ lamp & more".
+
+Priority: Urgent
+Needed by: 4 Dec 2199
+
+Open the request: https://rollcall.example.com/requests/1
+
+You can change these on your Account page.
+---
+<!doctype html><html><body><p>rita submitted a new print request: &quot;A &lt;b&gt;&quot;big&quot;&lt;/b&gt;
+ lamp &amp; more&quot;.</p><p><strong>Priority:</strong> Urgent<br><strong>Needed by:</strong> 4 Dec 2199</p><p><a href="https://rollcall.example.com/requests/1">Open the request</a></p><p>You can change these on your Account page.</p></body></html>
+
+
+to editor@example.com
+New print request from admin: Lamp
+---
+admin submitted a new print request: "Lamp".
+
+Priority: No rush
+
+Open the request: https://rollcall.example.com/requests/2
+
+You can change these on your Account page.
+---
+<!doctype html><html><body><p>admin submitted a new print request: &quot;Lamp&quot;.</p><p><strong>Priority:</strong> No rush</p><p><a href="https://rollcall.example.com/requests/2">Open the request</a></p><p>You can change these on your Account page.</p></body></html>

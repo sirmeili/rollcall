@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO catalog_size (uuid, variant_uuid, filament_weight, refill,\n                 article_number, discontinued, purchase_links, moved_from)\n             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "738d67b55b6af6346b5a4923804df4b21e0d6b84f7941ae5a6ea70b720ae1653"
+}

@@ -1,0 +1,13 @@
+---
+source: tests/catalog_links.rs
+expression: said
+---
+usual: "var-black"
+two entries: null
+an entry twice: null
+two colors: null
+a color with two codes: null
+a color with its code twice: "var-black"
+another code: null
+another material: null
+usual again: "var-black"

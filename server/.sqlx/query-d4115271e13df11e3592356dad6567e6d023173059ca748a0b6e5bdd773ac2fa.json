@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO collection_print_job (print_job_id, collection_id, put_in_at)\n         VALUES (?1, ?2, ?3)\n         ON CONFLICT (print_job_id) DO UPDATE SET collection_id = ?2, put_in_at = ?3\n         WHERE collection_id <> ?2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "d4115271e13df11e3592356dad6567e6d023173059ca748a0b6e5bdd773ac2fa"
+}

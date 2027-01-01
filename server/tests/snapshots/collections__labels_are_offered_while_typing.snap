@@ -1,0 +1,32 @@
+---
+source: tests/collections.rs
+expression: said
+---
+rita, : ["/x","100% done","1000","a\\b","a_b","Garden","Gifts","Wine rack","Winnie"]
+the Editor, : ["/x","100% done","1000","a\\b","a_b","Garden","Gifts","Secret","Wine rack","WINNIE","Émile"]
+rita, wi: ["Wine rack","Winnie"]
+the Editor, wi: ["Wine rack","WINNIE"]
+rita,  G : ["Garden","Gifts"]
+the Editor,  G : ["Garden","Gifts"]
+rita, nnie: []
+the Editor, nnie: []
+rita, 100%25: ["100% done"]
+the Editor, 100%25: ["100% done"]
+rita, %25: []
+the Editor, %25: []
+rita, a_: ["a_b"]
+the Editor, a_: ["a_b"]
+rita, a%5C: ["a\\b"]
+the Editor, a%5C: ["a\\b"]
+rita, /: ["/x"]
+the Editor, /: ["/x"]
+rita, %C3%A9: []
+the Editor, %C3%A9: []
+rita, %C3%89: []
+the Editor, %C3%89: []
+all: ["/x","100% done","1000","a\\b","a_b","Garden","Gifts","Label 00","Label 01","Label 02","Label 03","Label 04","Label 05","Label 06","Label 07","Label 08","Label 09","Label 10","Label 11","Label 12"]
+200
+200 []
+
+201
+422 {"detail":[{"type":"string_too_long","loc":["query","prefix"],"msg":"String should have at most 200 characters"}]}

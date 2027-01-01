@@ -1,0 +1,26 @@
+---
+source: tests/suggestions.rs
+expression: said
+---
+suggestion 2: 2 of {"uuid":"jade","name":"Jade White","line":"PLA Basic","hexes":["FFFFFF"],"bambu_code":"10100"} by "viewer"
+suggestion 3: 3 of {"uuid":"jade","name":"Jade White","line":"PLA Basic","hexes":["FFFFFF"],"bambu_code":"10100"} by "viewer"
+"Black": 1
+  "suggestion_added" 1 by "editor"
+  "suggested" 1 by "viewer"
+
+suggestion 3: 3 of {"uuid":"jade","name":"Jade White","line":"PLA Basic","hexes":["FFFFFF"],"bambu_code":"10100"} by "viewer"
+"Jade White PLA Basic": 2
+  "suggestion_added" 2 by "editor"
+  "suggested" 2 by "viewer"
+"Black": 1
+  "suggestion_added" 1 by "editor"
+  "suggested" 1 by "viewer"
+
+"Jade White PLA Basic": 5
+  "suggestion_added" 3 by "editor"
+  "suggestion_added" 2 by "editor"
+  "suggested" 3 by "viewer"
+  "suggested" 2 by "viewer"
+"Black": 1
+  "suggestion_added" 1 by "editor"
+  "suggested" 1 by "viewer"

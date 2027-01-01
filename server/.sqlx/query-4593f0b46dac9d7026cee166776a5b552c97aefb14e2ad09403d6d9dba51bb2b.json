@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE spool SET almost_gone_notified_at = ?, nearly_out_notified_at = ?\n                         WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "4593f0b46dac9d7026cee166776a5b552c97aefb14e2ad09403d6d9dba51bb2b"
+}

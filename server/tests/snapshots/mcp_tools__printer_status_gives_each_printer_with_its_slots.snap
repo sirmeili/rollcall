@@ -1,0 +1,77 @@
+---
+source: tests/mcp_tools.rs
+expression: found
+---
+[
+  {
+    "id": 1,
+    "name": "P1S",
+    "connection": "not_configured",
+    "online": true,
+    "last_report_at": "<a minute ago>",
+    "current_job": null,
+    "slots": [
+      {
+        "ams_index": 0,
+        "tray_index": 0,
+        "filament_type": "PLA",
+        "color_rgba": "000000FF",
+        "remaining_pct": 78,
+        "spool": {
+          "id": 1,
+          "state": "open",
+          "product": {
+            "id": 1,
+            "display_name": "Black PLA Basic",
+            "filament_type": "PLA",
+            "color_rgba": "000000FF",
+            "material_id": "GFA00",
+            "variant_id": "A00-K0",
+            "low_stock_threshold": 0,
+            "nearly_out_pct": 15,
+            "almost_gone_pct": 5,
+            "default_price_minor": 2000,
+            "provisional": false,
+            "from_ams": false,
+            "from_catalog": false,
+            "catalog_link": {
+              "uuid": "black",
+              "name": "Black",
+              "line": "PLA Basic",
+              "hexes": [
+                "000000"
+              ],
+              "bambu_code": "10101",
+              "how": "tag",
+              "in_catalog": true,
+              "linked_by": null,
+              "linked_at": null,
+              "was_line": null,
+              "was_name": null,
+              "tag_link_exists": true
+            }
+          }
+        },
+        "updated_at": "2026-11-03T08:00:00Z"
+      },
+      {
+        "ams_index": 0,
+        "tray_index": 1,
+        "filament_type": null,
+        "color_rgba": null,
+        "remaining_pct": null,
+        "spool": null,
+        "updated_at": "2026-11-03T08:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "X1",
+    "connection": "not_configured",
+    "online": false,
+    "last_report_at": null,
+    "current_job": null,
+    "slots": []
+  }
+]

@@ -1,0 +1,268 @@
+---
+source: tests/request_detail.rs
+expression: seen
+---
+{
+  "id": 1,
+  "title": "Lamp",
+  "notes": "Look in my folder",
+  "quantity": 1,
+  "needed_by": null,
+  "priority": "normal",
+  "link": null,
+  "status": "submitted",
+  "requester": {
+    "id": 3,
+    "username": "rita"
+  },
+  "file": null,
+  "model_details": null,
+  "photos": [],
+  "choices": [
+    {
+      "id": 1,
+      "kind": "product",
+      "note": "for the foot",
+      "name": "Shop red",
+      "hexes": [
+        "C12E1F"
+      ],
+      "material": "PLA",
+      "product_id": 2,
+      "sealed": 0,
+      "open": 1,
+      "catalog_color": null,
+      "color_name": null,
+      "line": null,
+      "bambu_code": null,
+      "in_catalog": true,
+      "multi_color": false,
+      "similar": [],
+      "model_filament": null,
+      "held": null,
+      "grams": null,
+      "short_g": null,
+      "holds": null,
+      "available_g": null,
+      "shopping": null
+    },
+    {
+      "id": 2,
+      "kind": "catalog_color",
+      "note": "",
+      "name": "Black PLA Basic",
+      "hexes": [
+        "000000"
+      ],
+      "material": "PLA",
+      "product_id": null,
+      "sealed": null,
+      "open": null,
+      "catalog_color": "black",
+      "color_name": "Black",
+      "line": "PLA Basic",
+      "bambu_code": "10101",
+      "in_catalog": true,
+      "multi_color": false,
+      "similar": [
+        {
+          "product_id": 4,
+          "name": "Almost black",
+          "hex": "020202",
+          "material": "PETG",
+          "delta_e": 0.3,
+          "sealed": 1,
+          "open": 0,
+          "different_material": true
+        }
+      ],
+      "model_filament": null,
+      "held": null,
+      "grams": null,
+      "short_g": null,
+      "holds": null,
+      "available_g": null,
+      "shopping": null
+    },
+    {
+      "id": 3,
+      "kind": "catalog_color",
+      "note": "",
+      "name": "Arctic Whisper PLA Basic",
+      "hexes": [
+        "9CDBD9",
+        "FFFFFF"
+      ],
+      "material": "PLA",
+      "product_id": null,
+      "sealed": null,
+      "open": null,
+      "catalog_color": "whisper",
+      "color_name": "Arctic Whisper",
+      "line": "PLA Basic",
+      "bambu_code": null,
+      "in_catalog": true,
+      "multi_color": true,
+      "similar": [],
+      "model_filament": null,
+      "held": null,
+      "grams": null,
+      "short_g": null,
+      "holds": null,
+      "available_g": null,
+      "shopping": null
+    },
+    {
+      "id": 4,
+      "kind": "catalog_color",
+      "note": "",
+      "name": "Red PLA Basic",
+      "hexes": [
+        "C12E1F"
+      ],
+      "material": "PLA",
+      "product_id": null,
+      "sealed": null,
+      "open": null,
+      "catalog_color": "red",
+      "color_name": "Red",
+      "line": "PLA Basic",
+      "bambu_code": null,
+      "in_catalog": true,
+      "multi_color": false,
+      "similar": [
+        {
+          "product_id": 2,
+          "name": "Shop red",
+          "hex": "C12E1F",
+          "material": "PLA",
+          "delta_e": 0.0,
+          "sealed": 0,
+          "open": 1,
+          "different_material": false
+        }
+      ],
+      "model_filament": null,
+      "held": null,
+      "grams": null,
+      "short_g": null,
+      "holds": null,
+      "available_g": null,
+      "shopping": null
+    },
+    {
+      "id": 5,
+      "kind": "catalog_color",
+      "note": "",
+      "name": "Red PLA Basic",
+      "hexes": [
+        "C12E1F"
+      ],
+      "material": "PLA",
+      "product_id": null,
+      "sealed": null,
+      "open": null,
+      "catalog_color": "red",
+      "color_name": "Red",
+      "line": "PLA Basic",
+      "bambu_code": null,
+      "in_catalog": true,
+      "multi_color": false,
+      "similar": [
+        {
+          "product_id": 2,
+          "name": "Shop red",
+          "hex": "C12E1F",
+          "material": "PLA",
+          "delta_e": 0.0,
+          "sealed": 0,
+          "open": 1,
+          "different_material": false
+        }
+      ],
+      "model_filament": null,
+      "held": null,
+      "grams": null,
+      "short_g": null,
+      "holds": null,
+      "available_g": null,
+      "shopping": null
+    },
+    {
+      "id": 6,
+      "kind": "catalog_color",
+      "note": "",
+      "name": "Cream PETG HF",
+      "hexes": [
+        "F3E0B8",
+        "000000"
+      ],
+      "material": null,
+      "product_id": null,
+      "sealed": null,
+      "open": null,
+      "catalog_color": "cream",
+      "color_name": "Cream",
+      "line": "PETG HF",
+      "bambu_code": null,
+      "in_catalog": false,
+      "multi_color": true,
+      "similar": [],
+      "model_filament": null,
+      "held": null,
+      "grams": null,
+      "short_g": null,
+      "holds": null,
+      "available_g": null,
+      "shopping": null
+    }
+  ],
+  "history": [
+    {
+      "kind": "submitted",
+      "username": "rita",
+      "token_name": null,
+      "at": "<at>",
+      "fields": null,
+      "from_value": null,
+      "to_value": null,
+      "note": null,
+      "automatic": false,
+      "printer_name": null,
+      "from_collection": null,
+      "to_collection": null
+    }
+  ],
+  "created_at": "<created_at>",
+  "updated_at": "<updated_at>",
+  "can_edit": true,
+  "can_change_priority": false,
+  "can_change_photos": false,
+  "can_change_holds": false,
+  "moves": [
+    {
+      "to_status": "cancelled",
+      "reason_required": false,
+      "photos": false
+    }
+  ],
+  "attempt": 1,
+  "store_address": "https://us.store.bambulab.com",
+  "job_count": 1,
+  "progress": null,
+  "print_jobs": [
+    {
+      "attempt": 1,
+      "jobs": []
+    }
+  ],
+  "filament_cost": null,
+  "next_to_print": [],
+  "can_mark_next_to_print": false,
+  "can_change_job_count": false,
+  "can_link_print_job": false,
+  "can_fix_print_jobs": false,
+  "can_correct_usage": false,
+  "collection": null,
+  "can_change_collection": true
+}

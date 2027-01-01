@@ -1,0 +1,33 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT role AS \"role: Role\", disabled_at IS NOT NULL AS \"disabled: bool\"\n           FROM user WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "role: Role",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "name": "disabled: bool",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "bd5486920a17c695f507e7d5d9f240eefd216bfcb364cb6e4e37b11bfa2ced61"
+}

@@ -1,0 +1,16 @@
+---
+source: tests/home_assistant.rs
+expression: data(&event)
+---
+{
+  "type": "rollcall_low_stock",
+  "data": {
+    "product_id": 1,
+    "product": "Orange PETG \"Ü\"",
+    "filament_type": "PETG",
+    "color": "#FF8000",
+    "sealed": 2,
+    "threshold": 2,
+    "on_order": 1
+  }
+}

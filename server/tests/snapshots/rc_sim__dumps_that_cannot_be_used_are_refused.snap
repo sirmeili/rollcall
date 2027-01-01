@@ -1,0 +1,15 @@
+---
+source: tests/rc_sim.rs
+expression: ran.summary()
+---
+exit code 1
+--- stdout
+--- stderr
+two.zip: must contain exactly one tag dump, found 2
+none.zip: must contain exactly one tag dump, found 0
+big.zip: the dump inside must be a 1024-byte tag image
+0.bin: must be a 1024-byte tag image
+1023.bin: must be a 1024-byte tag image
+1025.bin: must be a 1024-byte tag image
+4096.bin: must be a 1024-byte tag image
+missing.bin: not a file

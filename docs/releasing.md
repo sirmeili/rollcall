@@ -93,7 +93,7 @@ In Portainer:
 
 1. **Stack.** Stacks › Add stack, named `rollcall-candidate`, Web editor, and paste `deploy/candidate/compose.yaml`. The registry set up for the live stack ([docs/deploy.md, With Portainer instead](deploy.md#with-portainer-instead)) serves it too.
 2. **Settings.** Under Environment variables, load a filled-in copy of `deploy/candidate/.env.example`:
-   - `SETTINGS_KEY`: the live server's, from the live stack's Environment variables, or, if the live server has none, the contents of its `/data/settings.key` (Containers › rollcall › Console, `cat /data/settings.key`). The restored Firebase settings, the Cloudflare Access service token and the salt can then be read, so notifications and away-from-home steps work on a test phone. Keep it as private as the live one.
+   - `SETTINGS_KEY`: the live server's, from the live stack's Environment variables, or, if the live server has none, the contents of its `/data/settings.key` (on the Docker host, `docker run --rm -v rollcall-data:/data:ro busybox:1.37 cat /data/settings.key`). The restored Firebase settings, the Cloudflare Access service token and the salt can then be read, so notifications and away-from-home steps work on a test phone. Keep it as private as the live one.
    - `TRUSTED_NETWORKS` and `TZ` as on the live server, and `COOKIE_SECURE` and `FORWARDED_ALLOW_IPS` as in step 4.
    - `ROLLCALL_TAG`, `CANDIDATE_TAG` and `RESTORE=1` as for the first release candidate's restore ([Testing a release candidate](#testing-a-release-candidate), step 3). The stack can't start without both tags, so deploying it is that first restore.
 3. **The live backups.** `prepare` reads the live stack's backup volume, `rollcall-backups`, read only. If the live stack keeps its backups on a host path instead ([docs/deploy.md, Backups](deploy.md#backups)), change `prepare`'s `live-backups:/live-backups:ro` to that path, such as `/mnt/backup/rollcall:/live-backups:ro`, and delete the `live-backups:` volume at the bottom of the file. A volume of another name only needs `LIVE_BACKUPS_VOLUME` set to it.
@@ -132,7 +132,7 @@ In Portainer:
 
    Then check it as the live server's tunnel is checked ([A Cloudflare Tunnel](deploy.md#a-cloudflare-tunnel)), with the test hostname, and that the live hostname still opens the live server: its Account shows its own version, not the candidate's.
 
-Commands in the test server's Console (Containers › rollcall-candidate › Console) are for looking only. Never run `rc-admin backup` there: the Console's shell has the image's `BACKUP_DIR`, which the server itself is started without, so it would write a backup into the container's own `/backups` volume, nowhere near the live backups, and nothing would use it.
+Commands in the test server's Console (Containers › rollcall-candidate › Console) are for looking only. Never run `rc-admin backup` there: a command run there has the image's `BACKUP_DIR`, which the server itself is started without, so it would write a backup into the container's own `/backups` volume, nowhere near the live backups, and nothing would use it.
 
 ## Testing a release candidate
 
@@ -140,14 +140,14 @@ Each release candidate starts from a fresh restore of the live data on the previ
 
 1. Wait for the Release workflow to publish the release candidate, and check it ([Release candidate](#release-candidate)).
 2. Optional, for today's data: make a backup on the live server (Containers › rollcall › Console, `rc-admin backup`). The restore takes the newest live backup, which is otherwise last night's.
-3. **Restore on the previous release.** Stop the test server first: Containers › rollcall-candidate › Stop. An update runs `prepare` before it replaces the server's container, so a running test server would still have the database open while it is replaced. Then update the stack with:
+3. **Restore on the previous release.** If `deploy/candidate/compose.yaml` has changed since the stack was made, paste it in again first, with the stack's own changes; 1.5.0's candidates don't start with an earlier one. Stop the test server first: Containers › rollcall-candidate › Stop. An update runs `prepare` before it replaces the server's container, so a running test server would still have the database open while it is replaced. Then update the stack with:
    - `RESTORE=1`;
    - `ROLLCALL_TAG` the previous release's image ([Previous release](#previous-release)): its version, such as `1.4.0`, or for 1.4.0's candidates the full commit of `app-v1.3.0`, from `git rev-list -n 1 app-v1.3.0`;
    - `CANDIDATE_TAG` this release candidate's image, such as `1.4.0-rc.1`.
 
    Check Containers › rollcall-candidate-prepare-1 › Logs: it says `restored rollcall-<time>.db; removed …` (`filament-<time>.db` while the live server is on a release from before the RollCall names). rollcall-candidate then shows healthy.
 4. **Set up the test phone on the previous release.** On a test phone with the previous release of the app (Account shows it), of the flavor the scope script prints for step 48 ([Checklist](#checklist)), sign out or unlink if it is still set up from an earlier candidate: the restore removed its pairing. Then, at home, set it up by signing in to the test server, at the test hostname (`https://rollcall-candidate.example.com`), or `http://<server>:8001` without the tunnel. Choose its start page, as in step 26, which step 48 checks. Don't update the app yet.
-5. **Upgrade the test server to the release candidate.** Update the stack with `RESTORE=0` and `ROLLCALL_TAG` set to the release candidate, the same as `CANDIDATE_TAG`. `RESTORE` must be back to 0, or the update restores again. `prepare` logs `RESTORE is not 1`, and the server upgrades the restored database as it starts. For the first release after the RollCall names, `prepare` restores into `filament.db`, the name the previous release reads, so the candidate's server also moves it to `rollcall.db` as it starts.
+5. **Upgrade the test server to the release candidate.** Update the stack with `RESTORE=0` and `ROLLCALL_TAG` set to the release candidate, the same as `CANDIDATE_TAG`. `RESTORE` must be back to 0, or the update restores again. With 0 there is no `prepare` container, and the server upgrades the restored database as it starts.
 6. **Check the upgrade.** `http://<server>:8001/api/v1/health` answers with the candidate's version, such as `"version": "1.4.0-rc.1"`, and the checklist's step 62 passes. Step 64's first half runs now, before the phone is updated.
 7. **Update the test phone.** In Obtainium, update RollCall to the release candidate: the checklist's step 48.
 8. **Run the checklist** ([Checklist](#checklist)) on the test phone and in a desktop browser at the test server's address, and post each result on the record. Step 65, when it is in scope, empties the test server, so it runs last.

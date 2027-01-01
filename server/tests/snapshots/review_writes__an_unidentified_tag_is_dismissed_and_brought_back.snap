@@ -1,0 +1,30 @@
+---
+source: tests/review_writes.rs
+expression: said
+---
+dismiss
+204 
+
+restore
+204 
+
+restore
+204 
+
+/api/v1/review/tags/A0B1C202/dismiss
+409 {"detail":"the tag belongs to a spool, so it is not unidentified"}
+
+/api/v1/review/tags/FFFFFFFF/dismiss
+404 {"detail":"no such tag"}
+
+/api/v1/review/tags/%C3%A9/dismiss
+404 {"detail":"no such tag"}
+
+/api/v1/review/tags/A0B1C202/restore
+409 {"detail":"the tag belongs to a spool, so it is not unidentified"}
+
+/api/v1/review/tags/FFFFFFFF/restore
+404 {"detail":"no such tag"}
+
+/api/v1/review/tags/%C3%A9/restore
+404 {"detail":"no such tag"}

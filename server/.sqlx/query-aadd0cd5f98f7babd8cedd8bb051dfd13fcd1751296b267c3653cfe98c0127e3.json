@@ -1,0 +1,62 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT used.id AS \"id!\", start_pct AS \"start!\", loaded.remaining_pct AS \"end!\",\n                  net_weight_g AS \"weight!\"\n           FROM print_job_slot AS used\n           JOIN printer_slot AS loaded\n               ON loaded.printer_id = ?1 AND loaded.ams_index = used.ams_index\n                  AND loaded.tray_index = used.tray_index AND loaded.spool_id = used.spool_id\n           JOIN spool ON spool.id = used.spool_id\n           WHERE used.print_job_id = ?2 AND start_pct IS NOT NULL\n             AND loaded.remaining_pct IS NOT NULL AND net_weight_g IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "start!",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "start_pct"
+          }
+        }
+      },
+      {
+        "name": "end!",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "remaining_pct"
+          }
+        }
+      },
+      {
+        "name": "weight!",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "net_weight_g"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "aadd0cd5f98f7babd8cedd8bb051dfd13fcd1751296b267c3653cfe98c0127e3"
+}

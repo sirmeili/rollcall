@@ -1,0 +1,33 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT spool.product_id,\n                  sum(coalesce(share.grams, (spool_hold.grams + ?1 - 1) / ?1)) AS \"grams!: i64\"\n           FROM spool_hold\n           JOIN filament_choice AS choice ON choice.id = holder_id\n           JOIN spool ON spool.id = spool_id\n           LEFT JOIN hold_share AS share ON share.hold_id = spool_hold.id\n           WHERE holder_type = ?2 AND request_id = ?3 AND released_at IS NULL\n           GROUP BY spool.product_id",
+  "describe": {
+    "columns": [
+      {
+        "name": "product_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "name": "grams!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "5ddcde7aea4a654dd64e4a3005b74af4af55633a86c757485ae3904816282fad"
+}

@@ -1,0 +1,69 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT username, role AS \"role: Role\", requester AS \"requester: bool\", email,\n                  EXISTS (SELECT * FROM push_endpoint JOIN device ON device.id = device_id\n                          WHERE device.user_id = user.id AND revoked_at IS NULL)\n                      AS \"phone_registered!: bool\"\n           FROM user WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "username",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "role: Role",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "name": "requester: bool",
+        "ordinal": 2,
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "requester"
+          }
+        }
+      },
+      {
+        "name": "email",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "name": "phone_registered!: bool",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "ae01d111c8369ac00d6dcd171807dc22c2427c34c2cbabeeca5603a16f7943d4"
+}

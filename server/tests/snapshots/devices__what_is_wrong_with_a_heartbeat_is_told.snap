@@ -1,0 +1,51 @@
+---
+source: tests/devices.rs
+expression: said
+---
+{}
+422 {"detail":[{"type":"missing","loc":["body","fw_version"],"msg":"Field required"},{"type":"missing","loc":["body","queue_length"],"msg":"Field required"}]}
+
+{"fw_version":"","queue_length":-1}
+422 {"detail":[{"type":"string_too_short","loc":["body","fw_version"],"msg":"String should have at least 1 character"},{"type":"greater_than_equal","loc":["body","queue_length"],"msg":"Input should be greater than or equal to 0"}]}
+
+{"fw_version":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","queue_length":100001}
+422 {"detail":[{"type":"string_too_long","loc":["body","fw_version"],"msg":"String should have at most 32 characters"},{"type":"less_than_equal","loc":["body","queue_length"],"msg":"Input should be less than or equal to 100000"}]}
+
+{"fw_version":1,"queue_length":"many"}
+422 {"detail":[{"type":"string_type","loc":["body","fw_version"],"msg":"Input should be a valid string"},{"type":"int_parsing","loc":["body","queue_length"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+{"fw_version":null,"queue_length":null}
+422 {"detail":[{"type":"string_type","loc":["body","fw_version"],"msg":"Input should be a valid string"},{"type":"int_type","loc":["body","queue_length"],"msg":"Input should be a valid integer"}]}
+
+{"fw_version":"1","queue_length":1.5}
+422 {"detail":[{"type":"int_from_float","loc":["body","queue_length"],"msg":"Input should be a valid integer, got a number with a fractional part"}]}
+
+{"fw_version":"1","queue_length":true}
+204 
+
+{"fw_version":"1","queue_length":[1]}
+422 {"detail":[{"type":"int_type","loc":["body","queue_length"],"msg":"Input should be a valid integer"}]}
+
+{"fw_version":"1","queue_length":"1.5"}
+422 {"detail":[{"type":"int_parsing","loc":["body","queue_length"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+{"fw_version":"1","queue_length":1e+300}
+422 {"detail":[{"type":"int_parsing_size","loc":["body","queue_length"],"msg":"Unable to parse input string as an integer, exceeded maximum size"}]}
+
+{"fw_version":"1","queue_length":0,"device_id":"scanner-2"}
+422 {"detail":[{"type":"extra_forbidden","loc":["body","device_id"],"msg":"Extra inputs are not permitted"}]}
+
+[]
+422 {"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from"}]}
+
+{"fw_version": "1", "queue_length": NaN}
+422 {"detail":[{"type":"finite_number","loc":["body","queue_length"],"msg":"Input should be a finite number"}]}
+
+{"fw_version": "1", "queue_length": Infinity}
+422 {"detail":[{"type":"finite_number","loc":["body","queue_length"],"msg":"Input should be a finite number"}]}
+
+{"fw_version": "1", "queue_length": 99999999999999999999}
+422 {"detail":[{"type":"less_than_equal","loc":["body","queue_length"],"msg":"Input should be less than or equal to 100000"}]}
+
+{"fw_version": "1", "queue_length": -99999999999999999999}
+422 {"detail":[{"type":"greater_than_equal","loc":["body","queue_length"],"msg":"Input should be greater than or equal to 0"}]}

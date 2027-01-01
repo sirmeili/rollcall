@@ -1,0 +1,55 @@
+---
+source: tests/request_submitting.rs
+expression: said + &desk.stored().await
+---
+{}
+  1 entries; "submitted" null null null
+{"title":" Lamp "}
+  1 entries; "submitted" null null null
+{"title":"Big lamp"}
+  2 entries; "edited" ["title"] null null
+{"quantity":2,"needed_by":"2199-01-05","priority":"no_rush"}
+  3 entries; "edited" ["quantity","needed_by","priority"] null null
+{"link":"https://example.com","notes":""}
+  4 entries; "edited" ["link","notes"] null null
+{"choices":[{"product_id":1,"note":"matte"}]}
+  5 entries; "edited" ["filament"] null null
+{"choices":[{"catalog_color":"black","note":"matte"}]}
+  6 entries; "edited" ["filament"] null null
+{"choices":[{"catalog_color":"black"},{"product_id":1}]}
+  7 entries; "edited" ["filament"] null null
+{"choices":[{"product_id":1},{"catalog_color":"black"}]}
+  8 entries; "edited" ["filament"] null null
+{"collection_id":1}
+  9 entries; "collection_added" null null "Rita's house"
+{"collection_id":2,"title":"Lamp"}
+  11 entries; "collection_moved" null "Rita's house" "Rita's garden"
+{"collection_id":null}
+  12 entries; "collection_removed" null "Rita's garden" null
+print_request
+1, 3, 'Lamp', '', 2, '2199-01-05', 'no_rush', 'https://example.com', 'submitted', NULL, NULL, NULL, NULL, NULL, '<now>', '<now>', NULL, 1, NULL, NULL
+filament_choice
+6, 1, 0, 1, NULL, NULL, NULL, 'null', '', NULL, NULL
+7, 1, 1, NULL, 'black', 'PLA Basic', 'Black', '["000000"]', '', NULL, NULL
+request_history
+1, 1, 'submitted', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+2, 1, 'edited', 3, '<now>', '["title"]', NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+3, 1, 'edited', 3, '<now>', '["quantity", "needed_by", "priority"]', NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+4, 1, 'edited', 3, '<now>', '["link", "notes"]', NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+5, 1, 'edited', 3, '<now>', '["filament"]', NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+6, 1, 'edited', 3, '<now>', '["filament"]', NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+7, 1, 'edited', 3, '<now>', '["filament"]', NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+8, 1, 'edited', 3, '<now>', '["filament"]', NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+9, 1, 'collection_added', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, 'Rita''s house'
+10, 1, 'edited', 3, '<now>', '["title"]', NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+11, 1, 'collection_moved', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, 'Rita''s house', 'Rita''s garden'
+12, 1, 'collection_removed', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, 'Rita''s garden', NULL
+spool_hold
+
+hold_share
+
+next_to_print
+
+request_upload
+
+request_photo

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE print_request SET title = ?, notes = ?, quantity = ?, needed_by = ?,\n                                      priority = ?, link = ?, updated_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "f135539cff6c6c02988028a752b6edbf15dbae87163a68410e8c5db84e5266f1"
+}

@@ -1,0 +1,9 @@
+---
+source: tests/collections.rs
+expression: said
+---
+GET : 404 no such collection
+PATCH : 404 no such collection
+PUT /owner: 404 no such collection
+PUT /labels: 404 no such collection
+DELETE : 404 no such collection

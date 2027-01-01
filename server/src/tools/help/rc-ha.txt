@@ -1,0 +1,10 @@
+usage: rc-ha [-h] {check} ...
+
+rc-ha: check the Home Assistant link against a real Home Assistant.
+
+positional arguments:
+  {check}
+    check     compare the broker with Home Assistant
+
+options:
+  -h, --help  show this help message and exit

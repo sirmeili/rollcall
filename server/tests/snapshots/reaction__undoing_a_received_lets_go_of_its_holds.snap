@@ -1,0 +1,6 @@
+---
+source: tests/reaction.rs
+expression: "shelf.stored(&[\"spool_hold\"]).await"
+---
+spool_hold
+1, 1, 400, 'filament_choice', 10, '2026-11-01 08:00:00.000000', '<now>', 'spool_gone'

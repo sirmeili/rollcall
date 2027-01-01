@@ -1,0 +1,10 @@
+---
+source: tests/printers.rs
+expression: "(missing.status, missing.json())"
+---
+[
+  404,
+  {
+    "detail": "no such printer"
+  }
+]

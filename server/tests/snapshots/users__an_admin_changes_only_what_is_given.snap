@@ -1,0 +1,14 @@
+---
+source: tests/users.rs
+expression: changed.json_without(&TIMES)
+---
+{
+  "id": 2,
+  "username": "bob",
+  "role": "editor",
+  "requester": true,
+  "email": "bob@example.com",
+  "disabled": false,
+  "created_at": "<created_at>",
+  "last_login_at": null
+}

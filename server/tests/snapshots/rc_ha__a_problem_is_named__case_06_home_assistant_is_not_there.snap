@@ -1,0 +1,16 @@
+---
+source: tests/rc_ha.rs
+expression: "summary(&ran).replace(&nowhere.to_string(), \"[port]\")"
+---
+exit code 1
+--- stdout
+Settings: 0 saved in the app, 5 from .env, 1 default (server database not found: .env only)
+Broker: connected
+  Discovery: 5 of 5 entities
+  Printer request sensors: 2
+  Availability: online
+  Totals: 5 spools, 2 open, 3 sealed, 2 in review
+  Low filament: on (1 product low)
+Home Assistant: unreachable  <-- problem
+Result: problems found (marked above)
+--- stderr

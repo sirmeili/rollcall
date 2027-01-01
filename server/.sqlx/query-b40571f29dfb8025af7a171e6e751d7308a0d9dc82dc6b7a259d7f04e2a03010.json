@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT print_job_id AS \"job!\", owner_id AS \"owner?: i64\"\n           FROM collection_print_job JOIN collection ON collection.id = collection_id\n           WHERE print_job_id IN (SELECT value FROM json_each(?1))\n           UNION ALL\n           SELECT print_job_id, requester_id\n           FROM request_print_job JOIN print_request ON print_request.id = request_id\n           WHERE print_job_id IN (SELECT value FROM json_each(?1))",
+  "describe": {
+    "columns": [
+      {
+        "name": "job!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "collection_print_job",
+            "name": "print_job_id"
+          }
+        }
+      },
+      {
+        "name": "owner?: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "collection",
+            "name": "owner_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "b40571f29dfb8025af7a171e6e751d7308a0d9dc82dc6b7a259d7f04e2a03010"
+}

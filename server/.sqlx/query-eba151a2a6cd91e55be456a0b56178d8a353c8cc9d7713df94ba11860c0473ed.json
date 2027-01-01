@@ -1,0 +1,86 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT color.uuid, color.name, line.name AS line, material, color_hex,\n                      extra_hexes AS \"extra_hexes: String\"\n               FROM catalog_variant AS color JOIN catalog_filament AS line ON line.uuid = filament_uuid\n               WHERE color.uuid = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "uuid",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "uuid"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "line",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_filament",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "material",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_filament",
+            "name": "material"
+          }
+        }
+      },
+      {
+        "name": "color_hex",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "color_hex"
+          }
+        }
+      },
+      {
+        "name": "extra_hexes: String",
+        "ordinal": 5,
+        "type_info": "Null",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "extra_hexes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "eba151a2a6cd91e55be456a0b56178d8a353c8cc9d7713df94ba11860c0473ed"
+}

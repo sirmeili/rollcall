@@ -1,0 +1,68 @@
+---
+source: tests/collections.rs
+expression: said
+---
+ rita: Rita's other, Rita's
+ the Editor: Nobody's, The Editor's, Sam's, Rita's other, Rita's
+?owner=me rita: Rita's other, Rita's
+?owner=me the Editor: The Editor's
+?owner=everyone rita: Rita's other, Rita's
+?owner=everyone the Editor: Nobody's, The Editor's, Sam's, Rita's other, Rita's
+?owner=4 rita: 
+?owner=4 the Editor: Sam's
+?owner=77 rita: 
+?owner=77 the Editor: 
+?owner=1&owner=3 rita: Rita's other, Rita's
+?owner=1&owner=3 the Editor: Rita's other, Rita's
+?label=gifts rita: Rita's other, Rita's
+?label=gifts the Editor: Rita's other, Rita's
+?label=%20GIFTS%1F&label=winnie rita: Rita's
+?label=%20GIFTS%1F&label=winnie the Editor: Rita's
+?label=winnie&owner=4 rita: 
+?label=winnie&owner=4 the Editor: Sam's
+?label= rita: 
+?label= the Editor: 
+?label=%C3%A9mile rita: 
+?label=%C3%A9mile the Editor: 
+?label=%C3%89MILE rita: 
+?label=%C3%89MILE the Editor: 
+?label=none rita: 
+?label=none the Editor: 
+whole
+200 [{"id":5,"name":"Nobody's","owner":null,"last_activity":"2026-11-05T08:00:00Z","labels":[]},{"id":4,"name":"The Editor's","owner":{"id":1,"username":"editor"},"last_activity":"2026-11-04T08:00:00Z","labels":["Émile"]},{"id":3,"name":"Sam's","owner":{"id":4,"username":"sam"},"last_activity":"2026-11-02T08:00:00Z","labels":["winnie"]},{"id":2,"name":"Rita's other","owner":{"id":3,"username":"rita"},"last_activity":"2026-11-02T08:00:00Z","labels":["Gifts"]},{"id":1,"name":"Rita's","owner":{"id":3,"username":"rita"},"last_activity":"2026-11-01T08:00:00Z","labels":["Gifts","Winnie"]}]
+
+?owner=
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["query","owner"],"msg":"String should match pattern '^(me|everyone|[1-9][0-9]*)$'"}]}
+
+/totals?owner=
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["query","owner"],"msg":"String should match pattern '^(me|everyone|[1-9][0-9]*)$'"}]}
+
+?owner=0&label=x
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["query","owner"],"msg":"String should match pattern '^(me|everyone|[1-9][0-9]*)$'"}]}
+
+/totals?owner=0&label=x
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["query","owner"],"msg":"String should match pattern '^(me|everyone|[1-9][0-9]*)$'"}]}
+
+?owner=01
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["query","owner"],"msg":"String should match pattern '^(me|everyone|[1-9][0-9]*)$'"}]}
+
+/totals?owner=01
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["query","owner"],"msg":"String should match pattern '^(me|everyone|[1-9][0-9]*)$'"}]}
+
+?owner=me%0A
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["query","owner"],"msg":"String should match pattern '^(me|everyone|[1-9][0-9]*)$'"}]}
+
+/totals?owner=me%0A
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["query","owner"],"msg":"String should match pattern '^(me|everyone|[1-9][0-9]*)$'"}]}
+
+?owner=Me&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x
+422 {"detail":[{"type":"too_long","loc":["query","label"],"msg":"List should have at most 20 items after validation, not 21"},{"type":"string_pattern_mismatch","loc":["query","owner"],"msg":"String should match pattern '^(me|everyone|[1-9][0-9]*)$'"}]}
+
+/totals?owner=Me&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x&label=x
+422 {"detail":[{"type":"too_long","loc":["query","label"],"msg":"List should have at most 20 items after validation, not 21"},{"type":"string_pattern_mismatch","loc":["query","owner"],"msg":"String should match pattern '^(me|everyone|[1-9][0-9]*)$'"}]}
+
+?label=a&label=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+422 {"detail":[{"type":"string_too_long","loc":["query","label",1],"msg":"String should have at most 200 characters"}]}
+
+/totals?label=a&label=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+422 {"detail":[{"type":"string_too_long","loc":["query","label",1],"msg":"String should have at most 200 characters"}]}

@@ -1,0 +1,18 @@
+---
+source: tests/collections.rs
+expression: said
+---
+PATCH /totals
+422 {"detail":[{"type":"int_parsing","loc":["path","collection_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+DELETE /totals
+422 {"detail":[{"type":"int_parsing","loc":["path","collection_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+PATCH /labels
+422 {"detail":[{"type":"int_parsing","loc":["path","collection_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+DELETE /labels
+422 {"detail":[{"type":"int_parsing","loc":["path","collection_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+still
+200 [{"id":1,"name":"Gifts","owner":{"id":3,"username":"rita"},"last_activity":"<now>","labels":[]}]

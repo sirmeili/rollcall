@@ -1,0 +1,31 @@
+---
+source: tests/catalog_links.rs
+expression: said
+---
+the same
+1: Black PLA Basic, auto var-black, hand var-jade (Jade White, PLA Basic)
+{"uuid":"var-jade","name":"Jade White","line":"PLA Basic","hexes":["FFFFFF"],"bambu_code":null,"in_catalog":true,"was_line":null,"was_name":null,"tag_link_exists":true}
+
+renamed
+1: Black PLA Basic, auto var-black, hand var-jade (Jade, PLA Simple)
+{"uuid":"var-jade","name":"Jade","line":"PLA Simple","hexes":["FFFFFF"],"bambu_code":null,"in_catalog":true,"was_line":null,"was_name":null,"tag_link_exists":true}
+
+merged
+1: Black PLA Basic, auto var-black, hand var-white (White, PETG HF)
+{"uuid":"var-white","name":"White","line":"PETG HF","hexes":["FFFFFF"],"bambu_code":null,"in_catalog":true,"was_line":null,"was_name":null,"tag_link_exists":true}
+
+merged into two
+1: Black PLA Basic, auto var-black, hand var-jade (Jade White, PLA Basic)
+{"uuid":null,"name":null,"line":null,"hexes":null,"bambu_code":null,"in_catalog":false,"was_line":"PLA Basic","was_name":"Jade White","tag_link_exists":true}
+
+gone
+1: Black PLA Basic, auto var-black, hand var-jade (Jade White, PLA Basic)
+{"uuid":null,"name":null,"line":null,"hexes":null,"bambu_code":null,"in_catalog":false,"was_line":"PLA Basic","was_name":"Jade White","tag_link_exists":true}
+
+gone and back
+1: Black PLA Basic, auto var-black, hand var-jade (Jade White, PLA Basic)
+{"uuid":"var-jade","name":"Jade White","line":"PLA Basic","hexes":["FFFFFF"],"bambu_code":null,"in_catalog":true,"was_line":null,"was_name":null,"tag_link_exists":true}
+
+still there, and also merged
+1: Black PLA Basic, auto var-black, hand var-jade (Jade White, PLA Basic)
+{"uuid":"var-jade","name":"Jade White","line":"PLA Basic","hexes":["FFFFFF"],"bambu_code":null,"in_catalog":true,"was_line":null,"was_name":null,"tag_link_exists":true}

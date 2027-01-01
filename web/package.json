@@ -2,7 +2,7 @@
   "name": "rollcall-web",
   "private": true,
   "version": "0.1.0",
-  "description": "The RollCall web app: a SvelteKit single-page app served by the FastAPI server",
+  "description": "The RollCall web app: a SvelteKit single-page app served by the server",
   "type": "module",
   "engines": {
     "node": ">=24 <25"
@@ -56,8 +56,8 @@
   },
   "overrides": {
     "cross-spawn": "7.1.2",
-    "glob": "14.0.6",
-    "minimatch": "11.0.10",
+    "glob": "15.0.14",
+    "minimatch": "11.0.26",
     "qs": "6.17.1"
   }
 }

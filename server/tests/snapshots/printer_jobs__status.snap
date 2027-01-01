@@ -1,0 +1,161 @@
+---
+source: tests/printer_jobs.rs
+expression: status.json_without(&hide)
+---
+[
+  {
+    "id": "<id>",
+    "name": "A1 mini",
+    "connection": "not_configured",
+    "online": false,
+    "last_report_at": null,
+    "current_job": null,
+    "slots": []
+  },
+  {
+    "id": "<id>",
+    "name": "P1S",
+    "connection": "connected",
+    "online": true,
+    "last_report_at": "<last_report_at>",
+    "current_job": {
+      "id": "<id>",
+      "name": "redacted-bbae3bb6ea8c",
+      "state": "printing",
+      "percent": 78,
+      "layer": 18,
+      "total_layers": 40,
+      "remaining_minutes": 2,
+      "slot": {
+        "ams_index": 0,
+        "tray_index": 0,
+        "color_rgba": "8E9089FF",
+        "product_name": "PLA Basic #8E9089"
+      },
+      "request": null
+    },
+    "slots": [
+      {
+        "ams_index": 0,
+        "tray_index": 0,
+        "filament_type": "PLA",
+        "color_rgba": "8E9089FF",
+        "remaining_pct": 78,
+        "spool": {
+          "id": "<id>",
+          "state": "open",
+          "product": {
+            "id": "<id>",
+            "display_name": "PLA Basic #8E9089",
+            "filament_type": "PLA",
+            "color_rgba": "8E9089FF",
+            "material_id": "GFA00",
+            "variant_id": null,
+            "low_stock_threshold": 0,
+            "nearly_out_pct": 15,
+            "almost_gone_pct": 5,
+            "default_price_minor": null,
+            "provisional": true,
+            "from_ams": true,
+            "from_catalog": false,
+            "catalog_link": null
+          }
+        },
+        "updated_at": "<updated_at>"
+      },
+      {
+        "ams_index": 0,
+        "tray_index": 1,
+        "filament_type": null,
+        "color_rgba": null,
+        "remaining_pct": null,
+        "spool": null,
+        "updated_at": "<updated_at>"
+      },
+      {
+        "ams_index": 0,
+        "tray_index": 2,
+        "filament_type": "PLA",
+        "color_rgba": "000000FF",
+        "remaining_pct": 100,
+        "spool": {
+          "id": "<id>",
+          "state": "open",
+          "product": {
+            "id": "<id>",
+            "display_name": "PLA Basic #000000",
+            "filament_type": "PLA",
+            "color_rgba": "000000FF",
+            "material_id": "GFA00",
+            "variant_id": null,
+            "low_stock_threshold": 0,
+            "nearly_out_pct": 15,
+            "almost_gone_pct": 5,
+            "default_price_minor": null,
+            "provisional": true,
+            "from_ams": true,
+            "from_catalog": false,
+            "catalog_link": null
+          }
+        },
+        "updated_at": "<updated_at>"
+      },
+      {
+        "ams_index": 0,
+        "tray_index": 3,
+        "filament_type": "PLA",
+        "color_rgba": "FEC600FF",
+        "remaining_pct": 74,
+        "spool": {
+          "id": "<id>",
+          "state": "open",
+          "product": {
+            "id": "<id>",
+            "display_name": "PLA Basic #FEC600",
+            "filament_type": "PLA",
+            "color_rgba": "FEC600FF",
+            "material_id": "GFA00",
+            "variant_id": null,
+            "low_stock_threshold": 0,
+            "nearly_out_pct": 15,
+            "almost_gone_pct": 5,
+            "default_price_minor": null,
+            "provisional": true,
+            "from_ams": true,
+            "from_catalog": false,
+            "catalog_link": null
+          }
+        },
+        "updated_at": "<updated_at>"
+      },
+      {
+        "ams_index": 128,
+        "tray_index": 0,
+        "filament_type": "PETG",
+        "color_rgba": "000000FF",
+        "remaining_pct": 6,
+        "spool": {
+          "id": "<id>",
+          "state": "open",
+          "product": {
+            "id": "<id>",
+            "display_name": "PETG HF #000000",
+            "filament_type": "PETG",
+            "color_rgba": "000000FF",
+            "material_id": "GFG02",
+            "variant_id": null,
+            "low_stock_threshold": 0,
+            "nearly_out_pct": 15,
+            "almost_gone_pct": 5,
+            "default_price_minor": null,
+            "provisional": true,
+            "from_ams": true,
+            "from_catalog": false,
+            "catalog_link": null
+          }
+        },
+        "updated_at": "<updated_at>"
+      }
+    ]
+  }
+]

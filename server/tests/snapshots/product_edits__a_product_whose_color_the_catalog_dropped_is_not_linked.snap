@@ -1,0 +1,9 @@
+---
+source: tests/product_edits.rs
+expression: "told(\"rename\", &renamed) + &told(\"link\", &gone)"
+---
+rename
+200 {"id":1,"display_name":"Kept","filament_type":"PLA","color_rgba":"000000FF","material_id":null,"variant_id":null,"low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":{"uuid":null,"name":null,"line":null,"hexes":null,"bambu_code":null,"how":"hand","in_catalog":false,"linked_by":"editor","linked_at":"<now>","was_line":"PLA Basic","was_name":"Jade White","tag_link_exists":false}}
+
+link
+422 {"detail":"no such catalog color"}

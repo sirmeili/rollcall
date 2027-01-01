@@ -1,0 +1,5 @@
+---
+source: tests/suggestions.rs
+expression: payload
+---
+{"kind":"suggestion","title":"New suggestion from editor: Black","text":"editor suggested 1 spool of Black for the shopping list.","path":"/shopping-list"}

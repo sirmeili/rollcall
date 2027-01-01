@@ -1,0 +1,57 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT spool_hold.id AS \"id!\", spool_hold.grams, share.grams AS \"share?\",\n                  (spool_hold.grams + ?1 - 1) / ?1 AS \"new_share!: i64\"\n           FROM spool_hold\n           JOIN filament_choice AS choice ON choice.id = holder_id\n           LEFT JOIN hold_share AS share ON share.hold_id = spool_hold.id\n           WHERE holder_type = ?2 AND request_id = ?3 AND released_at IS NULL\n           ORDER BY choice.position, choice.id, spool_hold.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool_hold",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "grams",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool_hold",
+            "name": "grams"
+          }
+        }
+      },
+      {
+        "name": "share?",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "hold_share",
+            "name": "grams"
+          }
+        }
+      },
+      {
+        "name": "new_share!: i64",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "34d522dbbe54755ca7fc5f2f14877e6f70598f701d8423cd30460c5c4541925f"
+}

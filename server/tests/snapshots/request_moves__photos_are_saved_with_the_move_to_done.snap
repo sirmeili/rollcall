@@ -1,0 +1,22 @@
+---
+source: tests/request_moves.rs
+expression: "short(&moved) + &moved[\"photos\"].to_string() + \"\\n\" + &stored.await"
+---
+  done
+    submitted rita -
+    status_changed admin done
+    photo_added admin - "photo 2.jpg"
+    photo_added admin - "photo 0.jpg"
+    null g, short null, holds []
+[{"id":"11111111-1111-4111-8111-111111111111","name":"photo 0.jpg","uploaded_at":"2026-11-01T08:00:00Z"},{"id":"33333333-3333-4333-8333-333333333333","name":"photo 2.jpg","uploaded_at":"2026-11-01T08:00:02Z"}]
+request_photo
+'<id 0>', 1, 'full-0', 'email-0', 2, '2026-11-01 08:00:00.000000', 'photo 0.jpg'
+'<id 1>', NULL, 'full-1', 'email-1', 2, '2026-11-01 08:00:01.000000', 'photo 1.jpg'
+'<id 2>', 1, 'full-2', 'email-2', 2, '2026-11-01 08:00:02.000000', 'photo 2.jpg'
+'<id 3>', NULL, 'full-3', 'email-3', 2, '2026-11-01 08:00:03.000000', 'photo 3.jpg'
+'<id 4>', NULL, 'full-4', 'email-4', 1, '2026-11-01 08:00:04.000000', 'photo 4.jpg'
+request_history
+1, 1, 'submitted', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+2, 1, 'status_changed', 2, '<now>', NULL, 'printing', 'done', NULL, 0, NULL, NULL, NULL, NULL
+3, 1, 'photo_added', 2, '<now>', NULL, NULL, NULL, 'photo 2.jpg', 0, NULL, NULL, NULL, NULL
+4, 1, 'photo_added', 2, '<now>', NULL, NULL, NULL, 'photo 0.jpg', 0, NULL, NULL, NULL, NULL

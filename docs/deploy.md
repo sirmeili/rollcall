@@ -275,18 +275,18 @@ Steps 1 to 4 work the same in Portainer, through its web UI:
 - **Registry**: Registries › Add registry › Custom registry, with URL `ghcr.io`, authentication on, username `sirmeili` and the `read:packages` token as the password.
 - **Stack**: Stacks › Add stack › Web editor, and paste `deploy/compose.yaml`. Change `env_file: .env` to `env_file: stack.env`: Portainer writes the stack's environment variables to `stack.env`, not `.env`. Add the settings from step 2 under Environment variables (Load variables from .env file accepts a filled-in copy of `.env.example`), then Deploy the stack.
 - **Setup code**: Containers › rollcall › Logs, and search for `setup code`.
-- **Commands** such as `rc-admin backup` or `rc-admin reset-password <username>`: Containers › rollcall › Console, with `/bin/sh`. `rc-admin restore --for-test` is for a test server only, never the live server (see [Restoring a backup](#restoring-a-backup)).
+- **Commands** such as `rc-admin backup` or `rc-admin reset-password <username>`: Containers › rollcall › Console, with the command itself as the custom command: the image has no shell. `rc-admin restore --for-test` is for a test server only, never the live server (see [Restoring a backup](#restoring-a-backup)).
 - **Changing a setting**: edit it under the stack's Environment variables, then Update the stack.
 - **Updating**: make a backup from the Console, then, if the server is pinned to a version, change `ROLLCALL_TAG` under the stack's Environment variables, and Stacks › rollcall › Update the stack with Re-pull image turned on.
 - **Restoring a backup** needs a shell on the server for the `docker run` command below; stop the stack from Portainer first and start it again afterwards.
 
 ## Backups
 
-Every night at 03:00 in the server's time zone, RollCall copies its database to the backup volume with SQLite's online backup, and keeps the newest 14. Files are named by their UTC time, like `rollcall-20261110T090000Z.db`; those from before the RollCall names, `filament-<time>.db`, are counted among the 14 and age out with them. A failed backup is logged and tried again the next night, and each Admin who chose Backup failed in the Notifications list on Account is emailed the reason.
+Every night at 03:00 in the server's time zone, RollCall copies its database to the backup volume while it stays in use, and keeps the newest 14. Files are named by their UTC time, like `rollcall-20261110T090000Z.db`; those from before the RollCall names, `filament-<time>.db`, are counted among the 14 and age out with them. A failed backup is logged and tried again the next night, and each Admin who chose Backup failed in the Notifications list on Account is emailed the reason.
 
 ```sh
-docker compose exec rollcall ls -l /backups          # list them
-docker compose exec rollcall rc-admin backup          # make one now, e.g. before an upgrade
+docker run --rm -v rollcall-backups:/backups:ro busybox:1.37 ls -l /backups   # list them
+docker compose exec rollcall rc-admin backup   # make one now, e.g. before an upgrade
 docker compose cp rollcall:/backups ./backups-copy    # copy them off the server
 ```
 
@@ -302,9 +302,9 @@ To put them back, for example onto a new server after restoring a backup, run fr
 
 ```sh
 docker compose stop rollcall
-docker run --rm --user 10001 --entrypoint sh \
-  -v rollcall-data:/data -v "$PWD/request-files-copy:/restore:ro" ghcr.io/sirmeili/rollcall:latest \
-  -c 'mkdir -p /data/request-files && cp -r /restore/. /data/request-files/'
+docker run --rm --user 10001:10001 \
+  -v rollcall-data:/data -v "$PWD/request-files-copy:/restore:ro" busybox:1.37 \
+  sh -c 'mkdir -p /data/request-files && cp -r /restore/. /data/request-files/'
 docker compose start rollcall
 ```
 
@@ -316,15 +316,15 @@ Backups never contain the settings key. With `SETTINGS_KEY` in `.env`, keep `.en
 
 ```sh
 cd /opt/rollcall
-docker compose exec rollcall ls /backups      # choose one, e.g. rollcall-20261110T090000Z.db
+docker run --rm -v rollcall-backups:/backups:ro busybox:1.37 ls /backups   # choose one, e.g. rollcall-20261110T090000Z.db
 docker compose stop rollcall
-docker run --rm --user 10001 --entrypoint sh \
-  -v rollcall-data:/data -v rollcall-backups:/backups ghcr.io/sirmeili/rollcall:latest \
-  -c 'mkdir -p /data/before-restore && mv /data/rollcall.db* /data/filament.db* /data/before-restore/ 2>/dev/null; cp /backups/rollcall-20261110T090000Z.db /data/rollcall.db'
+docker run --rm --user 10001:10001 \
+  -v rollcall-data:/data -v rollcall-backups:/backups busybox:1.37 \
+  sh -c 'mkdir -p /data/before-restore && mv /data/rollcall.db* /data/filament.db* /data/before-restore/ 2>/dev/null; cp /backups/rollcall-20261110T090000Z.db /data/rollcall.db'
 docker compose start rollcall
 ```
 
-The database that was replaced, `rollcall.db` or, from before the RollCall names, `filament.db`, is kept in `/data/before-restore/` with its `-wal` and `-shm` files. A `filament-<time>.db` backup is restored the same way, to `/data/rollcall.db`. The server upgrades a restored database from an older version on start.
+The database that was replaced, `rollcall.db` or, from before the RollCall names, `filament.db`, is kept in `/data/before-restore/` with its `-wal` and `-shm` files. A `filament-<time>.db` backup is restored the same way, to `/data/rollcall.db`. From 1.5.0, the server refuses a backup made by a release before 1.4.0: start 1.4.0 with it once first ([Updating](#updating)).
 
 `rc-admin restore --for-test <backups directory>` is a test-server command, never for the live server. It replaces the database at `DATABASE_URL` with the newest backup in that directory, without keeping the old one, and leaves the backups untouched. It then removes what could reach the household:
 
@@ -361,6 +361,8 @@ docker compose pull
 docker compose up -d
 ```
 
+**From a release before 1.4.0, update to 1.4.0 first.** From 1.5.0, the server takes over only a database that 1.4.0 has used. It refuses any other: the container stops, `docker compose logs rollcall` says that the database can't be used, and the database is left as it was. Set `ROLLCALL_TAG=1.4.0`, run `docker compose up -d`, wait until `docker compose ps` shows it healthy, then go on to the newer release.
+
 The server upgrades the database on start. Account then shows the server's version, such as **RollCall server 1.4.0**, as does `/api/v1/health`. To go back to an earlier release, set `ROLLCALL_TAG` in `.env` to its version and run `docker compose up -d`; a database already upgraded by a newer version may need the backup made before the update.
 
 ## Upgrading to the RollCall names
@@ -385,18 +387,19 @@ Going back to a release from before the RollCall names: that server reads `/data
 
 ## Logs and health
 
-- `docker compose logs -f rollcall` shows requests, warnings and errors. The setup code appears there while setup is open. Passwords, tokens, access codes and the salt never do.
+- `docker compose logs -f rollcall` shows requests, warnings and errors. A line starting `INFO:` is a request, and one starting `rollcall:` is about the server itself. The setup code appears there while setup is open. Passwords, tokens, access codes and the salt never do.
 - `docker compose ps` shows the health check, which asks `/api/v1/health` every 30 seconds. The same address reports the Home Assistant links.
 
 ## How the image is built and checked
 
-- `Dockerfile` at the repository root: Node 24 builds the web app (with npm 11.21.2, whose bundled packages have no known advisories), `uv` installs the server's locked dependencies, and the final image is `python:3.12-slim` with Debian's security updates applied when it is built.
+- `Dockerfile` at the repository root: Node 24 builds the web app (with npm 11.21.2, whose bundled packages have no known advisories), Rust builds the server, and the final image is `gcr.io/distroless/cc-debian13`: Debian's C library, OpenSSL, the certificate authorities and the time zones, with no shell and no package manager.
+- The container runs one process, `rollcall`, which is its entrypoint and listens on port 8000. The tools, such as `rc-admin`, are in the image too: run one with `docker compose exec`. For anything that needs a shell, use another image on the same volumes, as above.
 - Base images are pinned by digest. To update one, pull the new tag, scan it (for example `docker scout cves --only-severity critical,high <image>`), and change the digest in `Dockerfile`.
-- `deploy/test/compose.yaml` is the end-to-end test stack: the image with a Mosquitto broker. GitHub Actions runs `server/tests/deploy/test_compose_stack.py` against it on every pull request that changes the image and on every merge to `main` (first-start setup, the scan simulator driving Received, Opened and Empty, Home Assistant totals updating on the broker, a backup, and a restart). To run it locally from the repository root:
+- `deploy/test/compose.yaml` is the end-to-end test stack: the image with a Mosquitto broker. GitHub Actions runs `server/tests/image.rs` against it on every pull request that changes the image and on every merge to `main` (first-start setup, the scan simulator driving Received, Opened and Empty, Home Assistant totals updating on the broker, a backup, a restart, and a clean stop). To run it locally from the repository root:
 
   ```sh
   docker build -t rollcall:test .
-  cd server && RC_COMPOSE_STACK=1 uv run pytest tests/deploy --no-cov
+  cd server && cargo nextest run --locked --run-ignored only --test image --test upgrade
   ```
 
-- The same run includes the upgrade test, `server/tests/deploy/test_upgrade.py`: data added on a previous image (`PREVIOUS_IMAGE`, by default the image under test) is backed up, restored and scrubbed by the test server's `prepare` service (`deploy/candidate/compose.yaml`), and served by the image under test ([docs/testing.md](testing.md)).
+- The same run includes the upgrade test, `server/tests/upgrade.rs`: data added on a previous image (`PREVIOUS_IMAGE`, by default the image under test) is taken over in place by the image under test, and also backed up, restored and scrubbed by the test server's `prepare` service (`deploy/candidate/compose.yaml`), and served by the image under test ([docs/testing.md](testing.md)).

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO hold_share (hold_id, grams)\n         SELECT spool_hold.id, (spool_hold.grams + ?1 - 1) / ?1\n         FROM spool_hold JOIN filament_choice AS choice ON choice.id = holder_id\n         WHERE holder_type = ?2 AND request_id = ?3 AND released_at IS NULL\n         ON CONFLICT (hold_id) DO UPDATE SET grams = excluded.grams",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "52a9ecf2816bced0c01f8b74df632ea450af5a95a2d9bbf6dda0ba8e5cc3cb40"
+}

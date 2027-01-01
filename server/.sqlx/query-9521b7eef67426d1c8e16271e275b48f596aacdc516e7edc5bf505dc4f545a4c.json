@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO spool_hold (spool_id, grams, holder_type, holder_id, created_at)\n             VALUES (?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "9521b7eef67426d1c8e16271e275b48f596aacdc516e7edc5bf505dc4f545a4c"
+}

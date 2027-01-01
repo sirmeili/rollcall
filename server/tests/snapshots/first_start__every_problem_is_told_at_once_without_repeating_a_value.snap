@@ -1,0 +1,5 @@
+---
+source: tests/first_start.rs
+expression: answer.text
+---
+{"detail":{"problems":{"username":"usernames are 3 to 32 characters: letters, digits, '.', '_' or '-', starting with a letter or digit","password":"passwords must be 12 to 256 characters","time_zone":"use a time zone name such as America/New_York or UTC","kdf_salt":"use hex: an even number of digits, at most 128"}}}

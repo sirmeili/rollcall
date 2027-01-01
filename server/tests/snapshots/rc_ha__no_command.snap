@@ -1,0 +1,9 @@
+---
+source: tests/rc_ha.rs
+expression: "run(&[])"
+---
+exit code 2
+--- stdout
+--- stderr
+usage: rc-ha [-h] {check} ...
+rc-ha: error: the following arguments are required: command

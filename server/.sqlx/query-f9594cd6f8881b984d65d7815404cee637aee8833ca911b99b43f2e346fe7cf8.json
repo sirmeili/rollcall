@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO filament_choice (request_id, position, product_id, catalog_uuid,\n                                          catalog_line, catalog_name, catalog_hexes, note,\n                                          model_filament)\n             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": []
+  },
+  "hash": "f9594cd6f8881b984d65d7815404cee637aee8833ca911b99b43f2e346fe7cf8"
+}

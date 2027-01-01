@@ -1,0 +1,10 @@
+---
+source: tests/request_moves.rs
+expression: short(&seen)
+---
+  queued
+    submitted rita -
+    status_changed admin approved
+    status_changed - waiting_on_filament (automatic)
+    status_changed - queued (automatic)
+    500 g, short 0, holds [1: 300 g, 2: 200 g]

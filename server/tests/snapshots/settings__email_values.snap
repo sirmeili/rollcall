@@ -1,0 +1,170 @@
+---
+source: tests/settings.rs
+expression: said
+---
+--- smtp_host
+"smtp.example.com"
+    "smtp.example.com" app
+"192.168.1.2"
+    "192.168.1.2" app
+" mail "
+    "mail" app
+"[::1]"
+    "[::1]" app
+"[::ffff:10.0.0.1]"
+    "[::ffff:10.0.0.1]" app
+""
+    - app
+"a_b"
+    refused: use the mail server's host name, like smtp.example.com
+"smtp example com"
+    refused: use the mail server's host name, like smtp.example.com
+"smtp.example.com:25"
+    refused: use the mail server's host name, like smtp.example.com
+"https://mail"
+    refused: use the mail server's host name, like smtp.example.com
+"::1"
+    refused: use the mail server's host name, like smtp.example.com
+"[]"
+    refused: use the mail server's host name, like smtp.example.com
+"bücher.example"
+    refused: use the mail server's host name, like smtp.example.com
+(253 characters)
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" app
+(254 characters)
+    refused: use the mail server's host name, like smtp.example.com
+(1025 characters)
+    refused: at most 1024 characters
+--- smtp_port
+"25"
+    "25" app
+" 0465 "
+    "465" app
+"65535"
+    "65535" app
+"+25"
+    "25" app
+"2_5"
+    "25" app
+""
+    refused: needs a value
+"0"
+    refused: use a port from 1 to 65535
+"65536"
+    refused: use a port from 1 to 65535
+"-25"
+    refused: use a port from 1 to 65535
+"25.0"
+    refused: use a port from 1 to 65535
+"smtp"
+    refused: use a port from 1 to 65535
+--- smtp_security
+"starttls"
+    "starttls" app
+" tls "
+    "tls" app
+"none"
+    "none" app
+""
+    refused: needs a value
+"ssl"
+    refused: use starttls, tls or none
+"TLS"
+    refused: use starttls, tls or none
+--- smtp_user
+"me"
+    "me" app
+" a b "
+    "a b" app
+""
+    - app
+(1024 characters)
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" app
+(1025 characters)
+    refused: at most 1024 characters
+--- smtp_password
+" a b "
+    set app
+(1024 characters)
+    set app
+(1025 characters)
+    refused: at most 1024 characters
+--- public_url
+"https://eu.example.com"
+    "https://eu.example.com" app
+"https://eu.example.com/"
+    "https://eu.example.com" app
+" https://eu.example.com "
+    "https://eu.example.com" app
+"HTTPS://EU.example.com"
+    "HTTPS://EU.example.com" app
+"https://eu.example.com:8443"
+    "https://eu.example.com:8443" app
+"https://eu.example.com:8443/"
+    "https://eu.example.com:8443" app
+"https://eu.example.com:"
+    "https://eu.example.com:" app
+"https://[::1]:8443"
+    "https://[::1]:8443" app
+"https://bücher.example"
+    "https://bücher.example" app
+"https://a b"
+    "https://a b" app
+"https://a\\b"
+    "https://a\\b" app
+"https://a%2Fb"
+    "https://a%2Fb" app
+"https://example.com:٨"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://a\tb"
+    "https://a\tb" app
+""
+    - app
+"http://eu.example.com"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"eu.example.com"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https:eu.example.com"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https:/eu.example.com"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https:///"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://:443"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://eu.example.com//"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://eu.example.com/search"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://eu.example.com?"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://eu.example.com?q=1"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://eu.example.com#"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://eu.example.com#top"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://me@eu.example.com"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://me:pw@eu.example.com"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://eu.example.com:0"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://eu.example.com:65535"
+    "https://eu.example.com:65535" app
+"https://eu.example.com:65536"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://eu.example.com:x"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://eu.example.com:-1"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://eu.example.com:1:2"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://[::1"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://::1]"
+    refused: Enter an https address with no path, like https://rollcall.example.com
+"https://[nope]"
+    refused: Enter an https address with no path, like https://rollcall.example.com

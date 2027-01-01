@@ -1,0 +1,12 @@
+---
+source: tests/devices.rs
+expression: "provisioning(&server, &token).await.summary()"
+---
+503 {"detail":"The key-derivation salt is not set on the server"}
+content-length: 61
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/json
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1

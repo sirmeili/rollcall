@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT product_id, chosen_size_g AS \"grams!\" FROM shopping_list_item\n               WHERE chosen_size_g IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "product_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_list_item",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "name": "grams!",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_list_item",
+            "name": "chosen_size_g"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "5979aa7021dea77a6519ff1ed85bd416139db4969b6480b5a9dbf3e818af41cf"
+}

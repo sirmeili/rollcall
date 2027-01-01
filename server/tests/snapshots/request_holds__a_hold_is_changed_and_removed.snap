@@ -1,0 +1,13 @@
+---
+source: tests/request_holds.rs
+expression: said
+---
+less: waiting_on_filament; 1500 g, short 800, available 600; holds_changed by admin, status_changed by -
+  1: 1 300 g, 1: 2 1000 g changed, 1: 2 400 g
+less of the other: waiting_on_filament; 1500 g, short 900, available 700; holds_changed by admin, holds_changed by admin
+  1: 1 300 g changed, 1: 2 1000 g changed, 1: 2 400 g, 1: 1 200 g
+another spool: waiting_on_filament; 1500 g, short 800, available 1100; holds_changed by admin, holds_changed by admin
+  1: 1 300 g changed, 1: 2 1000 g changed, 1: 2 400 g changed, 1: 1 200 g, 1: 5 500 g
+removed: waiting_on_filament; 1500 g, short 1000, available 1300; holds_changed by admin, holds_changed by admin
+  1: 1 300 g changed, 1: 2 1000 g changed, 1: 2 400 g changed, 1: 1 200 g changed, 1: 5 500 g
+a new spool, of another product: 1: 1 300 g changed, 1: 2 1000 g changed, 1: 2 400 g changed, 1: 1 200 g changed, 1: 5 500 g, 1: 1 300 g, 1: 2 700 g

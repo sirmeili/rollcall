@@ -1,0 +1,11 @@
+---
+source: tests/catalog_sync.rs
+expression: said
+---
+filaments uuid: "export repeats a UUID in filaments"
+filaments id: "export repeats an id in filaments"
+variants uuid: "export repeats a UUID in variants"
+variants id: "export repeats an id in variants"
+sizes uuid: "export repeats a UUID in sizes"
+sizes id: "export repeats an id in sizes"
+both: "export has a not valid field: purchase_links.url"

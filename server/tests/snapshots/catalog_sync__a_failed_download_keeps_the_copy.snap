@@ -1,0 +1,18 @@
+---
+source: tests/catalog_sync.rs
+expression: said
+---
+ofdb: could not reach OFDB
+ofdb: download incomplete
+ofdb: download incomplete
+ofdb: OFDB answered 500
+ofdb: OFDB answered 404
+ofdb: OFDB answered 204
+ofdb: OFDB answered 302
+bambustudio: could not reach GitHub
+bambustudio: download incomplete
+bambustudio: download incomplete
+bambustudio: GitHub answered 500
+bambustudio: GitHub answered 404
+bambustudio: GitHub answered 204
+bambustudio: GitHub answered 302

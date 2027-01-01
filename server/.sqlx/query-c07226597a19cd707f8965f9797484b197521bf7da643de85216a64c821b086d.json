@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE spool SET state = ?, received_at = ?, opened_at = ?, emptied_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "c07226597a19cd707f8965f9797484b197521bf7da643de85216a64c821b086d"
+}

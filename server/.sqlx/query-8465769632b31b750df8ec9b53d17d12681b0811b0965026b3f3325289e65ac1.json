@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT material_id, variant_id FROM product WHERE id = ? AND NOT provisional",
+  "describe": {
+    "columns": [
+      {
+        "name": "material_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "material_id"
+          }
+        }
+      },
+      {
+        "name": "variant_id",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "variant_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "8465769632b31b750df8ec9b53d17d12681b0811b0965026b3f3325289e65ac1"
+}

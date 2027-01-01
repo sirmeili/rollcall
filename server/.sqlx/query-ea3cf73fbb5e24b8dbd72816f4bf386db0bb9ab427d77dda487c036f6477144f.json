@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE print_job_slot SET applied_g = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "ea3cf73fbb5e24b8dbd72816f4bf386db0bb9ab427d77dda487c036f6477144f"
+}

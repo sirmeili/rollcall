@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM filament_choice WHERE request_id = ? AND id <= ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "77bbcb93fa8c928fcac019b49727e3e9f3c530c7cd87022eef40491e46d1c178"
+}

@@ -1,0 +1,25 @@
+---
+source: tests/request_submitting.rs
+expression: "[there, gone, edited.json()]"
+---
+[
+  {
+    "name": "Lamp.stl",
+    "size": 12,
+    "kind": "stl",
+    "missing": false
+  },
+  {
+    "name": "Lamp.stl",
+    "size": 12,
+    "kind": "stl",
+    "missing": true
+  },
+  {
+    "detail": {
+      "problems": {
+        "notes": "Add a file or a link, or say in the notes where the model is."
+      }
+    }
+  }
+]

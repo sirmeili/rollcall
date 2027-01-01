@@ -1,0 +1,69 @@
+---
+source: tests/rc_fakeprinter.rs
+expression: output
+---
+$ rc-fakeprinter --help
+exit code 0
+--- stdout
+usage: rc-fakeprinter [-h] [--host HOST] [--port PORT] --serial SERIAL
+                      --report REPORT [--then [THEN ...]]
+                      [--interval INTERVAL]
+
+rc-fakeprinter: play a Bambu printer on an MQTT broker, for testing the
+printer link.
+
+options:
+  -h, --help           show this help message and exit
+  --host HOST
+  --port PORT
+  --serial SERIAL
+  --report REPORT      the full report (JSON)
+  --then [THEN ...]    changes to send: JSON files, or .jsonl files of one
+                       report per line
+  --interval INTERVAL  seconds between changes
+--- stderr
+
+$ rc-fakeprinter 
+exit code 2
+--- stdout
+--- stderr
+usage: rc-fakeprinter [-h] [--host HOST] [--port PORT] --serial SERIAL
+                      --report REPORT [--then [THEN ...]]
+                      [--interval INTERVAL]
+rc-fakeprinter: error: the following arguments are required: --serial, --report
+
+$ rc-fakeprinter --serial S
+exit code 2
+--- stdout
+--- stderr
+usage: rc-fakeprinter [-h] [--host HOST] [--port PORT] --serial SERIAL
+                      --report REPORT [--then [THEN ...]]
+                      [--interval INTERVAL]
+rc-fakeprinter: error: the following arguments are required: --report
+
+$ rc-fakeprinter --serial S --report r --port x
+exit code 2
+--- stdout
+--- stderr
+usage: rc-fakeprinter [-h] [--host HOST] [--port PORT] --serial SERIAL
+                      --report REPORT [--then [THEN ...]]
+                      [--interval INTERVAL]
+rc-fakeprinter: error: argument --port: invalid int value: 'x'
+
+$ rc-fakeprinter --serial S --report r --interval soon
+exit code 2
+--- stdout
+--- stderr
+usage: rc-fakeprinter [-h] [--host HOST] [--port PORT] --serial SERIAL
+                      --report REPORT [--then [THEN ...]]
+                      [--interval INTERVAL]
+rc-fakeprinter: error: argument --interval: invalid float value: 'soon'
+
+$ rc-fakeprinter --serial S --report r extra --then a b
+exit code 2
+--- stdout
+--- stderr
+usage: rc-fakeprinter [-h] [--host HOST] [--port PORT] --serial SERIAL
+                      --report REPORT [--then [THEN ...]]
+                      [--interval INTERVAL]
+rc-fakeprinter: error: unrecognized arguments: extra

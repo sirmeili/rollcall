@@ -1,0 +1,30 @@
+---
+source: tests/devices.rs
+expression: said
+---
+{}
+422 {"detail":[{"type":"missing","loc":["body","name"],"msg":"Field required"}]}
+
+{"name":""}
+422 {"detail":[{"type":"string_too_short","loc":["body","name"],"msg":"String should have at least 1 character"}]}
+
+{"name":"   "}
+422 {"detail":[{"type":"string_too_short","loc":["body","name"],"msg":"String should have at least 1 character"}]}
+
+{"name":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+422 {"detail":[{"type":"string_too_long","loc":["body","name"],"msg":"String should have at most 60 characters"}]}
+
+{"name":"Pixel\n9"}
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","name"],"msg":"String should match pattern '^[^\\x00-\\x1f\\x7f]+$'"}]}
+
+{"name":"Pixel\u00009"}
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","name"],"msg":"String should match pattern '^[^\\x00-\\x1f\\x7f]+$'"}]}
+
+{"name":"Pixel"}
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","name"],"msg":"String should match pattern '^[^\\x00-\\x1f\\x7f]+$'"}]}
+
+{"name":9}
+422 {"detail":[{"type":"string_type","loc":["body","name"],"msg":"Input should be a valid string"}]}
+
+{"name":"P","id":"mine"}
+422 {"detail":[{"type":"extra_forbidden","loc":["body","id"],"msg":"Extra inputs are not permitted"}]}

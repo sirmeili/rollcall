@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT state AS \"state: State\" FROM spool WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "state: State",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "state"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "de7ebd1c177f99fd75a83c56d1b4361630004fec2d955aa9fb28a99fd01a0070"
+}

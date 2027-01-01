@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT EXISTS (SELECT * FROM seeded_printer WHERE serial = ?) AS \"seeded!: bool\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "seeded!: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6e5ab4657cc1a2c5cb6d54bba2936aa1d4e68e2e962c5012ecfc3d34a721e57a"
+}

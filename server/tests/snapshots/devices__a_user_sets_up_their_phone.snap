@@ -1,0 +1,17 @@
+---
+source: tests/devices.rs
+expression: "made.json_without(&[\"id\", \"token\", \"created_at\"])"
+---
+{
+  "id": "<id>",
+  "name": "Pixel 9",
+  "created_at": "<created_at>",
+  "last_seen_at": null,
+  "fw_version": null,
+  "queue_length": null,
+  "online": false,
+  "revoked": false,
+  "owner": "viewer",
+  "deletable": false,
+  "token": "<token>"
+}

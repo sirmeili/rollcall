@@ -1,0 +1,64 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT ended_at IS NOT NULL AS \"has_ended!: bool\", result AS \"result: JobResult\",\n                  progress_pct, link.request_id AS \"request?\",\n                  job_count - (\n                      SELECT count(*) FROM request_print_job AS other\n                      JOIN print_job AS other_job ON other_job.id = other.print_job_id\n                      WHERE other.request_id = link.request_id AND other.attempt = link.attempt\n                        AND other.id <> link.id AND other_job.result = 'finished'\n                  ) AS \"jobs_left: i64\"\n           FROM print_job\n           LEFT JOIN request_print_job AS link ON link.print_job_id = print_job.id\n           LEFT JOIN print_request ON print_request.id = link.request_id\n           WHERE print_job.id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "has_ended!: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "result: JobResult",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "result"
+          }
+        }
+      },
+      {
+        "name": "progress_pct",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "progress_pct"
+          }
+        }
+      },
+      {
+        "name": "request?",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "request_print_job",
+            "name": "request_id"
+          }
+        }
+      },
+      {
+        "name": "jobs_left: i64",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "53abe67f3435a969ed5e2da913f03318d5f1c0efced442b291fb3270160b211d"
+}

@@ -1,0 +1,112 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT device.id, name, device.created_at AS \"created_at: Time\",\n                  last_seen_at AS \"last_seen_at: Time\", fw_version, queue_length,\n                  revoked_at IS NOT NULL AS \"revoked!: bool\", username AS \"owner?\",\n                  EXISTS (SELECT 1 FROM event WHERE device_id = device.id) AS \"has_history!: bool\"\n           FROM device LEFT JOIN user ON user.id = device.user_id\n           WHERE ?1 IS NULL OR device.id = ?1\n           ORDER BY device.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "device",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "device",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "created_at: Time",
+        "ordinal": 2,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "device",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "last_seen_at: Time",
+        "ordinal": 3,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "device",
+            "name": "last_seen_at"
+          }
+        }
+      },
+      {
+        "name": "fw_version",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "device",
+            "name": "fw_version"
+          }
+        }
+      },
+      {
+        "name": "queue_length",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "device",
+            "name": "queue_length"
+          }
+        }
+      },
+      {
+        "name": "revoked!: bool",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "owner?",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "has_history!: bool",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "153295615688a1fabb7056890855140db460ffeee1b6a51cb1bb7bfb6305b681"
+}

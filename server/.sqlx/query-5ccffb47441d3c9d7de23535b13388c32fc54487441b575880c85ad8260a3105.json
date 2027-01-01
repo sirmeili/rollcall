@@ -1,0 +1,45 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT type AS \"action: Action\", occurred_at AS \"at: Time\",\n                  source IN ('ui', 'machine_token') AS \"by_hand!: bool\"\n           FROM event WHERE spool_id = ? AND reverted_by IS NULL AND type <> 'revert'\n           ORDER BY occurred_at, recorded_at",
+  "describe": {
+    "columns": [
+      {
+        "name": "action: Action",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "name": "at: Time",
+        "ordinal": 1,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "occurred_at"
+          }
+        }
+      },
+      {
+        "name": "by_hand!: bool",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "5ccffb47441d3c9d7de23535b13388c32fc54487441b575880c85ad8260a3105"
+}

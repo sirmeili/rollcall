@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT max(recorded_at) AS \"latest: Time\" FROM event WHERE spool_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "latest: Time",
+        "ordinal": 0,
+        "type_info": "Datetime",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "fd1f032a07066d0d7b56f0c132bb6242a98a3ac80d55b4398987503b6e5b9294"
+}

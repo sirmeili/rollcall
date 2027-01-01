@@ -1,0 +1,63 @@
+---
+source: tests/settings.rs
+expression: said
+---
+--- bambu_kdf_salt
+"00ff"
+    set app
+" 00FF "
+    set app
+(128 characters)
+    set app
+(126 characters)
+    set app
+""
+    - default
+"0"
+    refused: use hex: an even number of digits, at most 128
+"0g"
+    refused: use hex: an even number of digits, at most 128
+(129 characters)
+    refused: use hex: an even number of digits, at most 128
+"00 ff"
+    refused: use hex: an even number of digits, at most 128
+--- cf_access_client_id
+"0123456789abcdef0123456789abcdef.access"
+    "0123456789abcdef0123456789abcdef.access" app
+""
+    - app
+"0123456789abcdef.access"
+    "0123456789abcdef.access" app
+"123456789abcdef0123456789abcdef.access"
+    "123456789abcdef0123456789abcdef.access" app
+"short.access"
+    refused: use the service token's Client ID from Cloudflare, ending in .access
+"0123456789abcdef0123456789abcdef"
+    refused: use the service token's Client ID from Cloudflare, ending in .access
+"0123456789abcdef.ACCESS"
+    refused: use the service token's Client ID from Cloudflare, ending in .access
+"0123456789abcdef.access extra"
+    refused: use the service token's Client ID from Cloudflare, ending in .access
+"0123456789abcdé.access"
+    refused: use the service token's Client ID from Cloudflare, ending in .access
+--- cf_access_client_secret
+"ffffffffffffffffffffffff0123456789abcdef0123456789abcdefeeeeeeee"
+    set app
+"cfast_Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3xZz09Zz09"
+    set app
+"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    set app
+(128 characters)
+    set app
+""
+    - default
+"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    refused: use the service token's Client Secret from Cloudflare
+(129 characters)
+    refused: use the service token's Client Secret from Cloudflare
+"cfast_Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3xZz09Zz0"
+    refused: use the service token's Client Secret from Cloudflare
+"cfat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    refused: use the service token's Client Secret from Cloudflare
+"CF-Access-Client-Secret: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    refused: use the service token's Client Secret from Cloudflare

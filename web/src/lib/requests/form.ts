@@ -1,5 +1,5 @@
 /** The request form's fields and the rules it checks before sending. The server checks
- * the same rules (server/src/rollcall/print_requests/rules.py). */
+ * the same rules (server/src/print_requests/rules.rs). */
 
 import type {
   ModelDetails,

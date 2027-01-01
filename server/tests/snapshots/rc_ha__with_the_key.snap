@@ -1,0 +1,21 @@
+---
+source: tests/rc_ha.rs
+expression: summary(&ran)
+---
+exit code 0
+--- stdout
+Settings: 4 saved in the app, 1 from .env, 1 default
+Broker: connected
+  Discovery: 5 of 5 entities
+  Printer request sensors: 2
+  Availability: online
+  Totals: 5 spools, 2 open, 3 sealed, 2 in review
+  Low filament: on (1 product low)
+Home Assistant: token accepted
+  Total spools: 5 (matches the broker)
+  Total open: 2 (matches the broker)
+  Total sealed: 3 (matches the broker)
+  Items in review: 2 (matches the broker)
+  Low filament: on (matches the broker)
+Result: all checks passed
+--- stderr

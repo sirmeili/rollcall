@@ -93,7 +93,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ### Mutation testing
 
-One tool per area (cosmic-ray, Stryker, PIT), for local runs only. See `docs/agents/mutation-testing.md`.
+One tool per area (cargo-mutants, Stryker, PIT), for local runs only. See `docs/agents/mutation-testing.md`.
 
 ### meilabs.dev
 

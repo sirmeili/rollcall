@@ -1,4 +1,4 @@
-// The stock pages against the real server and the seeded stock in e2e/seed.py:
+// The stock pages against the real server and the seeded stock in e2e/seed.sql:
 // Black PLA (spool 1 sealed, spool 2 open at 12%), Dark Gray PETG (spool 3 sealed) and
 // White PLA (spool 4 open at 0%). Spools 2 and 4 are in the seeded printer's AMS.
 

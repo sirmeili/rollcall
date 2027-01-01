@@ -1,0 +1,33 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\", grams_left_g - coalesce(\n                      (SELECT sum(grams) FROM spool_hold\n                       WHERE spool_id = spool.id AND released_at IS NULL), 0) AS \"available!: i64\"\n           FROM spool\n           WHERE product_id = ? AND state IN ('sealed', 'open') AND grams_left_g IS NOT NULL\n           ORDER BY state <> 'open', grams_left_g, id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "available!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "8c09867d6b25b4a54405c9923afe437a2d6a8a7f9e466ea06e13f3adb5c56577"
+}

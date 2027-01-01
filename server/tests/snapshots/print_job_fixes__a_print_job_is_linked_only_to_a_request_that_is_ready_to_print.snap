@@ -1,0 +1,14 @@
+---
+source: tests/print_job_fixes.rs
+expression: said
+---
+submitted: 403 A print job can be linked only to a Queued request, or one waiting on filament.
+approved: 403 A print job can be linked only to a Queued request, or one waiting on filament.
+waiting_on_filament: 200
+queued: 200
+printing: 403 A print job can be linked only to a Queued request, or one waiting on filament.
+done: 403 A print job can be linked only to a Queued request, or one waiting on filament.
+picked_up: 403 A print job can be linked only to a Queued request, or one waiting on filament.
+rejected: 403 A print job can be linked only to a Queued request, or one waiting on filament.
+cancelled: 403 A print job can be linked only to a Queued request, or one waiting on filament.
+failed: 403 A print job can be linked only to a Queued request, or one waiting on filament.

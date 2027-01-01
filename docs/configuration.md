@@ -6,7 +6,7 @@ Settings marked **Yes** under "In the app" can also be set in the app: on the Se
 
 ## Keeping this table current
 
-The pull request that adds, removes or changes a setting in `server/src/rollcall/config.py` updates this table in the same branch. `server/tests/test_configuration_doc.py` fails when the table and the server's settings disagree, both on which settings exist and on which ones the app can set.
+The pull request that adds, removes or changes a setting in `server/src/settings.rs` or `server/src/app_settings/` updates this table in the same branch. `server/tests/configuration_doc.rs` fails when the table and the server's settings disagree, both on which settings exist and on which ones the app can set.
 
 ## Settings
 
@@ -38,7 +38,7 @@ The pull request that adds, removes or changes a setting in `server/src/rollcall
 | `SESSION_DAYS` | `30` | How long a web sign-in lasts, in days (1 to 365); defaults to 30 | Yes |
 | `COOKIE_SECURE` | `true` | Set `false` only to sign in over plain HTTP on the LAN during development; production is HTTPS. While `true`, sign-in over plain HTTP (other than at `localhost`, `127.0.0.1` or `[::1]`) is refused with a message to use the `https://` address. Defaults to `true` | No |
 | `WEB_DIR` | `/app/web` | The built web app; defaults to `web/build` in a source checkout | No |
-| `DATABASE_URL` | `sqlite:////data/rollcall.db` | The SQLite database; defaults to `data/rollcall.db` beside the server. A `rollcall.db` that does not exist yet is moved from a `filament.db` in the same folder, with its `-wal` and `-shm` files, on first start | No |
+| `DATABASE_URL` | `sqlite:////data/rollcall.db` | The SQLite database; defaults to `data/rollcall.db` beside the server. A `rollcall.db` that does not exist yet is moved from a `filament.db` in the same folder, with its `-wal` and `-shm` files, on first start. A database from before release 1.4.0 is refused ([deploy.md, Updating](deploy.md#updating)) | No |
 | `BACKUP_DIR` | `/backups` | Where the nightly backups go (03:00 in `TZ`, 14 kept). Unset: no backups (the Docker image sets it) | No |
 
 ## Build arguments

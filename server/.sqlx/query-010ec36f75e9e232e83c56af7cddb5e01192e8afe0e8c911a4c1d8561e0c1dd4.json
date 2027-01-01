@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE shopping_list_item SET on_order = on_order - 1\n         WHERE on_order > 0 AND product_id = (SELECT product_id FROM spool WHERE id = ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "010ec36f75e9e232e83c56af7cddb5e01192e8afe0e8c911a4c1d8561e0c1dd4"
+}

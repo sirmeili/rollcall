@@ -1,0 +1,84 @@
+---
+source: tests/request_access.rs
+expression: said
+---
+submitted
+  the requester: edit change_collection ->cancelled
+  an Editor: change_priority correct_usage change_collection
+  an Admin: change_priority correct_usage change_collection ->approved ->rejected! ->cancelled!
+  an Editor's token: change_priority
+  an Admin's token: change_priority ->approved ->rejected! ->cancelled!
+  ADMIN_TOKEN: change_priority ->approved ->rejected! ->cancelled!
+  an Editor, of their own: edit change_priority correct_usage change_collection ->cancelled
+approved
+  the requester: change_collection ->cancelled
+  an Editor: change_priority correct_usage change_collection
+  an Admin: change_priority change_holds correct_usage change_collection ->queued ->waiting_on_filament ->cancelled!
+  an Editor's token: change_priority
+  an Admin's token: change_priority change_holds ->queued ->waiting_on_filament ->cancelled!
+  ADMIN_TOKEN: change_priority ->queued ->waiting_on_filament ->cancelled!
+  an Editor, of their own: change_priority correct_usage change_collection ->cancelled
+waiting_on_filament
+  the requester: change_collection ->cancelled
+  an Editor: change_priority change_holds change_job_count link_print_job fix_print_jobs correct_usage change_collection
+  an Admin: change_priority change_holds change_job_count link_print_job fix_print_jobs correct_usage change_collection ->queued ->cancelled!
+  an Editor's token: change_priority change_holds
+  an Admin's token: change_priority change_holds ->queued ->cancelled!
+  ADMIN_TOKEN: change_priority ->queued ->cancelled!
+  an Editor, of their own: change_priority change_holds change_job_count link_print_job fix_print_jobs correct_usage change_collection ->cancelled
+queued
+  the requester: change_collection ->cancelled
+  an Editor: change_priority change_holds mark_next_to_print change_job_count link_print_job fix_print_jobs correct_usage change_collection ->printing
+  an Admin: change_priority change_holds mark_next_to_print change_job_count link_print_job fix_print_jobs correct_usage change_collection ->printing ->cancelled!
+  an Editor's token: change_priority change_holds ->printing
+  an Admin's token: change_priority change_holds ->printing ->cancelled!
+  ADMIN_TOKEN: change_priority ->printing ->cancelled!
+  an Editor, of their own: change_priority change_holds mark_next_to_print change_job_count link_print_job fix_print_jobs correct_usage change_collection ->printing ->cancelled
+printing
+  the requester: change_collection
+  an Editor: change_priority change_job_count fix_print_jobs correct_usage change_collection ->done+photos ->failed
+  an Admin: change_priority change_job_count fix_print_jobs correct_usage change_collection ->done+photos ->failed
+  an Editor's token: change_priority ->done+photos ->failed
+  an Admin's token: change_priority ->done+photos ->failed
+  ADMIN_TOKEN: change_priority ->done+photos ->failed
+  an Editor, of their own: change_priority change_job_count fix_print_jobs correct_usage change_collection ->done+photos ->failed
+done
+  the requester: change_collection ->picked_up
+  an Editor: change_priority change_photos correct_usage change_collection ->picked_up
+  an Admin: change_priority change_photos correct_usage change_collection ->picked_up
+  an Editor's token: change_priority ->picked_up
+  an Admin's token: change_priority ->picked_up
+  ADMIN_TOKEN: change_priority ->picked_up
+  an Editor, of their own: change_priority change_photos correct_usage change_collection ->picked_up
+picked_up
+  the requester: change_collection
+  an Editor: change_photos correct_usage change_collection
+  an Admin: change_photos correct_usage change_collection
+  an Editor's token: 
+  an Admin's token: 
+  ADMIN_TOKEN: 
+  an Editor, of their own: change_photos correct_usage change_collection
+rejected
+  the requester: change_collection
+  an Editor: correct_usage change_collection
+  an Admin: correct_usage change_collection
+  an Editor's token: 
+  an Admin's token: 
+  ADMIN_TOKEN: 
+  an Editor, of their own: correct_usage change_collection
+cancelled
+  the requester: change_collection
+  an Editor: correct_usage change_collection
+  an Admin: correct_usage change_collection
+  an Editor's token: 
+  an Admin's token: 
+  ADMIN_TOKEN: 
+  an Editor, of their own: correct_usage change_collection
+failed
+  the requester: change_collection
+  an Editor: change_priority correct_usage change_collection ->queued ->cancelled!
+  an Admin: change_priority correct_usage change_collection ->queued ->cancelled!
+  an Editor's token: change_priority ->queued ->cancelled!
+  an Admin's token: change_priority ->queued ->cancelled!
+  ADMIN_TOKEN: change_priority ->queued ->cancelled!
+  an Editor, of their own: change_priority correct_usage change_collection ->queued ->cancelled

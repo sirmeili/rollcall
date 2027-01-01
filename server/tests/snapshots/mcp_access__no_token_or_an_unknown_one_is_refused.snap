@@ -1,0 +1,13 @@
+---
+source: tests/mcp_access.rs
+expression: refused.summary()
+---
+401 {"detail":"Not signed in or invalid token"}
+content-length: 43
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/json
+referrer-policy: no-referrer
+www-authenticate: Bearer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1

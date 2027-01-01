@@ -1,0 +1,27 @@
+---
+source: tests/rc_sim.rs
+expression: output
+---
+"2026-11-01T09:00:00+00:00": 0 "2026-11-01T09:00:00+00:00"
+"2026-11-01T09:00:00Z": 0 "2026-11-01T09:00:00+00:00"
+"2026-11-01 09:00-05:00": 0 "2026-11-01T09:00:00-05:00"
+"20261101T0900+0530": 0 "2026-11-01T09:00:00+05:30"
+"2026-11-01T09Z": 0 "2026-11-01T09:00:00+00:00"
+"2026-W44-7T09:00:30.5Z": 0 "2026-11-01T09:00:30.500000+00:00"
+"2026W447T090030,1234567Z": 0 "2026-11-01T09:00:30.123456+00:00"
+"2026-W44T09:00Z": 0 "2026-10-26T09:00:00+00:00"
+"2026-11-01T09:00:00.000+00:00:30": 0 "2026-11-01T09:00:00+00:00:30"
+"2026-11-01T09:00+01:00:00.5": 0 "2026-11-01T09:00:00+01:00:00.500000"
+"2026-11-01": 2 --at needs a timezone, e.g. 2026-11-01T09:00:00+00:00
+"2026-11-01T": 2 rc-sim scan: error: argument --at: invalid fromisoformat value: '2026-11-01T'
+"2026-11-01T09:00z": 2 rc-sim scan: error: argument --at: invalid fromisoformat value: '2026-11-01T09:00z'
+"2026-11-01T24:00Z": 2 rc-sim scan: error: argument --at: invalid fromisoformat value: '2026-11-01T24:00Z'
+"2026-11-01T9:00Z": 2 rc-sim scan: error: argument --at: invalid fromisoformat value: '2026-11-01T9:00Z'
+"2026-11-01T09:00:00.Z": 0 "2026-11-01T09:00:00+00:00"
+"2026-11-01T09:0030Z": 2 rc-sim scan: error: argument --at: invalid fromisoformat value: '2026-11-01T09:0030Z'
+"2026-13-01T09:00Z": 2 rc-sim scan: error: argument --at: invalid fromisoformat value: '2026-13-01T09:00Z'
+"2026-02-29T09:00Z": 2 rc-sim scan: error: argument --at: invalid fromisoformat value: '2026-02-29T09:00Z'
+"2026-11-01T09:00+24:00": 2 rc-sim scan: error: argument --at: invalid fromisoformat value: '2026-11-01T09:00+24:00'
+"2026-1101T09:00Z": 2 rc-sim scan: error: argument --at: invalid fromisoformat value: '2026-1101T09:00Z'
+"yesterday": 2 rc-sim scan: error: argument --at: invalid fromisoformat value: 'yesterday'
+"": 2 rc-sim scan: error: argument --at: invalid fromisoformat value: ''

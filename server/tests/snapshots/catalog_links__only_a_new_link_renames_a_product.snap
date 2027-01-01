@@ -1,0 +1,9 @@
+---
+source: tests/catalog_links.rs
+expression: said
+---
+merged: 1: PLA #FFFFFF, auto -, hand var-white (White, PETG HF)
+gone: 1: PLA #FFFFFF, auto -, hand var-white (White, PETG HF)
+back: 1: White PETG HF, auto -, hand var-white (White, PETG HF)
+gone again: 1: Mine, auto -, hand var-white (White, PETG HF)
+back again: 1: Mine, auto -, hand var-white (White, PETG HF)

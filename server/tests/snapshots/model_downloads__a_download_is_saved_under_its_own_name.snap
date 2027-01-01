@@ -1,0 +1,38 @@
+---
+source: tests/model_downloads.rs
+expression: said
+---
+200 solid cube
+  facet normal 0 0 1
+  endfacet
+endsolid cube
+
+accept-ranges: bytes
+content-disposition: attachment; filename="cube.stl"; filename*=UTF-8''cube.stl
+content-length: 57
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/octet-stream
+etag: "3919687f4388b03b4d7591736e0414b2"
+last-modified: Sun, 01 Nov 2026 23:59:59 GMT
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1
+
+évil_script_.stl
+attachment; filename="_vil_script_.stl"; filename*=UTF-8''%C3%A9vil_script_.stl
+
+two words, (1)+a=b@c-d~e.stl
+attachment; filename="two words, (1)+a=b@c-d~e.stl"; filename*=UTF-8''two%20words%2C%20%281%29%2Ba%3Db%40c-d~e.stl
+
+"quoted" \ 100% ''x''; *.stl
+attachment; filename="_quoted_ _ 100% 'x'; *.stl"; filename*=UTF-8''%22quoted%22%20%5C%20100%25%20%27x%27%3B%20%2A.stl
+
+灯具 😀.stl
+attachment; filename="__ _.stl"; filename*=UTF-8''%E7%81%AF%E5%85%B7%20%F0%9F%98%80.stl
+
+
+attachment; filename="model"; filename*=UTF-8''model
+
+no name
+attachment; filename="model"; filename*=UTF-8''model

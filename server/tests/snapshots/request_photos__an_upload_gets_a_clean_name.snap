@@ -1,0 +1,51 @@
+---
+source: tests/request_photos.rs
+expression: said
+---
+
+201 {"id":"<id- 0>","name":"photo.jpg"}
+
+?name=
+201 {"id":"<id- 0>","name":"photo.jpg"}
+
+?name=lamp.jpg
+201 {"id":"<id- 0>","name":"lamp.jpg"}
+
+?name=..%5C..%5CPictures/my%20%3Cprint%3E.jpg
+201 {"id":"<id- 0>","name":"my _print_.jpg"}
+
+?name=C%3A%5Clamp.jpg
+201 {"id":"<id- 0>","name":"lamp.jpg"}
+
+?name=a%0Ab%09c%00d%7F%C2%A0e%E2%80%8Bf.jpg
+201 {"id":"<id- 0>","name":"abcdef.jpg"}
+
+?name=Caf%65%CC%81%20q%CC%81.jpg
+201 {"id":"<id- 0>","name":"Café q_.jpg"}
+
+?name=%E6%9D%B1%E4%BA%AC-%D9%A3-%C2%BD-%E2%85%A3_%F0%9F%93%B7.jpg
+201 {"id":"<id- 0>","name":"東京-٣-½-Ⅳ__.jpg"}
+
+?name=%20..lamp..%20
+201 {"id":"<id- 0>","name":"lamp"}
+
+?name=...
+201 {"id":"<id- 0>","name":"photo.jpg"}
+
+?name=pictures/
+201 {"id":"<id- 0>","name":"photo.jpg"}
+
+?name=(a)%2B,=@-%25%26'%22.jpg
+201 {"id":"<id- 0>","name":"(a)+,=@-____.jpg"}
+
+?name=%FF.jpg
+201 {"id":"<id- 0>","name":"_.jpg"}
+
+?name=one&name=two&other=three
+201 {"id":"<id- 0>","name":"two"}
+
+a PNG without a name
+201 {"id":"<id- 0>","name":"photo.png"}
+
+too long
+422 {"detail":[{"type":"string_too_long","loc":["query","name"],"msg":"String should have at most 255 characters"}]}

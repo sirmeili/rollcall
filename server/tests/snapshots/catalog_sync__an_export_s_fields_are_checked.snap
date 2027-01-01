@@ -1,0 +1,214 @@
+---
+source: tests/catalog_sync.rs
+expression: said
+---
+brands.uuid (none): export has a missing field: brands.uuid
+brands.uuid null: export has a not valid field: brands.uuid
+brands.uuid "": export has a not valid field: brands.uuid
+brands.uuid 1: export has a not valid field: brands.uuid
+brands.uuid []: export has a not valid field: brands.uuid
+brands.uuid (201 characters): export has a not valid field: brands.uuid
+brands.uuid (36 characters): 'éééééééééééééééééééééééééééééééééééé'
+brands.uuid (37 characters): export has a not valid field: brands.uuid
+brands.id (none): export has a missing field: brands.id
+brands.id null: export has a not valid field: brands.id
+brands.id "": export has no Bambu Lab filament lines
+brands.id 1: export has a not valid field: brands.id
+brands.id []: export has a not valid field: brands.id
+brands.id (201 characters): export has no Bambu Lab filament lines
+brands.moved_from (none): '[]'
+brands.moved_from []: '[]'
+brands.moved_from "x": export has a not valid field: brands.moved_from
+brands.moved_from {}: export has a not valid field: brands.moved_from
+brands.moved_from [1]: export has a not valid field: brands.moved_from.0
+brands.moved_from ["ok",""]: export has a not valid field: brands.moved_from.1
+brands.moved_from (39 characters): export has a not valid field: brands.moved_from.0
+brands.name (none): export has a missing field: brands.name
+brands.name null: export has a not valid field: brands.name
+brands.name "": export has a not valid field: brands.name
+brands.name 1: export has a not valid field: brands.name
+brands.name []: export has a not valid field: brands.name
+brands.name (201 characters): export has a not valid field: brands.name
+brands.name (200 characters): (202 characters)
+brands.name (201 characters): export has a not valid field: brands.name
+filaments.uuid (none): export has a missing field: filaments.uuid
+filaments.uuid null: export has a not valid field: filaments.uuid
+filaments.uuid "": export has a not valid field: filaments.uuid
+filaments.uuid 1: export has a not valid field: filaments.uuid
+filaments.uuid []: export has a not valid field: filaments.uuid
+filaments.uuid (201 characters): export has a not valid field: filaments.uuid
+filaments.id (none): export has a missing field: filaments.id
+filaments.id 5: export has a not valid field: filaments.id
+filaments.name (none): export has a missing field: filaments.name
+filaments.name null: export has a not valid field: filaments.name
+filaments.name "": export has a not valid field: filaments.name
+filaments.name 1: export has a not valid field: filaments.name
+filaments.name []: export has a not valid field: filaments.name
+filaments.name (201 characters): export has a not valid field: filaments.name
+filaments.material (none): export has a missing field: filaments.material
+filaments.material null: export has a not valid field: filaments.material
+filaments.material "": export has a not valid field: filaments.material
+filaments.material 1: export has a not valid field: filaments.material
+filaments.material []: export has a not valid field: filaments.material
+filaments.material (201 characters): export has a not valid field: filaments.material
+filaments.material (64 characters): 'éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé'
+filaments.material (65 characters): export has a not valid field: filaments.material
+filaments.brand_id (none): ok
+filaments.brand_id null: ok
+filaments.brand_id "": ok
+filaments.brand_id 1: ok
+filaments.density (none): NULL
+filaments.density null: NULL
+filaments.density "x": export has a not valid field: filaments.density
+filaments.density "1000": 1000.0
+filaments.density " 1_0.5 ": export has a not valid field: filaments.density
+filaments.density "1e3": 1000.0
+filaments.density true: 1.0
+filaments.density []: export has a not valid field: filaments.density
+filaments.density 1.5: 1.5
+filaments.density 1.0: 1.0
+filaments.density -3: -3.0
+filaments.density 1e+300: 1.0e+300
+filaments.min_print_temperature (none): NULL
+filaments.min_print_temperature null: NULL
+filaments.min_print_temperature "x": export has a not valid field: filaments.min_print_temperature
+filaments.min_print_temperature "1000": 1000
+filaments.min_print_temperature " 1_0.5 ": export has a not valid field: filaments.min_print_temperature
+filaments.min_print_temperature "1e3": export has a not valid field: filaments.min_print_temperature
+filaments.min_print_temperature true: 1
+filaments.min_print_temperature []: export has a not valid field: filaments.min_print_temperature
+filaments.min_print_temperature 1.5: export has a not valid field: filaments.min_print_temperature
+filaments.min_print_temperature 1.0: 1
+filaments.min_print_temperature -3: -3
+filaments.min_print_temperature 1e+300: export has a not valid field: filaments.min_print_temperature
+filaments.max_print_temperature (none): NULL
+filaments.max_print_temperature "a": export has a not valid field: filaments.max_print_temperature
+filaments.max_print_temperature "7": 7
+filaments.min_bed_temperature (none): NULL
+filaments.min_bed_temperature "a": export has a not valid field: filaments.min_bed_temperature
+filaments.min_bed_temperature "-7": -7
+filaments.max_bed_temperature (none): NULL
+filaments.max_bed_temperature "a": export has a not valid field: filaments.max_bed_temperature
+filaments.max_bed_temperature 70: 70
+variants.uuid (none): export has a missing field: variants.uuid
+variants.uuid null: export has a not valid field: variants.uuid
+variants.uuid "": export has a not valid field: variants.uuid
+variants.uuid 1: export has a not valid field: variants.uuid
+variants.uuid []: export has a not valid field: variants.uuid
+variants.uuid (201 characters): export has a not valid field: variants.uuid
+variants.name (none): export has a missing field: variants.name
+variants.name null: export has a not valid field: variants.name
+variants.name "": export has a not valid field: variants.name
+variants.name 1: export has a not valid field: variants.name
+variants.name []: export has a not valid field: variants.name
+variants.name (201 characters): export has a not valid field: variants.name
+variants.color_hex (none): export has a missing field: variants.color_hex
+variants.color_hex null: export has a not valid field: variants.color_hex
+variants.color_hex "": export has a not valid field: variants.color_hex
+variants.color_hex 1: export has a not valid field: variants.color_hex
+variants.color_hex []: export has a not valid field: variants.color_hex
+variants.color_hex (201 characters): export has a not valid field: variants.color_hex
+variants.color_hex "#12345": export has a not valid field: variants.color_hex
+variants.color_hex "black": export has a not valid field: variants.color_hex
+variants.color_hex "#aaBBcc\n": export has a not valid field: variants.color_hex
+variants.color_hex "112233": export has a not valid field: variants.color_hex
+variants.color_hexes (none): '[]'
+variants.color_hexes []: '[]'
+variants.color_hexes "x": export has a not valid field: variants.color_hexes
+variants.color_hexes {}: export has a not valid field: variants.color_hexes
+variants.color_hexes [1]: export has a not valid field: variants.color_hexes.0
+variants.color_hexes ["ok",""]: export has a not valid field: variants.color_hexes.0
+variants.color_hexes (39 characters): export has a not valid field: variants.color_hexes.0
+variants.color_hexes ["#112233","x"]: export has a not valid field: variants.color_hexes.1
+variants.color_hexes []: '[]'
+variants.color_hexes ["#112233","#ddeeff"]: '["112233", "DDEEFF"]'
+variants.discontinued (none): export has a missing field: variants.discontinued
+variants.discontinued null: export has a not valid field: variants.discontinued
+variants.discontinued 0: 0
+variants.discontinued 1: 1
+variants.discontinued 2: export has a not valid field: variants.discontinued
+variants.discontinued 1.0: 1
+variants.discontinued 0.5: export has a not valid field: variants.discontinued
+variants.discontinued "yes": 1
+variants.discontinued "OFF": 0
+variants.discontinued "maybe": export has a not valid field: variants.discontinued
+variants.discontinued []: export has a not valid field: variants.discontinued
+variants.traits (none): 0
+variants.traits null: 0
+variants.traits []: export has a not valid field: variants.traits
+variants.traits {"a":1}: 0
+variants.traits (none): 0
+variants.traits {"gradual_color_change":1}: 0
+sizes.uuid (none): export has a missing field: sizes.uuid
+sizes.uuid null: export has a not valid field: sizes.uuid
+sizes.uuid "": export has a not valid field: sizes.uuid
+sizes.uuid 1: export has a not valid field: sizes.uuid
+sizes.uuid []: export has a not valid field: sizes.uuid
+sizes.uuid (201 characters): export has a not valid field: sizes.uuid
+sizes.filament_weight (none): export has a missing field: sizes.filament_weight
+sizes.filament_weight null: export has a not valid field: sizes.filament_weight
+sizes.filament_weight "x": export has a not valid field: sizes.filament_weight
+sizes.filament_weight "1000": 1000.0
+sizes.filament_weight " 1_0.5 ": export has a not valid field: sizes.filament_weight
+sizes.filament_weight "1e3": 1000.0
+sizes.filament_weight true: 1.0
+sizes.filament_weight []: export has a not valid field: sizes.filament_weight
+sizes.filament_weight 1.5: 1.5
+sizes.filament_weight 1.0: 1.0
+sizes.filament_weight -3: -3.0
+sizes.filament_weight 1e+300: 1.0e+300
+sizes.spool_refill (none): 0
+sizes.spool_refill null: export has a not valid field: sizes.spool_refill
+sizes.spool_refill 0: 0
+sizes.spool_refill 1: 1
+sizes.spool_refill 2: export has a not valid field: sizes.spool_refill
+sizes.spool_refill 1.0: 1
+sizes.spool_refill 0.5: export has a not valid field: sizes.spool_refill
+sizes.spool_refill "yes": 1
+sizes.spool_refill "OFF": 0
+sizes.spool_refill "maybe": export has a not valid field: sizes.spool_refill
+sizes.spool_refill []: export has a not valid field: sizes.spool_refill
+sizes.article_number (none): NULL
+sizes.article_number null: NULL
+sizes.article_number "": ''
+sizes.article_number 1: export has a not valid field: sizes.article_number
+sizes.article_number []: export has a not valid field: sizes.article_number
+sizes.article_number (201 characters): export has a not valid field: sizes.article_number
+sizes.article_number (64 characters): 'éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé'
+sizes.article_number (65 characters): export has a not valid field: sizes.article_number
+sizes.discontinued (none): export has a missing field: sizes.discontinued
+sizes.discontinued null: export has a not valid field: sizes.discontinued
+sizes.discontinued 0: 0
+sizes.discontinued 1: 1
+sizes.discontinued 2: export has a not valid field: sizes.discontinued
+sizes.discontinued 1.0: 1
+sizes.discontinued 0.5: export has a not valid field: sizes.discontinued
+sizes.discontinued "yes": 1
+sizes.discontinued "OFF": 0
+sizes.discontinued "maybe": export has a not valid field: sizes.discontinued
+sizes.discontinued []: export has a not valid field: sizes.discontinued
+purchase_links.url (none): export has a missing field: purchase_links.url
+purchase_links.url null: export has a not valid field: purchase_links.url
+purchase_links.url "": export has a not valid field: purchase_links.url
+purchase_links.url 1: export has a not valid field: purchase_links.url
+purchase_links.url []: export has a not valid field: purchase_links.url
+purchase_links.url (201 characters): (241 characters)
+purchase_links.url (2000 characters): (12040 characters)
+purchase_links.url (2001 characters): export has a not valid field: purchase_links.url
+purchase_links.store_id (none): '[{"store": null, "url": "https://store.example/black-refill"}]'
+purchase_links.store_id null: '[{"store": null, "url": "https://store.example/black-refill"}]'
+purchase_links.store_id "": '[{"store": null, "url": "https://store.example/black-refill"}]'
+purchase_links.store_id 1: export has a not valid field: purchase_links.store_id
+purchase_links.store_id []: export has a not valid field: purchase_links.store_id
+purchase_links.store_id (201 characters): '[{"store": null, "url": "https://store.example/black-refill"}]'
+purchase_links.size_id (none): ok
+purchase_links.size_id null: ok
+stores.name (none): '[{"store": null, "url": "https://store.example/black-refill"}]'
+stores.name null: '[{"store": null, "url": "https://store.example/black-refill"}]'
+stores.name "": '[{"store": "", "url": "https://store.example/black-refill"}]'
+stores.name 1: '[{"store": null, "url": "https://store.example/black-refill"}]'
+stores.name []: '[{"store": null, "url": "https://store.example/black-refill"}]'
+stores.name (201 characters): (263 characters)
+stores.id (none): ok
+stores.id null: ok
+stores.id 3: ok

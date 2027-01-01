@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT count(*) FROM event\n         WHERE (?1 IS NULL OR spool_id = ?1) AND (?2 IS NULL OR source = ?2)",
+  "describe": {
+    "columns": [
+      {
+        "name": "count(*)",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f8c4cf929090867d6676e771e1b78dbeee80df16a895b5a1544a6bbb7630d654"
+}

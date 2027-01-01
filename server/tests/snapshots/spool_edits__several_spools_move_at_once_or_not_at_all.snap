@@ -1,0 +1,53 @@
+---
+source: tests/spool_edits.rs
+expression: said
+---
+{"spool_ids":[3,1,3],"location":" Dry box "}
+200 [{"id":1,"state":"sealed","product":{"id":1,"display_name":"PLA Basic #000000","filament_type":"PLA","color_rgba":"000000FF","material_id":"GFA00","variant_id":"A00-K00","low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":false,"from_ams":false,"from_catalog":false,"catalog_link":null},"placeholder":false,"location":"Dry box","remaining_pct":null,"net_weight_g":1000,"grams_left_g":1000,"spool_price_minor":null,"price_minor":null,"price_source":null,"received_at":"2026-11-01T09:00:00Z","opened_at":null,"emptied_at":null,"ams_slot":null},{"id":3,"state":"open","product":{"id":2,"display_name":"PLA Basic #FF0000","filament_type":"PLA","color_rgba":"FF0000FF","material_id":"GFA00","variant_id":"A00-K00","low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":false,"from_ams":false,"from_catalog":false,"catalog_link":null},"placeholder":false,"location":"Dry box","remaining_pct":null,"net_weight_g":1000,"grams_left_g":1000,"spool_price_minor":null,"price_minor":null,"price_source":null,"received_at":"2026-11-01T09:00:00Z","opened_at":"2026-11-01T09:00:00Z","emptied_at":null,"ams_slot":null}]
+
+1: Dry box, 2: -, 3: Dry box, 4: -
+
+{"spool_ids":[99,2,98,99],"location":"Nowhere"}
+404 {"detail":"no such spool: 98, 99"}
+
+1: Dry box, 2: -, 3: Dry box, 4: -
+
+{"spool_ids":["1"],"location":""}
+200 [{"id":1,"state":"sealed","product":{"id":1,"display_name":"PLA Basic #000000","filament_type":"PLA","color_rgba":"000000FF","material_id":"GFA00","variant_id":"A00-K00","low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":false,"from_ams":false,"from_catalog":false,"catalog_link":null},"placeholder":false,"location":null,"remaining_pct":null,"net_weight_g":1000,"grams_left_g":1000,"spool_price_minor":null,"price_minor":null,"price_source":null,"received_at":"2026-11-01T09:00:00Z","opened_at":null,"emptied_at":null,"ams_slot":null}]
+
+1: -, 2: -, 3: Dry box, 4: -
+
+{"spool_ids":[3]}
+200 [{"id":3,"state":"open","product":{"id":2,"display_name":"PLA Basic #FF0000","filament_type":"PLA","color_rgba":"FF0000FF","material_id":"GFA00","variant_id":"A00-K00","low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":false,"from_ams":false,"from_catalog":false,"catalog_link":null},"placeholder":false,"location":null,"remaining_pct":null,"net_weight_g":1000,"grams_left_g":1000,"spool_price_minor":null,"price_minor":null,"price_source":null,"received_at":"2026-11-01T09:00:00Z","opened_at":"2026-11-01T09:00:00Z","emptied_at":null,"ams_slot":null}]
+
+1: -, 2: -, 3: -, 4: -
+
+{"spool_ids":[]}
+422 {"detail":[{"type":"too_short","loc":["body","spool_ids"],"msg":"List should have at least 1 item after validation, not 0"}]}
+
+1: -, 2: -, 3: -, 4: -
+
+(long)
+422 {"detail":[{"type":"too_long","loc":["body","spool_ids"],"msg":"List should have at most 500 items after validation, not 501"}]}
+
+1: -, 2: -, 3: -, 4: -
+
+(long)
+200 [{"id":1,"state":"sealed","product":{"id":1,"display_name":"PLA Basic #000000","filament_type":"PLA","color_rgba":"000000FF","material_id":"GFA00","variant_id":"A00-K00","low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":false,"from_ams":false,"from_catalog":false,"catalog_link":null},"placeholder":false,"location":"Shelf","remaining_pct":null,"net_weight_g":1000,"grams_left_g":1000,"spool_price_minor":null,"price_minor":null,"price_source":null,"received_at":"2026-11-01T09:00:00Z","opened_at":null,"emptied_at":null,"ams_slot":null}]
+
+1: Shelf, 2: -, 3: -, 4: -
+
+{"spool_ids":[1,"x",2.5,null]}
+422 {"detail":[{"type":"int_parsing","loc":["body","spool_ids",1],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"int_from_float","loc":["body","spool_ids",2],"msg":"Input should be a valid integer, got a number with a fractional part"},{"type":"int_type","loc":["body","spool_ids",3],"msg":"Input should be a valid integer"}]}
+
+1: Shelf, 2: -, 3: -, 4: -
+
+{"spool_ids":1}
+422 {"detail":[{"type":"list_type","loc":["body","spool_ids"],"msg":"Input should be a valid list"}]}
+
+1: Shelf, 2: -, 3: -, 4: -
+
+{"location":"Shelf","notes":"x"}
+422 {"detail":[{"type":"missing","loc":["body","spool_ids"],"msg":"Field required"},{"type":"extra_forbidden","loc":["body","notes"],"msg":"Extra inputs are not permitted"}]}
+
+1: Shelf, 2: -, 3: -, 4: -

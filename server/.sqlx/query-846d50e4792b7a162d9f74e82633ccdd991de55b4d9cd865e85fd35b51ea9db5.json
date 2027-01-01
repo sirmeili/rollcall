@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO machine_token\n             (name, role, token_hash, created_by, created_by_token_id, created_at)\n         VALUES (?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "846d50e4792b7a162d9f74e82633ccdd991de55b4d9cd865e85fd35b51ea9db5"
+}

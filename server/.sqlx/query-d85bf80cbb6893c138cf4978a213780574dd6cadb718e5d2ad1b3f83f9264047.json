@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT product_id AS product, state FROM possible_duplicate WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "product",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "possible_duplicate",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "name": "state",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "possible_duplicate",
+            "name": "state"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "d85bf80cbb6893c138cf4978a213780574dd6cadb718e5d2ad1b3f83f9264047"
+}

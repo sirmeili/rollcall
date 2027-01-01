@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE tag SET spool_id = ?, raw_blocks = ?, decoded_json = ?,\n                     decoder_version = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "4abcee68ea15bd226c79a4ee2f7bfeb6de6a9369d0a7a9c4c88fb5c0c1808fa6"
+}

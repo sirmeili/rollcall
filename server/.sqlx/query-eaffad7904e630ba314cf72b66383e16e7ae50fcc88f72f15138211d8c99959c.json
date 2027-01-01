@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE printer SET cert_sha256 = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "eaffad7904e630ba314cf72b66383e16e7ae50fcc88f72f15138211d8c99959c"
+}

@@ -1,0 +1,110 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\", ams_index AS unit, tray_index AS tray, tray_uuid, spool_id,\n                  filament_type, color_rgba, remaining_pct\n           FROM printer_slot WHERE printer_id = ? ORDER BY ams_index, tray_index",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "unit",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "ams_index"
+          }
+        }
+      },
+      {
+        "name": "tray",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "tray_index"
+          }
+        }
+      },
+      {
+        "name": "tray_uuid",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "tray_uuid"
+          }
+        }
+      },
+      {
+        "name": "spool_id",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "spool_id"
+          }
+        }
+      },
+      {
+        "name": "filament_type",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "filament_type"
+          }
+        }
+      },
+      {
+        "name": "color_rgba",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "color_rgba"
+          }
+        }
+      },
+      {
+        "name": "remaining_pct",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "remaining_pct"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "3899ef4d3ca74dacdaead16aae6c03d18e1bfac31d3313130de84e183603ae54"
+}

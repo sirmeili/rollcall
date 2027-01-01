@@ -1,0 +1,5 @@
+---
+source: tests/settings.rs
+expression: refused.text
+---
+{"detail":{"problems":{"smtp_port":"use a port from 1 to 65535","tz":"not a setting here","nobody":"not a setting here"}}}

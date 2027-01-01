@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT user.id AS \"id!\", username FROM collection JOIN user ON user.id = owner_id\n           WHERE owner_id = ?1 AND lower(name) = ?2 AND (?3 IS NULL OR collection.id <> ?3)\n           LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "username",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "username"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "1ec801c84f968ba4f28426c43d331d87fb05f4b06c3d2af3a3afa7209ea6381f"
+}

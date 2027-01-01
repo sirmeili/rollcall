@@ -1,0 +1,26 @@
+---
+source: tests/shopping_list.rs
+expression: said
+---
+PLA Basic (2)
+  Jade: buy 2 of 2, 0 on order, 500 g catalog
+    {"kind":"request","request_id":3,"title":"Lamp 3","short_g":499}
+    {"kind":"request","request_id":1,"title":"Lamp 1","short_g":100}
+Not in the catalog
+  Black: buy 4 of 4, 0 on order, 1000 g default
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+    {"kind":"request","request_id":2,"title":"Lamp 2","short_g":600}
+    {"kind":"request","request_id":1,"title":"Lamp 1","short_g":650}
+->
+PLA Basic (2)
+  Jade: buy 2 of 2, 0 on order, 500 g catalog
+    {"kind":"request","request_id":3,"title":"Lamp 3","short_g":499}
+    {"kind":"request","request_id":1,"title":"Lamp 1","short_g":100}
+Not in the catalog
+  Black: buy 6 of 6, 0 on order, 700 g chosen
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+    {"kind":"request","request_id":2,"title":"Lamp 2","short_g":600}
+    {"kind":"request","request_id":1,"title":"Lamp 1","short_g":650}
+    {"kind":"hand","id":1,"spools":2,"by":"editor"}
+    - {"action":"size_changed","spools":null,"size_g":700,"on_order":0,"by":"editor"}
+    - {"action":"added_by_hand","spools":2,"size_g":null,"on_order":0,"by":"editor"}

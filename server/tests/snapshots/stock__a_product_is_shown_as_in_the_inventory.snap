@@ -1,0 +1,12 @@
+---
+source: tests/stock.rs
+expression: "stock.get(&format!(\"{PRODUCTS}/5\")).await.summary()"
+---
+200 {"product":{"id":5,"display_name":"ÜBER TPU 95A","filament_type":"TPU","color_rgba":"112233FF","material_id":null,"variant_id":null,"low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null},"counts":{"sealed":1,"open":0,"empty":0,"unknown":0},"low_stock":false,"open_spools":[],"available_g":500,"available_unknown":false,"on_order":0}
+content-length: 447
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/json
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1

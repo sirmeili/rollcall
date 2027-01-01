@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO tag (uid, raw_blocks, first_seen_at) VALUES (?, ?, ?)\n         ON CONFLICT (uid) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "372642b223d8515fe6f34b60d084108d0fbc3b8a4fc3c8c4b39b4f60e1ee0f31"
+}

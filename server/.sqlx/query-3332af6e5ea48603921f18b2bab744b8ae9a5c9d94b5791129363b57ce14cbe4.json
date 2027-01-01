@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT EXISTS (SELECT 1 FROM spool\n               WHERE product_id = ? AND state IN ('sealed', 'open')) AS \"in_stock!: bool\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "in_stock!: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3332af6e5ea48603921f18b2bab744b8ae9a5c9d94b5791129363b57ce14cbe4"
+}

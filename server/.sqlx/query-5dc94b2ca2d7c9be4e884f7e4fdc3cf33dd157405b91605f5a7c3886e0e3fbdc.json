@@ -1,0 +1,93 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT product_id, catalog_uuid, spools, suggested_by, suggested_by_token_id,\n                  suggested_at AS \"at: Time\", status = 'open' AS \"is_open!: bool\"\n           FROM shopping_suggestion WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "product_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_suggestion",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "name": "catalog_uuid",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shopping_suggestion",
+            "name": "catalog_uuid"
+          }
+        }
+      },
+      {
+        "name": "spools",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_suggestion",
+            "name": "spools"
+          }
+        }
+      },
+      {
+        "name": "suggested_by",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_suggestion",
+            "name": "suggested_by"
+          }
+        }
+      },
+      {
+        "name": "suggested_by_token_id",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_suggestion",
+            "name": "suggested_by_token_id"
+          }
+        }
+      },
+      {
+        "name": "at: Time",
+        "ordinal": 5,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "shopping_suggestion",
+            "name": "suggested_at"
+          }
+        }
+      },
+      {
+        "name": "is_open!: bool",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "5dc94b2ca2d7c9be4e884f7e4fdc3cf33dd157405b91605f5a7c3886e0e3fbdc"
+}

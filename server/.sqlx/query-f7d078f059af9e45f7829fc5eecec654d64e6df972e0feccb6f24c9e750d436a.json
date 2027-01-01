@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO printer (name, serial, host, port) VALUES (?1, ?2, ?3, ?4)\n               ON CONFLICT (serial) DO UPDATE SET name = ?1, host = ?3, port = ?4\n               RETURNING id AS \"id!\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f7d078f059af9e45f7829fc5eecec654d64e6df972e0feccb6f24c9e750d436a"
+}

@@ -1,0 +1,41 @@
+---
+source: tests/catalog_sync.rs
+expression: said
+---
+{"data": [{"fila_: "failed" "the file is not valid JSON"
+: "failed" "the file is not valid JSON"
+[1, 2]: "failed" "the file's format changed"
+3: "failed" "the file's format changed"
+{"entries": []}: "failed" "the file's format changed"
+{"data": {}}: "failed" "the file's format changed"
+{"data": [1]}: "failed" "the file's format changed"
+{"data": [], "total": 0}: "failed" "the file has no entries"
+{"data": [{}]}: "failed" "the file has a missing field: fila_color_code"
+not UTF-8: "failed" "the file is not valid JSON"
+fila_color_code "": "failed" "the file has a field that is not valid: fila_color_code"
+fila_color_code "10-1": "failed" "the file has a field that is not valid: fila_color_code"
+fila_color_code "1010a": "failed" "the file has a field that is not valid: fila_color_code"
+fila_color_code "١": "failed" "the file has a field that is not valid: fila_color_code"
+fila_color_code "10101\n": "failed" "the file has a field that is not valid: fila_color_code"
+fila_color_code "11111111111111111": "failed" "the file has a field that is not valid: fila_color_code"
+fila_color_code "1111111111111111": "updated" null
+fila_color_code null: "failed" "the file has a field that is not valid: fila_color_code"
+fila_color_code 10101: "failed" "the file has a field that is not valid: fila_color_code"
+no fila_color_code: "failed" "the file has a missing field: fila_color_code"
+fila_id "": "failed" "the file has a field that is not valid: fila_id"
+fila_id "GF A00": "failed" "the file has a field that is not valid: fila_id"
+fila_id "GFÄ00": "failed" "the file has a field that is not valid: fila_id"
+fila_id "gfa00": "updated" null
+fila_id "11111111111111111": "failed" "the file has a field that is not valid: fila_id"
+fila_id "1111111111111111": "updated" null
+fila_id null: "failed" "the file has a field that is not valid: fila_id"
+fila_id 10101: "failed" "the file has a field that is not valid: fila_id"
+no fila_id: "failed" "the file has a missing field: fila_id"
+color_code "": "failed" "the file has a field that is not valid: color_code"
+color_code "K-0": "failed" "the file has a field that is not valid: color_code"
+color_code "00": "updated" null
+color_code "11111111111111111": "failed" "the file has a field that is not valid: color_code"
+color_code "1111111111111111": "updated" null
+color_code null: "failed" "the file has a field that is not valid: color_code"
+color_code 10101: "failed" "the file has a field that is not valid: color_code"
+no color_code: "failed" "the file has a missing field: color_code"

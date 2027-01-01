@@ -1,0 +1,87 @@
+---
+source: tests/push_registration.rs
+expression: said
+---
+{"endpoint":"http://push.example.com/up/abc"}
+422 {"detail":[{"type":"value_error","loc":["body","web_push","endpoint"],"msg":"Value error, must be an https:// URL"}]}
+
+{"endpoint":"https://"}
+422 {"detail":[{"type":"value_error","loc":["body","web_push","endpoint"],"msg":"Value error, must be an https:// URL"}]}
+
+{"endpoint":"HTTPS://push.example.com"}
+422 {"detail":[{"type":"value_error","loc":["body","web_push","endpoint"],"msg":"Value error, must be an https:// URL"}]}
+
+(long)
+422 {"detail":[{"type":"string_too_long","loc":["body","web_push","endpoint"],"msg":"String should have at most 2048 characters"}]}
+
+{"endpoint":1,"p256dh":null,"auth":[]}
+422 {"detail":[{"type":"string_type","loc":["body","web_push","endpoint"],"msg":"Input should be a valid string"},{"type":"string_type","loc":["body","web_push","p256dh"],"msg":"Input should be a valid string"},{"type":"string_type","loc":["body","web_push","auth"],"msg":"Input should be a valid string"}]}
+
+{"p256dh":"not base64!","auth":"é"}
+422 {"detail":[{"type":"value_error","loc":["body","web_push","p256dh"],"msg":"Value error, must be base64url"},{"type":"value_error","loc":["body","web_push","auth"],"msg":"Value error, must be base64url"}]}
+
+{"p256dh":"AAAA","auth":"AAAA"}
+422 {"detail":[{"type":"value_error","loc":["body","web_push","p256dh"],"msg":"Value error, must be 65 bytes"},{"type":"value_error","loc":["body","web_push","auth"],"msg":"Value error, must be 16 bytes"}]}
+
+{"p256dh":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","auth":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
+422 {"detail":[{"type":"value_error","loc":["body","web_push","p256dh"],"msg":"Value error, must be 65 bytes"},{"type":"string_too_long","loc":["body","web_push","auth"],"msg":"String should have at most 64 characters"}]}
+
+{"p256dh":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","auth":"A"}
+422 {"detail":[{"type":"string_too_long","loc":["body","web_push","p256dh"],"msg":"String should have at most 128 characters"},{"type":"value_error","loc":["body","web_push","auth"],"msg":"Value error, must be base64url"}]}
+
+{"p256dh":"","auth":""}
+422 {"detail":[{"type":"value_error","loc":["body","web_push","p256dh"],"msg":"Value error, must be 65 bytes"},{"type":"value_error","loc":["body","web_push","auth"],"msg":"Value error, must be 16 bytes"}]}
+
+{"extra":"field"}
+422 {"detail":[{"type":"extra_forbidden","loc":["body","web_push","extra"],"msg":"Extra inputs are not permitted"}]}
+
+{"route":"carrier_pigeon"}
+422 {"detail":[{"type":"union_tag_invalid","loc":["body"],"msg":"Input tag 'carrier_pigeon' found using 'route' does not match any of the expected tags: <PushRoute.WEB_PUSH: 'web_push'>, <PushRoute.FCM: 'fcm'>"}]}
+
+{"route":"fcm"}
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","fcm","endpoint"],"msg":"String should match pattern '^[A-Za-z0-9_:-]{1,4096}$'"},{"type":"extra_forbidden","loc":["body","fcm","p256dh"],"msg":"Extra inputs are not permitted"},{"type":"extra_forbidden","loc":["body","fcm","auth"],"msg":"Extra inputs are not permitted"}]}
+
+{"route":null}
+422 {"detail":[{"type":"union_tag_invalid","loc":["body"],"msg":"Input tag 'None' found using 'route' does not match any of the expected tags: <PushRoute.WEB_PUSH: 'web_push'>, <PushRoute.FCM: 'fcm'>"}]}
+
+{"route":1}
+422 {"detail":[{"type":"union_tag_invalid","loc":["body"],"msg":"Input tag '1' found using 'route' does not match any of the expected tags: <PushRoute.WEB_PUSH: 'web_push'>, <PushRoute.FCM: 'fcm'>"}]}
+
+{"route":"WEB_PUSH","extra":1}
+422 {"detail":[{"type":"union_tag_invalid","loc":["body"],"msg":"Input tag 'WEB_PUSH' found using 'route' does not match any of the expected tags: <PushRoute.WEB_PUSH: 'web_push'>, <PushRoute.FCM: 'fcm'>"}]}
+
+{}
+422 {"detail":[{"type":"union_tag_not_found","loc":["body"],"msg":"Unable to extract tag using discriminator 'route'"}]}
+
+[]
+422 {"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from"}]}
+
+"web_push"
+422 {"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from"}]}
+
+{"endpoint":"a"}
+422 {"detail":[{"type":"union_tag_not_found","loc":["body"],"msg":"Unable to extract tag using discriminator 'route'"}]}
+
+{"route":"web_push"}
+422 {"detail":[{"type":"missing","loc":["body","web_push","endpoint"],"msg":"Field required"},{"type":"missing","loc":["body","web_push","p256dh"],"msg":"Field required"},{"type":"missing","loc":["body","web_push","auth"],"msg":"Field required"}]}
+
+{"route":"fcm"}
+422 {"detail":[{"type":"missing","loc":["body","fcm","endpoint"],"msg":"Field required"}]}
+
+{"route":"fcm","endpoint":""}
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","fcm","endpoint"],"msg":"String should match pattern '^[A-Za-z0-9_:-]{1,4096}$'"}]}
+
+{"route":"fcm","endpoint":"a b"}
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","fcm","endpoint"],"msg":"String should match pattern '^[A-Za-z0-9_:-]{1,4096}$'"}]}
+
+{"route":"fcm","endpoint":"a\n"}
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","fcm","endpoint"],"msg":"String should match pattern '^[A-Za-z0-9_:-]{1,4096}$'"}]}
+
+(long)
+422 {"detail":[{"type":"string_pattern_mismatch","loc":["body","fcm","endpoint"],"msg":"String should match pattern '^[A-Za-z0-9_:-]{1,4096}$'"}]}
+
+{"route":"fcm","endpoint":1,"auth":"x"}
+422 {"detail":[{"type":"string_type","loc":["body","fcm","endpoint"],"msg":"Input should be a valid string"},{"type":"extra_forbidden","loc":["body","fcm","auth"],"msg":"Extra inputs are not permitted"}]}
+
+nothing
+422 {"detail":[{"type":"missing","loc":["body"],"msg":"Field required"}]}

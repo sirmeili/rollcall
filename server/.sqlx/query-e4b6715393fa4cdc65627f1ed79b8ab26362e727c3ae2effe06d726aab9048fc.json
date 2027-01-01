@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT uuid, name, material FROM catalog_filament ORDER BY position",
+  "describe": {
+    "columns": [
+      {
+        "name": "uuid",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_filament",
+            "name": "uuid"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_filament",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "material",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_filament",
+            "name": "material"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "e4b6715393fa4cdc65627f1ed79b8ab26362e727c3ae2effe06d726aab9048fc"
+}

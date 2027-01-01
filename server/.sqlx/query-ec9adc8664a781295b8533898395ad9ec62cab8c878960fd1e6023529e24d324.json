@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM device\n         WHERE id NOT IN (SELECT device_id FROM event WHERE device_id IS NOT NULL)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": []
+  },
+  "hash": "ec9adc8664a781295b8533898395ad9ec62cab8c878960fd1e6023529e24d324"
+}

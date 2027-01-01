@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE spool SET likely_empty_dismissed_at = NULL WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "66159c099df99b255866eaebbb3bb94fe5c3aa96555003d0c4a6a3811fd6e928"
+}

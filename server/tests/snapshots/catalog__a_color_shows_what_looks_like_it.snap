@@ -1,0 +1,14 @@
+---
+source: tests/catalog.rs
+expression: said
+---
+Black
+  {"product_id":5,"name":"B","hex":"000000","material":"p LA","delta_e":0.0,"sealed":1,"open":0,"different_material":false}
+  {"product_id":4,"name":"a","hex":"000000","material":"pla","delta_e":0.0,"sealed":0,"open":1,"different_material":false}
+  {"product_id":6,"name":"a","hex":"000000","material":"PETG","delta_e":0.0,"sealed":1,"open":0,"different_material":true}
+  {"product_id":3,"name":"b","hex":"000000","material":"PETG","delta_e":0.0,"sealed":0,"open":1,"different_material":true}
+  {"product_id":2,"name":"Near black","hex":"0A0A0A","material":"PLA-CF","delta_e":1.6,"sealed":1,"open":0,"different_material":true}
+Jade White
+  {"product_id":8,"name":"Snow","hex":"FEFEFE","material":"PLA","delta_e":0.2,"sealed":1,"open":0,"different_material":false}
+Arctic Whisper
+Red

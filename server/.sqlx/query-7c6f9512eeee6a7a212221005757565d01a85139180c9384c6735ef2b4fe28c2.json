@@ -1,0 +1,57 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\", state, remaining_pct,\n                  EXISTS (SELECT * FROM event\n                          WHERE spool_id = spool.id AND type = 'opened' AND source = 'ams')\n                      AS \"opened_by_ams!: bool\"\n           FROM spool WHERE tray_uid = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "state",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "name": "remaining_pct",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "remaining_pct"
+          }
+        }
+      },
+      {
+        "name": "opened_by_ams!: bool",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "7c6f9512eeee6a7a212221005757565d01a85139180c9384c6735ef2b4fe28c2"
+}

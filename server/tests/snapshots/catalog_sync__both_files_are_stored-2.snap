@@ -1,0 +1,23 @@
+---
+source: tests/catalog_sync.rs
+expression: shelf.stored(&TABLES).await
+---
+catalog_brand
+'bambu-brand', 'Bambu Lab', '["old-bambu-uuid"]'
+catalog_filament
+'fil-pla-basic', 'bambu-brand', 0, 'PLA Basic', 'PLA', 1.26, 190, 230, 35, 45, '[]'
+'fil-petg-hf', 'bambu-brand', 1, 'PETG HF', 'PETG', 1.25, NULL, NULL, NULL, NULL, '["old-petg-uuid"]'
+catalog_variant
+'var-black', 'fil-pla-basic', 0, 'Black', '000000', '[]', 0, '[]', 0
+'var-jade', 'fil-pla-basic', 1, 'Jade White', 'FFFFFF', '[]', 0, '[]', 0
+'var-gradient', 'fil-pla-basic', 2, 'Arctic Whisper', '9CDBD9', '["FFFFFF"]', 0, '[]', 0
+'var-cream', 'fil-petg-hf', 3, 'Cream', 'F3E0B8', '[]', 1, '["x"]', 0
+'var-dual', 'fil-pla-basic', 4, 'Aurora "Purple" é', '7F3696', '["006EC9", "7F3696"]', 0, '["old-1", "old\u00e9-2"]', 0
+'var-blend', 'fil-pla-basic', 5, 'Blend', '112233', '["445566"]', 0, '[]', 1
+catalog_size
+'size-black-refill', 'var-black', 1000.0, 1, '10101', 0, '[{"store": "Bambu Lab US", "url": "https://store.example/black-refill"}]', '[]'
+'size-black-spool', 'var-black', 1000.0, 0, NULL, 0, '[]', '[]'
+'size-dual', 'var-dual', 249.5, 0, NULL, 0, '[{"store": null, "url": "https://a.example/?q=\"\u00e9\"\ud83d\ude00"}, {"store": null, "url": "https://b.example/\\"}, {"store": "Bambu Lab US", "url": "c\u007f\u0001\n"}]', '["s"]'
+bambu_color_code
+1, '10101', 'GFA00', 'K0'
+2, '99999', 'GFA00', 'Z9'

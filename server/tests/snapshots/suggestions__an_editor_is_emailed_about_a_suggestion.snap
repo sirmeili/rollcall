@@ -1,0 +1,35 @@
+---
+source: tests/suggestions.rs
+expression: said
+---
+New suggestion from viewer: Black <b>"&' é
+---
+viewer suggested 2 spools of Black <b>"&' é for the shopping list.
+
+Open the shopping list: https://rollcall.example.com/shopping-list
+
+You can change these on your Account page.
+---
+<!doctype html><html><body><p>viewer suggested 2 spools of Black &lt;b&gt;&quot;&amp;&#x27; é for the shopping list.</p><p><a href="https://rollcall.example.com/shopping-list">Open the shopping list</a></p><p>You can change these on your Account page.</p></body></html>
+
+
+New suggestion from viewer: Jade White PLA Basic
+---
+viewer suggested 1 spool of Jade White PLA Basic for the shopping list.
+
+Open the shopping list: https://rollcall.example.com/shopping-list
+
+You can change these on your Account page.
+---
+<!doctype html><html><body><p>viewer suggested 1 spool of Jade White PLA Basic for the shopping list.</p><p><a href="https://rollcall.example.com/shopping-list">Open the shopping list</a></p><p>You can change these on your Account page.</p></body></html>
+
+
+New suggestion: Black <b>"&' é
+---
+Someone suggested 1 spool of Black <b>"&' é for the shopping list.
+
+Open the shopping list: https://rollcall.example.com/shopping-list
+
+You can change these on your Account page.
+---
+<!doctype html><html><body><p>Someone suggested 1 spool of Black &lt;b&gt;&quot;&amp;&#x27; é for the shopping list.</p><p><a href="https://rollcall.example.com/shopping-list">Open the shopping list</a></p><p>You can change these on your Account page.</p></body></html>

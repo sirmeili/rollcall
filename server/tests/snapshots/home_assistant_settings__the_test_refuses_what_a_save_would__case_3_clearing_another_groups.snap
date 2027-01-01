@@ -1,0 +1,5 @@
+---
+source: tests/home_assistant_settings.rs
+expression: refused.text
+---
+{"detail":{"problems":{"smtp_password":"not a setting here"}}}

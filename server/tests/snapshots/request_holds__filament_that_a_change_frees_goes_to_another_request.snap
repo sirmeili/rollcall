@@ -1,0 +1,6 @@
+---
+source: tests/request_holds.rs
+expression: "format!(\"{first}\\n{}\", desk.holds().await)"
+---
+waiting_on_filament; 1500 g, short 500, available 50; holds_changed by admin, status_changed by -
+1: 1 300 g changed, 1: 2 1000 g, 2: 1 250 g

@@ -1,0 +1,25 @@
+---
+source: tests/rc_ha.rs
+expression: summary(&ran)
+---
+exit code 1
+--- stdout
+Settings: 0 saved in the app, 5 from .env, 1 default (server database not found: .env only)
+Broker: connected
+  Discovery: 0 of 5 entities  <-- problem
+    missing: Total spools  <-- problem
+    missing: Total open  <-- problem
+    missing: Total sealed  <-- problem
+    missing: Items in review  <-- problem
+    missing: Low filament  <-- problem
+  Availability: not published  <-- problem
+  Totals: not published  <-- problem
+  Low filament: not published  <-- problem
+Home Assistant: token accepted
+  Total spools: not found in Home Assistant  <-- problem
+  Total open: not found in Home Assistant  <-- problem
+  Total sealed: not found in Home Assistant  <-- problem
+  Items in review: not found in Home Assistant  <-- problem
+  Low filament: not found in Home Assistant  <-- problem
+Result: problems found (marked above)
+--- stderr

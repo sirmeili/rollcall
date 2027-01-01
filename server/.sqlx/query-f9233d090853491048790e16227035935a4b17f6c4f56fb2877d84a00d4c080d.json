@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE device SET last_seen_at = ?, fw_version = coalesce(?, fw_version) WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "f9233d090853491048790e16227035935a4b17f6c4f56fb2877d84a00d4c080d"
+}

@@ -1,0 +1,6 @@
+---
+source: tests/push_queue.rs
+expression: "format!(\"{with}\\n{without}\")"
+---
+{"kind":"low_stock","title":"Low stock","text":"Größe \"M\" 黒 🔑\n</b>","path":"/shopping-list","photo":"/api/v1/requests/7/photos/a"}
+{"kind":"low_stock","title":"Low stock","text":"","path":"/shopping-list"}

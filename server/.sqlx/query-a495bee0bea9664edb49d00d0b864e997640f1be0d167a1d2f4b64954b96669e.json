@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO hold_share (hold_id, grams) VALUES (?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "a495bee0bea9664edb49d00d0b864e997640f1be0d167a1d2f4b64954b96669e"
+}

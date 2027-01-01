@@ -1,0 +1,58 @@
+---
+source: tests/settings.rs
+expression: said
+---
+--- firebase_project_id
+"rollcall-12345"
+    "rollcall-12345" app
+" rollcall "
+    "rollcall" app
+""
+    - app
+"abcde"
+    refused: use the Firebase project ID, like rollcall-12345
+"Rollcall"
+    refused: use the Firebase project ID, like rollcall-12345
+"rollcall-"
+    refused: use the Firebase project ID, like rollcall-12345
+"1rollcall"
+    refused: use the Firebase project ID, like rollcall-12345
+"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    refused: use the Firebase project ID, like rollcall-12345
+--- firebase_app_id
+"1:1234:android:abcd"
+    "1:1234:android:abcd" app
+""
+    - app
+"2:1234:android:abcd"
+    refused: use the Android app's App ID from Firebase, like 1:1234:android:abcd
+"1:1234:ios:abcd"
+    refused: use the Android app's App ID from Firebase, like 1:1234:android:abcd
+"1:1234:android:ABCD"
+    refused: use the Android app's App ID from Firebase, like 1:1234:android:abcd
+"app"
+    refused: use the Android app's App ID from Firebase, like 1:1234:android:abcd
+--- firebase_api_key
+"aaaaaaaaaaaaaaaaaaaa"
+    "aaaaaaaaaaaaaaaaaaaa" app
+(100 characters)
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" app
+""
+    - app
+"aaaaaaaaaaaaaaaaaaa"
+    refused: use the Web API key from Firebase
+(101 characters)
+    refused: use the Web API key from Firebase
+"key with spaces, and more"
+    refused: use the Web API key from Firebase
+--- firebase_sender_id
+"1234"
+    "1234" app
+""
+    - app
+"12ab"
+    refused: use the sender ID from Firebase: digits only
+"123456789012345678901"
+    refused: use the sender ID from Firebase: digits only
+"١٢"
+    refused: use the sender ID from Firebase: digits only

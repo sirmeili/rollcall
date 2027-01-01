@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT EXISTS (\n               SELECT * FROM request_print_job JOIN print_job ON print_job.id = print_job_id\n               WHERE request_id = ? AND attempt = ? AND ended_at IS NULL) AS \"runs!: bool\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "runs!: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "81e13376638aa1b44717a3c9be939c5e71fec41dc45d59555d3e87b431a93ba4"
+}

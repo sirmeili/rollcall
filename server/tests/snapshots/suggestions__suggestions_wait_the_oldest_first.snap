@@ -1,0 +1,7 @@
+---
+source: tests/suggestions.rs
+expression: brief(&shelf.read(LIST).await)
+---
+suggestion 2: 2 of "Black" by "a token"
+suggestion 5: 5 of "Black" by "a token"
+suggestion 1: 1 of "Black" by "a token"

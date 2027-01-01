@@ -1,0 +1,5 @@
+---
+source: tests/push_registration.rs
+expression: "answer.json_without(&[\"registered_at\"]).to_string()"
+---
+{"device_id":"pixel","route":"web_push","registered_at":"<registered_at>"}

@@ -1,0 +1,6 @@
+---
+source: tests/devices.rs
+expression: "told(\"a 6th\", &refused)"
+---
+a 6th
+409 {"detail":"you already have 5 phones set up; unlink one first"}

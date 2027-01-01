@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT product_id, net_weight_g AS \"grams!\" FROM spool\n               WHERE received_at IS NOT NULL AND net_weight_g IS NOT NULL\n               ORDER BY received_at, id",
+  "describe": {
+    "columns": [
+      {
+        "name": "product_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "name": "grams!",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "net_weight_g"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "0d673fcef6a46dfa0c4a66e037839053b16f02dd6c6f910b683e155812107028"
+}

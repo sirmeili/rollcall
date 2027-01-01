@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE spool SET grams_left_g = min(max(grams_left_g - ?1, 0),\n                                                 coalesce(net_weight_g, max(grams_left_g - ?1, 0)))\n             WHERE id = ?2 AND grams_left_g IS NOT NULL\n               AND grams_left_g IS NOT min(max(grams_left_g - ?1, 0),\n                                           coalesce(net_weight_g, max(grams_left_g - ?1, 0)))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "bac7326797d7b00f5c5a66cf969fd80acae2fb98a149d15a2ce8da84ba9ff57d"
+}

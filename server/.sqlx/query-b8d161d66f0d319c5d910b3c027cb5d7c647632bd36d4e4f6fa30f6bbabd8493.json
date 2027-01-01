@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE spool SET arrival_counted = FALSE, arrival_event_id = NULL\n           WHERE id = ? AND arrival_event_id = ? RETURNING product_id AS \"product!\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "product!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "product_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b8d161d66f0d319c5d910b3c027cb5d7c647632bd36d4e4f6fa30f6bbabd8493"
+}

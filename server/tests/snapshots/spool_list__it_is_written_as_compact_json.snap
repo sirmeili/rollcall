@@ -1,0 +1,12 @@
+---
+source: tests/spool_list.rs
+expression: one.summary()
+---
+200 {"items":[{"id":6,"state":"sealed","product":{"id":5,"display_name":"ÜBER TPU 95A","filament_type":"TPU","color_rgba":"112233FF","material_id":null,"variant_id":null,"low_stock_threshold":0,"nearly_out_pct":15,"almost_gone_pct":5,"default_price_minor":null,"provisional":true,"from_ams":false,"from_catalog":false,"catalog_link":null},"placeholder":true,"location":"line one\nline two\t\u0001😀","remaining_pct":null,"net_weight_g":500,"grams_left_g":500,"spool_price_minor":3000,"price_minor":3000,"price_source":"spool","received_at":"2026-11-05T09:00:00Z","opened_at":null,"emptied_at":null,"ams_slot":null}],"total":1,"limit":50,"offset":0}
+content-length: 648
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/json
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1

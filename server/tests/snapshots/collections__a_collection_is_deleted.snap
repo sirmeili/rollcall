@@ -1,0 +1,21 @@
+---
+source: tests/collections.rs
+expression: said
+---
+deleted
+204 
+
+collection
+2, 'Other', '', 3, '<now>', NULL
+collection_label
+
+collection_print_job
+
+request_history
+1, 1, 'submitted', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+2, 1, 'collection_added', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, 'Gifts'
+3, 2, 'submitted', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+4, 2, 'collection_added', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, 'Gifts'
+5, 1, 'collection_removed', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, 'Gifts', NULL
+6, 2, 'collection_removed', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, 'Gifts', NULL
+--1,--1

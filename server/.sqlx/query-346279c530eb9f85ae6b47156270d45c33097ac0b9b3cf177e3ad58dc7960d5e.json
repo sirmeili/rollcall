@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT printer_slot.color_rgba, display_name AS \"product_name?\"\n           FROM printer_slot\n           LEFT JOIN spool ON spool.id = spool_id\n           LEFT JOIN product ON product.id = spool.product_id\n           WHERE printer_id = ? AND ams_index = ? AND tray_index = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "color_rgba",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "color_rgba"
+          }
+        }
+      },
+      {
+        "name": "product_name?",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "display_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "346279c530eb9f85ae6b47156270d45c33097ac0b9b3cf177e3ad58dc7960d5e"
+}

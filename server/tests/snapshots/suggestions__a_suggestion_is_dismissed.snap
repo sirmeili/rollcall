@@ -1,0 +1,17 @@
+---
+source: tests/suggestions.rs
+expression: said
+---
+suggestion 2: 2 of {"uuid":"jade","name":"Jade White","line":"PLA Basic","hexes":["FFFFFF"],"bambu_code":"10100"} by "viewer"
+suggestion 3: 3 of {"uuid":"cream","name":"Cream","line":"PETG HF","hexes":["F3E0B8"],"bambu_code":"33401"} by "viewer"
+"Cream PETG HF": 1
+  "added_by_hand" 1 by "editor"
+
+suggestion 3: 3 of {"uuid":"cream","name":"Cream","line":"PETG HF","hexes":["F3E0B8"],"bambu_code":"33401"} by "viewer"
+"Cream PETG HF": 1
+  "added_by_hand" 1 by "editor"
+
+"Cream PETG HF": 1
+  "suggestion_dismissed" 3 by "editor"
+  "added_by_hand" 1 by "editor"
+  "suggested" 3 by "viewer"

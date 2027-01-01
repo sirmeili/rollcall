@@ -1,0 +1,30 @@
+---
+source: tests/print_job_list.rs
+expression: said
+---
+no job
+404 {"detail":"no such print job"}
+
+of a request
+409 {"detail":"the print job is linked to a print request, so it is its requester's"}
+
+of a request, cleared
+409 {"detail":"the print job is linked to a print request, so it is its requester's"}
+
+in a collection
+409 {"detail":"the print job is in a collection, so it is the collection owner's"}
+
+in nobody's collection
+409 {"detail":"the print job is in a collection, so it is the collection owner's"}
+
+nobody
+422 {"detail":{"problems":{"user_id":"Choose an account that isn't disabled."}}}
+
+disabled
+422 {"detail":{"problems":{"user_id":"Choose an account that isn't disabled."}}}
+
+{}
+422 {"detail":[{"type":"int_parsing","loc":["path","job_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"missing","loc":["body","user_id"],"msg":"Field required"}]}
+
+{"user_id":"x","more":1}
+422 {"detail":[{"type":"int_parsing","loc":["path","job_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"int_parsing","loc":["body","user_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"extra_forbidden","loc":["body","more"],"msg":"Extra inputs are not permitted"}]}

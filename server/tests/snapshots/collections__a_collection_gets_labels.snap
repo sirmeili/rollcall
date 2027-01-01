@@ -1,0 +1,52 @@
+---
+source: tests/collections.rs
+expression: said
+---
+["Winnie", " Gifts\u{1f}"]
+["Gifts","Winnie"]
+
+["gifts", "Émile", "winnie", "WINNIE", "émile"]
+["Gifts","Winnie","Émile"]
+
+["Winnie", "garden", "Zoo", "Émile"]
+["garden","Winnie","Zoo","Émile"]
+
+["éééééééééééééééééééééééééééééééééééééééé"]
+["éééééééééééééééééééééééééééééééééééééééé"]
+
+[]
+[]
+
+["fine", " ", "a,b"]
+
+422 {"detail":{"problems":{"labels":"A label can't be blank."}}}
+
+["a,b", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+
+422 {"detail":{"problems":{"labels":"A label can't have a comma in it."}}}
+
+["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "a,b"]
+
+422 {"detail":{"problems":{"labels":"Keep each label to 40 characters."}}}
+
+[" ,xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+
+422 {"detail":{"problems":{"labels":"Keep each label to 40 characters."}}}
+
+collection_label
+
+["Label 00","Label 01","Label 02","Label 03","Label 04","Label 05","Label 06","Label 07","Label 08","Label 09","Label 10","Label 11","Label 12","Label 13","Label 14","Label 15","Label 16","Label 17","Label 18","Label 19"]
+21
+422 {"detail":{"problems":{"labels":"Keep to 20 labels."}}}
+
+(long)
+422 {"detail":[{"type":"too_long","loc":["body","labels"],"msg":"List should have at most 100 items after validation, not 101"}]}
+
+(long)
+422 {"detail":[{"type":"string_too_long","loc":["body","labels",1],"msg":"String should have at most 200 characters"},{"type":"string_type","loc":["body","labels",2],"msg":"Input should be a valid string"},{"type":"string_type","loc":["body","labels",3],"msg":"Input should be a valid string"}]}
+
+{"labels":null}
+422 {"detail":[{"type":"list_type","loc":["body","labels"],"msg":"Input should be a valid list"}]}
+
+{"more":1}
+422 {"detail":[{"type":"missing","loc":["body","labels"],"msg":"Field required"},{"type":"extra_forbidden","loc":["body","more"],"msg":"Extra inputs are not permitted"}]}

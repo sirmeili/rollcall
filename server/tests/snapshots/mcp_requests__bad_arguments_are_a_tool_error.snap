@@ -1,0 +1,60 @@
+---
+source: tests/mcp_requests.rs
+expression: said
+---
+request_list {"tab":"all"}
+[{"type": "enum", "loc": ["tab"], "msg": "Input should be 'active' or 'closed'"}]
+
+request_list {"tab":null,"status":"submitted","mine":"maybe"}
+[{"type": "enum", "loc": ["tab"], "msg": "Input should be 'active' or 'closed'"}, {"type": "list_type", "loc": ["status"], "msg": "Input should be a valid list"}, {"type": "bool_parsing", "loc": ["mine"], "msg": "Input should be a valid boolean, unable to interpret input"}]
+
+request_list {"status":["submitted","rcm_secret",5]}
+[{"type": "enum", "loc": ["status", 1], "msg": "Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"}, {"type": "enum", "loc": ["status", 2], "msg": "Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"}]
+
+request_get {}
+[{"type": "missing", "loc": ["request_id"], "msg": "Field required"}]
+
+request_get {"request_id":"rcm_secret"}
+[{"type": "int_parsing", "loc": ["request_id"], "msg": "Input should be a valid integer, unable to parse string as an integer"}]
+
+check_request {"request_id":null}
+[{"type": "int_type", "loc": ["request_id"], "msg": "Input should be a valid integer"}]
+
+request_set_status {}
+[{"type": "missing", "loc": ["request_id"], "msg": "Field required"}, {"type": "missing", "loc": ["from_status"], "msg": "Field required"}, {"type": "missing", "loc": ["to_status"], "msg": "Field required"}]
+
+request_set_status {"request_id":1,"from_status":"rcm_secret","to_status":5}
+[{"type": "enum", "loc": ["from_status"], "msg": "Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"}, {"type": "enum", "loc": ["to_status"], "msg": "Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"}]
+
+request_set_status {"request_id":1,"from_status":"submitted","to_status":"rejected","note":null}
+[{"type": "string_type", "loc": ["note"], "msg": "Input should be a valid string"}]
+
+request_set_status (long)
+{"problems": {"note": "Keep it to 500 characters."}}
+
+request_set_status {"request_id":1,"from_status":"submitted","to_status":"rejected","grams":[]}
+[{"type": "dict_type", "loc": ["grams"], "msg": "Input should be a valid dictionary"}]
+
+request_set_status {"request_id":1,"from_status":"submitted","to_status":"rejected","grams":{"x":1,"1":"rcm_secret","2":0,"3":-5}}
+[{"type": "int_parsing", "loc": ["grams", "x", "[key]"], "msg": "Input should be a valid integer, unable to parse string as an integer"}, {"type": "int_parsing", "loc": ["grams", "1"], "msg": "Input should be a valid integer, unable to parse string as an integer"}]
+
+request_set_status {"request_id":1,"from_status":"submitted","to_status":"rejected","grams":{"1":100000000}}
+{"problems": {"note": "Give a reason."}}
+
+hold_add {}
+[{"type": "missing", "loc": ["request_id"], "msg": "Field required"}, {"type": "missing", "loc": ["choice_id"], "msg": "Field required"}, {"type": "missing", "loc": ["from_status"], "msg": "Field required"}, {"type": "missing", "loc": ["spool_id"], "msg": "Field required"}, {"type": "missing", "loc": ["grams"], "msg": "Field required"}]
+
+hold_add {"request_id":"one","choice_id":1.5,"hold_id":null,"from_status":"rcm_secret","spool_id":[],"grams":0}
+[{"type": "int_parsing", "loc": ["request_id"], "msg": "Input should be a valid integer, unable to parse string as an integer"}, {"type": "int_from_float", "loc": ["choice_id"], "msg": "Input should be a valid integer, got a number with a fractional part"}, {"type": "enum", "loc": ["from_status"], "msg": "Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"}, {"type": "int_type", "loc": ["spool_id"], "msg": "Input should be a valid integer"}]
+
+hold_set {}
+[{"type": "missing", "loc": ["request_id"], "msg": "Field required"}, {"type": "missing", "loc": ["hold_id"], "msg": "Field required"}, {"type": "missing", "loc": ["from_status"], "msg": "Field required"}, {"type": "missing", "loc": ["spool_id"], "msg": "Field required"}, {"type": "missing", "loc": ["grams"], "msg": "Field required"}]
+
+hold_set {"request_id":"one","choice_id":1.5,"hold_id":null,"from_status":"rcm_secret","spool_id":[],"grams":0}
+[{"type": "int_parsing", "loc": ["request_id"], "msg": "Input should be a valid integer, unable to parse string as an integer"}, {"type": "int_type", "loc": ["hold_id"], "msg": "Input should be a valid integer"}, {"type": "enum", "loc": ["from_status"], "msg": "Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"}, {"type": "int_type", "loc": ["spool_id"], "msg": "Input should be a valid integer"}]
+
+hold_release {}
+[{"type": "missing", "loc": ["request_id"], "msg": "Field required"}, {"type": "missing", "loc": ["hold_id"], "msg": "Field required"}, {"type": "missing", "loc": ["from_status"], "msg": "Field required"}]
+
+hold_release {"request_id":"one","choice_id":1.5,"hold_id":null,"from_status":"rcm_secret","spool_id":[],"grams":0}
+[{"type": "int_parsing", "loc": ["request_id"], "msg": "Input should be a valid integer, unable to parse string as an integer"}, {"type": "int_type", "loc": ["hold_id"], "msg": "Input should be a valid integer"}, {"type": "enum", "loc": ["from_status"], "msg": "Input should be 'submitted', 'approved', 'waiting_on_filament', 'queued', 'printing', 'done', 'picked_up', 'rejected', 'cancelled' or 'failed'"}]

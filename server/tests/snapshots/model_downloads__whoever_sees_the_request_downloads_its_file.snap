@@ -1,0 +1,79 @@
+---
+source: tests/model_downloads.rs
+expression: said
+---
+rita-session
+200 solid cube
+  facet normal 0 0 1
+  endfacet
+endsolid cube
+
+
+sam-session
+404 {"detail":"no such request"}
+
+vic-session
+403 {"detail":"requires Requester or the editor role"}
+
+editor-session
+200 solid cube
+  facet normal 0 0 1
+  endfacet
+endsolid cube
+
+
+admin-session
+200 solid cube
+  facet normal 0 0 1
+  endfacet
+endsolid cube
+
+
+viewer's token
+403 {"detail":"requires Requester or the editor role"}
+
+editor's token
+200 solid cube
+  facet normal 0 0 1
+  endfacet
+endsolid cube
+
+
+admin's token
+200 solid cube
+  facet normal 0 0 1
+  endfacet
+endsolid cube
+
+
+a scanner
+403 {"detail":"requires Requester or the editor role"}
+
+ADMIN_TOKEN
+200 solid cube
+  facet normal 0 0 1
+  endfacet
+endsolid cube
+
+
+nobody
+401 {"detail":"Not signed in or invalid token"}
+
+a former Requester
+200 solid cube
+  facet normal 0 0 1
+  endfacet
+endsolid cube
+
+
+x, by vic
+403 {"detail":"requires Requester or the editor role"}
+
+x
+422 {"detail":[{"type":"int_parsing","loc":["path","request_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+another method
+405 {"detail":"Method Not Allowed"}
+
+HEAD
+405

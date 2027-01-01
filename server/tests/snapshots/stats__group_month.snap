@@ -1,0 +1,420 @@
+---
+source: tests/stats.rs
+expression: without_days_open(found)
+---
+{
+  "from": "2026-01-01",
+  "to": "2026-06-30",
+  "group": "month",
+  "grams_used": {
+    "grams": 3026,
+    "provisional": true
+  },
+  "filament_cost": {
+    "known_minor": 2971,
+    "unpriced_grams": 1265,
+    "provisional": true
+  },
+  "spools_emptied": 4,
+  "periods": [
+    {
+      "start": "2026-01-01",
+      "grams_used": {
+        "grams": 0,
+        "provisional": false
+      },
+      "filament_cost": {
+        "known_minor": 0,
+        "unpriced_grams": 0,
+        "provisional": false
+      },
+      "spools_emptied": 0
+    },
+    {
+      "start": "2026-02-01",
+      "grams_used": {
+        "grams": 804,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 1269,
+        "unpriced_grams": 374,
+        "provisional": true
+      },
+      "spools_emptied": 0
+    },
+    {
+      "start": "2026-03-01",
+      "grams_used": {
+        "grams": 1371,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 1549,
+        "unpriced_grams": 891,
+        "provisional": true
+      },
+      "spools_emptied": 2
+    },
+    {
+      "start": "2026-04-01",
+      "grams_used": {
+        "grams": 837,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 111,
+        "unpriced_grams": 0,
+        "provisional": true
+      },
+      "spools_emptied": 2
+    },
+    {
+      "start": "2026-05-01",
+      "grams_used": {
+        "grams": 13,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 39,
+        "unpriced_grams": 0,
+        "provisional": true
+      },
+      "spools_emptied": 0
+    },
+    {
+      "start": "2026-06-01",
+      "grams_used": {
+        "grams": 1,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 2,
+        "unpriced_grams": 0,
+        "provisional": true
+      },
+      "spools_emptied": 0
+    }
+  ],
+  "by_product": [
+    {
+      "product": {
+        "id": 1,
+        "display_name": "Black",
+        "color_rgba": "000000FF"
+      },
+      "grams_used": {
+        "grams": 1674,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 2747,
+        "unpriced_grams": 0,
+        "provisional": true
+      }
+    },
+    {
+      "product": {
+        "id": 2,
+        "display_name": "White PETG",
+        "color_rgba": "FFFFFFFF"
+      },
+      "grams_used": {
+        "grams": 1000,
+        "provisional": false
+      },
+      "filament_cost": {
+        "known_minor": 0,
+        "unpriced_grams": 1000,
+        "provisional": false
+      }
+    },
+    {
+      "product": {
+        "id": 6,
+        "display_name": "Another black",
+        "color_rgba": "111111FF"
+      },
+      "grams_used": {
+        "grams": 250,
+        "provisional": false
+      },
+      "filament_cost": {
+        "known_minor": 0,
+        "unpriced_grams": 250,
+        "provisional": false
+      }
+    },
+    {
+      "product": {
+        "id": 5,
+        "display_name": "Blue",
+        "color_rgba": "0000FFFF"
+      },
+      "grams_used": {
+        "grams": 50,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 150,
+        "unpriced_grams": 0,
+        "provisional": true
+      }
+    },
+    {
+      "product": {
+        "id": 3,
+        "display_name": "Red",
+        "color_rgba": "FF0000FF"
+      },
+      "grams_used": {
+        "grams": 37,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 74,
+        "unpriced_grams": 0,
+        "provisional": true
+      }
+    },
+    {
+      "product": {
+        "id": 4,
+        "display_name": "Spare",
+        "color_rgba": "00FF00FF"
+      },
+      "grams_used": {
+        "grams": 15,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 0,
+        "unpriced_grams": 15,
+        "provisional": true
+      }
+    }
+  ],
+  "by_line": [
+    {
+      "name": "PLA Basic",
+      "grams_used": {
+        "grams": 1924,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 2747,
+        "unpriced_grams": 250,
+        "provisional": true
+      }
+    },
+    {
+      "name": "PETG HF",
+      "grams_used": {
+        "grams": 1000,
+        "provisional": false
+      },
+      "filament_cost": {
+        "known_minor": 0,
+        "unpriced_grams": 1000,
+        "provisional": false
+      }
+    },
+    {
+      "name": "PETG",
+      "grams_used": {
+        "grams": 50,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 150,
+        "unpriced_grams": 0,
+        "provisional": true
+      }
+    },
+    {
+      "name": "PLA",
+      "grams_used": {
+        "grams": 37,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 74,
+        "unpriced_grams": 0,
+        "provisional": true
+      }
+    },
+    {
+      "name": "TPU",
+      "grams_used": {
+        "grams": 15,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 0,
+        "unpriced_grams": 15,
+        "provisional": true
+      }
+    }
+  ],
+  "by_material": [
+    {
+      "name": "PLA",
+      "grams_used": {
+        "grams": 1961,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 2821,
+        "unpriced_grams": 250,
+        "provisional": true
+      }
+    },
+    {
+      "name": "PETG",
+      "grams_used": {
+        "grams": 1050,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 150,
+        "unpriced_grams": 1000,
+        "provisional": true
+      }
+    },
+    {
+      "name": "TPU",
+      "grams_used": {
+        "grams": 15,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 0,
+        "unpriced_grams": 15,
+        "provisional": true
+      }
+    }
+  ],
+  "by_person": [
+    {
+      "person": {
+        "id": 2,
+        "username": "ann"
+      },
+      "grams_used": {
+        "grams": 1121,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 1549,
+        "unpriced_grams": 641,
+        "provisional": true
+      }
+    },
+    {
+      "person": {
+        "id": 1,
+        "username": "sam"
+      },
+      "grams_used": {
+        "grams": 896,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 1380,
+        "unpriced_grams": 374,
+        "provisional": true
+      }
+    },
+    {
+      "person": {
+        "id": 3,
+        "username": "Zoë"
+      },
+      "grams_used": {
+        "grams": 13,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 39,
+        "unpriced_grams": 0,
+        "provisional": true
+      }
+    },
+    {
+      "person": null,
+      "grams_used": {
+        "grams": 996,
+        "provisional": true
+      },
+      "filament_cost": {
+        "known_minor": 2,
+        "unpriced_grams": 250,
+        "provisional": true
+      }
+    }
+  ],
+  "open_durations": [
+    {
+      "product": {
+        "id": 6,
+        "display_name": "Another black",
+        "color_rgba": "111111FF"
+      },
+      "median_days": 81.0,
+      "spools": 1
+    },
+    {
+      "product": {
+        "id": 1,
+        "display_name": "Black",
+        "color_rgba": "000000FF"
+      },
+      "median_days": 15.5,
+      "spools": 2
+    },
+    {
+      "product": {
+        "id": 2,
+        "display_name": "White PETG",
+        "color_rgba": "FFFFFFFF"
+      },
+      "median_days": 77.0,
+      "spools": 1
+    }
+  ],
+  "open_now": [
+    {
+      "spool_id": 4,
+      "product": {
+        "id": 3,
+        "display_name": "Red",
+        "color_rgba": "FF0000FF"
+      },
+      "location": null,
+      "opened_at": "2026-01-10T08:30:00.500000Z",
+      "days_open": null
+    },
+    {
+      "spool_id": 6,
+      "product": {
+        "id": 5,
+        "display_name": "Blue",
+        "color_rgba": "0000FFFF"
+      },
+      "location": "Shelf",
+      "opened_at": "2026-01-10T08:30:00.500000Z",
+      "days_open": null
+    },
+    {
+      "spool_id": 1,
+      "product": {
+        "id": 1,
+        "display_name": "Black",
+        "color_rgba": "000000FF"
+      },
+      "location": "AMS slot 1",
+      "opened_at": "2026-02-01T12:00:00Z",
+      "days_open": null
+    }
+  ]
+}

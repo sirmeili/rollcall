@@ -1,0 +1,7 @@
+---
+source: tests/printer_jobs.rs
+expression: answer.json()
+---
+{
+  "detail": "tokens are accepted only from the local network"
+}

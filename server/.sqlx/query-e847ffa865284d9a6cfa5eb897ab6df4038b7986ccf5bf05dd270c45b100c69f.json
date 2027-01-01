@@ -1,0 +1,158 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT print_job.id AS \"id!\", printer_id, printer_name, name,\n                  started_at AS \"started_at: Time\", ended_at AS \"ended_at: Time\",\n                  result AS \"result: JobResult\", result_corrected AS \"result_corrected: bool\",\n                  person_id, person.username AS \"person?\", person_by.username AS \"set_by?\",\n                  person_at AS \"person_at: Time\"\n           FROM print_job\n           LEFT JOIN user AS person ON person.id = person_id\n           LEFT JOIN user AS person_by ON person_by.id = person_by_id\n           WHERE print_job.id IN (SELECT value FROM json_each(?))",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "printer_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "printer_id"
+          }
+        }
+      },
+      {
+        "name": "printer_name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "printer_name"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "started_at: Time",
+        "ordinal": 4,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "started_at"
+          }
+        }
+      },
+      {
+        "name": "ended_at: Time",
+        "ordinal": 5,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "ended_at"
+          }
+        }
+      },
+      {
+        "name": "result: JobResult",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "result"
+          }
+        }
+      },
+      {
+        "name": "result_corrected: bool",
+        "ordinal": 7,
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "result_corrected"
+          }
+        }
+      },
+      {
+        "name": "person_id",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "person_id"
+          }
+        }
+      },
+      {
+        "name": "person?",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "set_by?",
+        "ordinal": 10,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "person_at: Time",
+        "ordinal": 11,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "person_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "e847ffa865284d9a6cfa5eb897ab6df4038b7986ccf5bf05dd270c45b100c69f"
+}

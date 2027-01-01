@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM printer_slot",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": []
+  },
+  "hash": "73bf7cc3b64055f680d49252652a2598ea3b9cbbe69f4c50fb233de9749fcb5d"
+}

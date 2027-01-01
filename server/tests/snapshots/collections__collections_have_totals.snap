@@ -1,0 +1,36 @@
+---
+source: tests/collections.rs
+expression: said
+---
+ rita
+200 {"totals":{"direct":{"grams":18,"provisional":true,"known_minor":30,"unpriced_jobs":1},"requests":{"grams":160,"provisional":true,"known_minor":300,"unpriced_jobs":1},"total":{"grams":178,"provisional":true,"known_minor":330,"unpriced_jobs":2}},"owners":[]}
+
+ the Editor
+200 {"totals":{"direct":{"grams":25,"provisional":true,"known_minor":44,"unpriced_jobs":1},"requests":{"grams":160,"provisional":true,"known_minor":300,"unpriced_jobs":1},"total":{"grams":185,"provisional":true,"known_minor":344,"unpriced_jobs":2}},"owners":[{"owner":{"id":2,"username":"admin"},"totals":{"direct":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"requests":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"total":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0}}},{"owner":{"id":3,"username":"rita"},"totals":{"direct":{"grams":18,"provisional":true,"known_minor":30,"unpriced_jobs":1},"requests":{"grams":160,"provisional":true,"known_minor":300,"unpriced_jobs":1},"total":{"grams":178,"provisional":true,"known_minor":330,"unpriced_jobs":2}}},{"owner":{"id":4,"username":"Tim"},"totals":{"direct":{"grams":7,"provisional":true,"known_minor":14,"unpriced_jobs":0},"requests":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"total":{"grams":7,"provisional":true,"known_minor":14,"unpriced_jobs":0}}},{"owner":null,"totals":{"direct":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"requests":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"total":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0}}}]}
+
+?owner=everyone&label=winnie rita
+200 {"totals":{"direct":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"requests":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"total":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0}},"owners":[]}
+
+?owner=everyone&label=winnie the Editor
+200 {"totals":{"direct":{"grams":7,"provisional":true,"known_minor":14,"unpriced_jobs":0},"requests":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"total":{"grams":7,"provisional":true,"known_minor":14,"unpriced_jobs":0}},"owners":[{"owner":{"id":4,"username":"Tim"},"totals":{"direct":{"grams":7,"provisional":true,"known_minor":14,"unpriced_jobs":0},"requests":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"total":{"grams":7,"provisional":true,"known_minor":14,"unpriced_jobs":0}}}]}
+
+?owner=me rita
+200 {"totals":{"direct":{"grams":18,"provisional":true,"known_minor":30,"unpriced_jobs":1},"requests":{"grams":160,"provisional":true,"known_minor":300,"unpriced_jobs":1},"total":{"grams":178,"provisional":true,"known_minor":330,"unpriced_jobs":2}},"owners":[]}
+
+?owner=me the Editor
+200 {"totals":{"direct":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"requests":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"total":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0}},"owners":[]}
+
+?owner=4 rita
+200 {"totals":{"direct":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"requests":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"total":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0}},"owners":[]}
+
+?owner=4 the Editor
+200 {"totals":{"direct":{"grams":7,"provisional":true,"known_minor":14,"unpriced_jobs":0},"requests":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"total":{"grams":7,"provisional":true,"known_minor":14,"unpriced_jobs":0}},"owners":[]}
+
+?label=no rita
+200 {"totals":{"direct":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"requests":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"total":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0}},"owners":[]}
+
+?label=no the Editor
+200 {"totals":{"direct":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"requests":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"total":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0}},"owners":[]}
+
+empty
+200 {"totals":{"direct":{"grams":18,"provisional":true,"known_minor":30,"unpriced_jobs":1},"requests":{"grams":160,"provisional":true,"known_minor":300,"unpriced_jobs":1},"total":{"grams":178,"provisional":true,"known_minor":330,"unpriced_jobs":2}},"owners":[]}

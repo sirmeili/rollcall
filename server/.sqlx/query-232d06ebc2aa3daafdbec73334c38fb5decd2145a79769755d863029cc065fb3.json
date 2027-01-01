@@ -1,0 +1,62 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT color.name, line.name AS line, material, color_hex\n         FROM catalog_variant AS color JOIN catalog_filament AS line ON line.uuid = filament_uuid\n         WHERE color.uuid = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "name",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "line",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_filament",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "material",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_filament",
+            "name": "material"
+          }
+        }
+      },
+      {
+        "name": "color_hex",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_variant",
+            "name": "color_hex"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "232d06ebc2aa3daafdbec73334c38fb5decd2145a79769755d863029cc065fb3"
+}

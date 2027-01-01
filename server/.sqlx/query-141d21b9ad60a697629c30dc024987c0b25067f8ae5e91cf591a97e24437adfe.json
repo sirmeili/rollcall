@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT print_job.id AS \"job!\", spool_id\n           FROM print_job LEFT JOIN print_job_slot ON print_job_id = print_job.id\n           WHERE ended_at IS NOT NULL AND print_job.id IN (SELECT value FROM json_each(?))",
+  "describe": {
+    "columns": [
+      {
+        "name": "job!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "spool_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_job_slot",
+            "name": "spool_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "141d21b9ad60a697629c30dc024987c0b25067f8ae5e91cf591a97e24437adfe"
+}

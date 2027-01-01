@@ -1,0 +1,8 @@
+---
+source: tests/scans.rs
+expression: "shelf.stored(&[\"product\", \"spool\"]).await"
+---
+product
+1, 'GFA00', 'A00-K00', 'PLA', '000000FF', 'My black', 0, 0, '2026-11-01 08:00:00.000000', 15, 1, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 5, NULL
+spool
+1, '01010101010101010101010101010101', 1, 'open', '2026-10-31 09:00:00.000000', '2026-11-01 08:00:00.000000', NULL, 40, NULL, NULL, '2026-11-01 08:00:00.000000', NULL, 1000, 1000, 1, NULL, NULL, NULL, NULL

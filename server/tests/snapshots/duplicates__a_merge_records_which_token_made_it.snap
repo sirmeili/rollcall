@@ -1,0 +1,11 @@
+---
+source: tests/duplicates.rs
+expression: shelf.stored(&tables).await
+---
+product
+2, 'GFA00', 'A00-K00', 'PLA', '050505FF', 'PLA Basic #050505', 0, 0, '<now>', 15, 0, NULL, 'black', NULL, '<now>', 'PLA Basic', 'Black', 0, 1, 5, NULL
+possible_duplicate
+1, 2, 'same_product', '<now>', NULL, '<now>', 1
+shopping_history
+2, 2, 'added_by_hand', 1, NULL, 0, NULL, '<now>', 1
+3, 2, 'same_product', NULL, NULL, 0, NULL, '<now>', 1

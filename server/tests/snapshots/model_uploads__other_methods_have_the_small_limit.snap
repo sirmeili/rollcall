@@ -1,0 +1,27 @@
+---
+source: tests/model_uploads.rs
+expression: said
+---
+GET
+422 {"detail":[{"type":"int_parsing","loc":["path","request_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+too large
+413 {"detail":"Request body too large"}
+
+PATCH
+422 {"detail":[{"type":"int_parsing","loc":["path","request_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"},{"type":"missing","loc":["body","title"],"msg":"Field required"},{"type":"missing","loc":["body","choices"],"msg":"Field required"}]}
+
+too large
+413 {"detail":"Request body too large"}
+
+PUT
+405 {"detail":"Method Not Allowed"}
+
+too large
+413 {"detail":"Request body too large"}
+
+DELETE
+405 {"detail":"Method Not Allowed"}
+
+too large
+413 {"detail":"Request body too large"}

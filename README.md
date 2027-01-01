@@ -34,12 +34,12 @@ Each spool carries two tags with different UIDs but the same tray UID. The tray 
 | --- | --- | --- |
 | Scanner | Reads tags, derives keys and posts raw tag data; shows the spool and takes the action | ESP32 "Cheap Yellow Display", PN532 reader, three soft-key buttons; PlatformIO, Arduino, LVGL |
 | Phone scanner | An Android phone as a scanner (on phones whose NFC supports MIFARE Classic), plus the full web app; set up by signing in (or paired by a QR code from the Devices page); in Android's share sheet, a link or a 3MF or STL file shared from another app opens a new print request with it, and a link can open the shopping list's Add form for filament instead | Capacitor around the web app, with a Kotlin NFC plugin |
-| Server | Decodes tags, stores every change as an immutable event, derives spool state and serves the API | Python 3.12, FastAPI, SQLAlchemy, SQLite, Alembic |
+| Server | Decodes tags, stores every change as an immutable event and derives spool state; answers the REST API and serves the web app; syncs the catalog, sends emails and phone notifications, and backs up its database every night | Rust, axum, tokio, sqlx, SQLite ([ADR 0033](docs/adr/0033-the-server-moves-to-rust.md)) |
 | Web UI | Check stock, fix mistakes and manage products, devices and users | SvelteKit (TypeScript), built to static files served by the server |
 | Printer link | Reads AMS trays and print jobs read-only to detect opened spools, track remaining % and record each print the printer runs | Local MQTT from the P1S |
 | Home Assistant | Inventory and low-stock entities, plus events for automations | MQTT discovery, REST API |
-| MCP server | Lets agents such as Claude Code look up stock and printer status at `/mcp` with a machine token, offered the tools its role may use over REST | Official MCP Python SDK, Streamable HTTP, in the server |
-| Scan simulator | Replays saved tag dumps so the server can be tested without hardware | Python |
+| MCP server | Lets agents such as Claude Code look up stock and printer status at `/mcp` with a machine token, offered the tools its role may use over REST | Official MCP Rust SDK, Streamable HTTP, in the server |
+| Scan simulator | Replays saved tag dumps so the server can be tested without hardware | Rust |
 | Screen simulator | Runs the real scanner screens on a PC, with the keyboard as buttons | LVGL |
 | Fake printer | Replays AMS report messages, or a captured print, over TLS so the printer link can be tested without a printer | MQTT |
 
@@ -80,11 +80,11 @@ docs/agents/                  Issue tracker, triage labels, domain docs, mutatio
 docs/archive/                 The retired v1 specification, kept as background reading
 hardware/BOM.md               Bill of materials for one scanner
 hardware/enclosure/           3D model of the scanner case
-server/                       FastAPI server: decoder, database, event log, API, MCP server, scan simulator
+server/                       The server, in Rust, and the command-line tools
 web/                          SvelteKit web app (TypeScript), built to static files the server serves
 android/                      Android phone app: Capacitor around the web app, Kotlin NFC plugin; android/emulator-tests/ holds the emulator tests the Release workflow runs
 scripts/                      The repository's own scripts, such as checklist_scope.py, which prints a release candidate's checklist scope
-Dockerfile                    The image: the web app built with Node, served by the Python server
+Dockerfile                    The image: the server, and the web app built with Node
 deploy/                       Compose file and example settings for the home server; deploy/candidate/ is the test server's, and deploy/test/ is the end-to-end test stack
 .github/workflows/            CI: lint, tests, 90% coverage gates, dependency audits, end-to-end tests, a check for links to retired docs; the image build, test and publish of `main`; the Release workflow, which builds, tests (the emulator tests included) and publishes the phone app and the image together from `v` tags. On a pull request, jobs for areas it does not change are skipped; `ci-ok` and `image-ok` are the checks `main` requires
 .github/ISSUE_TEMPLATE/       The release record issue template
@@ -107,13 +107,12 @@ git reset --hard
 
 Each area's README lists all its commands, including the checks to run before a review and the inner-loop test command to run after each edit: [server/README.md](server/README.md) (with the Docker image), [web/README.md](web/README.md) and [android/README.md](android/README.md). The basics:
 
-The server needs Python 3.12 and [uv](https://docs.astral.sh/uv/). From `server/`:
+The server needs Rust, which [rustup](https://rustup.rs) installs at the pinned version, and Linux, or Docker on Windows ([server/README.md](server/README.md#on-windows)). From `server/`:
 
 ```sh
-uv sync                # Install dependencies
-uv run pytest          # Run tests with the 90% coverage gate
-uv run ruff check .    # Lint
-uv run uvicorn rollcall.main:create_app --factory --reload
+cargo nextest run --locked                             # Run tests
+cargo clippy --all-targets --locked -- -D warnings     # Lint
+sh dev/run.sh --listen 127.0.0.1:8000                  # Run the server
 ```
 
 The web app needs Node.js 24. From `web/`:
@@ -138,11 +137,11 @@ To build and run the Docker image, from the repository root:
 
 ```sh
 docker build -t rollcall:test .
-cd server && RC_COMPOSE_STACK=1 uv run pytest tests/deploy --no-cov   # The end-to-end test stack and the upgrade test
+cd server && cargo nextest run --locked --run-ignored only --test image --test upgrade   # Run it end to end, and the upgrade test
 ```
 
 To run it on a server, see [docs/deploy.md](docs/deploy.md).
 
 To create accounts (`rc-admin`), run behind a reverse proxy, register a scanner and use the scan simulator (`rc-sim`) with your own tag dumps, see [server/README.md](server/README.md).
 
-The server keeps its SQLite database in `server/data/` by default (set `DATABASE_URL` to change it) and applies migrations on startup.
+The server keeps its SQLite database in `server/data/` by default (set `DATABASE_URL` to change it) and brings its tables up to date on startup.

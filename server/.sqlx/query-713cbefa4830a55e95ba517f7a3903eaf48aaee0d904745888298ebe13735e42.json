@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO seeded_printer (serial, seeded_at) VALUES (?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "713cbefa4830a55e95ba517f7a3903eaf48aaee0d904745888298ebe13735e42"
+}

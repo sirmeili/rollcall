@@ -1,0 +1,39 @@
+---
+source: tests/collections.rs
+expression: said
+---
+{"owner_id":4}
+422 {"detail":{"problems":{"owner_id":"sam already has a collection called Gifts."}}}
+
+{"owner_id":1}
+422 {"detail":{"problems":{"owner_id":"You already have a collection called Gifts."}}}
+
+{"owner_id":6}
+422 {"detail":{"problems":{"owner_id":"Choose an account that isn't disabled."}}}
+
+{"owner_id":99}
+422 {"detail":{"problems":{"owner_id":"Choose an account that isn't disabled."}}}
+
+{"owner_id":null}
+422 {"detail":[{"type":"int_type","loc":["body","owner_id"],"msg":"Input should be a valid integer"}]}
+
+{"owner_id":"x"}
+422 {"detail":[{"type":"int_parsing","loc":["body","owner_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}
+
+{"owner_id":3}
+200 {"id":1,"name":"Gifts","description":"","owner":{"id":3,"username":"rita"},"created_at":"<now>","last_activity":"<now>","can_edit":true,"can_change_owner":true,"requests":[],"print_jobs":[],"totals":{"direct":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"requests":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"total":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0}},"labels":[]}
+
+{"owner_id":5}
+200 {"id":1,"name":"Gifts","description":"","owner":{"id":5,"username":"vic"},"created_at":"<now>","last_activity":"<now>","can_edit":true,"can_change_owner":true,"requests":[],"print_jobs":[],"totals":{"direct":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"requests":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0},"total":{"grams":0,"provisional":false,"known_minor":0,"unpriced_jobs":0}},"labels":[]}
+
+someone else
+404 {"detail":"no such collection"}
+
+the owner
+403 {"detail":"Only an Editor or Admin hands a collection to another owner."}
+
+an Admin
+422 {"detail":{"problems":{"owner_id":"vic already has a collection called GIFTS."}}}
+
+no collection
+404 {"detail":"no such collection"}

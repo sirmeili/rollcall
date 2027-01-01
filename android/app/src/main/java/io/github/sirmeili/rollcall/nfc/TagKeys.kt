@@ -4,7 +4,7 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Bambu tag sector keys, as on the server (`decoder/keys.py`).
+ * Bambu tag sector keys, as on the server (`server/src/decoder/keys.rs`).
  *
  * Each of the 16 key A values comes from the tag's 4-byte UID with HKDF-SHA256, using the
  * key-derivation constant from the server as the salt and "RFID-A\0" as the info. The keys

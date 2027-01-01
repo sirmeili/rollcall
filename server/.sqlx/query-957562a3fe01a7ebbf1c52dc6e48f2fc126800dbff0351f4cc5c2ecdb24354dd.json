@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT flagged AS \"flagged: bool\", reverted_by FROM event WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "flagged: bool",
+        "ordinal": 0,
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "flagged"
+          }
+        }
+      },
+      {
+        "name": "reverted_by",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "event",
+            "name": "reverted_by"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "957562a3fe01a7ebbf1c52dc6e48f2fc126800dbff0351f4cc5c2ecdb24354dd"
+}

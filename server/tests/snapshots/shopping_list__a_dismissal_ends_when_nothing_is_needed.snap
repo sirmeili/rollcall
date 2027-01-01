@@ -1,0 +1,17 @@
+---
+source: tests/shopping_list.rs
+expression: said
+---
+Not in the catalog
+  read: buy 2 of 2, 0 on order, 1000 g default
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+    - {"action":"dismissed","spools":3,"size_g":null,"on_order":0,"by":"editor"}
+Not in the catalog
+  another change: buy 2 of 2, 0 on order, 1000 g default
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+    - {"action":"dismissed","spools":3,"size_g":null,"on_order":0,"by":"editor"}
+Not in the catalog
+  still on order: buy 1 of 2, 1 on order, 1000 g default
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+    - {"action":"dismissed","spools":3,"size_g":null,"on_order":1,"by":"editor"}
+    - {"action":"ordered","spools":1,"size_g":null,"on_order":1,"by":"editor"}

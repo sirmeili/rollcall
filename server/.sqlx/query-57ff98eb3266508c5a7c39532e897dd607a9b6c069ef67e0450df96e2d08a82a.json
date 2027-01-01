@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE event SET reviewed_at = ?, reviewed_by = ?, reviewed_by_token_id = ?\n         WHERE id = ? AND reviewed_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "57ff98eb3266508c5a7c39532e897dd607a9b6c069ef67e0450df96e2d08a82a"
+}

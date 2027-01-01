@@ -1,0 +1,15 @@
+---
+source: tests/writing.rs
+expression: said
+---
+" true": ["body","requester"] "bool_parsing" "Input should be a valid boolean, unable to interpret input"
+"": ["body","requester"] "bool_parsing" "Input should be a valid boolean, unable to interpret input"
+"x": ["body","requester"] "bool_parsing" "Input should be a valid boolean, unable to interpret input"
+2: ["body","requester"] "bool_parsing" "Input should be a valid boolean, unable to interpret input"
+-1: ["body","requester"] "bool_parsing" "Input should be a valid boolean, unable to interpret input"
+10: ["body","requester"] "bool_parsing" "Input should be a valid boolean, unable to interpret input"
+2.0: ["body","requester"] "bool_parsing" "Input should be a valid boolean, unable to interpret input"
+0.5: ["body","requester"] "bool_type" "Input should be a valid boolean"
+NaN: ["body","requester"] "bool_type" "Input should be a valid boolean"
+[]: ["body","requester"] "bool_type" "Input should be a valid boolean"
+{}: ["body","requester"] "bool_type" "Input should be a valid boolean"

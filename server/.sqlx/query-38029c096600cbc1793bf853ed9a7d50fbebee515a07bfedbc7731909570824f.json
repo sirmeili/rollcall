@@ -1,0 +1,62 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT route, endpoint, p256dh, auth\n               FROM push_endpoint\n               JOIN device ON device.id = push_endpoint.device_id\n               JOIN user ON user.id = device.user_id\n               WHERE device_id = ? AND revoked_at IS NULL AND disabled_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "route",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "push_endpoint",
+            "name": "route"
+          }
+        }
+      },
+      {
+        "name": "endpoint",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "push_endpoint",
+            "name": "endpoint"
+          }
+        }
+      },
+      {
+        "name": "p256dh",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "push_endpoint",
+            "name": "p256dh"
+          }
+        }
+      },
+      {
+        "name": "auth",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "push_endpoint",
+            "name": "auth"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "38029c096600cbc1793bf853ed9a7d50fbebee515a07bfedbc7731909570824f"
+}

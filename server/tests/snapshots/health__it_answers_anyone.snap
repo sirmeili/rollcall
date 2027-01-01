@@ -1,0 +1,12 @@
+---
+source: tests/health.rs
+expression: answer.summary()
+---
+200 {"status":"ok","version":"dev","home_assistant":{"mqtt":"off","events":"off"}}
+content-length: 78
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+content-type: application/json
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-rollcall: 1

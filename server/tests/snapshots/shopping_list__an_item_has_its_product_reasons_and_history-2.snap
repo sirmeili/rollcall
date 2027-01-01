@@ -1,0 +1,13 @@
+---
+source: tests/shopping_list.rs
+expression: shelf.stored(&TABLES).await
+---
+shopping_list_item
+
+shopping_hand_reason
+1, 1, 2, 1, '<now>', NULL
+2, 1, 1, 1, '<now>', NULL
+shopping_history
+1, 1, 'added_by_hand', 2, NULL, 0, 1, '<now>', NULL
+2, 1, 'added_by_hand', 1, NULL, 0, 1, '<now>', NULL
+shopping_suggestion

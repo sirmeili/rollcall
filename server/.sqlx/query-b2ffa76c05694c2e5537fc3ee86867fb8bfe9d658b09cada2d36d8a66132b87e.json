@@ -1,0 +1,86 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT spool.id AS \"id!\", location, opened_at AS \"opened_at!: Time\",\n                  product.id AS \"product_id!\", display_name, color_rgba\n           FROM spool JOIN product ON product.id = spool.product_id\n           WHERE state = 'open' AND opened_at IS NOT NULL ORDER BY opened_at, spool.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "location",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "location"
+          }
+        }
+      },
+      {
+        "name": "opened_at!: Time",
+        "ordinal": 2,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "opened_at"
+          }
+        }
+      },
+      {
+        "name": "product_id!",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "display_name",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "name": "color_rgba",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product",
+            "name": "color_rgba"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "b2ffa76c05694c2e5537fc3ee86867fb8bfe9d658b09cada2d36d8a66132b87e"
+}

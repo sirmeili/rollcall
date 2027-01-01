@@ -159,10 +159,10 @@ Every release must be signed with the same key: Android refuses an update signed
 
 ## Server for a phone test
 
-The phone has to reach the server, so it must listen on the LAN, not only on `localhost`. From `server/`:
+The phone has to reach the server, so it must listen on the LAN, not only on `localhost`. From `server/` on Linux (on Windows, use the container in [server/README.md](../server/README.md#on-windows)):
 
 ```sh
-uv run uvicorn rollcall.main:create_app --factory --host 0.0.0.0 --port 8000
+sh dev/run.sh --listen 0.0.0.0:8000
 ```
 
 - Allow port 8000 through the PC's firewall for private networks.

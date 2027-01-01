@@ -94,7 +94,13 @@ beforeEach(() => {
   vi.stubGlobal("fetch", server);
 });
 
+/** The day it is, for a test that reads a date: one in another year is shown with its year. */
+function todayIs(day: string): void {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${day}T10:00:00Z`) });
+}
+
 afterEach(async () => {
+  vi.useRealTimers();
   setBridge(native);
   await phone.unpair();
   phone.loaded = false;
@@ -461,6 +467,7 @@ describe("pairing page", () => {
 
 describe("scan page", () => {
   it("looks up a tapped spool and records the chosen action", async () => {
+    todayIs("2026-11-06");
     await paired();
     render(ScanPage);
     expect(await screen.findByText("Hold a spool to the back of your phone")).toBeInTheDocument();
@@ -630,6 +637,7 @@ describe("scan page, unpacking a delivery", () => {
   }
 
   it("lists each spool recorded, with totals, and undoes only the newest", async () => {
+    todayIs("2026-11-06");
     await deliveryOn();
     expect(screen.getByRole("button", { name: "Delivery" })).toHaveAttribute(
       "aria-pressed",

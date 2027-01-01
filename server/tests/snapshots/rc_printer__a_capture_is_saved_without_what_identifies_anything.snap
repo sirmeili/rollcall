@@ -1,0 +1,6 @@
+---
+source: tests/rc_printer.rs
+expression: shown
+---
+{"print": {"command": "push_status", "ams": {"ams": [{"ams_id": "redacted-4", "chip_id": "", "sn": null, "humidity": 1.5, "tray": [{"id": "0", "tray_uuid": "redacted-0"}, {"id": "1", "tray_uuid": "redacted-0"}, {"id": "2", "tag_uid": "redacted-1"}]}], "note": "SERIAL at 192.0.2.0, version 1.2.3, Gr\u00fcn"}, "gcode_state": "RUNNING", "mc_percent": 42, "subtask_name": "redacted-2", "gcode_file": "redacted-3", "task_id": "123456789", "gcode_start_time": "1764400000"}}
+{"print": {"command": "push_status", "subtask_name": "redacted-2"}}

@@ -1,0 +1,82 @@
+//! `GET /api/v1/health`, which the container's health check, the web app and the phones read.
+
+mod support;
+
+use std::time::Duration;
+
+use insta::assert_snapshot;
+use reqwest::Method;
+use rstest::rstest;
+use support::answer::send;
+use support::program::WEB_PAGE;
+use support::server::Server;
+use tokio::time::sleep;
+
+const HEALTH: &str = "/api/v1/health";
+const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
+
+#[tokio::test]
+async fn it_answers_anyone() {
+    let server = Server::start();
+
+    let answer = send(server.get(HEALTH)).await;
+    let outside = send(server.get(HEALTH).header("X-Forwarded-For", "203.0.113.7")).await;
+
+    assert_snapshot!(answer.summary());
+    assert_eq!(outside.summary(), answer.summary());
+    // Only under the API's path: anywhere else is a page of the web app.
+    assert_eq!(send(server.get("/health")).await.text, WEB_PAGE);
+    assert_eq!(send(server.get("/api/v1/health/")).await.status, 404);
+}
+
+#[rstest]
+#[case::a_release("1.4.0", COMMIT, "1.4.0")]
+#[case::a_release_candidate(" 1.4.0-rc.1 ", "", "1.4.0-rc.1")]
+#[case::a_build_with_only_a_commit("", COMMIT, "dev (0123456)")]
+#[case::a_build_with_neither(" ", " ", "dev")]
+#[tokio::test]
+async fn it_gives_the_version_the_image_was_built_with(
+    #[case] version: &str,
+    #[case] commit: &str,
+    #[case] expected: &str,
+) {
+    let settings = [("ROLLCALL_VERSION", version), ("ROLLCALL_COMMIT", commit)];
+    let server = Server::start_with(&settings);
+
+    let health = send(server.get(HEALTH)).await.json();
+
+    assert_eq!(health["version"], expected);
+}
+
+#[tokio::test]
+async fn it_gives_the_state_of_the_home_assistant_links() {
+    let settings = [
+        // Nothing listens there.
+        ("MQTT_URL", "mqtt://127.0.0.1:1"),
+        ("HA_URL", "http://127.0.0.1:1"),
+        ("HA_TOKEN", "a-token"),
+    ];
+    let server = Server::start_with(&settings);
+
+    let mut links = send(server.get(HEALTH)).await.json()["home_assistant"].take();
+    while links["mqtt"] == "connecting" {
+        sleep(Duration::from_millis(50)).await;
+        links = send(server.get(HEALTH)).await.json()["home_assistant"].take();
+    }
+
+    assert_eq!(links["mqtt"], "disconnected");
+    assert_eq!(links["events"], "ready");
+}
+
+#[tokio::test]
+async fn it_can_only_be_read_with_get() {
+    let server = Server::start();
+
+    for method in [Method::HEAD, Method::POST, Method::OPTIONS] {
+        let answer = send(server.request(method.clone(), HEALTH)).await;
+
+        assert_eq!(answer.status, 405, "{method}");
+        assert_eq!(answer.header("allow"), Some("GET"), "{method}");
+        assert_eq!(answer.header("x-rollcall"), Some("1"), "{method}");
+    }
+}

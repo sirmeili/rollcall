@@ -1,0 +1,21 @@
+---
+source: tests/shopping_list.rs
+expression: brief(&shelf.read(LIST).await)
+---
+aPETG (5)
+  Cream: buy 5 of 5, 0 on order, 1000 g catalog
+    {"kind":"low_stock","spools":5,"sealed":0,"threshold":4}
+PLA Basic (3)
+  Black: buy 1 of 1, 0 on order, 1000 g last_spool
+    {"kind":"low_stock","spools":1,"sealed":1,"threshold":1}
+  jade: buy 2 of 2, 0 on order, 500 g catalog
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+Not in the catalog
+  Amber: buy 2 of 2, 0 on order, 1000 g last_spool
+    {"kind":"low_stock","spools":2,"sealed":2,"threshold":3}
+  Gone from the catalog: buy 2 of 2, 0 on order, 1000 g last_spool
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}
+  Just low: buy 1 of 1, 0 on order, 1000 g last_spool
+    {"kind":"low_stock","spools":1,"sealed":2,"threshold":2}
+  zinc: buy 2 of 2, 0 on order, 1000 g default
+    {"kind":"low_stock","spools":2,"sealed":0,"threshold":1}

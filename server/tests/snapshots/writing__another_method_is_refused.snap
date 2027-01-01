@@ -1,0 +1,315 @@
+---
+source: tests/writing.rs
+expression: said
+---
+GET /api/v1/auth/login: 404 - {"detail":"Not Found"}
+HEAD /api/v1/auth/login: 405 POST 
+PUT /api/v1/auth/login: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/auth/login: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/auth/login: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/auth/login: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/auth/logout: 404 - {"detail":"Not Found"}
+HEAD /api/v1/auth/logout: 405 POST 
+PUT /api/v1/auth/logout: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/auth/logout: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/auth/logout: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/auth/logout: 405 POST {"detail":"Method Not Allowed"}
+HEAD /api/v1/auth/me: 405 GET 
+POST /api/v1/auth/me: 405 GET {"detail":"Method Not Allowed"}
+PUT /api/v1/auth/me: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/auth/me: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/auth/me: 405 GET {"detail":"Method Not Allowed"}
+GET /api/v1/auth/password: 404 - {"detail":"Not Found"}
+HEAD /api/v1/auth/password: 405 POST 
+PUT /api/v1/auth/password: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/auth/password: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/auth/password: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/auth/password: 405 POST {"detail":"Method Not Allowed"}
+HEAD /api/v1/setup: 405 GET 
+PUT /api/v1/setup: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/setup: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/setup: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/setup: 405 GET {"detail":"Method Not Allowed"}
+HEAD /api/v1/users: 405 GET 
+PUT /api/v1/users: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/users: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/users: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/users: 405 GET {"detail":"Method Not Allowed"}
+GET /api/v1/users/1: 404 - {"detail":"Not Found"}
+HEAD /api/v1/users/1: 405 PATCH 
+POST /api/v1/users/1: 405 PATCH {"detail":"Method Not Allowed"}
+PUT /api/v1/users/1: 405 PATCH {"detail":"Method Not Allowed"}
+DELETE /api/v1/users/1: 405 PATCH {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/users/1: 405 PATCH {"detail":"Method Not Allowed"}
+HEAD /api/v1/tokens: 405 GET 
+PUT /api/v1/tokens: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/tokens: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/tokens: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/tokens: 405 GET {"detail":"Method Not Allowed"}
+GET /api/v1/tokens/1: 404 - {"detail":"Not Found"}
+HEAD /api/v1/tokens/1: 405 DELETE 
+POST /api/v1/tokens/1: 405 DELETE {"detail":"Method Not Allowed"}
+PUT /api/v1/tokens/1: 405 DELETE {"detail":"Method Not Allowed"}
+PATCH /api/v1/tokens/1: 405 DELETE {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/tokens/1: 405 DELETE {"detail":"Method Not Allowed"}
+HEAD /api/v1/settings/email: 405 GET 
+POST /api/v1/settings/email: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/settings/email: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/settings/email: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/settings/email: 405 GET {"detail":"Method Not Allowed"}
+GET /api/v1/settings/email/smtp_host: 404 - {"detail":"Not Found"}
+HEAD /api/v1/settings/email/smtp_host: 405 DELETE 
+POST /api/v1/settings/email/smtp_host: 405 DELETE {"detail":"Method Not Allowed"}
+PUT /api/v1/settings/email/smtp_host: 405 DELETE {"detail":"Method Not Allowed"}
+PATCH /api/v1/settings/email/smtp_host: 405 DELETE {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/settings/email/smtp_host: 405 DELETE {"detail":"Method Not Allowed"}
+HEAD /api/v1/settings/email/status: 405 DELETE 
+POST /api/v1/settings/email/status: 405 DELETE {"detail":"Method Not Allowed"}
+PUT /api/v1/settings/email/status: 405 DELETE {"detail":"Method Not Allowed"}
+PATCH /api/v1/settings/email/status: 405 DELETE {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/settings/email/status: 405 DELETE {"detail":"Method Not Allowed"}
+GET /api/v1/settings/email/test: 404 - {"detail":"Not Found"}
+HEAD /api/v1/settings/email/test: 405 DELETE 
+PUT /api/v1/settings/email/test: 405 DELETE {"detail":"Method Not Allowed"}
+PATCH /api/v1/settings/email/test: 405 DELETE {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/settings/email/test: 405 DELETE {"detail":"Method Not Allowed"}
+HEAD /api/v1/devices: 405 GET 
+PUT /api/v1/devices: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/devices: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices: 405 GET {"detail":"Method Not Allowed"}
+GET /api/v1/devices/heartbeat: 404 - {"detail":"Not Found"}
+HEAD /api/v1/devices/heartbeat: 405 POST 
+PUT /api/v1/devices/heartbeat: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices/heartbeat: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices/heartbeat: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/devices/unlink: 404 - {"detail":"Not Found"}
+HEAD /api/v1/devices/unlink: 405 POST 
+PUT /api/v1/devices/unlink: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices/unlink: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices/unlink: 405 POST {"detail":"Method Not Allowed"}
+HEAD /api/v1/devices/provisioning: 405 GET 
+POST /api/v1/devices/provisioning: 405 GET {"detail":"Method Not Allowed"}
+PUT /api/v1/devices/provisioning: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices/provisioning: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices/provisioning: 405 GET {"detail":"Method Not Allowed"}
+GET /api/v1/devices/mine: 404 - {"detail":"Not Found"}
+HEAD /api/v1/devices/mine: 405 POST 
+PUT /api/v1/devices/mine: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices/mine: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices/mine: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/devices/mine/phone-1/seen: 404 - {"detail":"Not Found"}
+HEAD /api/v1/devices/mine/phone-1/seen: 405 POST 
+PUT /api/v1/devices/mine/phone-1/seen: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices/mine/phone-1/seen: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/devices/mine/phone-1/seen: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices/mine/phone-1/seen: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/devices/scanner-1: 404 - {"detail":"Not Found"}
+HEAD /api/v1/devices/scanner-1: 405 DELETE 
+POST /api/v1/devices/scanner-1: 405 DELETE {"detail":"Method Not Allowed"}
+PUT /api/v1/devices/scanner-1: 405 DELETE {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices/scanner-1: 405 DELETE {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices/scanner-1: 405 DELETE {"detail":"Method Not Allowed"}
+GET /api/v1/devices/scanner-1/revoke: 404 - {"detail":"Not Found"}
+HEAD /api/v1/devices/scanner-1/revoke: 405 POST 
+PUT /api/v1/devices/scanner-1/revoke: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices/scanner-1/revoke: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/devices/scanner-1/revoke: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices/scanner-1/revoke: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/devices/scanner-1/rotate: 404 - {"detail":"Not Found"}
+HEAD /api/v1/devices/scanner-1/rotate: 405 POST 
+PUT /api/v1/devices/scanner-1/rotate: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/devices/scanner-1/rotate: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/devices/scanner-1/rotate: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/devices/scanner-1/rotate: 405 POST {"detail":"Method Not Allowed"}
+HEAD /api/v1/push/config: 405 GET 
+POST /api/v1/push/config: 405 GET {"detail":"Method Not Allowed"}
+PUT /api/v1/push/config: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/push/config: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/push/config: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/push/config: 405 GET {"detail":"Method Not Allowed"}
+GET /api/v1/push/devices/phone-1: 404 - {"detail":"Not Found"}
+HEAD /api/v1/push/devices/phone-1: 405 PUT 
+POST /api/v1/push/devices/phone-1: 405 PUT {"detail":"Method Not Allowed"}
+PATCH /api/v1/push/devices/phone-1: 405 PUT {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/push/devices/phone-1: 405 PUT {"detail":"Method Not Allowed"}
+GET /api/v1/push/devices/phone-1/test: 404 - {"detail":"Not Found"}
+HEAD /api/v1/push/devices/phone-1/test: 405 POST 
+PUT /api/v1/push/devices/phone-1/test: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/push/devices/phone-1/test: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/push/devices/phone-1/test: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/push/devices/phone-1/test: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/scans: 404 - {"detail":"Not Found"}
+HEAD /api/v1/scans: 405 POST 
+PUT /api/v1/scans: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/scans: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/scans: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/scans: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/events/x/revert: 404 - {"detail":"Not Found"}
+HEAD /api/v1/events/x/revert: 405 POST 
+PUT /api/v1/events/x/revert: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/events/x/revert: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/events/x/revert: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/events/x/revert: 405 POST {"detail":"Method Not Allowed"}
+HEAD /api/v1/products: 405 GET 
+PUT /api/v1/products: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/products: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/products: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/products: 405 GET {"detail":"Method Not Allowed"}
+HEAD /api/v1/products/1: 405 GET 
+POST /api/v1/products/1: 405 GET {"detail":"Method Not Allowed"}
+PUT /api/v1/products/1: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/products/1: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/products/1: 405 GET {"detail":"Method Not Allowed"}
+HEAD /api/v1/spools: 405 GET 
+PUT /api/v1/spools: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/spools: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/spools: 405 GET {"detail":"Method Not Allowed"}
+HEAD /api/v1/spools/1: 405 GET 
+POST /api/v1/spools/1: 405 GET {"detail":"Method Not Allowed"}
+PUT /api/v1/spools/1: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/spools/1: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/spools/1: 405 GET {"detail":"Method Not Allowed"}
+GET /api/v1/spools/1/events: 404 - {"detail":"Not Found"}
+HEAD /api/v1/spools/1/events: 405 POST 
+PUT /api/v1/spools/1/events: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/spools/1/events: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/spools/1/events: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/spools/1/events: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/review/events/x/accept: 404 - {"detail":"Not Found"}
+HEAD /api/v1/review/events/x/accept: 405 POST 
+PUT /api/v1/review/events/x/accept: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/review/events/x/accept: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/review/events/x/accept: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/review/events/x/accept: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/review/events/x/accept-as-new: 404 - {"detail":"Not Found"}
+HEAD /api/v1/review/events/x/accept-as-new: 405 POST 
+PUT /api/v1/review/events/x/accept-as-new: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/review/events/x/accept-as-new: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/review/events/x/accept-as-new: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/review/events/x/accept-as-new: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/review/events/x/unaccept: 404 - {"detail":"Not Found"}
+HEAD /api/v1/review/events/x/unaccept: 405 POST 
+PUT /api/v1/review/events/x/unaccept: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/review/events/x/unaccept: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/review/events/x/unaccept: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/review/events/x/unaccept: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/review/tags/x/dismiss: 404 - {"detail":"Not Found"}
+HEAD /api/v1/review/tags/x/dismiss: 405 POST 
+PUT /api/v1/review/tags/x/dismiss: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/review/tags/x/dismiss: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/review/tags/x/dismiss: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/review/tags/x/dismiss: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/review/tags/x/restore: 404 - {"detail":"Not Found"}
+HEAD /api/v1/review/tags/x/restore: 405 POST 
+PUT /api/v1/review/tags/x/restore: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/review/tags/x/restore: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/review/tags/x/restore: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/review/tags/x/restore: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/review/spools/1/dismiss: 404 - {"detail":"Not Found"}
+HEAD /api/v1/review/spools/1/dismiss: 405 POST 
+PUT /api/v1/review/spools/1/dismiss: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/review/spools/1/dismiss: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/review/spools/1/dismiss: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/review/spools/1/dismiss: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/review/spools/1/restore: 404 - {"detail":"Not Found"}
+HEAD /api/v1/review/spools/1/restore: 405 POST 
+PUT /api/v1/review/spools/1/restore: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/review/spools/1/restore: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/review/spools/1/restore: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/review/spools/1/restore: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/review/duplicates/1/same-product: 404 - {"detail":"Not Found"}
+HEAD /api/v1/review/duplicates/1/same-product: 405 POST 
+PUT /api/v1/review/duplicates/1/same-product: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/review/duplicates/1/same-product: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/review/duplicates/1/same-product: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/review/duplicates/1/same-product: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/review/duplicates/1/keep-separate: 404 - {"detail":"Not Found"}
+HEAD /api/v1/review/duplicates/1/keep-separate: 405 POST 
+PUT /api/v1/review/duplicates/1/keep-separate: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/review/duplicates/1/keep-separate: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/review/duplicates/1/keep-separate: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/review/duplicates/1/keep-separate: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/review/duplicates/1/restore: 404 - {"detail":"Not Found"}
+HEAD /api/v1/review/duplicates/1/restore: 405 POST 
+PUT /api/v1/review/duplicates/1/restore: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/review/duplicates/1/restore: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/review/duplicates/1/restore: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/review/duplicates/1/restore: 405 POST {"detail":"Method Not Allowed"}
+HEAD /api/v1/catalog: 405 GET 
+POST /api/v1/catalog: 405 GET {"detail":"Method Not Allowed"}
+PUT /api/v1/catalog: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/catalog: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/catalog: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/catalog: 405 GET {"detail":"Method Not Allowed"}
+HEAD /api/v1/catalog/sync: 405 GET 
+PUT /api/v1/catalog/sync: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/catalog/sync: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/catalog/sync: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/catalog/sync: 405 GET {"detail":"Method Not Allowed"}
+HEAD /api/v1/shopping-list: 405 GET 
+POST /api/v1/shopping-list: 405 GET {"detail":"Method Not Allowed"}
+PUT /api/v1/shopping-list: 405 GET {"detail":"Method Not Allowed"}
+PATCH /api/v1/shopping-list: 405 GET {"detail":"Method Not Allowed"}
+DELETE /api/v1/shopping-list: 405 GET {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/shopping-list: 405 GET {"detail":"Method Not Allowed"}
+GET /api/v1/shopping-list/hand-reasons: 404 - {"detail":"Not Found"}
+HEAD /api/v1/shopping-list/hand-reasons: 405 POST 
+PUT /api/v1/shopping-list/hand-reasons: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/shopping-list/hand-reasons: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/shopping-list/hand-reasons: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/shopping-list/hand-reasons: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/shopping-list/hand-reasons/1: 404 - {"detail":"Not Found"}
+HEAD /api/v1/shopping-list/hand-reasons/1: 405 DELETE 
+POST /api/v1/shopping-list/hand-reasons/1: 405 DELETE {"detail":"Method Not Allowed"}
+PUT /api/v1/shopping-list/hand-reasons/1: 405 DELETE {"detail":"Method Not Allowed"}
+PATCH /api/v1/shopping-list/hand-reasons/1: 405 DELETE {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/shopping-list/hand-reasons/1: 405 DELETE {"detail":"Method Not Allowed"}
+GET /api/v1/shopping-list/items/1/ordered: 404 - {"detail":"Not Found"}
+HEAD /api/v1/shopping-list/items/1/ordered: 405 POST 
+PUT /api/v1/shopping-list/items/1/ordered: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/shopping-list/items/1/ordered: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/shopping-list/items/1/ordered: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/shopping-list/items/1/ordered: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/shopping-list/items/1/on-order: 404 - {"detail":"Not Found"}
+HEAD /api/v1/shopping-list/items/1/on-order: 405 PUT 
+POST /api/v1/shopping-list/items/1/on-order: 405 PUT {"detail":"Method Not Allowed"}
+PATCH /api/v1/shopping-list/items/1/on-order: 405 PUT {"detail":"Method Not Allowed"}
+DELETE /api/v1/shopping-list/items/1/on-order: 405 PUT {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/shopping-list/items/1/on-order: 405 PUT {"detail":"Method Not Allowed"}
+GET /api/v1/shopping-list/items/1/size: 404 - {"detail":"Not Found"}
+HEAD /api/v1/shopping-list/items/1/size: 405 PUT 
+POST /api/v1/shopping-list/items/1/size: 405 PUT {"detail":"Method Not Allowed"}
+PATCH /api/v1/shopping-list/items/1/size: 405 PUT {"detail":"Method Not Allowed"}
+DELETE /api/v1/shopping-list/items/1/size: 405 PUT {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/shopping-list/items/1/size: 405 PUT {"detail":"Method Not Allowed"}
+GET /api/v1/shopping-list/items/1/dismiss: 404 - {"detail":"Not Found"}
+HEAD /api/v1/shopping-list/items/1/dismiss: 405 POST 
+PUT /api/v1/shopping-list/items/1/dismiss: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/shopping-list/items/1/dismiss: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/shopping-list/items/1/dismiss: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/shopping-list/items/1/dismiss: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/shopping-list/items/1/bring-back: 404 - {"detail":"Not Found"}
+HEAD /api/v1/shopping-list/items/1/bring-back: 405 POST 
+PUT /api/v1/shopping-list/items/1/bring-back: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/shopping-list/items/1/bring-back: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/shopping-list/items/1/bring-back: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/shopping-list/items/1/bring-back: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/shopping-list/suggestions: 404 - {"detail":"Not Found"}
+HEAD /api/v1/shopping-list/suggestions: 405 POST 
+PUT /api/v1/shopping-list/suggestions: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/shopping-list/suggestions: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/shopping-list/suggestions: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/shopping-list/suggestions: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/shopping-list/suggestions/1/add: 404 - {"detail":"Not Found"}
+HEAD /api/v1/shopping-list/suggestions/1/add: 405 POST 
+PUT /api/v1/shopping-list/suggestions/1/add: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/shopping-list/suggestions/1/add: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/shopping-list/suggestions/1/add: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/shopping-list/suggestions/1/add: 405 POST {"detail":"Method Not Allowed"}
+GET /api/v1/shopping-list/suggestions/1/dismiss: 404 - {"detail":"Not Found"}
+HEAD /api/v1/shopping-list/suggestions/1/dismiss: 405 POST 
+PUT /api/v1/shopping-list/suggestions/1/dismiss: 405 POST {"detail":"Method Not Allowed"}
+PATCH /api/v1/shopping-list/suggestions/1/dismiss: 405 POST {"detail":"Method Not Allowed"}
+DELETE /api/v1/shopping-list/suggestions/1/dismiss: 405 POST {"detail":"Method Not Allowed"}
+OPTIONS /api/v1/shopping-list/suggestions/1/dismiss: 405 POST {"detail":"Method Not Allowed"}

@@ -1,0 +1,13 @@
+---
+source: tests/catalog.rs
+expression: shelf.read(CATALOG).await
+---
+{
+  "lines": [],
+  "synced": false,
+  "dataset_version": null,
+  "last_success_at": null,
+  "cutoff": 10.0,
+  "out_of_date": false,
+  "store_address": "https://us.store.bambulab.com"
+}

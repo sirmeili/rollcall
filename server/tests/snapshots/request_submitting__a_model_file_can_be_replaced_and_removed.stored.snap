@@ -1,0 +1,22 @@
+---
+source: tests/request_submitting.rs
+expression: desk.stored().await
+---
+print_request
+1, 3, 'Lamp', 'In my folder', 1, NULL, 'normal', NULL, 'submitted', NULL, NULL, NULL, NULL, NULL, '<now>', '<now>', 'null', 1, NULL, NULL
+filament_choice
+3, 1, 0, 1, NULL, NULL, NULL, 'null', '', NULL, NULL
+request_history
+1, 1, 'submitted', 3, '<now>', NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+2, 1, 'edited', 3, '<now>', '["title"]', NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+3, 1, 'edited', 3, '<now>', '["title", "file", "filament"]', NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+4, 1, 'edited', 3, '<now>', '["notes", "file"]', NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL
+spool_hold
+
+hold_share
+
+next_to_print
+
+request_upload
+
+request_photo

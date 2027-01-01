@@ -1,0 +1,48 @@
+---
+source: tests/print_job_fixes.rs
+expression: said
+---
+POST /api/v1/requests/1/print-jobs
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  the requester: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Editor: 422
+  an Admin: 422
+  a scanner: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Editor's token: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Admin's token: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  ADMIN_TOKEN: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  without the header: 403 missing x-requested-with header
+DELETE /api/v1/requests/1/print-jobs/1
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  the requester: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Editor: 422
+  an Admin: 422
+  a scanner: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Editor's token: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Admin's token: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  ADMIN_TOKEN: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  without the header: 403 missing x-requested-with header
+PUT /api/v1/print-jobs/1/result
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  the requester: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Editor: 422
+  an Admin: 422
+  a scanner: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Editor's token: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Admin's token: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  ADMIN_TOKEN: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  without the header: 403 missing x-requested-with header
+PUT /api/v1/print-jobs/1/usage/1
+  nobody: 401 Not signed in or invalid token
+  a Viewer: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  the requester: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Editor: 422
+  an Admin: 422
+  a scanner: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Editor's token: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  an Admin's token: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  ADMIN_TOKEN: 403 Only a signed-in Editor or Admin marks requests, sets job counts, and fixes and corrects print jobs.
+  without the header: 403 missing x-requested-with header

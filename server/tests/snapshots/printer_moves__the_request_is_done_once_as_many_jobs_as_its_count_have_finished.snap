@@ -1,0 +1,20 @@
+---
+source: tests/printer_moves.rs
+expression: "state(&shop.desk, id).await"
+---
+  done, progress {"finished":2,"failed":0,"job_count":2}, short null
+  holds 1: 1 0 g done
+  shares 1: 150
+  taken 1 took 150 of 1, 2 took 150 of 1
+  jobs 1 finished of 1/1, 2 finished of 1/1
+  used 1 of spool 6: ams 0 estimate - by hand - applied 0, 2 of spool 6: ams 0 estimate - by hand - applied 0
+  left 1: 300, 2: 1000, 3: ?, 4: 0, 5: 500, 6: 780, 7: 1000, 8: 740, 9: 60
+  marks -
+  history
+    status_changed by admin: "submitted" -> "approved"
+    status_changed by nobody automatically: "approved" -> "queued"
+    next_to_print by editor: null -> "P1S"
+    status_changed by nobody automatically: "queued" -> "printing", P1S
+    status_changed by nobody automatically: "printing" -> "queued", P1S
+    status_changed by nobody automatically: "queued" -> "printing", P1S
+    status_changed by nobody automatically: "printing" -> "done", P1S

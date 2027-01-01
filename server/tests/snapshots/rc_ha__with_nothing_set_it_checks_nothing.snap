@@ -1,0 +1,11 @@
+---
+source: tests/rc_ha.rs
+expression: summary(&ran)
+---
+exit code 1
+--- stdout
+Settings: 0 saved in the app, 0 from .env, 6 default (server database not found: .env only)
+Broker: not set (entities are off)  <-- problem
+Home Assistant: address or token not set (events are off)  <-- problem
+Result: problems found (marked above)
+--- stderr

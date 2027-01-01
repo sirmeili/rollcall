@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE printer SET name = ?, host = ?, port = ?, serial = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "f1d6b90707abfced763bb41e715f6f5a640999fd0c18d579063f40ef5c715e4e"
+}

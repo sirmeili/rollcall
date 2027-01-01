@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE device SET last_seen_at = ?, fw_version = ?, queue_length = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "65a2d9e4b05f7c3f5df80fb468f65365942fbe9f859275c5ba76db8eaf10d008"
+}
