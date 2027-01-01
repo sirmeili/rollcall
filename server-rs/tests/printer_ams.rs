@@ -170,6 +170,23 @@ async fn a_new_spool_is_of_the_one_product_with_its_material_and_color() {
     assert_snapshot!(spools(&test.server).await);
 }
 
+/// A spool first seen by the AMS has arrived, as a scanned one has.
+#[tokio::test]
+async fn a_spool_the_ams_sees_first_takes_one_off_what_is_on_order() {
+    let test = Ams::start().await;
+    test.server.sql(BLACK_PRODUCT).await;
+    test.server
+        .sql("INSERT INTO shopping_list_item (product_id, on_order) VALUES (1, 2)")
+        .await;
+    let printer = test.printer().await;
+
+    printer.say(&report("pushall.json"));
+
+    stored_when(&test.server, "SELECT count(*) FROM spool", 2).await;
+    let on_order = "SELECT on_order FROM shopping_list_item WHERE product_id = 1";
+    assert_eq!(test.server.value(on_order).await.unwrap(), "1");
+}
+
 #[tokio::test]
 async fn several_products_with_its_material_and_color_give_a_provisional_one() {
     let test = Ams::start().await;

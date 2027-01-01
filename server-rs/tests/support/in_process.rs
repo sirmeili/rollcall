@@ -29,6 +29,7 @@ use rollcall::database::Database;
 use rollcall::home_assistant::HomeAssistant;
 use rollcall::mail::MailSender;
 use rollcall::poll::DatabasePoll;
+use rollcall::printer::PrinterLinks;
 use rollcall::push::PushSender;
 use rollcall::schema::migrate;
 use rollcall::settings::Settings;
@@ -204,6 +205,21 @@ impl InProcess {
 
     pub fn home_assistant(&self) -> &HomeAssistant {
         &self.app.home_assistant
+    }
+
+    /// Start a link to each saved printer, as the program does.
+    pub async fn start_printers(&self) {
+        PrinterLinks::start(&self.app).await;
+    }
+
+    /// Start one printer's link again, as saving it does.
+    pub async fn reload_printer(&self, id: i64) {
+        self.app.printers.reload(&self.app, id).await;
+    }
+
+    /// Stop the printers' links, as the program does as it stops.
+    pub async fn stop_printers(&self) {
+        self.app.printers.stop().await;
     }
 
     /// Let the catalog sync by itself, as the program does.

@@ -527,6 +527,8 @@ async fn the_printers_in_printers_are_added_once() {
         ),
         (&json!("Fake"), &json!("FAKE01"), &json!(true))
     );
+    assert_eq!(listed[0]["configured"], true);
+    assert!(!listed[0].to_string().contains("fake-access-code"));
     let id = &listed[0]["id"];
     let removed = devices
         .ask(Method::DELETE, &format!("/{id}"), &json!({}))

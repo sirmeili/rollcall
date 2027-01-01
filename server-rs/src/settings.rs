@@ -279,4 +279,48 @@ mod tests {
             assert!(mistake.contains(name), "{name}={value}: {mistake}");
         }
     }
+
+    #[test]
+    fn printers_come_from_a_json_list() {
+        let printers = r#"[{"name": "P1S", "host": "192.168.1.40", "serial": "01P00A1",
+                             "access_code": "12345678"},
+                            {"name": "Via proxy", "host": "proxy.lan", "port": 18883,
+                             "serial": "garage", "access_code": "abc"}]"#;
+
+        let settings = read(&[("PRINTERS", printers)]).unwrap();
+
+        let found: Vec<_> = (settings.printers.0.iter())
+            .map(|p| (p.name.as_str(), p.host.as_str(), p.port, p.serial.as_str()))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                ("P1S", "192.168.1.40", 8883, "01P00A1"),
+                ("Via proxy", "proxy.lan", 18883, "garage")
+            ]
+        );
+        assert_eq!(settings.printers.0[0].access_code, "12345678");
+        assert!(!format!("{settings:?}").contains("12345678"));
+        assert!(read(&[]).unwrap().printers.0.is_empty());
+    }
+
+    #[test]
+    fn printers_that_cant_be_used_are_refused() {
+        for printers in [
+            r#"[{"name": "P1S", "host": "h", "serial": "bad serial!", "access_code": "x"}]"#,
+            r#"[{"name": "P1S", "host": "h", "serial": "s", "access_code": ""}]"#,
+            r#"[{"name": "P1S", "host": "h", "port": 70000, "serial": "s", "access_code": "x"}]"#,
+            r#"[{"name": "P1S", "host": "h", "serial": "s", "access_code": "x", "extra": 1}]"#,
+            r#"[{"name": "A", "host": "h", "serial": "s", "access_code": "x"},
+                {"name": "B", "host": "h", "serial": "s", "access_code": "y"}]"#,
+            "not json",
+        ] {
+            let mistake = read(&[("PRINTERS", printers)]).unwrap_err();
+            assert!(mistake.contains("PRINTERS"), "{printers}: {mistake}");
+        }
+        let secret = r#"[{"name": "P1S", "host": "h", "serial": "bad serial!",
+                          "access_code": "secret-access-code"}]"#;
+        let mistake = read(&[("PRINTERS", secret)]).unwrap_err();
+        assert!(!mistake.contains("secret-access-code"), "{mistake}");
+    }
 }

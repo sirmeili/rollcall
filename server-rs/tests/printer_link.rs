@@ -48,6 +48,7 @@ async fn a_new_printer_is_pinned_and_its_ams_is_read() {
     let printer = printer_once(&server, has_report).await;
     assert_eq!(printer["pinned_sha256"], broker.sha256);
     assert_eq!(printer["connection"], "connected");
+    assert!(!server.program.log().contains(ACCESS_CODE));
     // The two spools with a Bambu tag in the report's four slots.
     let spools = server.value("SELECT count(*) FROM spool").await;
     assert_eq!(spools.as_deref(), Some("2"));
