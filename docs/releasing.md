@@ -13,7 +13,7 @@ RollCall has one release target: all of RollCall, the phone app's two flavors (`
 
 - **Name:** `RollCall`, so records are titled `RollCall release <version>`.
 - **Tags:** `v<version>`, such as `v1.4.0-rc.1` and `v1.4.0`, on a commit in `main`. Releases come only from `main`: there are no maintenance branches. Releases up to 1.3.0 were the app alone, tagged `app-v<version>`; those tags stay.
-- **What counts as a change:** anything under `android/`, `web/`, `server/`, `server-rs/` or `deploy/`, and the image's build files `Dockerfile` and `.dockerignore`. The app holds its own copy of the web app, and everyday servers run only final releases, so a change reaches phones and servers only in a new release.
+- **What counts as a change:** anything under `android/`, `web/`, `server/` or `deploy/`, and the image's build files `Dockerfile` and `.dockerignore`. The app holds its own copy of the web app, and everyday servers run only final releases, so a change reaches phones and servers only in a new release.
 
 The scanner firmware joins this release once it exists.
 
@@ -159,7 +159,7 @@ The next release candidate reruns only the steps the changes since the previous 
 The checklist's steps and rules are in [docs/checklist.md](checklist.md), and its Always list, each section's triggers, the shared web code, the files that trigger nothing, the full-run triggers and the run order are data in [docs/checklist.toml](checklist.toml); this page doesn't repeat them.
 
 - A release runs the Always steps, plus every section its changes since the previous release trigger, unless a full-run trigger fires.
-- A changed non-test file in the app, web or server source, or under `server/`, `server-rs/` or `deploy/`, that no section names makes it a full run, and the record lists the file, so the checklist can name it next time. Such a file is now caught in its pull request: CI runs the scope script with `--check` and fails on it, so it gets named there. Test files trigger nothing, nor do docs and the checks in `android/scripts/` and `web/scripts/`, which aren't app or web source.
+- A changed non-test file in the app, web or server source, or under `server/` or `deploy/`, that no section names makes it a full run, and the record lists the file, so the checklist can name it next time. Such a file is now caught in its pull request: CI runs the scope script with `--check` and fails on it, so it gets named there. Test files trigger nothing, nor do docs and the checks in `android/scripts/` and `web/scripts/`, which aren't app or web source.
 - To fill in the record's steps in scope, run the scope script on the first release candidate, in the repository with its tags fetched, with the previous release's tag ([Previous release](#previous-release)) and the candidate's:
 
   ```sh
