@@ -15,6 +15,7 @@ use tokio::time::timeout;
 
 use super::ams::ingest;
 use super::connection::{Connection, LONGEST_REPORT, PUSHALL, Printer, PrinterError};
+use super::decode::decode;
 use super::job::{Job, JobView, State};
 use super::jobs::track;
 use super::report::{AmsView, Slot, Tray};
@@ -290,7 +291,7 @@ impl Running {
         if text.chars().count() > LONGEST_REPORT {
             return;
         }
-        let Ok(report) = serde_json::from_str::<Value>(&text) else {
+        let Some(report) = decode(&text) else {
             return;
         };
         if let Err(failure) = self.apply(&report).await {

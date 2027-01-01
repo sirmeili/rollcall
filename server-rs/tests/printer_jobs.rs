@@ -147,6 +147,25 @@ async fn a_job_stopped_at_the_printer_failed() {
     assert_eq!(job["name"], STOPPED_NAME);
 }
 
+/// NaN, Infinity and numbers too large for a float are read as JSON: no field that is read takes
+/// a float, so they are as if they weren't there.
+#[tokio::test]
+async fn a_report_with_numbers_that_are_not_numbers_is_read() {
+    let test = Printing::start().await;
+    let printer = test.printer().await;
+    let odd = r#"{"print": {"nozzle_temper": NaN, "bed_temper": Infinity, "cooling_fan_speed": -Infinity, "fan_gear": 1e400, "#;
+    let add_odd = |line: &String| line.replacen(r#"{"print": {"#, odd, 1);
+    let stopped: Vec<String> = stopped().iter().map(add_odd).collect();
+    assert!(stopped.iter().all(|line| line.starts_with(odd)));
+
+    printer.play(&stopped);
+
+    let [job] = &test.until_job(1, Some("failed")).await[..] else {
+        panic!()
+    };
+    assert_eq!(job["name"], STOPPED_NAME);
+}
+
 #[tokio::test]
 async fn pausing_changes_only_the_live_state() {
     let test = Printing::start().await;

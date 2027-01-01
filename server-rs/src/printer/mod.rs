@@ -1,11 +1,12 @@
 //! The printers, over their MQTT servers: a link to each that is saved (`links.rs`, `link.rs`),
-//! what it reads from their reports (`report.rs` for the AMS, `job.rs` for the print job), and what
-//! that does to the spools and slots (`ams.rs`) and to the print jobs (`jobs.rs`). `routes.rs` has
-//! the printers' routes, with the Test (`probe.rs`). `saved.rs` has their access codes, and
-//! `seed.rs` adds those in PRINTERS.
+//! what it reads from their reports (`decode.rs` for their JSON, `report.rs` for the AMS, `job.rs`
+//! for the print job), and what that does to the spools and slots (`ams.rs`) and to the print jobs
+//! (`jobs.rs`). `routes.rs` has the printers' routes, with the Test (`probe.rs`). `saved.rs` has
+//! their access codes, and `seed.rs` adds those in PRINTERS.
 
 mod ams;
 pub mod connection;
+mod decode;
 pub mod job;
 mod jobs;
 mod link;
