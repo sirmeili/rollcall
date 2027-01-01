@@ -16,6 +16,8 @@ RUN cargo install --locked cargo-nextest@0.9.154 \
     && cargo install --locked cargo-deny@0.22.3 \
     && cargo install --locked sqlx-cli@0.9.1 --no-default-features --features sqlite \
     && rm -rf /usr/local/cargo/registry
+# Mutation testing, which CI doesn't run (docs/agents/mutation-testing.md).
+RUN cargo install --locked cargo-mutants@27.1.0 && rm -rf /usr/local/cargo/registry
 # OpenSSL, for the crate that uses it (Cargo.toml), and sqlite3, which fills the browser tests'
 # database (web/e2e/server.mjs).
 RUN apt-get update && apt-get install --yes --no-install-recommends libssl-dev pkg-config sqlite3 \
