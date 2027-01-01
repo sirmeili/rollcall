@@ -500,6 +500,53 @@ mod tests {
         }
     }
 
+    /// A connection that takes no more bytes, and has none to read.
+    struct Full;
+
+    impl AsyncRead for Full {
+        fn poll_read(
+            self: std::pin::Pin<&mut Self>,
+            _: &mut std::task::Context<'_>,
+            _: &mut tokio::io::ReadBuf<'_>,
+        ) -> std::task::Poll<io::Result<()>> {
+            std::task::Poll::Pending
+        }
+    }
+
+    impl AsyncWrite for Full {
+        fn poll_write(
+            self: std::pin::Pin<&mut Self>,
+            _: &mut std::task::Context<'_>,
+            _: &[u8],
+        ) -> std::task::Poll<io::Result<usize>> {
+            std::task::Poll::Ready(Ok(0))
+        }
+
+        fn poll_flush(
+            self: std::pin::Pin<&mut Self>,
+            _: &mut std::task::Context<'_>,
+        ) -> std::task::Poll<io::Result<()>> {
+            std::task::Poll::Ready(Ok(()))
+        }
+
+        fn poll_shutdown(
+            self: std::pin::Pin<&mut Self>,
+            _: &mut std::task::Context<'_>,
+        ) -> std::task::Poll<io::Result<()>> {
+            std::task::Poll::Ready(Ok(()))
+        }
+    }
+
+    #[tokio::test]
+    async fn a_connection_that_takes_nothing_is_lost() {
+        let error = Mqtt::connect(Full, LOGIN).await.err().unwrap();
+
+        assert!(
+            matches!(&error, MqttError::Lost(lost) if lost.kind() == io::ErrorKind::WriteZero),
+            "{error:?}"
+        );
+    }
+
     #[tokio::test]
     async fn the_end_of_a_connection_is_an_error() {
         let (mut mqtt, broker) = logged_in().await;
