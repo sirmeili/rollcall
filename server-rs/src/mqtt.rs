@@ -96,8 +96,10 @@ pub struct Mqtt<Stream> {
     /// When to send a ping, or give up if the last one hasn't been answered.
     next_ping: Instant,
     ping_unanswered: bool,
-    /// Messages that came while an answer was awaited.
+    /// Messages that came while an answer was awaited, or while they were acknowledged.
     waiting: VecDeque<Message>,
+    /// What is still to be sent. What a caller that stopped waiting left half-sent is sent first.
+    unsent: BytesMut,
     last_id: u16,
 }
 
@@ -133,6 +135,7 @@ impl<Stream: AsyncRead + AsyncWrite + Unpin> Mqtt<Stream> {
             next_ping: Instant::now() + keep_alive,
             ping_unanswered: false,
             waiting: VecDeque::new(),
+            unsent: BytesMut::new(),
             last_id: 0,
         };
         connect.keep_alive = u16::try_from(keep_alive.as_secs()).unwrap_or(u16::MAX);
@@ -184,9 +187,10 @@ impl<Stream: AsyncRead + AsyncWrite + Unpin> Mqtt<Stream> {
                 if wanted(&packet) {
                     return Ok(());
                 }
-                if let Some(message) = self.take(packet).await? {
+                if let Some(message) = self.take(packet)? {
                     self.waiting.push_back(message);
                 }
+                self.send_unsent().await?;
             }
         };
         timeout(PATIENCE, waiting)
@@ -194,12 +198,12 @@ impl<Stream: AsyncRead + AsyncWrite + Unpin> Mqtt<Stream> {
             .map_err(|_| MqttError::TimedOut)?
     }
 
-    /// A message, if the packet is one. A message at QoS 1 is acknowledged.
-    async fn take(&mut self, packet: Packet) -> Result<Option<Message>, MqttError> {
+    /// A message, if the packet is one. A message at QoS 1 is to be acknowledged.
+    fn take(&mut self, packet: Packet) -> Result<Option<Message>, MqttError> {
         match packet {
             Packet::Publish(message) => {
                 if message.qos == QoS::AtLeastOnce {
-                    self.send(Packet::PubAck(PubAck::new(message.pkid))).await?;
+                    self.add_unsent(Packet::PubAck(PubAck::new(message.pkid)))?;
                 }
                 Ok(Some(Message {
                     topic: message.topic,
@@ -230,21 +234,23 @@ impl<Stream: AsyncRead + AsyncWrite + Unpin> Mqtt<Stream> {
     }
 
     /// Wait for the next message, and keep the connection alive meanwhile. Nothing is lost if
-    /// the caller stops waiting.
+    /// the caller stops waiting: each await leaves what it has done in `self`, so a message read
+    /// waits in `waiting` and what is half-sent in `unsent`.
     pub async fn next(&mut self) -> Result<Message, MqttError> {
-        if let Some(message) = self.waiting.pop_front() {
-            return Ok(message);
-        }
         loop {
+            self.send_unsent().await?;
+            if let Some(message) = self.waiting.pop_front() {
+                return Ok(message);
+            }
             let packet = tokio::select! {
                 packet = read(&mut self.stream, &mut self.received) => packet?,
                 () = sleep_until(self.next_ping) => {
-                    self.ping().await?;
+                    self.ping()?;
                     continue;
                 }
             };
-            if let Some(message) = self.take(packet).await? {
-                return Ok(message);
+            if let Some(message) = self.take(packet)? {
+                self.waiting.push_back(message);
             }
         }
     }
@@ -262,21 +268,40 @@ impl<Stream: AsyncRead + AsyncWrite + Unpin> Mqtt<Stream> {
         let _ = timeout(PATIENCE, closed).await;
     }
 
-    async fn ping(&mut self) -> Result<(), MqttError> {
+    /// Add a ping to what is to be sent.
+    fn ping(&mut self) -> Result<(), MqttError> {
         if self.ping_unanswered {
             return Err(MqttError::TimedOut);
         }
-        self.send(Packet::PingReq).await?;
+        self.add_unsent(Packet::PingReq)?;
         self.ping_unanswered = true;
         self.next_ping = Instant::now() + PATIENCE;
         Ok(())
     }
 
     async fn send(&mut self, packet: Packet) -> Result<(), MqttError> {
-        let mut bytes = BytesMut::new();
-        packet.write(&mut bytes, LARGEST)?;
+        self.add_unsent(packet)?;
+        self.send_unsent().await
+    }
+
+    fn add_unsent(&mut self, packet: Packet) -> Result<(), MqttError> {
+        packet.write(&mut self.unsent, LARGEST)?;
+        Ok(())
+    }
+
+    /// Send what is still to be sent. `write_buf` takes off `unsent` only what it wrote, so a
+    /// caller that stops waiting leaves the rest, and a TLS connection is given the same bytes
+    /// again, as it needs.
+    async fn send_unsent(&mut self) -> Result<(), MqttError> {
+        if self.unsent.is_empty() {
+            return Ok(());
+        }
         let sending = async {
-            self.stream.write_all(&bytes).await?;
+            while !self.unsent.is_empty() {
+                if self.stream.write_buf(&mut self.unsent).await? == 0 {
+                    return Err(io::ErrorKind::WriteZero.into());
+                }
+            }
             self.stream.flush().await
         };
         timeout(PATIENCE, sending)
@@ -361,6 +386,61 @@ mod tests {
         let (mqtt, ()) = tokio::join!(Mqtt::connect(ours, LOGIN), broker.send(accept));
         assert!(matches!(broker.receive().await, Packet::Connect(_)));
         (mqtt.ok().unwrap(), broker)
+    }
+
+    /// Logged in through a connection that holds only so many bytes on the way, so that what is
+    /// sent waits until the other side reads it.
+    async fn logged_in_through(capacity: usize) -> (Mqtt<DuplexStream>, Broker) {
+        let (ours, theirs) = duplex(capacity);
+        let mut broker = Broker(theirs, BytesMut::new());
+        let accept = Packet::ConnAck(ConnAck::new(ConnectReturnCode::Success, false));
+        let answering = async {
+            assert!(matches!(broker.receive().await, Packet::Connect(_)));
+            broker.send(accept).await;
+        };
+        let (mqtt, ()) = tokio::join!(Mqtt::connect(ours, LOGIN), answering);
+        (mqtt.ok().unwrap(), broker)
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_message_is_kept_when_the_caller_stops_waiting_while_it_is_acknowledged() {
+        let (mut mqtt, mut broker) = logged_in_through(2).await;
+        let mut message = Publish::new("topic", QoS::AtLeastOnce, "hello");
+        message.pkid = 7;
+
+        // The broker doesn't read the acknowledgement yet, so it can't all be sent.
+        let waiting = timeout(Duration::from_secs(1), mqtt.next());
+        let (stopped, ()) = tokio::join!(waiting, broker.send(Packet::Publish(message)));
+        assert!(stopped.is_err());
+
+        let both = timeout(Duration::from_secs(120), async {
+            tokio::join!(mqtt.next(), broker.receive())
+        });
+        let (message, acknowledged) = both.await.unwrap();
+        assert_eq!(message.ok().unwrap().payload, "hello");
+        assert_eq!(acknowledged, Packet::PubAck(PubAck::new(7)));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_ping_is_sent_whole_when_the_caller_stops_waiting_while_it_is_sent() {
+        let (mut mqtt, mut broker) = logged_in_through(1).await;
+
+        // A minute on, the ping is due, and only its first byte fits on the way.
+        let stopped = timeout(Duration::from_secs(61), mqtt.next()).await;
+        assert!(stopped.is_err());
+
+        let answering = async {
+            assert_eq!(broker.receive().await, Packet::PingReq);
+            broker.send(Packet::PingResp).await;
+            let message = Publish::new("topic", QoS::AtMostOnce, "hello");
+            broker.send(Packet::Publish(message)).await;
+        };
+        // Bounded, so that a broker left waiting for the rest of a packet fails the test.
+        let both = timeout(Duration::from_secs(120), async {
+            tokio::join!(mqtt.next(), answering)
+        });
+        let (message, ()) = both.await.unwrap();
+        assert_eq!(message.ok().unwrap().payload, "hello");
     }
 
     /// `start_paused`: the time passes at once when nothing else happens.
