@@ -19,12 +19,13 @@ use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode};
 use sqlx::{ConnectOptions, Connection};
 use time::macros::format_description;
 use time::{OffsetDateTime, UtcOffset};
+use tokio::task::spawn_blocking;
 
 use crate::database::beside;
 use crate::python::file_error;
 
 /// How many are kept.
-pub const KEEP: usize = 14;
+const KEEP: usize = 14;
 /// As long as the server waits for the database (`database.rs`).
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -46,10 +47,14 @@ pub fn name(now: OffsetDateTime) -> String {
 ///
 /// What goes wrong is told as Python told it, since Admins are told (`notifications/backup.rs`).
 pub async fn back_up(source: &Path, folder: &Path, now: OffsetDateTime) -> Result<PathBuf, String> {
-    fs::create_dir_all(folder).map_err(|error| file_error(&error, folder))?;
     let target = folder.join(name(now));
     let partial = beside(&target, ".partial");
-    remove_if_there(&partial)?;
+    let (new_folder, old_partial) = (folder.to_owned(), partial.clone());
+    away_from_the_runtime(move || {
+        fs::create_dir_all(&new_folder).map_err(|error| file_error(&error, &new_folder))?;
+        remove_if_there(&old_partial)
+    })
+    .await?;
     // Without a journal mode, so the source is left in its own.
     let options = SqliteConnectOptions::new()
         .filename(source)
@@ -72,10 +77,23 @@ pub async fn back_up(source: &Path, folder: &Path, now: OffsetDateTime) -> Resul
         sqlx::Error::Database(error) => error.message().to_owned(),
         error => error.to_string(),
     })?;
-    let only_the_server = Permissions::from_mode(0o600);
-    fs::set_permissions(&partial, only_the_server).map_err(|error| file_error(&error, &partial))?;
-    fs::rename(&partial, &target).map_err(|error| file_error(&error, &target))?;
-    Ok(target)
+    away_from_the_runtime(move || {
+        let only_the_server = Permissions::from_mode(0o600);
+        fs::set_permissions(&partial, only_the_server)
+            .map_err(|error| file_error(&error, &partial))?;
+        fs::rename(&partial, &target).map_err(|error| file_error(&error, &target))?;
+        Ok(target)
+    })
+    .await
+}
+
+/// Work on files where it may take its time: a backup folder can be a slow disk.
+async fn away_from_the_runtime<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    spawn_blocking(work)
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 fn remove_if_there(file: &Path) -> Result<(), String> {
@@ -102,8 +120,14 @@ pub fn backups(folder: &Path) -> Vec<PathBuf> {
     timed.into_iter().map(|(_, path)| path).collect()
 }
 
+/// Delete all but the newest backups that are kept, and return how many were deleted.
+pub async fn remove_old(folder: &Path) -> Result<usize, String> {
+    let folder = folder.to_owned();
+    away_from_the_runtime(move || Ok(prune(&folder, KEEP)?.len())).await
+}
+
 /// Delete all but the newest `keep` backups, and return those deleted.
-pub fn prune(folder: &Path, keep: usize) -> Result<Vec<PathBuf>, String> {
+fn prune(folder: &Path, keep: usize) -> Result<Vec<PathBuf>, String> {
     let mut old = backups(folder);
     old.truncate(old.len().saturating_sub(keep));
     for path in &old {

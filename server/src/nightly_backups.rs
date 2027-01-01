@@ -15,7 +15,7 @@ use tokio::time::timeout;
 
 use crate::answers::Failure;
 use crate::app::App;
-use crate::backups::{KEEP, back_up, prune};
+use crate::backups::{back_up, remove_old};
 use crate::daily::{at_hour, wait_for_the_next};
 use crate::{dates, notifications, saved};
 
@@ -52,6 +52,7 @@ impl NightlyBackups {
     }
 
     pub async fn stop(self) {
+        // Either fails only when the task has ended already, which is what is wanted.
         let _ = self.stopping.send(true);
         let _ = timeout(PATIENCE, self.task).await;
     }
@@ -68,7 +69,9 @@ impl Nights {
         match saved::time_zone(connections, &self.app.settings).await {
             Ok(zone) => {
                 let folder = self.folder.display();
-                eprintln!("rollcall: nightly backups at 03:00 ({zone}) to {folder}");
+                eprintln!(
+                    "rollcall: nightly backups at {HOUR_OF_THE_NIGHT:02}:00 ({zone}) to {folder}"
+                );
             }
             Err(error) => eprintln!("rollcall: nightly backups: {error}"),
         }
@@ -106,12 +109,9 @@ impl Nights {
     async fn try_to_back_up(&self) -> Result<String, String> {
         let now = self.app.clock().now();
         let written = back_up(&self.app.settings.database, &self.folder, now).await?;
-        let removed = prune(&self.folder, KEEP)?;
+        let removed = remove_old(&self.folder).await?;
         let written = written.display();
-        Ok(format!(
-            "backup written: {written} ({} old removed)",
-            removed.len()
-        ))
+        Ok(format!("backup written: {written} ({removed} old removed)"))
     }
 }
 

@@ -24,7 +24,7 @@ use time::OffsetDateTime;
 use super::arguments::{Command, Opt, Positional, Takes, Tool, invalid_choice};
 use super::failed;
 use crate::answers::Failure;
-use crate::backups::{KEEP, back_up, prune};
+use crate::backups::{back_up, remove_old};
 use crate::clock::SystemClock;
 use crate::database::Database;
 use crate::old_name::{NEW_NAME, OLD_NAME, move_quietly};
@@ -230,12 +230,9 @@ async fn backup(folder: Option<String>, database: Option<PathBuf>) -> Result<Str
     };
     let folder = PathBuf::from(folder);
     let written = back_up(&file, &folder, now()).await?;
-    let removed = prune(&folder, KEEP)?;
+    let removed = remove_old(&folder).await?;
     let written = python::path(&written);
-    Ok(format!(
-        "backup written: {written} ({} old removed)",
-        removed.len()
-    ))
+    Ok(format!("backup written: {written} ({removed} old removed)"))
 }
 
 /// Read every request's 3MF again.
