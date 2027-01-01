@@ -102,6 +102,8 @@ files = [
     "android/scripts/",
     "web/scripts/",
     "server/deny.toml",
+    # The Python server's, deleted before 1.5.0. It can go from here once that is released.
+    "server/cosmic-ray.toml",
     # The Rust tools for working on Windows, and scripts for development.
     "server/dev/",
 ]
@@ -478,6 +480,10 @@ files = [
     "server/Cargo.lock",
     "server/rust-toolchain.toml",
     "server/.env.example",
+    # The Python server's, deleted before 1.5.0. They can go from here once it is released.
+    "server/pyproject.toml",
+    "server/uv.lock",
+    "server/alembic.ini",
     "Dockerfile",
     ".dockerignore",
     "deploy/compose.yaml",
