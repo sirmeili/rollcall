@@ -9060,7 +9060,7 @@
           "backup_failed"
         ],
         "title": "NotificationKind",
-        "description": "What a notification is about, in the order the Account page lists them. Who may\nchoose each, and its defaults, are in the server's notifications/recipients.rs."
+        "description": "What a notification is about, in the order the Account page lists them. Who may\nchoose each, and its defaults, are in the server's accounts/notifications.rs."
       },
       "NotificationSetting": {
         "properties": {
