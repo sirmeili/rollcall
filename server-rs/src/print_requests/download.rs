@@ -97,7 +97,7 @@ impl Stored {
         let about = file.metadata()?;
         let size = usize::try_from(about.len()).map_err(io::Error::other)?;
         let changed = about.modified()?;
-        // The Python server made the tag of these two. The same one lets a download go on that was
+        // Release 1.4.0 made the tag of these two. The same one lets a download go on that was
         // started before an update.
         let seconds = changed.duration_since(UNIX_EPOCH).unwrap_or_default();
         let seconds = seconds.as_secs_f64();

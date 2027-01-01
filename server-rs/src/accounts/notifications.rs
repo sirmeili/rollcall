@@ -1,5 +1,4 @@
-//! What a user wants to be told, and how. notifications/kinds.py has the same rules, for as long
-//! as the Python server sends the messages.
+//! What a user wants to be told, and how.
 
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};

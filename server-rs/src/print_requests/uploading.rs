@@ -216,7 +216,7 @@ impl Uploaded {
         let kind = self.kind.name();
         let details = match &self.details {
             Some(details) => details.to_stored()?,
-            // As the Python server writes it.
+            // As release 1.4.0 wrote it.
             None => "null".to_owned(),
         };
         let at = sent.at.stored();

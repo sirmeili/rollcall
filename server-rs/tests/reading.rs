@@ -233,7 +233,7 @@ async fn a_proxy_s_word_for_the_client_s_address_counts(
         let answer = send(request.header(FORWARDED, *forwarded)).await;
         assert_eq!(answer.status, *status, "{forwarded:?}");
     }
-    // A client can't name itself as the front door does.
+    // A client can't name itself, as the program once named it to the Python server.
     let request = server.get(SPOOLS).bearer_auth(&token);
     let claimed = request.header("X-RollCall-Peer", "10.0.0.1 1");
     assert_eq!(send(claimed).await.status, 403);
@@ -269,7 +269,7 @@ async fn the_trusted_networks_are_the_lan(#[case] networks: &str, #[case] status
     assert_eq!(with_token(&server, &token).await.status, status);
 }
 
-/// Python's server reads a `.env` file in the folder it runs in, and the names of settings in
+/// The server reads a `.env` file in the folder it runs in, and the names of settings in
 /// any case. The environment wins over the file.
 #[tokio::test]
 async fn settings_are_read_from_a_file_too() {

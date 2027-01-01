@@ -29,7 +29,7 @@ impl Drop for UploadBody {
         if hyper::body::Body::is_end_stream(&self.body) {
             return;
         }
-        // There is no runtime left once the front door is stopping.
+        // There is no runtime left once the server is stopping.
         if let Ok(runtime) = Handle::try_current() {
             let mut rest = std::mem::take(&mut self.body);
             runtime.spawn(async move { while let Some(Ok(_)) = rest.frame().await {} });

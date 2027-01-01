@@ -30,7 +30,7 @@ const SETTINGS_KEY: &str = "dGhlIHNldHRpbmdzIGtleSBvZiBhIDEuNC4wIHRlc3Q=";
 
 // Databases as release 1.4.0 left them, as SQL text. The code of tag v1.4.0 (c5df80ea) made them
 // once, with its own migrations and its own locked packages, run by
-// server-rs/tests/databases_of_1_4_0.py as it was in commit 9291dd27. The text is what
+// server-rs/tests/databases_of_1_4_0.py (this folder's name then) as it was in commit 9291dd27. The text is what
 // `iterdump()` of Python's sqlite3 gives. Don't edit or make them again: they are what an
 // install of 1.4.0 has.
 

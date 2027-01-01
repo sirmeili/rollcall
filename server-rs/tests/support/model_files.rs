@@ -1,5 +1,5 @@
 //! Model files to upload: small 3MFs made of the texts that matter, broken ones, and STLs. The
-//! owner's real files are the Python server's fixtures.
+//! owner's real files are in `tests/model_files/`.
 
 use std::fs;
 use std::io::{Cursor, Write};
@@ -24,8 +24,7 @@ pub const ASCII_STL: &[u8] = b"solid cube\n  facet normal 0 0 1\n  endfacet\nend
 
 /// One of the owner's files, whole.
 pub fn real(name: &str) -> Vec<u8> {
-    let fixtures = "../server/tests/print_requests/fixtures/3mf";
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(fixtures);
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/model_files");
     fs::read(folder.join(name)).unwrap()
 }
 

@@ -1,4 +1,4 @@
-//! Reading the base64 that phones send, as leniently as the Python server always has: with or
+//! Reading the base64 that phones send, as leniently as the server always has: with or
 //! without padding, in either alphabet, and with other characters between, which don't count. A
 //! phone that could register before still can.
 

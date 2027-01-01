@@ -160,7 +160,7 @@ async fn a_name_has_rules() {
     assert_snapshot!(said);
 }
 
-/// Two of the same name at the same moment: only one is made. The Python server answered some of
+/// Two of the same name at the same moment: only one is made. Release 1.4.0 answered some of
 /// the others with an internal error.
 #[tokio::test]
 async fn a_name_is_taken_once() {

@@ -1,4 +1,5 @@
-//! The answers to a request that can't be done. They have the bodies the Python server gives.
+//! The answers to a request that can't be done. They have the bodies that release 1.4.0
+//! gave, which were FastAPI's.
 
 use std::fmt::Display;
 

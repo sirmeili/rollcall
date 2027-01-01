@@ -183,7 +183,7 @@ async fn linking_takes_a_print_job_out_of_its_collection() {
     assert_snapshot!(stored);
 }
 
-/// Two people at the same moment: one links it, and the other is told. The Python server answered
+/// Two people at the same moment: one links it, and the other is told. Release 1.4.0 answered
 /// the other with an internal error.
 #[tokio::test]
 async fn a_print_job_is_linked_once() {

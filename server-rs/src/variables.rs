@@ -1,4 +1,4 @@
-//! Named values from the environment and from a `.env` file, by the rules the Python server uses
+//! Named values from the environment and from a `.env` file, by the rules of release 1.4.0
 //! (pydantic-settings, with python-dotenv for the file).
 
 use std::env;
@@ -17,7 +17,7 @@ impl Variables {
         let environment: Vec<(String, String)> = env::vars_os()
             .filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)))
             .collect();
-        // Without the file, or permission to read it, the Python server uses the environment too.
+        // Without the file, or permission to read it, the environment is used alone.
         let file = fs::read_to_string(FILE).unwrap_or_default();
         let file = parse_file(&file, &environment);
         Self { environment, file }

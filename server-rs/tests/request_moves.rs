@@ -130,7 +130,7 @@ async fn a_move_from_an_old_status_is_refused() {
     assert_eq!(refused(&answer), (409, why.to_owned()));
 }
 
-/// Two people approve at the same moment: only one of them does. The Python server, which read
+/// Two people approve at the same moment: only one of them does. Release 1.4.0, which read
 /// the status before it had its turn to write, let all of them.
 #[tokio::test]
 async fn a_move_is_made_once() {

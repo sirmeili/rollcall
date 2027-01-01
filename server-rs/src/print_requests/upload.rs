@@ -44,7 +44,7 @@ impl Upload {
 
     /// Make it the model file of a request. It waits no more, so nothing deletes it.
     pub async fn claim(&self, change: &mut Change, request: i64) -> Result<(), Failure> {
-        // With no details this is `null`, as the Python server writes it.
+        // With no details this is `null`, as release 1.4.0 wrote it.
         let details: Value = from_json(self.model_details.as_deref())?.unwrap_or_default();
         let details = python::json(&details);
         sqlx::query!(

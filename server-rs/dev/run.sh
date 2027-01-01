@@ -2,7 +2,7 @@
 # Build the server and run it. Its settings come from the environment and the .env file in the folder
 # this is run from.
 #
-#   cd server-rs && sh dev/run.sh --listen 127.0.0.1:8000
+#   cd server && sh dev/run.sh --listen 127.0.0.1:8000
 set -eu
 server=$(cd "$(dirname "$0")/.." && pwd)
 

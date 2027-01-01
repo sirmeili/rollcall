@@ -70,7 +70,7 @@ impl ModelDetails {
         from_json(stored)
     }
 
-    /// As it is stored: as the Python server writes it, and without what is in stock now.
+    /// As it is stored: as release 1.4.0 wrote it, and without what is in stock now.
     pub fn to_stored(&self) -> Result<String, Failure> {
         let unlikely = |error| Failure::broken("a model file's details", error);
         let mut stored = serde_json::to_value(self).map_err(unlikely)?;
@@ -108,7 +108,7 @@ impl ModelDetails {
     }
 }
 
-/// What a JSON column holds. The Python server can write `null` in one that is empty.
+/// What a JSON column holds. An empty one can have `null` written in it.
 pub fn from_json<T: DeserializeOwned>(stored: Option<&str>) -> Result<Option<T>, Failure> {
     serde_json::from_str(stored.unwrap_or("null"))
         .map_err(|error| Failure::broken("a print request's JSON", error))

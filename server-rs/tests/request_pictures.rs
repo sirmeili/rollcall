@@ -108,7 +108,7 @@ async fn each_kind_of_jpeg_and_png_is_taken() {
     }
 }
 
-/// Unlike the Python server, which failed on the first, and showed the second as mostly white in
+/// Unlike release 1.4.0, which failed on the first, and showed the second as mostly white in
 /// the email.
 #[tokio::test]
 async fn two_pictures_in_a_jpeg_and_deep_shades_of_grey_are_taken() {

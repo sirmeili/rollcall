@@ -1,6 +1,6 @@
-//! A request's path as the Python server read it, for the routes to be compared with.
+//! A request's path as release 1.4.0 read it, for the routes to be compared with.
 //!
-//! That server replaced the `%` codes first, so `/api/v1/%73pools` and `/api%2Fv1/spools` are
+//! It replaced the `%` codes first, so `/api/v1/%73pools` and `/api%2Fv1/spools` are
 //! both `/api/v1/spools`. axum compares the path as it was sent. So before a request gets to the
 //! routes, its path is written in one way, with codes only where a path must have them.
 

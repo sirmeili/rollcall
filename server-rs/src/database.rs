@@ -1,9 +1,8 @@
-//! The SQLite database, which the Python server also uses (ADR-0034).
+//! The SQLite database.
 //!
-//! schema.rs brings it up to date before anything here opens it, and before the Python server
-//! starts.
+//! schema.rs brings it up to date before anything here opens it.
 //!
-//! Two processes can use it at once because of write-ahead logging, which lets one read while the
+//! Two processes can use it at once, such as the server and `rc-admin`, because of write-ahead logging, which lets one read while the
 //! other writes, and the busy timeout: only one can write at a time, and the other waits for it.
 //! Keep every write short, and never hold a transaction open while waiting for anything else.
 
@@ -13,12 +12,12 @@ use std::time::Duration;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions};
 use sqlx::{Sqlite, Transaction};
 
-/// The same as the Python server's (`db/engine.py`).
+/// How long one that wants to write waits for the other.
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 /// SQLite answers in well under a millisecond, so a few connections serve many clients.
 const CONNECTIONS: u32 = 4;
 
-/// How to open the database, as the Python server does.
+/// How to open the database.
 pub fn options(file: &Path) -> SqliteConnectOptions {
     SqliteConnectOptions::new()
         .filename(file)
@@ -58,7 +57,7 @@ impl Database {
     /// A transaction that changes something. Nothing is changed until it is committed.
     ///
     /// It waits for its turn to write before it reads anything, so what it reads is still true
-    /// when it writes. One that read first could find that the Python server had written since,
+    /// when it writes. One that read first could find that something else had written since,
     /// and SQLite would refuse it at once: waiting doesn't help then.
     ///
     /// Until it is committed, run every query on it, and none on `connections()`: those who wait
@@ -69,7 +68,7 @@ impl Database {
         self.pool.begin_with("BEGIN IMMEDIATE").await
     }
 
-    /// Close every connection. The last one to close, in either process, moves what is in the
+    /// Close every connection. The last one to close, in any process, moves what is in the
     /// `-wal` file into the database and deletes it.
     pub async fn close(&self) {
         self.pool.close().await;

@@ -426,7 +426,7 @@ async fn the_routes_beside_them_still_answer() {
     assert_eq!(product["product"], priced);
     assert_eq!(product["low_stock"], true);
     assert_eq!(product["counts"]["empty"], 1);
-    // Python answers a change with the spool as this route shows it.
+    // A change is answered with the spool as this route shows it.
     let spool = stock.get_as(&editor, "/api/v1/spools/8").await.json();
     assert_eq!(spool["events"][0], emptied["event"]);
     assert_eq!(spool["events"][1], received["events"][0]);

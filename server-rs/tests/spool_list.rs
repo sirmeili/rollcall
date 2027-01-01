@@ -135,7 +135,7 @@ async fn it_is_given_a_page_at_a_time() {
         ("?limit=200&offset=6", vec![1], json!([7, 200, 6])),
         ("?offset=7", vec![], json!([7, 50, 7])),
         ("?state=open&limit=1&offset=1", vec![2], json!([2, 1, 1])),
-        // Whole numbers in the other ways Python's server reads them.
+        // Whole numbers in the other ways Python reads them.
         ("?limit=%202%20&offset=%2B1", vec![6, 5], json!([7, 2, 1])),
         ("?limit=2.0&offset=0_1", vec![6, 5], json!([7, 2, 1])),
     ] {

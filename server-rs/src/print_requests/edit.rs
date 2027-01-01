@@ -152,7 +152,7 @@ pub async fn edit(
 }
 
 async fn drop_file(change: &mut Change, request: i64) -> Result<(), Failure> {
-    // `null` is what the Python server writes for no details.
+    // `null` is what release 1.4.0 wrote for no details.
     sqlx::query!(
         "UPDATE print_request SET file_stored_name = NULL, file_name = NULL, file_size = NULL,
              file_sha256 = NULL, file_kind = NULL, model_details = 'null' WHERE id = ?",

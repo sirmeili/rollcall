@@ -1,7 +1,7 @@
 //! The database's tables, which belong to the migrations in `migrations/`: making them for a new
 //! install, taking them over from release 1.4.0, and bringing them up to date.
 //!
-//! Until 1.4.0 the Python server kept the tables, with Alembic, which notes in the database which
+//! Until 1.4.0 the server was in Python, and kept the tables, with Alembic, which notes in the database which
 //! of its migrations was the last (the revision). Its last one ever is `LAST_REVISION`, and the
 //! first migration here makes the same tables. A database at any other revision is refused, and
 //! left exactly as it was, so that 1.4.0 can still open it and bring it to that one.

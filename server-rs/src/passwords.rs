@@ -1,5 +1,5 @@
-//! Hashing passwords with Argon2id. The hash holds its salt and settings, so one that the Python
-//! server made, or an earlier release with other settings, still verifies.
+//! Hashing passwords with Argon2id. The hash holds its salt and settings, so one that an
+//! earlier release made, maybe with other settings, still verifies.
 
 use argon2::password_hash::{PasswordHasher, PasswordVerifier};
 use argon2::{Algorithm, Argon2, Params, Version};
@@ -8,7 +8,7 @@ use tokio::task::spawn_blocking;
 
 use crate::answers::Failure;
 
-/// The same settings as the Python server's: 64 MiB of memory, 3 passes and 4 lanes.
+/// The same settings as release 1.4.0's: 64 MiB of memory, 3 passes and 4 lanes.
 const MEMORY_KIB: u32 = 64 * 1024;
 const PASSES: u32 = 3;
 const LANES: u32 = 4;

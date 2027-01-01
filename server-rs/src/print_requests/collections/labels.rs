@@ -7,7 +7,7 @@
 //!   wrote it.
 //!
 //! The case of a letter counts as Python sees it, and SQLite's `lower()` only knows plain
-//! letters, as the Python server's queries do. So a label such as "Émile" is never found by
+//! letters. So a label such as "Émile" is never found by
 //! another case.
 
 use std::collections::HashMap;

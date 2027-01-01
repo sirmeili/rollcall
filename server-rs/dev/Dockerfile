@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# The Rust tools in a Linux container, for working on server-rs/ on Windows (README.md).
+# The Rust tools in a Linux container, for working on server/ on Windows (README.md).
 # Nothing here goes into the RollCall image: /Dockerfile builds that.
 FROM docker:29.10.2-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439 AS docker
 
@@ -24,4 +24,4 @@ RUN apt-get update && apt-get install --yes --no-install-recommends libssl-dev p
 COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/
 ENV CARGO_TARGET_DIR=/target
-WORKDIR /repo/server-rs
+WORKDIR /repo/server

@@ -387,7 +387,7 @@ async fn bad_arguments_are_a_tool_error() {
     assert_snapshot!(said);
 }
 
-/// The Python server told an agent nothing about this one but that its request was wrong.
+/// Release 1.4.0 told an agent nothing about this one but that its request was wrong.
 #[tokio::test]
 async fn more_grams_than_a_request_has_filaments_is_a_tool_error() {
     let server = Server::start();

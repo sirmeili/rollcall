@@ -94,7 +94,7 @@ pub async fn make(
             Some(old) => Choice {
                 line: old.line.clone(),
                 name: old.name.clone(),
-                // What the Python server writes when it copies one without.
+                // What release 1.4.0 wrote when it copied one without.
                 hexes: Some(old.hexes.clone().unwrap_or("null".to_owned())),
                 ..new
             },

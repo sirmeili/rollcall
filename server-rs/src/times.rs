@@ -56,7 +56,7 @@ impl Time {
             .expect("the database's times are in the years 1 to 9999")
     }
 
-    /// The text to store. Always with six decimals, as the Python server writes it: SQLite
+    /// The text to store. Always with six decimals, as every release wrote it: SQLite
     /// compares times as text, so they must all have one form.
     pub fn stored(self) -> String {
         self.0
@@ -98,7 +98,7 @@ impl Serialize for Time {
 }
 
 /// A time as a client gave it. The database keeps it in UTC, but the answer to the request that
-/// brought it still has the client's offset from UTC, as the Python server writes it.
+/// brought it still has the client's offset from UTC, as in release 1.4.0.
 #[derive(Clone, Copy, Debug)]
 pub struct Given {
     pub time: Time,

@@ -67,7 +67,7 @@ impl Grouping {
 /// The first day of the month that is `months` before a day's.
 pub fn first_of_month(day: Date, months: i64) -> Result<Date, Failure> {
     let first = day.first_of_month().checked_sub(months.months());
-    // The Python server knows no year before 1.
+    // As in Python, there is no year before 1.
     first
         .ok()
         .filter(|first| first.year() >= 1)

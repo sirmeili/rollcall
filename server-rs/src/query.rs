@@ -18,7 +18,7 @@ use crate::values::read_uuid;
 
 const NOT_A_NUMBER: &str = "Input should be a valid integer, unable to parse string as an integer";
 
-/// One mistake, in the form the Python server's FastAPI gives it.
+/// One mistake, in the form that FastAPI gave it in release 1.4.0.
 #[derive(Debug, Serialize)]
 pub struct Problem {
     #[serde(rename = "type")]

@@ -46,8 +46,8 @@ async fn before_any_sync_there_is_nothing_to_say() {
     assert_json_snapshot!(status(&shelf).await.json());
 }
 
-/// Only Bambu Lab's part is kept. How each column is written is part of it: the Python server
-/// reads these tables too.
+/// Only Bambu Lab's part is kept. How each column is written is part of it: an
+/// upgraded database has rows that release 1.4.0 wrote.
 #[tokio::test]
 async fn both_files_are_stored() {
     let (catalog, shelf) = Shelf::with_fake_catalog().await;
