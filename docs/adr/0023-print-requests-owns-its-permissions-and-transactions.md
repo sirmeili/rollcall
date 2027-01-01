@@ -8,6 +8,8 @@ Why, from #243's grilling (2026-11-23):
 - **The returned request has to be the committed one.** A change to holds sets off the retry that runs before commit (ADR-0020), which can move the request to Queued, so the caller's view is read after the commit.
 - **The route committing was rejected**, with the module handing back after-commit callbacks: every caller (routes, tests, a later phone path) would have to follow the sequence, and forgetting a step fails silently. **The session committing at the end of the HTTP request was rejected** too: it would change the whole app's transactions, hide where a save happens, and read the response before the retry runs.
 
+> Since 1.5.0 the server is in Rust (#466), and these hold there: `server/tests/module_boundary.rs` is the test named below, and the rules are in `server/src/print_requests/`.
+
 ## Consequences
 
 - Two Print Requests actions can't share one transaction, and nothing outside Print Requests can include one in its own. Two actions that don't depend on each other can still run one after the other. If an action ever has to be atomic with another, add an internal action that doesn't commit, wrapped by the public one, rather than making routes commit again.

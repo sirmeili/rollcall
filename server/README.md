@@ -39,7 +39,7 @@ That builds the server and starts it. `--migrate-only` makes the database, or br
 
 ### The command-line tools
 
-`rc-sim`, `rc-fakeprinter`, `rc-printer`, `rc-ha` and `rc-admin` are the same program under other names: in the image each is a link to `rollcall`. To build it and run one, from any folder:
+`rc-sim`, `rc-fakeprinter`, `rc-printer`, `rc-ha` and `rc-admin` are the same program under other names: in the image each is a link to `rollcall`. To build it and run one, from `server/` or a folder beside it:
 
 ```sh
 sh ../server/dev/run-tool.sh rc-sim generate black.bin
