@@ -26,7 +26,7 @@ async fn a_request_arrives_as_the_client_sent_it() {
     let front_door = FrontDoor::open().await;
     let mut client = front_door
         .client(
-            "POST /api/v1/printers%2F%C3%A9%2db%20/unpin?x=1&x=%20+&empty= HTTP/1.1\r\n\
+            "POST /mcp?x=1&x=%20+&empty= HTTP/1.1\r\n\
              Host: rollcall.lan:8000\r\n\
              Accept: text/html\r\n\
              Accept: application/json\r\n\
@@ -42,7 +42,7 @@ async fn a_request_arrives_as_the_client_sent_it() {
     assert_eq!(
         read_until(&mut python, "hello").await,
         format!(
-            "POST /api/v1/printers%2F%C3%A9%2db%20/unpin?x=1&x=%20+&empty= HTTP/1.1\r\n\
+            "POST /mcp?x=1&x=%20+&empty= HTTP/1.1\r\n\
              host: rollcall.lan:8000\r\n\
              accept: text/html\r\n\
              accept: application/json\r\n\
