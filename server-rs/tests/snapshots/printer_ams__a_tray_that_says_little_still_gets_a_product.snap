@@ -1,0 +1,5 @@
+---
+source: tests/printer_ams.rs
+expression: spools(&test.server).await
+---
+1 A1B2C3D4E5F60718293A4B5C6D7E8F90 open ?% net 1000 left ? opened yes: 1 Unknown #000000 Unknown 00000000 - - provisional from the AMS

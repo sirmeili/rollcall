@@ -1,0 +1,37 @@
+---
+source: tests/printer_jobs.rs
+expression: current.json_without(&hide)
+---
+[
+  {
+    "id": "<id>",
+    "name": "A1 mini",
+    "online": false,
+    "last_report_at": null,
+    "current_job": null,
+    "next_to_print": null
+  },
+  {
+    "id": "<id>",
+    "name": "P1S",
+    "online": true,
+    "last_report_at": "<last_report_at>",
+    "current_job": {
+      "id": "<id>",
+      "name": "redacted-bbae3bb6ea8c",
+      "state": "printing",
+      "percent": 78,
+      "layer": 18,
+      "total_layers": 40,
+      "remaining_minutes": 2,
+      "slot": {
+        "ams_index": 0,
+        "tray_index": 0,
+        "color_rgba": "8E9089FF",
+        "product_name": "PLA Basic #8E9089"
+      },
+      "request": null
+    },
+    "next_to_print": null
+  }
+]

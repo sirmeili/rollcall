@@ -1,0 +1,8 @@
+---
+source: tests/printer_ams.rs
+expression: slots(&test.server).await
+---
+0/0 A1B2C3D4E5F60718293A4B5C6D7E8F90 1 PLA 000000FF 80
+0/1 - - - - -
+0/2 - - PETG FF6A13FF -
+0/3 0F1E2D3C4B5A69788796A5B4C3D2E1F0 2 PETG 515151FF 0

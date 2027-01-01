@@ -1,0 +1,19 @@
+---
+source: tests/printers.rs
+expression: seen
+---
+[
+  "editor GET /api/v1/printers: 403 {\"detail\":\"requires the admin role\"}",
+  "editor POST /api/v1/printers: 403 {\"detail\":\"requires the admin role\"}",
+  "editor PATCH /api/v1/printers/1: 403 {\"detail\":\"requires the admin role\"}",
+  "editor DELETE /api/v1/printers/1: 403 {\"detail\":\"requires the admin role\"}",
+  "editor POST /api/v1/printers/1/test: 403 {\"detail\":\"requires the admin role\"}",
+  "editor POST /api/v1/printers/1/unpin: 403 {\"detail\":\"requires the admin role\"}",
+  "viewer GET /api/v1/printers: 403 {\"detail\":\"requires the admin role\"}",
+  "viewer POST /api/v1/printers: 403 {\"detail\":\"requires the admin role\"}",
+  "viewer PATCH /api/v1/printers/1: 403 {\"detail\":\"requires the admin role\"}",
+  "viewer DELETE /api/v1/printers/1: 403 {\"detail\":\"requires the admin role\"}",
+  "viewer POST /api/v1/printers/1/test: 403 {\"detail\":\"requires the admin role\"}",
+  "viewer POST /api/v1/printers/1/unpin: 403 {\"detail\":\"requires the admin role\"}",
+  "nobody: 401 {\"detail\":\"Not signed in or invalid token\"}"
+]

@@ -1,0 +1,18 @@
+---
+source: tests/printers.rs
+expression: "[(again.status, again.json()), (taken.status, taken.json())]"
+---
+[
+  [
+    409,
+    {
+      "detail": "another printer has this serial"
+    }
+  ],
+  [
+    409,
+    {
+      "detail": "another printer has this serial"
+    }
+  ]
+]

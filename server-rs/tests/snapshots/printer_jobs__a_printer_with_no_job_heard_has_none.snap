@@ -1,0 +1,22 @@
+---
+source: tests/printer_jobs.rs
+expression: "answer.json_without(&[\"id\"])"
+---
+[
+  {
+    "id": "<id>",
+    "name": "A1 mini",
+    "online": false,
+    "last_report_at": null,
+    "current_job": null,
+    "next_to_print": null
+  },
+  {
+    "id": "<id>",
+    "name": "X1C",
+    "online": false,
+    "last_report_at": null,
+    "current_job": null,
+    "next_to_print": null
+  }
+]
