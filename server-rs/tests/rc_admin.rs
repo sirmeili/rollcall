@@ -570,6 +570,9 @@ async fn a_backup_is_written_now_that_only_the_server_may_read() {
     );
     let mode = fs::metadata(&backup).unwrap().permissions().mode();
     assert_eq!(mode & 0o777, 0o600);
+    // In WAL mode, as the live database is: the header's file format write and read versions.
+    let header = fs::read(&backup).unwrap();
+    assert_eq!((header[18], header[19]), (2, 2));
 }
 
 #[tokio::test]

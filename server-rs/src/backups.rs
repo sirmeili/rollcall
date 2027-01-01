@@ -15,7 +15,7 @@ use std::sync::LazyLock;
 use std::time::Duration;
 
 use regex::Regex;
-use sqlx::sqlite::SqliteConnectOptions;
+use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode};
 use sqlx::{ConnectOptions, Connection};
 use time::macros::format_description;
 use time::{OffsetDateTime, UtcOffset};
@@ -58,7 +58,12 @@ pub async fn back_up(source: &Path, folder: &Path, now: OffsetDateTime) -> Resul
             .bind(partial.to_string_lossy().into_owned())
             .execute(&mut database)
             .await?;
-        database.close().await
+        database.close().await?;
+        // In WAL mode, as the live database is, which the copy isn't.
+        let copy = SqliteConnectOptions::new()
+            .filename(&partial)
+            .journal_mode(SqliteJournalMode::Wal);
+        copy.connect().await?.close().await
     };
     copy.await
         .map_err(|error| format!("could not copy {}: {error}", source.display()))?;
