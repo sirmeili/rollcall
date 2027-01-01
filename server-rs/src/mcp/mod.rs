@@ -22,8 +22,8 @@ use axum::http::{HeaderMap, HeaderValue};
 use axum::response::Response;
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, DiscoverResult,
-    Implementation, ListToolsResult, PaginatedRequestParams, ProtocolVersion, ServerCapabilities,
-    ServerConfig,
+    Implementation, ListToolsResult, MetaObject, PaginatedRequestParams, ProtocolVersion,
+    ServerCapabilities, ServerConfig,
 };
 use rmcp::service::{RequestContext, RoleServer};
 use rmcp::transport::streamable_http_server::session::never::NeverSessionManager;
@@ -84,6 +84,19 @@ struct Tools {
     caller: Arc<Caller>,
 }
 
+impl Tools {
+    /// The server's name and version, for an answer to a client that had no handshake to learn
+    /// them from. None for an older client, which had one.
+    fn name_for(&self, context: &RequestContext<RoleServer>) -> Option<MetaObject> {
+        if context.protocol_version()? != ProtocolVersion::V_2026_07_28 {
+            return None;
+        }
+        let name = json!(self.get_info().server_info);
+        let key = "io.modelcontextprotocol/serverInfo".to_owned();
+        Some(MetaObject([(key, name)].into_iter().collect()))
+    }
+}
+
 impl ServerHandler for Tools {
     fn get_info(&self) -> ServerConfig {
         let mut capabilities = ServerCapabilities::builder().enable_tools().build();
@@ -103,23 +116,26 @@ impl ServerHandler for Tools {
     async fn list_tools(
         &self,
         _: Option<PaginatedRequestParams>,
-        _: RequestContext<RoleServer>,
+        context: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
         let offered = tools::offered(&self.caller);
         let described = offered.map(|tool| descriptions::describe(tool.name));
-        Ok(ListToolsResult::with_all_items(described.collect()))
+        let mut listed = ListToolsResult::with_all_items(described.collect());
+        listed.meta = self.name_for(&context);
+        Ok(listed)
     }
 
     async fn call_tool(
         &self,
         call: CallToolRequestParams,
-        _: RequestContext<RoleServer>,
+        context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
         let arguments = call.arguments.unwrap_or_default();
-        let result = match tools::run(&self.app, &self.caller, &call.name, arguments).await {
+        let mut result = match tools::run(&self.app, &self.caller, &call.name, arguments).await {
             Ok(result) => given(result),
             Err(failure) => refused(failure)?,
         };
+        result.meta = self.name_for(&context);
         Ok(result.into())
     }
 }

@@ -85,8 +85,11 @@ async fn a_client_of_the_newest_version_needs_no_handshake() {
 
     assert_json_snapshot!(in_order(discovered.json_without(&["version"])));
     assert_eq!(listed.status, 200, "{}", listed.text);
-    let listed = &listed.json()["result"]["tools"];
-    assert_eq!(*listed, json!(agent.offered().await));
+    let listed = listed.json();
+    assert_eq!(listed["result"]["tools"], json!(agent.offered().await));
+    // Every answer says who gives it.
+    let name = &discovered.json()["result"]["_meta"];
+    assert_eq!(listed["result"]["_meta"], *name);
     assert_json_snapshot!(in_order(called.json_without(&["version"])));
 }
 

@@ -7,7 +7,9 @@ mod support;
 use insta::{assert_json_snapshot, assert_snapshot};
 use serde_json::{Value, json};
 use support::answer::send;
+use support::fake_broker::FakeBroker;
 use support::mcp::{Agent, in_order};
+use support::printers::{PAUSED_NAME, Watched, capture, first};
 use support::requests::{APPROVED, Desk, SUBMITTED};
 use support::server::Server;
 
@@ -273,6 +275,26 @@ async fn printer_status_gives_each_printer_with_its_slots() {
         }
     }
     assert_json_snapshot!(found);
+}
+
+/// What a printer does now, as printer status on the web app's pages has it.
+#[tokio::test]
+async fn printer_status_shows_a_job_while_it_prints() {
+    let server = Server::start();
+    let broker = FakeBroker::start();
+    let admin = server.machine_token("admin").await;
+    let printer = Watched::add(&server, &admin, &broker, "P1S", "01P00A1").await;
+    let agent = Agent::new(&server, "editor").await;
+
+    let reports = capture("p1s-print-paused");
+    printer.play(&reports[..first(&reports, 0, "PAUSE")]);
+    printer.settled().await;
+    let found = agent.call("printer_status", json!({})).await;
+
+    assert_eq!(found[0]["online"], true, "{found}");
+    assert_eq!(found[0]["connection"], "connected");
+    assert_eq!(found[0]["current_job"]["name"], PAUSED_NAME);
+    assert_eq!(found[0], printer.status().await);
 }
 
 // --- Arguments ---------------------------------------------------------------------------------
