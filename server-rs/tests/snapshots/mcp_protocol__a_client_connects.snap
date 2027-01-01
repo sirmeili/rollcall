@@ -1,0 +1,20 @@
+---
+source: tests/mcp_protocol.rs
+expression: "in_order(connected.json_without(&[\"version\"]))"
+---
+{
+  "id": 1,
+  "jsonrpc": "2.0",
+  "result": {
+    "capabilities": {
+      "tools": {
+        "listChanged": false
+      }
+    },
+    "protocolVersion": "2025-11-25",
+    "serverInfo": {
+      "name": "RollCall",
+      "version": "<version>"
+    }
+  }
+}

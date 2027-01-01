@@ -45,7 +45,7 @@ async fn an_unknown_api_path_is_not_a_page_of_the_web_app() {
 #[case::with_a_name_in_it("/api/v1/devices/scanner-1", "DELETE")]
 #[case::with_a_coded_name_in_it("/api/v1/devices/a%20b%2Drevoke", "DELETE")]
 #[case::with_several("/api/v1/devices", "GET")]
-#[case::with_one_in_each_process("/api/v1/spools", "GET")]
+#[case::with_two("/api/v1/spools", "GET")]
 #[case::unknown("/api/v1/nothing", "GET")]
 #[case::unknown_below_a_name("/api/v1/devices/a%2Fb", "GET")]
 #[case::another_page("/spools", "GET")]
@@ -83,9 +83,9 @@ async fn a_route_is_found_however_its_path_is_coded() {
     }
 }
 
-/// The routes that moved to Rust too, as when the Python server had them.
+/// Also one that anyone may ask for, and one with a query.
 #[tokio::test]
-async fn a_route_in_rust_is_found_however_its_path_is_coded() {
+async fn any_route_is_found_however_its_path_is_coded() {
     let server = Server::start();
 
     assert_eq!(send(server.get("/api/v1/%68ealth")).await.status, 200);
@@ -98,7 +98,7 @@ async fn a_route_in_rust_is_found_however_its_path_is_coded() {
 #[case::an_unknown_path("/api/v1/nothing", 404)]
 #[case::the_docs("/docs", 200)]
 #[case::a_route("/api/v1/setup", 200)]
-#[case::a_route_in_python("/api/v1/printers", 401)]
+#[case::a_route_for_users("/api/v1/printers", 401)]
 #[case::mcp("/mcp", 401)]
 #[tokio::test]
 async fn a_body_may_have_16_kib(#[case] path: &str, #[case] status: u16) {

@@ -4,10 +4,6 @@
 //! tag's material and variant give one entry of BambuStudio's list of colors, that has a Bambu
 //! code, and the one catalog color that is sold under this code is the product's. If any of these
 //! is missing, or there are two, there is no link: names are never compared.
-//!
-//! The Python server reads the links in `services/catalog_links.py`, and links the products that
-//! its MCP tools and print requests make from the catalog. A change to what both do is made in
-//! both.
 
 use axum::http::StatusCode;
 use sqlx::SqliteConnection;

@@ -1,13 +1,12 @@
-//! Which routes the API has, in either process: those that the OpenAPI document describes.
+//! Which routes the API has: those that the OpenAPI document describes.
 //!
-//! A path is compared as the Python server does: `{name}` stands for anything but a slash, and
+//! A path is compared as the Python server did: `{name}` stands for anything but a slash, and
 //! where several routes match a path, the first with the right method counts.
 
 use std::fmt;
 use std::marker::PhantomData;
 use std::sync::LazyLock;
 
-use axum::http::Method;
 use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 use serde::{Deserialize, de::DeserializeOwned};
 
@@ -20,11 +19,6 @@ struct Route {
 static ROUTES: LazyLock<Vec<Route>> = LazyLock::new(|| {
     read(super::DOCUMENT).expect("openapi.json is part of the program, and the tests read it")
 });
-
-/// Whether the API has a route for this.
-pub fn is_described(method: &Method, path: &str) -> bool {
-    at(path).any(|route| route.methods.iter().any(|one| one == method.as_str()))
-}
 
 /// The first method that a path has, if it has any.
 pub fn first_method(path: &str) -> Option<&'static str> {

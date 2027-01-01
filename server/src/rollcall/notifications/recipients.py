@@ -1,12 +1,8 @@
 """Who is told: the one place that decides who gets a kind of notification.
 
-A person is told when their role (or Requester, or having made a request) lets them choose
-the kind, they chose it on that channel or haven't chosen and its default is on, their account
-isn't disabled, and they didn't do the thing themselves. Each sender calls this; none decides
-on its own.
+A person is told when their role lets them choose the kind, they chose it on that channel or
+haven't chosen and its default is on, and their account isn't disabled.
 """
-
-from collections.abc import Iterable
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -14,31 +10,14 @@ from sqlalchemy.orm import Session
 from rollcall.db.models import User
 from rollcall.db.notification_models import NotificationChoice
 from rollcall.domain.enums import Channel, NotificationKind
-from rollcall.notifications.kinds import default, may_choose
+from rollcall.notifications.kinds import KINDS
 
 
-def recipients(
-    session: Session,
-    kind: NotificationKind,
-    channel: Channel,
-    *,
-    actor: User | None,
-    among: Iterable[User] | None = None,
-    have_requests: bool = False,
-) -> list[User]:
-    """The users told about `kind` on `channel`, in the order of `among` (every user, by id,
-    when not given). `actor` did the thing, and is never told; None when nobody did (a
-    product going low stock, a backup failing). `have_requests` says everyone in `among` has
-    made a request, as the requester told about their own request has."""
-    if among is None:
-        among = session.scalars(select(User).order_by(User.id))
-    candidates = [
-        user
-        for user in among
-        if user.disabled_at is None
-        and (actor is None or user.id != actor.id)
-        and may_choose(user, kind, has_requests=have_requests)
-    ]
+def recipients(session: Session, kind: NotificationKind, channel: Channel) -> list[User]:
+    """The users told about `kind` on `channel`, by id."""
+    found = KINDS[kind]
+    users = session.scalars(select(User).where(User.disabled_at.is_(None)).order_by(User.id))
+    candidates = [user for user in users if user.role.allows(found.role)]
     chosen = dict(
         session.execute(
             select(NotificationChoice.user_id, NotificationChoice.on).where(
@@ -48,4 +27,4 @@ def recipients(
             )
         ).all()
     )
-    return [user for user in candidates if chosen.get(user.id, default(user, kind, channel))]
+    return [user for user in candidates if chosen.get(user.id, found.defaults[channel])]

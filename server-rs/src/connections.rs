@@ -12,13 +12,16 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::time::{sleep, timeout};
 use tower::ServiceExt;
 
-use crate::forward::Peer;
 use crate::paths::tidy;
 
 /// How long a connection may stay open with no request on it. Without a limit, a phone that
 /// left the Wi-Fi would hold its connection for good.
 pub const IDLE: Duration = Duration::from_secs(30);
 const ACCEPT_AGAIN: Duration = Duration::from_millis(100);
+
+/// The client's address, or its proxy's, which is put on every request.
+#[derive(Clone, Copy)]
+pub struct Peer(pub SocketAddr);
 
 pub struct Connections {
     open: GracefulShutdown,

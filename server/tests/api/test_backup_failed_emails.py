@@ -3,34 +3,22 @@ Backup failed by email (off by default) is emailed the reason, with a link to Se
 backup job is run with a failing destination, as the backup tests do."""
 
 import re
-import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from api_helpers import ADMIN_TOKEN, change_user, signed_in
+from api_helpers import Person, change_user, person
+from email_helpers import email_on, notify, sent
 from fake_outbox import FakeOutbox, html_of, text_of
 from fastapi import FastAPI
-from fastapi.testclient import TestClient
 
 from rollcall.config import Settings
 from rollcall.db.types import utcnow
 from rollcall.domain.enums import Role
-from rollcall.main import create_app
-
-# The request email tests' helpers: email set up, and the emails the server sent.
-sys.path.insert(0, str(Path(__file__).parent / "requests"))
-
-from email_helpers import email_on, notify, sent  # noqa: E402
 
 FOOTER = "You can change these on your Account page."
 SETTINGS_LINK = "https://rollcall.example.com/settings"
 LAST_NIGHT = datetime(2026, 11, 10, 3, 0, tzinfo=UTC)
-
-
-@pytest.fixture
-def outbox() -> FakeOutbox:
-    return FakeOutbox()
 
 
 @pytest.fixture
@@ -42,15 +30,12 @@ def backup_dir(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def app(db_url: str, outbox: FakeOutbox, backup_dir: Path) -> FastAPI:
-    settings = Settings(
-        database_url=db_url, admin_token=ADMIN_TOKEN, backup_dir=backup_dir, _env_file=None
-    )
-    return create_app(settings, mail_transport=outbox)
+def settings(db_url: str, backup_dir: Path) -> Settings:
+    return Settings(database_url=db_url, backup_dir=backup_dir, _env_file=None)
 
 
-def _person(app: FastAPI, username: str, role: Role, *, chose_it: bool = True) -> TestClient:
-    user = signed_in(app, role, username=username)
+def _person(app: FastAPI, username: str, role: Role, *, chose_it: bool = True) -> Person:
+    user = person(app, username, role)
     change_user(user, email=f"{username}@example.com")
     if chose_it:
         notify(user, "backup_failed", True)
@@ -62,10 +47,8 @@ def _back_up(app: FastAPI) -> Path | None:
     return app.state.backups.run_once(LAST_NIGHT)
 
 
-def test_each_admin_who_chose_it_is_emailed_the_reason(
-    app: FastAPI, client: TestClient, outbox: FakeOutbox
-) -> None:
-    email_on(client)
+def test_each_admin_who_chose_it_is_emailed_the_reason(app: FastAPI, outbox: FakeOutbox) -> None:
+    email_on(app)
     _person(app, "frank", Role.ADMIN)
     _person(app, "mia", Role.ADMIN)
 
@@ -83,15 +66,13 @@ def test_each_admin_who_chose_it_is_emailed_the_reason(
     assert f'<a href="{SETTINGS_LINK}">Open Settings</a>' in html_of(message)
 
 
-def test_only_admins_who_chose_it_and_can_be_emailed_are(
-    app: FastAPI, client: TestClient, outbox: FakeOutbox
-) -> None:
-    email_on(client)
+def test_only_admins_who_chose_it_and_can_be_emailed_are(app: FastAPI, outbox: FakeOutbox) -> None:
+    email_on(app)
     _person(app, "frank", Role.ADMIN)
     _person(app, "untouched", Role.ADMIN, chose_it=False)
     switched_off = _person(app, "switched_off", Role.ADMIN)
     notify(switched_off, "backup_failed", False)
-    no_address = signed_in(app, Role.ADMIN, username="no_address")
+    no_address = person(app, "no_address", Role.ADMIN)
     notify(no_address, "backup_failed", True)
     disabled = _person(app, "disabled", Role.ADMIN)
     change_user(disabled, disabled_at=utcnow())
@@ -103,8 +84,8 @@ def test_only_admins_who_chose_it_and_can_be_emailed_are(
     assert [m["To"] for m in sent(app, outbox)] == ["frank@example.com"]
 
 
-def test_no_link_without_a_public_url(app: FastAPI, client: TestClient, outbox: FakeOutbox) -> None:
-    email_on(client, public_url="")
+def test_no_link_without_a_public_url(app: FastAPI, outbox: FakeOutbox) -> None:
+    email_on(app, public_url="")
     _person(app, "frank", Role.ADMIN)
 
     _back_up(app)
@@ -115,9 +96,9 @@ def test_no_link_without_a_public_url(app: FastAPI, client: TestClient, outbox: 
 
 
 def test_a_successful_backup_sends_nothing(
-    app: FastAPI, client: TestClient, outbox: FakeOutbox, backup_dir: Path
+    app: FastAPI, outbox: FakeOutbox, backup_dir: Path
 ) -> None:
-    email_on(client)
+    email_on(app)
     _person(app, "frank", Role.ADMIN)
     backup_dir.unlink()
 
@@ -126,20 +107,20 @@ def test_a_successful_backup_sends_nothing(
     assert sent(app, outbox) == []
 
 
-def test_no_email_while_email_is_off(app: FastAPI, client: TestClient, outbox: FakeOutbox) -> None:
+def test_no_email_while_email_is_off(app: FastAPI, outbox: FakeOutbox) -> None:
     _person(app, "frank", Role.ADMIN)
-    email_on(client, smtp_host="")
+    email_on(app, smtp_host="")
 
     _back_up(app)
 
-    email_on(client)  # So the check below can see what was sent.
+    email_on(app)  # So the check below can see what was sent.
     assert sent(app, outbox) == []
 
 
 def test_a_failing_transport_never_affects_the_backups(
-    app: FastAPI, client: TestClient, outbox: FakeOutbox, backup_dir: Path
+    app: FastAPI, outbox: FakeOutbox, backup_dir: Path
 ) -> None:
-    email_on(client)
+    email_on(app)
     _person(app, "frank", Role.ADMIN)
     outbox.fail()
 

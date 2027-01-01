@@ -2,8 +2,7 @@
 //! and how many print jobs it takes.
 //!
 //! The next print job that starts on a marked printer is the request's. When as many of its jobs
-//! have finished as the job count says, the request is Done (`settle.rs`). The Python server does
-//! that when it hears from the printer (`print_requests/printing.py`).
+//! have finished as the job count says, the request is Done (`settle.rs`).
 //!
 //! Each finished job uses up a share of what is held (`shares.rs`). The shares are set again with
 //! the job count.

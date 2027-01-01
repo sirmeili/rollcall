@@ -1,4 +1,4 @@
-//! What answers a request: the routes that have moved to Rust, and the Python server for the rest.
+//! What answers each request: the routes, and what they use.
 
 use std::path::Path as FilePath;
 use std::sync::Arc;
@@ -7,8 +7,9 @@ use std::time::Duration;
 use axum::Router;
 use axum::extract::{Path, State};
 use axum::handler::Handler;
-use axum::middleware::{from_fn, from_fn_with_state};
-use axum::routing::{MethodRouter, any, delete, get, patch, post, put};
+use axum::middleware::from_fn;
+use axum::response::Response;
+use axum::routing::{MethodRouter, delete, get, patch, post, put};
 
 use crate::accounts::machine_tokens::{add_token, list_tokens, revoke_token};
 use crate::accounts::me::{change_password, get_me, update_me};
@@ -16,6 +17,7 @@ use crate::accounts::setup::{finish_setup, get_setup};
 use crate::accounts::sign_in::{login, logout};
 use crate::accounts::users::{add_user, list_users, update_user};
 use crate::accounts::{Setup, Throttle};
+use crate::answers::wrong_method;
 use crate::api_docs;
 use crate::app_settings::{get_group, reset_setting, save_group, test_home_assistant};
 use crate::around::around;
@@ -29,11 +31,11 @@ use crate::devices::{
     revoke_device, rotate_token, set_up_phone, unlink,
 };
 use crate::events::{list_events, undo_event};
-use crate::forward::forward;
 use crate::health::get_health;
 use crate::home_assistant::HomeAssistant;
 use crate::inventory::{get_inventory, get_product};
 use crate::mail::{MailSender, get_status, send_test_email};
+use crate::mcp::answer_agent;
 use crate::print_jobs::{list_people, list_print_jobs, set_person};
 use crate::print_requests::{
     add_hold, add_photos, change_hold, change_owner, change_priority, collection_labels,
@@ -64,7 +66,7 @@ use crate::shopping_list::{
 use crate::spools::{act_on_spool, add_spool, get_spool, list_spools, move_spools, update_spool};
 use crate::stats::get_stats;
 use crate::times::Time;
-use crate::unrouted::{forward_the_api, web_app_or_nothing};
+use crate::unrouted::web_app_or_nothing;
 use crate::web_app::WebApp;
 
 /// The Unix socket the Python server listens on.
@@ -144,12 +146,9 @@ impl App {
     }
 }
 
-/// Every route that Rust has. A request for any other route of the API goes to the Python server
-/// (`unrouted.rs`), so a route that moves is only added here.
+/// Every route. `unrouted.rs` answers any other request.
 pub fn routes(app: App) -> Router {
-    let unrouted = web_app_or_nothing
-        .layer(from_fn(around))
-        .layer(from_fn_with_state(app.clone(), forward_the_api));
+    let unrouted = web_app_or_nothing.layer(from_fn(around));
     Router::new()
         .route("/api/v1/health", read_only(get(get_health)))
         .route("/api/v1/inventory", read_only(get(get_inventory)))
@@ -275,11 +274,25 @@ pub fn routes(app: App) -> Router {
             "/api/v1/settings/home-assistant/test",
             route_without_get(post(test_home_assistant).delete(reset_setting)),
         )
-        // Not in the API's document, so it is named here until it moves.
-        .route("/mcp", any(forward))
+        .route("/mcp", mcp_route())
         .merge(api_docs::routes(&app))
         .fallback(unrouted)
         .with_state(app)
+}
+
+/// The MCP tools, for agents. A GET or a DELETE is for a session, which this server has none of: it
+/// is refused, but only to a caller who may ask.
+fn mcp_route() -> MethodRouter<App> {
+    get(answer_agent)
+        .post(answer_agent)
+        .delete(answer_agent)
+        .head(wrong_mcp_method)
+        .fallback(wrong_mcp_method)
+        .layer(from_fn(around))
+}
+
+async fn wrong_mcp_method() -> Response {
+    wrong_method("GET, POST, DELETE")
 }
 
 /// Deleting the device with this ID, on a route that has no ID in its path.
@@ -550,8 +563,8 @@ fn read_only(get: MethodRouter<App>) -> MethodRouter<App> {
     route(get)
 }
 
-/// A route of Rust's own that GET and maybe other methods have. Any other method is refused as on
-/// a path that no route has. axum would answer HEAD like GET, but the Python server doesn't.
+/// A route that GET and maybe other methods have. Any other method is refused as on
+/// a path that no route has. axum would answer HEAD like GET, but the API never has.
 fn route(methods: MethodRouter<App>) -> MethodRouter<App> {
     methods
         .head(web_app_or_nothing)
@@ -559,7 +572,7 @@ fn route(methods: MethodRouter<App>) -> MethodRouter<App> {
         .layer(from_fn(around))
 }
 
-/// A route of Rust's own that GET doesn't have. It is refused here, because axum adds its own
+/// A route that GET doesn't have. It is refused here, because axum adds its own
 /// `Allow` header to what a fallback answers.
 fn route_without_get(methods: MethodRouter<App>) -> MethodRouter<App> {
     route(methods.get(web_app_or_nothing))

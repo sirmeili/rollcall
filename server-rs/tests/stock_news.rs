@@ -105,8 +105,8 @@ async fn a_change_is_told_to_home_assistant_and_by_email() {
     );
 }
 
-/// The front door answers on its own while the Python server is down. What it saves is there for
-/// the Python server when that is back, and what must happen with the change has happened.
+/// The front door answers on its own while the Python server is down, and what must happen with a
+/// change happens.
 #[tokio::test]
 async fn a_change_is_saved_while_the_python_server_is_down() {
     let shelf = Shelf::new().await;
@@ -130,8 +130,8 @@ async fn a_change_is_saved_while_the_python_server_is_down() {
     let left = json!({"grams_left_g": 900});
     let path = format!("{SPOOLS}/1");
     done(shelf.by(&shelf.admin, Method::PATCH, &path, left).await);
-    let mcp = shelf.server.get("/mcp");
-    let without = support::answer::send(mcp).await;
+    let health = shelf.server.get("/api/v1/health");
+    let without = support::answer::send(health).await;
     assert_eq!(without.status, 502);
 
     let status = "SELECT status FROM print_request";

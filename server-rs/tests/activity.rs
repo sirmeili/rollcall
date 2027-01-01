@@ -248,7 +248,7 @@ async fn a_spool_is_likely_empty_while_open_at_0_percent_and_not_dismissed() {
     }
 }
 
-/// Resolving is the Python server's. What it changes is read at once.
+/// What resolving changes is read at once.
 #[tokio::test]
 async fn what_is_resolved_leaves_review_and_what_is_brought_back_returns() {
     let activity = Activity::new().await;

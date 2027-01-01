@@ -9,10 +9,10 @@ use super::message::Email;
 use super::sender::Last;
 use crate::answers::Failure;
 use crate::app::App;
+use crate::ask_python::get_from_python;
 use crate::callers::Admin;
-use crate::forward::get_from_python;
 
-/// Answered by the Python server's `front_door.py`, only to the front door.
+/// Answered by the Python server's `front_door.py`.
 const PYTHONS_LAST: &str = "/front-door/email";
 
 /// When an email last went well, and when one last didn't. The times are as they are shown.
@@ -36,7 +36,7 @@ pub struct Status {
     last: Shown,
 }
 
-/// The Python server still sends the notifications, so this shows the last email of either.
+/// The Python server still sends the one for a failed backup, so this shows the last email of either.
 pub async fn get_status(State(app): State<App>, _: Admin) -> Result<Json<Status>, Failure> {
     let on = app.mail.is_on().await?;
     let pythons = get_from_python(&app.python, PYTHONS_LAST).await;

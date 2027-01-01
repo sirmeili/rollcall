@@ -38,8 +38,8 @@ const INTERFACE: [&str; 15] = [
     "reread_model_files",
 ];
 
-/// This one only connects the routes with what answers them.
-const ROUTES: &str = "app.rs";
+/// These only connect the routes and the MCP tools with what answers them.
+const CONNECTIONS: [&str; 2] = ["app.rs", "mcp/requests.rs"];
 
 const TABLES: [&str; 12] = [
     "print_request",
@@ -107,7 +107,7 @@ fn tables_used(code: &str) -> BTreeSet<String> {
 #[test]
 fn the_rest_of_the_server_uses_only_the_interface() {
     for (file, code) in files_outside() {
-        if file == ROUTES {
+        if CONNECTIONS.contains(&file.as_str()) {
             continue;
         }
         for name in names_used(&code) {
@@ -133,7 +133,7 @@ fn the_interface_is_used() {
     let files = files_outside();
     let used: BTreeSet<String> = files
         .iter()
-        .filter(|(file, _)| file != ROUTES)
+        .filter(|(file, _)| !CONNECTIONS.contains(&file.as_str()))
         .flat_map(|(_, code)| names_used(code))
         .collect();
     assert_eq!(used, INTERFACE.map(str::to_owned).into());

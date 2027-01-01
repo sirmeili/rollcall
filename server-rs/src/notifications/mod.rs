@@ -10,7 +10,7 @@
 //! `Notification`, like the one in `suggestion.rs`. Those about print requests are in
 //! `print_requests/notices.rs`.
 //!
-//! The kinds that aren't here yet are still sent by the Python server (`notifications/`).
+//! The Python server still sends the one for a failed backup (`notifications/`).
 
 mod email;
 mod phone;

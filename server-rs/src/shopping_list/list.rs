@@ -92,17 +92,22 @@ pub async fn get_shopping_list(
     Viewer { caller, .. }: Viewer,
     State(app): State<App>,
 ) -> Result<Json<ShoppingList>, Failure> {
-    let store = saved_store_address(&app).await?;
+    read_list(&app, &caller).await.map(Json)
+}
+
+/// For the route and the MCP tool.
+pub async fn read_list(app: &App, caller: &Caller) -> Result<ShoppingList, Failure> {
+    let store = saved_store_address(app).await?;
     let mut database = app.database.connections().begin().await?;
-    let found = Items::read(&mut database, &caller).await?;
+    let found = Items::read(&mut database, caller).await?;
     if found.over.is_empty() {
-        return found.list(&mut database, store).await.map(Json);
+        return found.list(&mut database, store).await;
     }
     drop(database);
     // A dismissal is over, which must be stored. What was read may have changed since, so it is
     // read again.
     let database = app.database.write().await?;
-    answer(database, &caller, store).await
+    answer(database, caller, store).await
 }
 
 /// The list after a change, which this commits.
@@ -110,7 +115,7 @@ pub async fn answer(
     mut database: Transaction<'static, Sqlite>,
     caller: &Caller,
     store_address: String,
-) -> Result<Json<ShoppingList>, Failure> {
+) -> Result<ShoppingList, Failure> {
     let found = Items::read(&mut database, caller).await?;
     let over = json!(found.over).to_string();
     sqlx::query!(
@@ -122,7 +127,7 @@ pub async fn answer(
     .await?;
     let list = found.list(&mut database, store_address).await?;
     database.commit().await?;
-    Ok(Json(list))
+    Ok(list)
 }
 
 impl Items {

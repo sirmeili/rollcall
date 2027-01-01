@@ -1,0 +1,89 @@
+---
+source: tests/mcp_requests.rs
+expression: checked
+---
+[
+  {
+    "id": 1,
+    "title": "Not weighed",
+    "status": "submitted",
+    "choices": [
+      {
+        "id": 1,
+        "name": "Black PLA Basic",
+        "product_id": 1,
+        "catalog_color": null,
+        "wanted_g": null,
+        "held_g": 0,
+        "short_g": null,
+        "covered": null,
+        "available_g": null
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "title": "Covered",
+    "status": "queued",
+    "choices": [
+      {
+        "id": 2,
+        "name": "Black PLA Basic",
+        "product_id": 1,
+        "catalog_color": null,
+        "wanted_g": 200,
+        "held_g": 200,
+        "short_g": 0,
+        "covered": true,
+        "available_g": null
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "title": "Covered",
+    "status": "queued",
+    "choices": [
+      {
+        "id": 2,
+        "name": "Black PLA Basic",
+        "product_id": 1,
+        "catalog_color": null,
+        "wanted_g": 200,
+        "held_g": 50,
+        "short_g": 150,
+        "covered": false,
+        "available_g": 1250
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "title": "Short",
+    "status": "waiting_on_filament",
+    "choices": [
+      {
+        "id": 3,
+        "name": "Black PLA Basic",
+        "product_id": null,
+        "catalog_color": "black",
+        "wanted_g": 2000,
+        "held_g": 1250,
+        "short_g": 750,
+        "covered": false,
+        "available_g": 0
+      },
+      {
+        "id": 4,
+        "name": "Jade White PLA Basic",
+        "product_id": null,
+        "catalog_color": "jade",
+        "wanted_g": 10,
+        "held_g": 0,
+        "short_g": 10,
+        "covered": false,
+        "available_g": 0
+      }
+    ]
+  }
+]

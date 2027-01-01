@@ -34,12 +34,12 @@ Each spool carries two tags with different UIDs but the same tray UID. The tray 
 | --- | --- | --- |
 | Scanner | Reads tags, derives keys and posts raw tag data; shows the spool and takes the action | ESP32 "Cheap Yellow Display", PN532 reader, three soft-key buttons; PlatformIO, Arduino, LVGL |
 | Phone scanner | An Android phone as a scanner (on phones whose NFC supports MIFARE Classic), plus the full web app; set up by signing in (or paired by a QR code from the Devices page); in Android's share sheet, a link or a 3MF or STL file shared from another app opens a new print request with it, and a link can open the shopping list's Add form for filament instead | Capacitor around the web app, with a Kotlin NFC plugin |
-| Server | Everything that hasn't moved to the front door yet: the MCP endpoint and some notifications | Python 3.12, FastAPI, SQLAlchemy, SQLite |
-| Front door | Listens on the server's port, decodes tags, stores every change as an immutable event and derives spool state, serves the web app and the API docs, answers health, scans, changes to spools and products, the stock, Activity, Review and Stats pages, the catalog with its sync, the shopping list, print requests, sign-in, users, machine tokens, scanners, phones, settings and the test email, runs the printer link and answers the printer routes, publishes to Home Assistant, looks at the stock every 5 seconds to tell of low stock, keeps the database's tables up to date, runs the Python server as its child process and forwards every other API request to it, while the server moves to Rust one part at a time ([ADR 0033](docs/adr/0033-the-server-moves-to-rust.md)) | Rust, axum, tokio, sqlx |
+| Server | What hasn't moved to the front door yet: the nightly backups, and telling Admins when one fails | Python 3.12, FastAPI, SQLAlchemy, SQLite |
+| Front door | Listens on the server's port, decodes tags, stores every change as an immutable event and derives spool state, serves the web app and the API docs, answers health, scans, changes to spools and products, the stock, Activity, Review and Stats pages, the catalog with its sync, the shopping list, print requests, sign-in, users, machine tokens, scanners, phones, settings and the test email, runs the printer link and answers the printer routes, publishes to Home Assistant, looks at the stock every 5 seconds to tell of low stock, answers the MCP endpoint, keeps the database's tables up to date, and runs the Python server as its child process, while the server moves to Rust one part at a time ([ADR 0033](docs/adr/0033-the-server-moves-to-rust.md)) | Rust, axum, tokio, sqlx |
 | Web UI | Check stock, fix mistakes and manage products, devices and users | SvelteKit (TypeScript), built to static files served by the server |
 | Printer link | Reads AMS trays and print jobs read-only to detect opened spools, track remaining % and record each print the printer runs | Local MQTT from the P1S |
 | Home Assistant | Inventory and low-stock entities, plus events for automations | MQTT discovery, REST API |
-| MCP server | Lets agents such as Claude Code look up stock and printer status at `/mcp` with a machine token, offered the tools its role may use over REST | Official MCP Python SDK, Streamable HTTP, in the server |
+| MCP server | Lets agents such as Claude Code look up stock and printer status at `/mcp` with a machine token, offered the tools its role may use over REST | Official MCP Rust SDK, Streamable HTTP, in the front door |
 | Scan simulator | Replays saved tag dumps so the server can be tested without hardware | Rust |
 | Screen simulator | Runs the real scanner screens on a PC, with the keyboard as buttons | LVGL |
 | Fake printer | Replays AMS report messages, or a captured print, over TLS so the printer link can be tested without a printer | MQTT |
@@ -81,8 +81,8 @@ docs/agents/                  Issue tracker, triage labels, domain docs, mutatio
 docs/archive/                 The retired v1 specification, kept as background reading
 hardware/BOM.md               Bill of materials for one scanner
 hardware/enclosure/           3D model of the scanner case
-server/                       FastAPI server: the parts that haven't moved to Rust, with the MCP server
-server-rs/                    The Rust front door, the parts of the server that have moved to Rust, and the scan simulator
+server/                       FastAPI server: the nightly backups, which haven't moved to Rust yet
+server-rs/                    The Rust front door, which answers every request, and the command-line tools
 web/                          SvelteKit web app (TypeScript), built to static files the server serves
 android/                      Android phone app: Capacitor around the web app, Kotlin NFC plugin; android/emulator-tests/ holds the emulator tests the Release workflow runs
 scripts/                      The repository's own scripts, such as checklist_scope.py, which prints a release candidate's checklist scope

@@ -11,8 +11,8 @@ use crate::answers::Failure;
 use crate::app::App;
 use crate::callers::{check_write_header, end_session, start_session};
 use crate::client;
+use crate::connections::Peer;
 use crate::fields::text;
-use crate::forward::Peer;
 use crate::passwords::{hash_password, is_outdated, is_password};
 use crate::sent::{Anyone, Sent};
 

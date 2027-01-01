@@ -1,5 +1,6 @@
-//! RollCall's front door: the process that listens on the server's port, answers the routes that
-//! have moved to Rust, and runs the Python server as its child for the rest (ADR-0033, ADR-0034).
+//! RollCall's front door: the process that listens on the server's port and answers every request.
+//! It runs the Python server as its child, which still makes the nightly backups (ADR-0033,
+//! ADR-0034).
 //!
 //! A request goes from `connections.rs` to `app.rs`, which has every route. README.md says which
 //! file does what.
@@ -10,6 +11,7 @@ mod api_docs;
 pub mod app;
 mod app_settings;
 mod around;
+mod ask_python;
 mod backoff;
 pub mod backups;
 mod body;
@@ -26,7 +28,6 @@ pub mod decoder;
 mod devices;
 mod events;
 mod fields;
-mod forward;
 mod hash;
 mod headers;
 mod health;
@@ -36,6 +37,7 @@ mod inventory;
 mod json;
 mod made_by;
 pub mod mail;
+mod mcp;
 pub mod mqtt;
 mod networks;
 mod notifications;
@@ -79,5 +81,5 @@ pub mod variables;
 mod version;
 pub mod web_app;
 
-pub use forward::Peer;
+pub use connections::Peer;
 pub use print_requests::{Reread, reread_model_files};

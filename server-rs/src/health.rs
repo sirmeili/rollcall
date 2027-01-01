@@ -10,10 +10,10 @@ use tokio::time::timeout;
 
 use crate::answers::Failure;
 use crate::app::App;
-use crate::forward::get_from_python;
+use crate::ask_python::get_from_python;
 use crate::home_assistant::Status;
 
-/// Answered by the Python server's `front_door.py`, only to the front door.
+/// Answered by the Python server's `front_door.py`.
 const ALIVE: &str = "/front-door/alive";
 /// Less than the 4 seconds the container's health check waits (Dockerfile).
 const PATIENCE: Duration = Duration::from_secs(3);
@@ -25,7 +25,7 @@ pub struct Health {
     home_assistant: Status,
 }
 
-/// Most routes still need the Python server, so without it RollCall is unhealthy.
+/// The nightly backups need the Python server, so without it RollCall is unhealthy.
 pub async fn get_health(State(app): State<App>) -> Result<Json<Health>, Failure> {
     let answer = timeout(PATIENCE, get_from_python(&app.python, ALIVE)).await;
     let alive = answer

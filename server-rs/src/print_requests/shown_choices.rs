@@ -22,11 +22,11 @@ use crate::shopping_list::{Items, Stage};
 
 #[derive(Serialize)]
 pub struct Shown {
-    id: i64,
+    pub id: i64,
     kind: &'static str,
     note: String,
     #[serde(flatten)]
-    filament: Filament,
+    pub filament: Filament,
     model_filament: Option<i64>,
     /// What approving it starts with: the model file's grams, for all the copies. Left out for
     /// anyone but an Admin.
@@ -34,27 +34,27 @@ pub struct Shown {
     suggested_grams: Option<Option<i64>>,
     /// Whether all of it is held. None: the request holds nothing now.
     held: Option<bool>,
-    grams: Option<i64>,
+    pub grams: Option<i64>,
     /// How much of it isn't held yet.
-    short_g: Option<i64>,
-    holds: Option<Vec<Held>>,
+    pub short_g: Option<i64>,
+    pub holds: Option<Vec<Held>>,
     /// What isn't held of its product.
-    available_g: Option<i64>,
+    pub available_g: Option<i64>,
     /// Its product on the shopping list, while it is short.
     shopping: Option<Stage>,
 }
 
 #[derive(Default, Serialize)]
-struct Filament {
-    name: String,
+pub struct Filament {
+    pub name: String,
     hexes: Vec<String>,
     material: Option<String>,
     /// A product, and its spools in stock.
-    product_id: Option<i64>,
+    pub product_id: Option<i64>,
     sealed: Option<i64>,
     open: Option<i64>,
     /// Or a color of the catalog.
-    catalog_color: Option<String>,
+    pub catalog_color: Option<String>,
     color_name: Option<String>,
     line: Option<String>,
     bambu_code: Option<String>,

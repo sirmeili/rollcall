@@ -2,6 +2,8 @@
 
 mod support;
 
+use std::collections::BTreeSet;
+
 use reqwest::Method;
 use serde_json::Value;
 use support::answer::send;
@@ -25,6 +27,35 @@ fn described() -> Vec<(String, Vec<String>)> {
         .iter()
         .map(|(path, operations)| (path.clone(), methods(operations)))
         .collect()
+}
+
+/// Every `$ref` in a part of the document.
+fn references(part: &Value) -> BTreeSet<String> {
+    match part {
+        Value::Object(fields) => {
+            let own = fields
+                .get("$ref")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+            own.into_iter()
+                .chain(fields.values().flat_map(references))
+                .collect()
+        }
+        Value::Array(items) => items.iter().flat_map(references).collect(),
+        _ => BTreeSet::new(),
+    }
+}
+
+#[test]
+fn every_schema_the_document_names_is_there_and_named() {
+    let document: Value = serde_json::from_str(DOCUMENT).unwrap();
+    let schemas = document["components"]["schemas"].as_object().unwrap();
+    let schemas = schemas.keys();
+    let schemas: BTreeSet<_> = schemas
+        .map(|name| format!("#/components/schemas/{name}"))
+        .collect();
+
+    assert_eq!(references(&document), schemas);
 }
 
 #[tokio::test]
@@ -111,8 +142,6 @@ async fn from_outside_the_lan_there_are_no_docs() {
     }
 }
 
-/// Whichever process has the route. The front door sends on what the document describes, so a
-/// route that is in neither process fails here.
 #[tokio::test]
 async fn every_route_in_the_document_is_answered() {
     let server = Server::start();

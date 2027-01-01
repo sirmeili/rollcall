@@ -3,13 +3,7 @@ from contextlib import ExitStack, asynccontextmanager
 from functools import partial
 
 from fastapi import FastAPI
-from fastapi.exceptions import RequestValidationError
 
-from rollcall.api import requests
-from rollcall.api.errors import validation_error
-from rollcall.api.limits import BodySizeLimitMiddleware
-from rollcall.api.security import SecurityHeadersMiddleware
-from rollcall.api.session_renewal import SessionRenewalMiddleware
 from rollcall.app_settings.crypto import SecretBox, load_key
 from rollcall.app_settings.offline import database_file
 from rollcall.app_settings.store import SettingsStore
@@ -20,20 +14,14 @@ from rollcall.mail.sender import MailSender
 from rollcall.mail.settings import smtp_server
 from rollcall.mail.smtp import SmtpSender
 from rollcall.mail.transport import MailTransport
-from rollcall.mcp_server.endpoint import MCP_PATH, McpEndpoint
 from rollcall.notifications.backup import backup_failed_sender
 from rollcall.notifications.notifier import Notifier
-from rollcall.print_requests import filament_retry, needs
-from rollcall.print_requests.files import ModelFiles, files_dir
-from rollcall.print_requests.interface import Clock, Parts
-from rollcall.print_requests.refused import Refused
 from rollcall.push.fcm import FCM_URL
 from rollcall.push.firebase import firebase
 from rollcall.push.keys import vapid_keys
 from rollcall.push.sender import PushSender
 from rollcall.push.transport import TOKEN_URL, HttpPushTransport, PushTransport
 from rollcall.services.backup import BackupScheduler
-from rollcall.services.stock_changes import on_change
 
 
 def _backups(
@@ -54,7 +42,9 @@ def create_app(
     mail_transport: MailTransport | None = None,
     push_transport: PushTransport | None = None,
 ) -> FastAPI:
-    """The server. `mail_transport` replaces the SMTP sender for emails and
+    """The nightly backups, and telling Admins when one fails. Every request is answered by the
+    Rust front door (`server-rs/`), and only it asks this app anything (`front_door.py`).
+    `mail_transport` replaces the SMTP sender for emails and
     `push_transport` the push services for phone notifications, in tests."""
     settings = settings or Settings()
     mail_transport = mail_transport or SmtpSender()
@@ -66,14 +56,10 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         check_schema(settings.database_url)
         engine = create_db_engine(settings.database_url)
-        # Whatever has started is stopped, and the hooks unwired, in reverse, when the app
-        # stops or fails to start: else the sessions' listeners keep the app in memory.
+        # Whatever has started is stopped, in reverse, when the app stops or fails to start.
         with ExitStack() as stack:
             stack.callback(engine.dispose)
             app.state.session_factory = create_session_factory(engine)
-            # Waiting print requests take filament as soon as stock changes (ADR-0020). The
-            # printer link, with the moves its print jobs make, is the Rust front door's.
-            stack.callback(on_change(app.state.session_factory, filament_retry.retry))
             box = SecretBox(load_key(settings.settings_key, settings.database_url))
             app.state.secret_box = box
             store = SettingsStore(settings, app.state.session_factory, box)
@@ -96,35 +82,13 @@ def create_app(
             # Where emails link to: PUBLIC_URL, read when each is built.
             notifier = Notifier(mail, push_sender, partial(store.text, "public_url"))
             app.state.notifier = notifier
-            # Each HTTP request's PrintRequests is made with these (ADR-0023).
-            app.state.print_requests = Parts(
-                notifier=notifier,
-                model_files=app.state.model_files,
-                settings=store,
-                clock=Clock(store.time_zone),
-            )
             backup_failed = backup_failed_sender(app.state.session_factory, notifier)
             backups = _backups(settings, store, backup_failed)
             app.state.backups = backups
             if backups is not None:
                 stack.callback(backups.stop)
-            async with app.state.mcp.running():
-                yield
+            yield
 
-    # The front door serves the API docs, for the routes in both processes.
     app = FastAPI(title="RollCall", lifespan=lifespan, openapi_url=None)
     app.state.settings = settings
-    app.state.model_files = ModelFiles(files_dir(settings.database_url))
-    app.state.request_needs_reader = needs.request_needs
-    app.add_exception_handler(RequestValidationError, validation_error)
-    app.add_exception_handler(Refused, requests.refused)
-    app.add_middleware(BodySizeLimitMiddleware)
-    app.add_middleware(SessionRenewalMiddleware)
-    # Added last, so it runs first: headers go on every response, including a 413.
-    app.add_middleware(SecurityHeadersMiddleware)
-    # For agents with a machine token, always on (ADR-0027).
-    app.state.mcp = McpEndpoint()
-    app.add_route(
-        MCP_PATH, app.state.mcp, methods=["GET", "POST", "DELETE"], include_in_schema=False
-    )
     return app

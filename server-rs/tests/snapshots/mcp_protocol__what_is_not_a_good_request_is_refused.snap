@@ -1,0 +1,15 @@
+---
+source: tests/mcp_protocol.rs
+expression: said
+---
+PUT: 405 null
+DELETE, to end a session: 405 null
+no Content-Type: 415 null
+text: 415 null
+not JSON: 400 -32700
+JSON that is no message: 400 -32600
+several messages: 400 -32600
+an unknown method: 200 -32601
+a method that the server doesn't have: 200 -32601
+a call of nothing: 200 -32602
+an unknown version: 400 null

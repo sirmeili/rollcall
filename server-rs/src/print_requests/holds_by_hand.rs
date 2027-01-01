@@ -3,13 +3,14 @@
 //! The request takes no more by itself then, or the change would be undone at once. If it holds
 //! all it needs, it is queued. Other requests can take what it let go of.
 
+use axum::Json;
 use axum::extract::{RawQuery, State};
 use axum::http::Uri;
 
 use super::FILAMENT_CHOICE;
 use super::access::may_change_holds;
 use super::choices::{self, Choice};
-use super::detail::{Answer, answer};
+use super::detail::{Answer, Detail, answer};
 use super::gates::{ChangesHolds, forbidden};
 use super::history::{self, Entry, Kind, Who};
 use super::moves::{GRAMS, GRAMS_RANGE, hold_again};
@@ -49,7 +50,7 @@ pub async fn set_grams(
     let grams = fields.required("grams", number);
     let (id, choice_id, seen, grams) = fields.finish(|| Some((id?, choice_id?, seen?, grams?)))?;
 
-    let mut changing = Changing::start(app, caller, id, seen).await?;
+    let mut changing = Changing::start(&app, &caller, id, seen).await?;
     let choice = changing.choice(choice_id).await?;
     check_grams(grams)?;
     let change = &mut changing.change;
@@ -76,10 +77,14 @@ pub async fn add_hold(
     let (id, choice_id, seen, spool, grams) =
         fields.finish(|| Some((id?, choice_id?, seen?, spool?, grams?)))?;
 
-    let mut changing = Changing::start(app, caller, id, seen).await?;
-    let choice = changing.choice(choice_id).await?;
-    changing.hold(choice.id, spool, grams).await?;
-    changing.finish(false).await
+    let change = HoldChange::Add {
+        choice: choice_id,
+        spool,
+        grams,
+    };
+    change_holds(&app, &caller, id, seen, change)
+        .await
+        .map(Json)
 }
 
 /// `PUT /api/v1/requests/{id}/holds/{hold}`: hold something else instead.
@@ -99,10 +104,10 @@ pub async fn change_hold(
     let (id, hold, seen, spool, grams) =
         fields.finish(|| Some((id?, hold?, seen?, spool?, grams?)))?;
 
-    let mut changing = Changing::start(app, caller, id, seen).await?;
-    let choice = changing.release(hold).await?;
-    changing.hold(choice, spool, grams).await?;
-    changing.finish(true).await
+    let change = HoldChange::Replace { hold, spool, grams };
+    change_holds(&app, &caller, id, seen, change)
+        .await
+        .map(Json)
 }
 
 /// `DELETE /api/v1/requests/{id}/holds/{hold}`
@@ -118,27 +123,85 @@ pub async fn remove_hold(
     let seen = query.required_choice("from_status");
     let (id, hold, seen) = query.finish(|| Some((id?, hold?, seen?)))?;
 
-    let mut changing = Changing::start(app, caller, id, seen).await?;
-    changing.release(hold).await?;
-    changing.finish(true).await
+    let change = HoldChange::Remove { hold };
+    change_holds(&app, &caller, id, seen, change)
+        .await
+        .map(Json)
+}
+
+/// A change of one hold.
+pub enum HoldChange {
+    /// Hold grams of a spool for one of the request's filaments.
+    Add {
+        choice: i64,
+        spool: i64,
+        grams: i64,
+    },
+    /// Hold something else instead.
+    Replace {
+        hold: i64,
+        spool: i64,
+        grams: i64,
+    },
+    Remove {
+        hold: i64,
+    },
+}
+
+/// For the routes and the MCP tools. `seen` is the status that the caller saw the request in.
+pub async fn change_holds(
+    app: &App,
+    caller: &Caller,
+    request: i64,
+    seen: Status,
+    change: HoldChange,
+) -> Result<Detail, Failure> {
+    let mut changing = Changing::start(app, caller, request, seen).await?;
+    let released = match change {
+        HoldChange::Add {
+            choice,
+            spool,
+            grams,
+        } => {
+            let choice = changing.choice(choice).await?;
+            changing.hold(choice.id, spool, grams).await?;
+            false
+        }
+        HoldChange::Replace { hold, spool, grams } => {
+            let choice = changing.release(hold).await?;
+            changing.hold(choice, spool, grams).await?;
+            true
+        }
+        HoldChange::Remove { hold } => {
+            changing.release(hold).await?;
+            true
+        }
+    };
+    let Json(shown) = changing.finish(released).await?;
+    Ok(shown)
 }
 
 /// A change of what one request holds.
-struct Changing {
-    app: App,
-    caller: Caller,
+struct Changing<'a> {
+    app: &'a App,
+    caller: &'a Caller,
     settings: CatalogSettings,
     change: Change,
     request: i64,
 }
 
-impl Changing {
+impl<'a> Changing<'a> {
     /// Check that its holds can be changed now, and by this caller. `seen` is the status they saw
     /// the request in.
-    async fn start(app: App, caller: Caller, request: i64, seen: Status) -> Result<Self, Failure> {
-        let settings = CatalogSettings::read(&app).await?;
-        let mut change = Change::start(&app).await?;
-        let request = PrintRequest::find(&mut change, &caller, request).await?;
+    async fn start(
+        app: &'a App,
+        caller: &'a Caller,
+        request: i64,
+        seen: Status,
+    ) -> Result<Self, Failure> {
+        let settings = CatalogSettings::read(app).await?;
+        let mut change = Change::start(app).await?;
+        let request = PrintRequest::find(&mut change, caller, request).await?;
         check_seen(&request, seen)?;
         if !request.status.holds_filament() {
             return Err(forbidden(
@@ -146,7 +209,7 @@ impl Changing {
                  Queued.",
             ));
         }
-        if !may_change_holds(&caller, request.status) {
+        if !may_change_holds(caller, request.status) {
             return Err(forbidden(
                 "Editors change holds only while a request is Waiting on Filament or Queued.",
             ));
@@ -205,7 +268,7 @@ impl Changing {
     /// `released` is whether there may be something for other requests now.
     async fn finish(mut self, released: bool) -> Answer {
         let change = &mut self.change;
-        let (id, now, who) = (self.request, change.now, Who::of(&self.caller));
+        let (id, now, who) = (self.request, change.now, Who::of(self.caller));
         history::add(change, id, Kind::HoldsChanged, who, now, Entry::default()).await?;
         touch(change, id, now).await?;
         reaction::check(change, id, now).await?;
@@ -213,7 +276,7 @@ impl Changing {
             reaction::holds_changed_by_hand(change, id, now).await?;
         }
         let database = self.change.finish().await?;
-        answer(database, &self.app, self.settings, &self.caller, id).await
+        answer(database, self.app, self.settings, self.caller, id).await
     }
 }
 

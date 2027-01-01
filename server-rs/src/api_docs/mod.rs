@@ -1,9 +1,8 @@
 //! `/openapi.json`, which describes the API, and the pages that show it: `/docs`, `/redoc` and
 //! the page `/docs` signs in with. Only clients on the LAN get them (ADR-0006).
 //!
-//! The document is the file `openapi.json`, for the routes in both processes. A route that moves
-//! to Rust changes nothing in it. A change to the API is made there by hand, as FastAPI
-//! writes it for the routes Python still has (server/tests/test_api_docs.py compares them).
+//! The document is the file `openapi.json`. A change to the API is made there by hand, as FastAPI
+//! wrote the rest of it.
 
 mod described;
 
@@ -15,14 +14,16 @@ use axum::http::header::{CONTENT_SECURITY_POLICY, CONTENT_TYPE};
 use axum::middleware::{Next, from_fn, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
+use serde::Deserialize;
+use serde_json::{Map, Value};
 
 use crate::answers::{Failure, wrong_method};
 use crate::app::App;
 use crate::around::{add_headers, around};
 use crate::client::is_on_lan;
-use crate::forward::Peer;
+use crate::connections::Peer;
 
-pub use described::{first_method, is_described};
+pub use described::first_method;
 
 const DOCUMENT: &str = include_str!("openapi.json");
 const HTML: &str = "text/html; charset=utf-8";
@@ -59,6 +60,20 @@ pub fn routes(app: &App) -> Router<App> {
         )
         .route_layer(from_fn(around))
         .route_layer(from_fn_with_state(app.clone(), only_on_the_lan))
+}
+
+/// What the document calls its schemas: the models that the routes take and give.
+pub fn models() -> Result<Map<String, Value>, serde_json::Error> {
+    #[derive(Deserialize)]
+    struct Document {
+        components: Components,
+    }
+    #[derive(Deserialize)]
+    struct Components {
+        schemas: Map<String, Value>,
+    }
+    let document: Document = serde_json::from_str(DOCUMENT)?;
+    Ok(document.components.schemas)
 }
 
 fn page(content_type: &'static str, text: impl IntoResponse) -> Response {

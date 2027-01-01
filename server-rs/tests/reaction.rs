@@ -443,6 +443,38 @@ async fn an_over_held_spool_s_grams_go_to_the_first_in_order() {
     assert_snapshot!(state(&shelf).await);
 }
 
+/// Each spool is shared on its own: the first in order is covered by both of its spools, and the
+/// later has only what the first left.
+#[tokio::test]
+async fn each_over_held_spool_is_shared_on_its_own() {
+    let requests = [
+        request(1, "waiting_on_filament", "700"),
+        request(2, "waiting_on_filament", "600"),
+    ];
+    let shelf = with_requests(&[]).await;
+    shelf.spool_added(1).await;
+    shelf
+        .server
+        .sql("UPDATE spool SET grams_left_g = 500 WHERE id = 2")
+        .await;
+    add(&shelf, &requests).await;
+    for (choice, spool, grams) in [(10, 1, 500), (10, 2, 200), (20, 1, 300), (20, 2, 300)] {
+        hold(&shelf, choice, spool, grams).await;
+    }
+
+    let body = json!({"grams_left_g": 600});
+    let path = format!("{SPOOLS}/1");
+    done(shelf.by(&shelf.admin, Method::PATCH, &path, body).await);
+
+    assert!(
+        state(&shelf)
+            .await
+            .starts_with("1 queued, 2 waiting_on_filament;"),
+        "{}",
+        state(&shelf).await
+    );
+}
+
 /// The answer to a scan doesn't say it, and is the same when it is sent again.
 #[tokio::test]
 async fn a_scan_sent_again_does_not_set_it_off_again() {

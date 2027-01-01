@@ -224,7 +224,7 @@ async fn a_1_4_0_database_is_taken_over_with_every_value_as_it_was() {
 }
 
 #[tokio::test]
-async fn both_servers_read_a_1_4_0_database() {
+async fn a_1_4_0_database_is_read() {
     let folder = folder_with("filled.db", DATABASE).await;
     let database = folder.path().join(DATABASE);
     let push_key = rows(&database).await.remove("vapid_key");
@@ -250,7 +250,6 @@ async fn both_servers_read_a_1_4_0_database() {
     )
     .await;
 
-    // In Rust.
     let spools = spools.json();
     assert_eq!(spools["total"], 2, "{spools}");
     let mut spools = spools["items"].as_array().unwrap().clone();

@@ -9,9 +9,6 @@
 //!   more, or else waits for filament.
 //!
 //! These moves are automatic, and nobody is told about them.
-//!
-//! The Python server has the same in `print_requests/filament_retry.py`, for the changes that its
-//! MCP tools make. A change to one is made in both.
 
 use std::collections::HashMap;
 

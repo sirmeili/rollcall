@@ -16,10 +16,8 @@ from rollcall.main import create_app
 def test_startup_opens_sessions_on_the_database(db_url: str) -> None:
     app = create_app(Settings(database_url=db_url, _env_file=None))
 
-    with TestClient(app) as client:
-        assert client.get("/mcp").status_code == 401
-        with app.state.session_factory() as session:
-            assert "spool" in inspect(session.get_bind()).get_table_names()
+    with TestClient(app), app.state.session_factory() as session:
+        assert "spool" in inspect(session.get_bind()).get_table_names()
 
 
 @pytest.mark.parametrize("old_name", [False, True], ids=["no database", "only filament.db"])

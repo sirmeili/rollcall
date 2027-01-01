@@ -1,0 +1,18 @@
+---
+source: tests/mcp_tools.rs
+expression: stock
+---
+{}
+[{"type": "missing", "loc": ["query"], "msg": "Field required"}]
+
+{"query":""}
+[{"type": "string_too_short", "loc": ["query"], "msg": "String should have at least 1 character"}]
+
+{"query":"rcm_secretrcm_secretrcm_secretrcm_secretrcm_secretrcm_secretrcm_secretrcm_secretrcm_secretrcm_secretrcm_secretrcm_secretrcm_secretrcm_secretrcm_secretrcm_secretrcm_secretrcm_secretrcm_secretrcm_secret"}
+[{"type": "string_too_long", "loc": ["query"], "msg": "String should have at most 100 characters"}]
+
+{"query":5}
+[{"type": "string_type", "loc": ["query"], "msg": "Input should be a valid string"}]
+
+{"query":null}
+[{"type": "string_type", "loc": ["query"], "msg": "Input should be a valid string"}]
