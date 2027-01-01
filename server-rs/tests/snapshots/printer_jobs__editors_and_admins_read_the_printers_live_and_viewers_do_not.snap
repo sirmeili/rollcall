@@ -1,0 +1,13 @@
+---
+source: tests/printer_jobs.rs
+expression: seen
+---
+[
+  "viewer /api/v1/printers/current-jobs: 403",
+  "viewer /api/v1/printers/status: 403",
+  "editor /api/v1/printers/current-jobs: 200",
+  "editor /api/v1/printers/status: 200",
+  "admin /api/v1/printers/current-jobs: 200",
+  "admin /api/v1/printers/status: 200",
+  "viewer: {\"detail\":\"requires the editor role\"}"
+]

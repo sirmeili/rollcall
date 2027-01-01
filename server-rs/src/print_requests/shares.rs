@@ -6,9 +6,6 @@
 //!
 //! What a job took is remembered. It is given back when the job is unlinked, or turns out not to
 //! have finished.
-//!
-//! The Python server has the same in `print_requests/shares.py`, for the jobs that the printers
-//! report. A change to one is made in both.
 
 use std::collections::HashMap;
 

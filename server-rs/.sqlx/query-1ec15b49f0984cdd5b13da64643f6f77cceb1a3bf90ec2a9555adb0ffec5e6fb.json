@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE print_job SET ended_at = ?, result = ?, progress_pct = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "1ec15b49f0984cdd5b13da64643f6f77cceb1a3bf90ec2a9555adb0ffec5e6fb"
+}

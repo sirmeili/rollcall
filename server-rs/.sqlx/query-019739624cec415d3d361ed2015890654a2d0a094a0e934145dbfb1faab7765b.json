@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT spool_id, remaining_pct FROM printer_slot\n         WHERE printer_id = ? AND ams_index = ? AND tray_index = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "spool_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "spool_id"
+          }
+        }
+      },
+      {
+        "name": "remaining_pct",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "remaining_pct"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "019739624cec415d3d361ed2015890654a2d0a094a0e934145dbfb1faab7765b"
+}

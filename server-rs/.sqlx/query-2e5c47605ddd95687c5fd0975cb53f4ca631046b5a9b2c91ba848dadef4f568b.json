@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO printer_slot (printer_id, ams_index, tray_index, tray_uuid, spool_id,\n                                           filament_type, color_rgba, remaining_pct, updated_at)\n                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": []
+  },
+  "hash": "2e5c47605ddd95687c5fd0975cb53f4ca631046b5a9b2c91ba848dadef4f568b"
+}

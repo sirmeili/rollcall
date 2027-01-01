@@ -11,7 +11,7 @@
 //! These moves are automatic, and nobody is told about them.
 //!
 //! The Python server has the same in `print_requests/filament_retry.py`, for the changes that its
-//! routes and the printers make. A change to one is made in both.
+//! MCP tools make. A change to one is made in both.
 
 use std::collections::HashMap;
 

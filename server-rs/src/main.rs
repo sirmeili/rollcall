@@ -15,6 +15,7 @@ use rollcall::database::Database;
 use rollcall::home_assistant::HomeAssistant;
 use rollcall::options::Options;
 use rollcall::poll::DatabasePoll;
+use rollcall::printer::PrinterLinks;
 use rollcall::python_server::PythonServer;
 use rollcall::schema::migrate;
 use rollcall::settings::Settings;
@@ -91,6 +92,8 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
     let catalog = CatalogSchedule::start(&app);
     HomeAssistant::start(&app).await;
     let home_assistant = app.home_assistant.clone();
+    PrinterLinks::start(&app).await;
+    let printers = app.printers.clone();
     // Always, whether or not Home Assistant is set up (ADR-0009).
     let poll = DatabasePoll::new(&app).start();
     tokio::select! {
@@ -113,7 +116,8 @@ async fn run(options: Options) -> Result<ExitCode, Box<dyn Error>> {
         python.stop(STOP_PYTHON),
         mail.stop(),
         push.stop(),
-        home_assistant.stop()
+        home_assistant.stop(),
+        printers.stop()
     );
     // Last, once nothing else uses the database.
     database.close().await;

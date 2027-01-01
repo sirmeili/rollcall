@@ -1,0 +1,28 @@
+---
+source: tests/printers.rs
+expression: "[(saved.status, saved.json()), (without.status, without.json()),\n(missing.status, missing.json()),]"
+---
+[
+  [
+    200,
+    {
+      "result": "ok"
+    }
+  ],
+  [
+    422,
+    {
+      "detail": {
+        "problems": {
+          "access_code": "enter the access code"
+        }
+      }
+    }
+  ],
+  [
+    404,
+    {
+      "detail": "no such printer"
+    }
+  ]
+]

@@ -24,7 +24,7 @@ const ACCOUNT: &str = "/api/v1/auth/me";
 const ADMIN_TOKEN: &str = "an-admin-token";
 
 /// Every route that is for Admins only.
-const FOR_ADMINS: [(Method, &str); 21] = [
+const FOR_ADMINS: [(Method, &str); 27] = [
     (Method::GET, USERS),
     (Method::POST, USERS),
     (Method::PATCH, "/api/v1/users/99"),
@@ -46,10 +46,16 @@ const FOR_ADMINS: [(Method, &str); 21] = [
     (Method::PUT, "/api/v1/settings/home-assistant"),
     (Method::DELETE, "/api/v1/settings/home-assistant/ha_url"),
     (Method::POST, "/api/v1/settings/home-assistant/test"),
+    (Method::GET, "/api/v1/printers"),
+    (Method::POST, "/api/v1/printers"),
+    (Method::PATCH, "/api/v1/printers/99"),
+    (Method::DELETE, "/api/v1/printers/99"),
+    (Method::POST, "/api/v1/printers/99/test"),
+    (Method::POST, "/api/v1/printers/99/unpin"),
 ];
 
 /// Every route that is for Editors and up. Undoing an event is too, but scanners may do it.
-const FOR_EDITORS: [(Method, &str); 26] = [
+const FOR_EDITORS: [(Method, &str); 28] = [
     (Method::POST, "/api/v1/products"),
     (Method::PATCH, "/api/v1/products/99"),
     (Method::POST, "/api/v1/spools"),
@@ -76,6 +82,8 @@ const FOR_EDITORS: [(Method, &str); 26] = [
     (Method::POST, "/api/v1/shopping-list/items/99/bring-back"),
     (Method::POST, "/api/v1/shopping-list/suggestions/99/add"),
     (Method::POST, "/api/v1/shopping-list/suggestions/99/dismiss"),
+    (Method::GET, "/api/v1/printers/current-jobs"),
+    (Method::GET, "/api/v1/printers/status"),
 ];
 
 fn with_admin_token() -> Server {

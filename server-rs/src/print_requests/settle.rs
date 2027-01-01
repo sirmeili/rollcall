@@ -8,8 +8,7 @@
 //! The server makes these moves by itself. The requester is told when the request is Done, and
 //! when it is Printing for the first time since it was last sent back to be printed anew.
 //!
-//! The Python server has the same in `print_requests/printing.py`, for the jobs that the printers
-//! report. A change to one is made in both.
+//! A person's fix (`fixing.rs`) and a printer's report (`from_printers.rs`) both come here.
 
 use super::estimate::estimate;
 use super::notices::Moved;
@@ -96,7 +95,7 @@ pub async fn settle(
 }
 
 /// Whether the request was Printing before in its current attempt.
-async fn was_printing(change: &mut Change, request: i64) -> Result<bool, Failure> {
+pub(super) async fn was_printing(change: &mut Change, request: i64) -> Result<bool, Failure> {
     let was = sqlx::query_scalar!(
         r#"SELECT EXISTS (
                SELECT * FROM request_history

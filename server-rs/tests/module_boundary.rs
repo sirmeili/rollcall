@@ -10,7 +10,7 @@ use rstest::rstest;
 
 /// What the rest of the server may use. More of it needs a reason: the stock doesn't know what a
 /// print request is.
-const INTERFACE: [&str; 13] = [
+const INTERFACE: [&str; 15] = [
     // Something changed that requests may be waiting for (ADR-0020).
     "stock_changed",
     // What requests are short of, for the shopping list.
@@ -29,6 +29,10 @@ const INTERFACE: [&str; 13] = [
     "requests_of_jobs",
     "JobCollection",
     "collections_of_jobs",
+    // The request marked next to print on each printer, for the printers' own routes.
+    "next_to_print_on",
+    // What the print jobs that a printer reports do to requests (ADR-0020).
+    "print_jobs_changed",
     // Reading the model files again, for `rc-admin`.
     "Reread",
     "reread_model_files",

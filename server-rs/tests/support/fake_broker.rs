@@ -66,6 +66,8 @@ struct State {
     subscribers: Vec<Subscriber>,
     /// The answer to `pushall`, by its topic.
     full_reports: HashMap<String, Message>,
+    /// How every login is refused, whatever its access code.
+    refusal: Option<ConnectReturnCode>,
 }
 
 impl State {
@@ -168,6 +170,11 @@ impl FakeBroker {
         }
     }
 
+    /// Refuse every login from now on with this code.
+    pub fn refuse_with(&self, code: ConnectReturnCode) {
+        self.state.lock().unwrap().refusal = Some(code);
+    }
+
     /// How often anyone connected, to log in or only to see the certificate.
     pub fn connections(&self) -> usize {
         self.state.lock().unwrap().connections
@@ -231,7 +238,8 @@ async fn talk(
         match packet {
             Packet::Connect(connect) => {
                 let login = connect.login.unwrap();
-                let accepted = login.validate(USER, ACCESS_CODE);
+                let refusal = state.lock().unwrap().refusal;
+                let accepted = refusal.is_none() && login.validate(USER, ACCESS_CODE);
                 state.lock().unwrap().clients.push(Client {
                     id: connect.client_id,
                     user: login.username,
@@ -240,7 +248,7 @@ async fn talk(
                 let code = if accepted {
                     ConnectReturnCode::Success
                 } else {
-                    ConnectReturnCode::NotAuthorized
+                    refusal.unwrap_or(ConnectReturnCode::NotAuthorized)
                 };
                 send(&mut stream, Packet::ConnAck(ConnAck::new(code, false))).await?;
                 if !accepted {

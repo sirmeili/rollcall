@@ -183,7 +183,7 @@ broker.hang_up();                                     // the printer is turned o
 | `src/poll.rs` | The database poll (ADR-0009): every 5 seconds, what changed in the stock, told to people and to Home Assistant |
 | `src/home_assistant/` | Home Assistant: the entities over MQTT, the events through its REST API, their settings and the Settings page's Test |
 | `src/stats/` | Stats: grams used (ADR-0029), their cost, whose use it is, and how long spools stay open |
-| `src/print_requests/` | Print requests: who may do what (ADR-0017), submitting, editing, moving and reading them, their model files, their holds, the photos of their prints, fixing their print jobs, collections (ADR-0031), and what they do when the stock changes. The rest of the server uses only what the module offers (ADR-0014, ADR-0020, ADR-0023). What the printers' print jobs do to them is still in Python |
+| `src/print_requests/` | Print requests: who may do what (ADR-0017), submitting, editing, moving and reading them, their model files, their holds, the photos of their prints, fixing their print jobs, collections (ADR-0031), and what they do when the stock changes. The rest of the server uses only what the module offers (ADR-0014, ADR-0020, ADR-0023). What the printers' print jobs do to them is in `from_printers.rs` |
 | `src/print_jobs/` | The print jobs that the printers recorded: what each used of each spool, set by hand or estimated, the Printer page's list of them, and whose use each is |
 | `src/print_requests/model_reader/` | Reading a 3MF, which comes from anybody: its zip and its XML, within limits on size, number and time |
 | `src/pictures/` | Checking a picture that someone uploads, and making the server's own copies of it, without its metadata |
@@ -199,7 +199,7 @@ broker.hang_up();                                     // the printer is turned o
 | `src/backups.rs` | Backups of the database: taking one while the server uses it, and keeping the newest 14 |
 | `src/decoder/` | Reading Bambu tags, and making synthetic ones |
 | `src/colors.rs` | How different two colors look |
-| `src/printer/`, `src/mqtt.rs` | Connecting to a printer with a pinned certificate, and reading its reports; the MQTT client, which Home Assistant's link uses too |
+| `src/printer/`, `src/mqtt.rs` | The printer link: connecting to a printer with a pinned certificate, reading its reports, keeping its AMS slots, spools and print jobs up to date, the Devices page's printers, the Printer page's live state, and the printers in `PRINTERS`; the MQTT client, which Home Assistant's link uses too |
 | `src/sealed.rs` | Sealing and opening the secrets saved in the app |
 | `src/python.rs` | Writing values and errors as Python does, for the tools' output and Home Assistant |
 | `src/database.rs` | Opening the database, and writing to it |
@@ -238,6 +238,8 @@ broker.hang_up();                                     // the printer is turned o
 | `tests/both_servers.rs` | The two servers agreeing on sessions, tokens, saved settings, the email status and the key for phone notifications |
 | `tests/rc_sim.rs`, `tests/rc_fakeprinter.rs`, `tests/rc_printer.rs`, `tests/rc_ha.rs` | The command-line tools, run as processes |
 | `tests/printer_link.rs`, `tests/printer_connection.rs` | The server's connection to a printer, and the tools' |
+| `tests/printers.rs`, `tests/printer_ams.rs`, `tests/printer_jobs.rs`, `tests/printer_moves.rs`, `tests/reports/` | The Devices page's printers, what the AMS does to the stock, the print jobs a printer records, and what they do to print requests, played from real reports by the fake printer |
+| `tests/printer_link_timing.rs` | The printer link over time, with a clock the test moves |
 | `tests/web_app.rs`, `tests/api_docs.rs`, `tests/unknown_paths.rs` | The web app's files, the API docs, and paths and methods that no route has |
 | `tests/reading.rs` | Who may read a route that Viewers can, and what surrounds its answer |
 | `tests/forwarding.rs` | Forwarding, byte for byte, with a stand-in for the Python server |

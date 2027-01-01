@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO print_job_slot (print_job_id, ams_index, tray_index, spool_id,\n                                                 start_pct)\n                     VALUES (?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "71214b032ddfb590e0c30b8f52262f65579651fd24fe7559e1fd7f7958b08197"
+}

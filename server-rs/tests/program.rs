@@ -11,26 +11,30 @@ use support::program::{ADMIN_TOKEN, DATABASE, Program, WEB_PAGE, is_running};
 
 const ANY_PORT: [&str; 2] = ["--listen", "127.0.0.1:0"];
 
-/// Ask for a route that the Python server still has, with a token, which it accepts only on the
-/// LAN (ADR-0006).
+/// Ask for the route that the Python server still has, with a token, which it accepts only on the
+/// LAN (ADR-0006). `/mcp` is only for machine tokens, so the admin token gets `ON_THE_LAN` there,
+/// or `OFF_THE_LAN`.
 fn ask_python(program: &Program, headers: &str) -> String {
     let token = format!("Authorization: Bearer {ADMIN_TOKEN}\r\n");
-    program.get("/api/v1/printers", &(token + headers))
+    program.get("/mcp", &(token + headers))
 }
+
+const ON_THE_LAN: &str = "only machine tokens can use this endpoint";
+const OFF_THE_LAN: &str = "tokens are accepted only from the local network";
 
 #[test]
 fn the_real_server_answers_through_the_front_door() {
     let program = Program::start();
     program.wait_until_ready();
 
-    let printers = ask_python(&program, "");
+    let mcp = ask_python(&program, "");
 
-    assert!(printers.starts_with("HTTP/1.1 200 OK"), "{printers}");
-    assert!(printers.contains("x-rollcall: 1"), "{printers}");
-    assert!(printers.ends_with("\r\n\r\n[]"), "{printers}");
+    assert!(mcp.starts_with("HTTP/1.1 403 Forbidden"), "{mcp}");
+    assert!(mcp.contains("x-rollcall: 1"), "{mcp}");
+    assert!(mcp.contains(ON_THE_LAN), "{mcp}");
     // uvicorn's access log names the client, not the socket.
     assert!(program.log().contains("127.0.0.1:"), "{}", program.log());
-    program.wait_for_log("\"GET /api/v1/printers HTTP/1.1\" 200", 1);
+    program.wait_for_log("\"GET /mcp HTTP/1.1\" 403", 1);
 }
 
 /// Here 10.0.0.0/8 is the LAN, so the test, on 127.0.0.1, is a client from outside it.
@@ -45,8 +49,8 @@ fn a_client_from_outside_cannot_pass_for_one_on_the_lan() {
         "x-rollcall-peer: 10.0.0.1 1\r\nX-ROLLCALL-PEER: 10.0.0.1 1\r\n",
         "Connection: x-rollcall-peer\r\nX-RollCall-Peer: 10.0.0.1 1\r\n",
     ] {
-        let printers = ask_python(&program, claim);
-        assert!(printers.starts_with("HTTP/1.1 403"), "{claim}: {printers}");
+        let mcp = ask_python(&program, claim);
+        assert!(mcp.contains(OFF_THE_LAN), "{claim}: {mcp}");
     }
 }
 
@@ -55,7 +59,7 @@ fn a_client_on_the_lan_is_trusted() {
     let program = Program::start_with(&ANY_PORT, &[("TRUSTED_NETWORKS", "127.0.0.0/8")]);
     program.wait_until_ready();
 
-    assert!(ask_python(&program, "").starts_with("HTTP/1.1 200"));
+    assert!(ask_python(&program, "").contains(ON_THE_LAN));
 }
 
 #[test]
@@ -67,20 +71,19 @@ fn a_trusted_proxy_says_who_its_client_is() {
     let program = Program::start_with(&ANY_PORT, &settings);
     program.wait_until_ready();
 
-    for (forwarded, status) in [
-        ("X-Forwarded-For: 10.0.0.1\r\n", "200"),
-        ("X-Forwarded-For: 203.0.113.7\r\n", "403"),
+    for (forwarded, expected) in [
+        ("X-Forwarded-For: 10.0.0.1\r\n", ON_THE_LAN),
+        ("X-Forwarded-For: 203.0.113.7\r\n", OFF_THE_LAN),
         // The left entry came from the client.
-        ("X-Forwarded-For: 10.0.0.1, 203.0.113.7\r\n", "403"),
+        ("X-Forwarded-For: 10.0.0.1, 203.0.113.7\r\n", OFF_THE_LAN),
         // Without the header, the client would be taken for the proxy.
         (
             "X-Forwarded-For: 203.0.113.7\r\nConnection: X-Forwarded-For\r\n",
-            "403",
+            OFF_THE_LAN,
         ),
     ] {
-        let printers = ask_python(&program, forwarded);
-        let expected = format!("HTTP/1.1 {status}");
-        assert!(printers.starts_with(&expected), "{forwarded}: {printers}");
+        let mcp = ask_python(&program, forwarded);
+        assert!(mcp.contains(expected), "{forwarded}: {mcp}");
     }
 }
 
@@ -134,7 +137,7 @@ fn it_answers_its_own_routes_before_the_python_server_is_ready() {
     let list = program.get("/api/v1/spools", token);
     let health = program.get("/api/v1/health", "");
     let page = program.get("/", "");
-    let forwarded = program.get("/api/v1/printers", "");
+    let forwarded = program.get("/mcp", "");
 
     assert!(list.starts_with("HTTP/1.1 401"), "{list}");
     assert!(page.contains(WEB_PAGE), "{page}");

@@ -1,0 +1,10 @@
+---
+source: tests/printer_ams.rs
+expression: "stored.replace(&format!(\"\\\"printer_id\\\": {id}\"), \"\\\"printer_id\\\": ID\")"
+---
+1 A1B2C3D4E5F60718293A4B5C6D7E8F90 open 85% net 1000 left 850 opened yes: 1 Black PLA Basic PLA 000000FF GFA00 A00-K00
+2 0F1E2D3C4B5A69788796A5B4C3D2E1F0 open 0% net 1000 left 0 opened yes: 2 PETG HF #515151 PETG 515151FF GFG02 - provisional from the AMS
+
+1 received ui -
+1 opened ams {"printer_id": ID, "ams": 0, "tray": 0}
+2 opened ams flagged {"printer_id": ID, "ams": 0, "tray": 3}

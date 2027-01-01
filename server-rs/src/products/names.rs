@@ -1,7 +1,7 @@
 //! What a product is called until a person names it.
 //!
-//! The Python server makes the same names in `services/naming.py`, for the AMS and for products
-//! made from the catalog. A change to them is made in both.
+//! The Python server makes the same names in `services/naming.py`, for products made from the
+//! catalog. A change to them is made in both.
 
 use sqlx::SqliteConnection;
 

@@ -144,15 +144,22 @@ async def test_the_socket_path_is_not_taken_for_the_servers_address() -> None:
     assert scope["server"] is None
 
 
-def _with_a_token(client: TestClient, peer: str) -> int:
-    """A token is accepted only on the LAN (ADR-0006)."""
+def _with_a_token(client: TestClient, peer: str) -> str:
+    """A token is accepted only on the LAN (ADR-0006). The admin token is then refused at
+    /mcp, the Python server's only route, for not being a machine token."""
     headers = {PEER_HEADER.decode(): f"{peer} 1234", "Authorization": "Bearer test-admin-token"}
-    return client.get("/api/v1/printers", headers=headers).status_code
+    return client.get("/mcp", headers=headers).json()["detail"]
 
 
-@pytest.mark.parametrize(("peer", "status"), [(LAN, 200), (OUTSIDE, 403)])
+@pytest.mark.parametrize(
+    ("peer", "status"),
+    [
+        (LAN, "only machine tokens can use this endpoint"),
+        (OUTSIDE, "tokens are accepted only from the local network"),
+    ],
+)
 def test_the_real_app_starts_behind_the_front_door(
-    peer: str, status: int, db_url: str, monkeypatch: pytest.MonkeyPatch
+    peer: str, status: str, db_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", db_url)
     monkeypatch.setenv("ADMIN_TOKEN", "test-admin-token")
@@ -168,7 +175,7 @@ def test_the_header_is_ignored_when_the_server_listens_itself(
     monkeypatch.setenv("ADMIN_TOKEN", "test-admin-token")
 
     with TestClient(main.create_app(), client=(OUTSIDE, 1234)) as client:
-        assert _with_a_token(client, LAN) == 403
+        assert _with_a_token(client, LAN) == "tokens are accepted only from the local network"
 
 
 def test_the_front_door_can_tell_this_app_is_alive(

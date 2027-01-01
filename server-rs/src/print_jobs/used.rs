@@ -11,8 +11,8 @@
 //! lowers the grams left by the figure that counts, and a new figure changes them by the
 //! difference.
 //!
-//! The Python server has the same in `services/job_usage.py`, for when a printer reports the end
-//! of a job. A change to one is made in both.
+//! A job keeps the AMS's percent for the spool in each slot when it starts printing from it
+//! (`start_percent`), and the figure from the AMS is worked out when the job ends (`measure`).
 
 use std::collections::HashMap;
 
@@ -149,6 +149,62 @@ pub async fn spools_used(
         (job, used.collect())
     });
     Ok(used.collect())
+}
+
+/// The spool in a printer's AMS slot now, and the percent that the AMS gives for it, for a job that
+/// starts printing from it.
+pub async fn start_percent(
+    database: &mut SqliteConnection,
+    printer: i64,
+    unit: i64,
+    tray: i64,
+) -> Result<(Option<i64>, Option<i64>), Failure> {
+    let loaded = sqlx::query!(
+        "SELECT spool_id, remaining_pct FROM printer_slot
+         WHERE printer_id = ? AND ams_index = ? AND tray_index = ?",
+        printer,
+        unit,
+        tray
+    )
+    .fetch_optional(database)
+    .await?;
+    let Some(loaded) = loaded else {
+        return Ok((None, None));
+    };
+    let percent = loaded.spool_id.and(loaded.remaining_pct);
+    Ok((loaded.spool_id, percent))
+}
+
+/// A job on this printer has ended: work out what the AMS measured for each spool that is still in
+/// the slot it was in, and take what the job used off the spools that the AMS doesn't measure.
+pub async fn measure(change: &mut Change, job: i64, printer: i64) -> Result<(), Failure> {
+    let slots = sqlx::query!(
+        r#"SELECT used.id AS "id!", start_pct AS "start!", loaded.remaining_pct AS "end!",
+                  net_weight_g AS "weight!"
+           FROM print_job_slot AS used
+           JOIN printer_slot AS loaded
+               ON loaded.printer_id = ?1 AND loaded.ams_index = used.ams_index
+                  AND loaded.tray_index = used.tray_index AND loaded.spool_id = used.spool_id
+           JOIN spool ON spool.id = used.spool_id
+           WHERE used.print_job_id = ?2 AND start_pct IS NOT NULL
+             AND loaded.remaining_pct IS NOT NULL AND net_weight_g IS NOT NULL"#,
+        printer,
+        job
+    )
+    .fetch_all(&mut **change)
+    .await?;
+    for slot in slots {
+        let grams = ((slot.start - slot.end) * slot.weight) as f64 / 100.0;
+        let grams = grams.round_ties_even() as i64;
+        sqlx::query!(
+            "UPDATE print_job_slot SET ams_g = ? WHERE id = ?",
+            grams,
+            slot.id
+        )
+        .execute(&mut **change)
+        .await?;
+    }
+    take_off_spools(change, job).await
 }
 
 /// Set the estimates of a job that has ended, by slot ID. A slot that isn't there gets none.

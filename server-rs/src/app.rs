@@ -43,6 +43,10 @@ use crate::print_requests::{
     put_job_in, put_request_in, remove_hold, remove_photo, set_grams, set_job_count, submit,
     take_job_out, unlink_job, upload, upload_photo,
 };
+use crate::printer::{
+    PrinterLinks, add_printer, current_jobs, edit_printer, list_printers, printer_status,
+    remove_printer, seed, test_printer, unpin,
+};
 use crate::products::{add_product, list_products, update_product};
 use crate::push::{PushSender, VapidKeys, get_config, register, remove, send_test};
 use crate::review::get_review;
@@ -87,12 +91,14 @@ pub struct App {
     pub(crate) test_phone_notifications: Arc<Cooldown>,
     pub(crate) catalog: Arc<CatalogSync>,
     pub home_assistant: Arc<HomeAssistant>,
+    pub printers: Arc<PrinterLinks>,
 }
 
 impl App {
     /// The database must be up to date (schema.rs), and the Python server not started: this makes
-    /// the settings key and the VAPID keys if there are none, as that server would too. Writes the
-    /// setup code to the log if there is no Admin yet.
+    /// the settings key and the VAPID keys if there are none, as that server would too, and adds
+    /// the printers in PRINTERS that are new. Writes the setup code to the log if there is no Admin
+    /// yet.
     pub async fn new(
         python: PythonSocket,
         settings: Settings,
@@ -105,6 +111,10 @@ impl App {
         SettingsKey::make_file(&settings)?;
         let keys = VapidKeys::read_or_make(&database, &settings, Time::of(clock.now())).await;
         let keys = keys.map_err(|failure| format!("phone notifications: {failure:?}"))?;
+        let key = SettingsKey::of(&settings).map_err(|failure| format!("{failure:?}"))?;
+        let now = Time::of(clock.now());
+        let seeded = seed(&database, &key, &settings.printers.0, now).await;
+        seeded.map_err(|failure| format!("adding the printers in PRINTERS: {failure:?}"))?;
         let settings = Arc::new(settings);
         let gap = TEST_PHONE_NOTIFICATION_GAP;
         Ok(Self {
@@ -115,6 +125,7 @@ impl App {
             test_phone_notifications: Arc::new(Cooldown::new(gap, clock.clone())),
             catalog: CatalogSync::new(database.clone(), settings.clone(), clock.clone())?,
             home_assistant: Arc::default(),
+            printers: Arc::default(),
             settings,
             database,
             web: Arc::new(web),
@@ -179,6 +190,7 @@ pub fn routes(app: App) -> Router {
         .merge(shopping_list_routes())
         .merge(request_routes())
         .merge(print_job_routes())
+        .merge(printer_routes())
         .merge(collection_routes())
         .route("/api/v1/auth/login", route_without_get(post(login)))
         .route("/api/v1/auth/logout", route_without_get(post(logout)))
@@ -497,6 +509,39 @@ fn print_job_routes() -> Router<App> {
         .route(
             "/api/v1/print-jobs/{job_id}/usage/{spool_id}",
             route_without_get(put(correct_usage)),
+        )
+}
+
+fn printer_routes() -> Router<App> {
+    Router::new()
+        .route(
+            "/api/v1/printers",
+            route(get(list_printers).post(add_printer)),
+        )
+        // These two also have the form of a printer's path.
+        .route(
+            "/api/v1/printers/current-jobs",
+            route(get(current_jobs).patch(edit_printer).delete(remove_printer)),
+        )
+        .route(
+            "/api/v1/printers/status",
+            route(
+                get(printer_status)
+                    .patch(edit_printer)
+                    .delete(remove_printer),
+            ),
+        )
+        .route(
+            "/api/v1/printers/{printer_id}",
+            route_without_get(patch(edit_printer).delete(remove_printer)),
+        )
+        .route(
+            "/api/v1/printers/{printer_id}/test",
+            route_without_get(post(test_printer)),
+        )
+        .route(
+            "/api/v1/printers/{printer_id}/unpin",
+            route_without_get(post(unpin)),
         )
 }
 

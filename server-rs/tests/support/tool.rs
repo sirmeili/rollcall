@@ -163,6 +163,6 @@ pub fn linked(name: &str, folder: &Path) -> PathBuf {
 /// A real report or capture from a printer, with its identifiers replaced.
 pub fn report(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../server/tests/printer/reports")
+        .join("tests/reports")
         .join(name)
 }

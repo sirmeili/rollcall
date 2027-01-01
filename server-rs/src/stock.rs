@@ -4,8 +4,8 @@
 //! once. It does so in the transaction of the change itself, just before it is committed: both
 //! are saved, or neither is. The stock doesn't know what reacts: it only says that it changed.
 //!
-//! The Python server has the same in `services/stock_changes.py`, for the changes that its routes
-//! and the printers make. A change to one is made in both.
+//! The Python server has the same in `services/stock_changes.py`, for the changes that its MCP
+//! tools make. A change to one is made in both.
 
 use std::ops::{Deref, DerefMut};
 

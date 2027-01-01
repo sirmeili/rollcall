@@ -1,0 +1,21 @@
+---
+source: tests/printer_ams.rs
+expression: "stored.replace(&format!(\"\\\"printer_id\\\": {id}\"), \"\\\"printer_id\\\": ID\")"
+---
+1 F1355C00D33B76E627CEE268E882FDD8 open 85% net 1000 left 850 opened yes: 2 PLA Basic #8E9089 PLA 8E9089FF GFA00 - provisional from the AMS
+2 F1F91669B721716AB7F9784DE724E21D open 37% net 1000 left 370 opened yes: 1 Black PLA Basic PLA 000000FF GFA00 A00-K00
+3 F1044190FFEA7AC0C8446B5F158746D3 open 83% net 1000 left 830 opened yes: 3 PLA Basic #0A2989 PLA 0A2989FF GFA00 - provisional from the AMS
+4 F10A12119B5020372C82D6F7974BADF0 open 74% net 1000 left 740 opened yes: 4 PLA Basic #FEC600 PLA FEC600FF GFA00 - provisional from the AMS
+5 F1659CEFAD52ADD29092E8FA7099B3BA open 6% net 1000 left 60 opened yes: 5 PETG HF #000000 PETG 000000FF GFG02 - provisional from the AMS
+
+1 opened ams flagged {"printer_id": ID, "ams": 0, "tray": 0}
+2 opened ams flagged {"printer_id": ID, "ams": 0, "tray": 1}
+3 opened ams flagged {"printer_id": ID, "ams": 0, "tray": 2}
+4 opened ams flagged {"printer_id": ID, "ams": 0, "tray": 3}
+5 opened ams flagged {"printer_id": ID, "ams": 128, "tray": 0}
+
+0/0 F1355C00D33B76E627CEE268E882FDD8 1 PLA 8E9089FF 85
+0/1 F1F91669B721716AB7F9784DE724E21D 2 PLA 000000FF 37
+0/2 F1044190FFEA7AC0C8446B5F158746D3 3 PLA 0A2989FF 83
+0/3 F10A12119B5020372C82D6F7974BADF0 4 PLA FEC600FF 74
+128/0 F1659CEFAD52ADD29092E8FA7099B3BA 5 PETG 000000FF 6

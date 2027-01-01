@@ -5,7 +5,7 @@ import json
 from collections.abc import Iterator
 
 import pytest
-from api_helpers import BASE_URL, LAN_CLIENT, admin, bearer, revoke_device
+from api_helpers import BASE_URL, LAN_CLIENT, admin, bearer, make_token, revoke_device
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -14,18 +14,10 @@ from rollcall.config import Settings
 from rollcall.db.models import Device
 from rollcall.main import create_app
 
-PROTECTED = [
-    ("get", "/api/v1/printers"),
-    ("post", "/api/v1/printers"),
-    ("patch", "/api/v1/printers/1"),
-    ("delete", "/api/v1/printers/1"),
-]
-ADMIN_ONLY = [
-    ("get", "/api/v1/printers"),
-    ("post", "/api/v1/printers"),
-    ("patch", "/api/v1/printers/1"),
-    ("delete", "/api/v1/printers/1"),
-]
+# The MCP endpoint is the Python server's only route now; the others are the Rust front door's.
+PROTECTED = [("get", "/mcp"), ("post", "/mcp"), ("delete", "/mcp")]
+# Only a machine token may use it (ADR-0027).
+ADMIN_ONLY = PROTECTED
 
 
 def _call(client: TestClient, method: str, path: str, headers: dict[str, str] | None = None):  # noqa: ANN202
@@ -65,7 +57,7 @@ def test_device_tokens_cannot_use_admin_routes(
 def test_a_revoked_token_is_refused(client: TestClient, token: str) -> None:
     revoke_device(client, "scanner-1")
 
-    assert client.get("/api/v1/printers", headers=bearer(token)).status_code == 401
+    assert client.get("/mcp", headers=bearer(token)).status_code == 401
 
 
 def test_a_device_token_from_before_the_rename_is_still_known(
@@ -75,7 +67,7 @@ def test_a_device_token_from_before_the_rename_is_still_known(
     db.add(Device(id="scanner-1", name="Old shelf", token_hash=hash_token(old_token)))
     db.commit()
 
-    assert client.get("/api/v1/printers", headers=bearer(old_token)).status_code == 403
+    assert client.get("/mcp", headers=bearer(old_token)).status_code == 403
 
 
 @pytest.fixture
@@ -89,7 +81,7 @@ def unconfigured_client(db_url: str) -> Iterator[TestClient]:
 def test_without_an_admin_token_configured_admin_routes_are_closed(
     unconfigured_client: TestClient, token: str
 ) -> None:
-    response = unconfigured_client.get("/api/v1/printers", headers=bearer(token))
+    response = unconfigured_client.get("/mcp", headers=bearer(token))
 
     assert response.status_code == 401
 
@@ -97,13 +89,13 @@ def test_without_an_admin_token_configured_admin_routes_are_closed(
 def test_an_empty_admin_token_setting_does_not_open_admin_routes(db_url: str) -> None:
     app = create_app(Settings(database_url=db_url, admin_token="", _env_file=None))
     with TestClient(app, base_url=BASE_URL, client=LAN_CLIENT) as client:
-        assert client.get("/api/v1/printers", headers=bearer("")).status_code == 401
+        assert client.get("/mcp", headers=bearer("")).status_code == 401
 
 
 def test_oversized_bodies_are_rejected_before_parsing(client: TestClient) -> None:
     body = {"fw_version": "x" * 20_000, "queue_length": 0}
 
-    response = client.post("/api/v1/printers", json=body, headers=admin())
+    response = client.post("/mcp", json=body, headers=admin())
 
     assert response.status_code == 413
 
@@ -115,10 +107,16 @@ def test_oversized_streamed_bodies_are_rejected(client: TestClient) -> None:
         for start in range(0, len(payload), 1024):
             yield payload[start : start + 1024]
 
+    # A machine token, so that the MCP endpoint reads the body.
+    agent = make_token(client)["token"]
     response = client.post(
-        "/api/v1/printers",
+        "/mcp",
         content=chunks(),
-        headers={**admin(), "Content-Type": "application/json"},
+        headers={
+            **bearer(agent),
+            "Content-Type": "application/json",
+            "Accept": "application/json, text/event-stream",
+        },
     )
 
     assert response.status_code == 413
@@ -126,7 +124,7 @@ def test_oversized_streamed_bodies_are_rejected(client: TestClient) -> None:
 
 def test_invalid_content_length_is_rejected(client: TestClient) -> None:
     response = client.post(
-        "/api/v1/printers",
+        "/mcp",
         content=b"{}",
         headers={**admin(), "Content-Length": "abc"},
     )

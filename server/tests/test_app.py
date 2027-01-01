@@ -1,5 +1,4 @@
 import gc
-import socket
 import weakref
 from pathlib import Path
 
@@ -9,8 +8,7 @@ from pydantic import SecretStr
 from sqlalchemy import inspect
 
 from rollcall.app_settings.crypto import SettingsKeyError
-from rollcall.config import PrinterConfig, Settings
-from rollcall.db.models import Printer
+from rollcall.config import Settings
 from rollcall.db.schema import DatabaseNotReady
 from rollcall.main import create_app
 
@@ -19,7 +17,7 @@ def test_startup_opens_sessions_on_the_database(db_url: str) -> None:
     app = create_app(Settings(database_url=db_url, _env_file=None))
 
     with TestClient(app) as client:
-        assert client.get("/api/v1/printers").status_code == 401
+        assert client.get("/mcp").status_code == 401
         with app.state.session_factory() as session:
             assert "spool" in inspect(session.get_bind()).get_table_names()
 
@@ -36,23 +34,6 @@ def test_a_database_the_front_door_has_not_prepared_stops_the_start(
         pass
 
     assert {path.name for path in tmp_path.iterdir()} == before
-
-
-def test_configured_printers_are_watched_while_the_app_runs(db_url: str) -> None:
-    with socket.create_server(("127.0.0.1", 0)) as unused:
-        port = unused.getsockname()[1]  # nothing listens here, so the link keeps retrying
-    printer = PrinterConfig(
-        name="P1S", host="127.0.0.1", port=port, serial="01P00A1", access_code="x"
-    )
-    app = create_app(Settings(database_url=db_url, printers=[printer], _env_file=None))
-
-    with TestClient(app):
-        manager = app.state.printers
-        assert len(manager.links) == 1
-        with app.state.session_factory() as session:
-            assert session.query(Printer).one().serial == "01P00A1"
-
-    assert not manager._thread.is_alive()
 
 
 def _run_and_stop(db_url: str) -> weakref.ref:

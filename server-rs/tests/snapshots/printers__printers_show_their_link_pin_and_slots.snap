@@ -1,0 +1,69 @@
+---
+source: tests/printers.rs
+expression: answer.json()
+---
+[
+  {
+    "id": 1,
+    "name": "P1S",
+    "host": "192.0.2.40",
+    "port": 8883,
+    "serial": "01P00A1",
+    "configured": false,
+    "access_code_set": false,
+    "access_code_unreadable": false,
+    "connection": "not_configured",
+    "online": false,
+    "last_report_at": "2026-11-01T09:00:00Z",
+    "pinned_sha256": "abababababababababababababababababababababababababababababababab",
+    "presented_sha256": null,
+    "slots": [
+      {
+        "ams_index": 0,
+        "tray_index": 0,
+        "filament_type": "PLA",
+        "color_rgba": "000000FF",
+        "remaining_pct": 85,
+        "spool": {
+          "id": 1,
+          "state": "open",
+          "product": {
+            "id": 1,
+            "display_name": "PLA Basic #000000",
+            "filament_type": "PLA",
+            "color_rgba": "000000FF",
+            "material_id": "GFA00",
+            "variant_id": null,
+            "low_stock_threshold": 0,
+            "nearly_out_pct": 15,
+            "almost_gone_pct": 5,
+            "default_price_minor": null,
+            "provisional": true,
+            "from_ams": true,
+            "from_catalog": false,
+            "catalog_link": null
+          }
+        },
+        "updated_at": "2026-11-01T09:00:00Z"
+      },
+      {
+        "ams_index": 0,
+        "tray_index": 1,
+        "filament_type": null,
+        "color_rgba": null,
+        "remaining_pct": null,
+        "spool": null,
+        "updated_at": "2026-11-01T09:00:00Z"
+      },
+      {
+        "ams_index": 0,
+        "tray_index": 2,
+        "filament_type": "PETG",
+        "color_rgba": "FF6A13FF",
+        "remaining_pct": null,
+        "spool": null,
+        "updated_at": "2026-11-01T09:00:00Z"
+      }
+    ]
+  }
+]

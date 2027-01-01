@@ -1,228 +1,23 @@
-"""Security suite for M2: the role on every route, the CSRF header, bearer tokens only from
-the LAN (with and without a reverse proxy), LAN-only API docs and security headers."""
+"""Security suite: the security headers and the RollCall header on every answer. The rest is the
+Rust front door's, in `server-rs/tests/reading.rs` and `writing.rs`, now that the MCP endpoint is
+the only route here."""
 
-import re
-from collections.abc import Iterator
-
-import pytest
 from api_helpers import (
-    ADMIN_TOKEN,
-    BASE_URL,
-    CSRF,
     INTERNET_CLIENT,
     admin,
-    bearer,
     browser,
-    signed_in,
 )
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from rollcall.auth import REFUSED_HEADER
-from rollcall.config import Settings
-from rollcall.domain.enums import Role
-from rollcall.main import create_app
-
-# Every route that needs a role, and the lowest role allowed.
-ROUTES = [
-    ("get", "/api/v1/printers/current-jobs", Role.EDITOR),
-    ("get", "/api/v1/printers/status", Role.EDITOR),
-    ("get", "/api/v1/printers", Role.ADMIN),
-    ("post", "/api/v1/printers/99/unpin", Role.ADMIN),
-    ("post", "/api/v1/printers", Role.ADMIN),
-    ("patch", "/api/v1/printers/99", Role.ADMIN),
-    ("delete", "/api/v1/printers/99", Role.ADMIN),
-    ("post", "/api/v1/printers/99/test", Role.ADMIN),
-]
-
-
-def _call(client: TestClient, method: str, path: str, headers: dict[str, str] | None = None):  # noqa: ANN202
-    if method in ("post", "patch", "put"):
-        return client.request(method.upper(), path, json={}, headers=headers)
-    return client.request(method.upper(), path, headers=headers)
-
-
-def _template_of(method: str, path: str, served: set[tuple[str, str]]) -> tuple[str, str]:
-    """The served route a request in the lists above reaches, ignoring its query (a literal one
-    over one with a parameter in the same place, as the app picks it)."""
-    path = path.split("?")[0]
-    matches = [
-        (m, template)
-        for m, template in served
-        if m == method and re.fullmatch(re.sub(r"\{[^/]+\}", "[^/]+", template), path)
-    ]
-    assert matches, f"{method} {path} is not a route the app serves"
-    return min(matches, key=lambda route: route[1].count("{"))
-
-
-def test_every_served_route_is_in_the_matrix(app: FastAPI) -> None:
-    # Those the Rust front door serves aren't here; its own tests are in server-rs/.
-    served = {(m, path) for path, ops in app.openapi()["paths"].items() for m in ops}
-
-    listed = {_template_of(m, path, served) for m, path, _ in ROUTES}
-
-    assert served - listed == set()  # a new route needs a row above
-
-
-@pytest.mark.parametrize(("method", "path"), [(m, path) for m, path, _ in ROUTES])
-def test_each_route_refuses_no_credentials(client: TestClient, method: str, path: str) -> None:
-    assert _call(client, method, path).status_code == 401
-
-
-@pytest.mark.parametrize(("method", "path"), [(m, path) for m, path, _ in ROUTES])
-def test_each_route_refuses_a_scanner(
-    client: TestClient, token: str, method: str, path: str
-) -> None:
-    assert _call(client, method, path, bearer(token)).status_code == 403
-
-
-@pytest.mark.parametrize(("method", "path", "needed"), ROUTES)
-@pytest.mark.parametrize("role", list(Role))
-def test_each_route_needs_its_role(
-    app: FastAPI, client: TestClient, method: str, path: str, needed: Role, role: Role
-) -> None:
-    user = signed_in(app, role)
-
-    status = _call(user, method, path, CSRF).status_code
-
-    if role.allows(needed):
-        assert status not in (401, 403)
-    else:
-        assert status == 403
-
-
-@pytest.mark.parametrize(
-    ("method", "path", "needed"), [r for r in ROUTES if r[2] in (Role.EDITOR, Role.ADMIN)]
-)
-def test_requester_gains_no_editor_or_admin_route(
-    app: FastAPI, client: TestClient, method: str, path: str, needed: Role
-) -> None:
-    requester = signed_in(app, Role.VIEWER, requester=True)
-
-    assert _call(requester, method, path, CSRF).status_code == 403
-
-
-@pytest.mark.parametrize(("method", "path", "needed"), ROUTES)
-def test_cookie_writes_need_the_csrf_header(
-    app: FastAPI, client: TestClient, method: str, path: str, needed: Role
-) -> None:
-    user = signed_in(app, Role.ADMIN)
-
-    response = _call(user, method, path)
-
-    if method == "get":
-        assert response.status_code in (200, 404)  # reads need no header
-    else:
-        assert response.status_code == 403
-        assert "x-requested-with" in response.json()["detail"]
-
-
-def test_the_csrf_header_must_have_the_right_value(app: FastAPI, client: TestClient) -> None:
-    user = signed_in(app, Role.ADMIN)
-
-    response = user.post(
-        "/api/v1/printers", json={}, headers={"X-Requested-With": "XMLHttpRequest"}
-    )
-
-    assert response.status_code == 403
-
-
-@pytest.mark.parametrize("value", ["rollcall", "filament-tracker"])
-def test_cookie_writes_succeed_with_the_new_or_the_old_header_value(
-    app: FastAPI, client: TestClient, value: str
-) -> None:
-    user = signed_in(app, Role.ADMIN)
-
-    # Port 1 on this machine refuses at once, so the printer's link fails fast in the background.
-    printer = {
-        "name": "P1S",
-        "host": "127.0.0.1",
-        "port": 1,
-        "serial": "01P00A1",
-        "access_code": "12345678",
-    }
-    response = user.post("/api/v1/printers", json=printer, headers={"X-Requested-With": value})
-
-    assert response.status_code == 201
-
-
-def test_bearer_requests_do_not_need_the_csrf_header(client: TestClient) -> None:
-    assert client.get("/api/v1/printers", headers=admin()).status_code == 200
-    assert client.post("/api/v1/printers", json={}, headers=admin()).status_code == 422
-
-
-# --- Bearer tokens only from the LAN -------------------------------------------------------
-
-
-def test_tokens_are_refused_from_the_internet(app: FastAPI, client: TestClient, token: str) -> None:
-    outside = browser(app, INTERNET_CLIENT)
-
-    for headers in (bearer(token), admin()):
-        refused = outside.get("/api/v1/printers", headers=headers)
-        assert refused.status_code == 403
-        # A scanner is refused on the LAN too, but not for where it is.
-        assert refused.headers[REFUSED_HEADER] == "local-network-only"
-
-
-def test_sessions_work_from_the_internet(app: FastAPI, client: TestClient) -> None:
-    outside = signed_in(app, Role.ADMIN, client=INTERNET_CLIENT)
-
-    assert outside.get("/api/v1/printers").status_code == 200
-
-
-def test_a_client_cannot_claim_a_lan_address(app: FastAPI, client: TestClient) -> None:
-    outside = browser(app, INTERNET_CLIENT)
-
-    response = outside.get(
-        "/api/v1/printers", headers={**admin(), "X-Forwarded-For": "192.168.1.20"}
-    )
-
-    assert response.status_code == 403
-
-
-PROXY = ("192.168.1.5", 40000)
-
-
-@pytest.fixture
-def proxied_app(db_url: str) -> Iterator[FastAPI]:
-    settings = Settings(
-        database_url=db_url,
-        admin_token=ADMIN_TOKEN,
-        forwarded_allow_ips="192.168.1.5",
-        _env_file=None,
-    )
-    app = create_app(settings)
-    with TestClient(app, base_url=BASE_URL, client=PROXY):
-        yield app
-
-
-@pytest.mark.parametrize(
-    ("forwarded", "expected"),
-    [
-        ("203.0.113.7", 403),  # an internet client through the proxy
-        ("192.168.1.30", 200),  # a LAN client through the proxy
-        ("192.168.1.30, 203.0.113.7", 403),  # a spoofed LAN address, appended to by the proxy
-        ("not-an-ip", 403),
-    ],
-)
-def test_behind_the_proxy_the_forwarded_address_counts(
-    proxied_app: FastAPI, forwarded: str, expected: int
-) -> None:
-    via_proxy = TestClient(proxied_app, base_url=BASE_URL, client=PROXY)
-
-    response = via_proxy.get("/api/v1/printers", headers={**admin(), "X-Forwarded-For": forwarded})
-
-    assert response.status_code == expected
-
 
 # --- Headers -------------------------------------------------------------------------------
 
 
 def test_security_headers_are_on_every_response(client: TestClient) -> None:
     for response in (
-        client.get("/api/v1/printers", headers=admin()),
-        client.get("/api/v1/printers"),
-        client.post("/api/v1/printers", content=b"x" * 20_000),
+        client.get("/mcp", headers=admin()),
+        client.get("/mcp"),
+        client.post("/mcp", content=b"x" * 20_000),
     ):
         headers = response.headers
         assert headers["x-frame-options"] == "DENY"
@@ -234,8 +29,8 @@ def test_security_headers_are_on_every_response(client: TestClient) -> None:
 
 def test_every_response_says_it_is_rollcall(app: FastAPI, client: TestClient) -> None:
     for response in (
-        client.get("/api/v1/printers"),
-        client.post("/api/v1/printers", content=b"x" * 20_000),
+        client.get("/mcp"),
+        client.post("/mcp", content=b"x" * 20_000),
         client.get("/api/v1/no-such-route"),
         browser(app, INTERNET_CLIENT).post("/api/v1/scans", headers=admin()),
     ):

@@ -5,7 +5,7 @@ setting here updates that table in the same branch (tests/test_configuration_doc
 agree).
 
 The Rust front door reads some of them itself (server-rs/src/settings.rs): change those in both.
-WEB_DIR is only read there.
+WEB_DIR and PRINTERS are only read there.
 """
 
 import re
@@ -13,7 +13,7 @@ from ipaddress import IPv4Network, IPv6Network, ip_network
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationInfo, field_validator
+from pydantic import Field, SecretStr, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from rollcall.mail.transport import Security
@@ -22,19 +22,6 @@ Network = IPv4Network | IPv6Network
 Networks = Annotated[tuple[Network, ...], NoDecode]
 
 PRIVATE_NETWORKS = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8,::1/128,fc00::/7,fe80::/10"
-
-
-class PrinterConfig(BaseModel):
-    """One entry of PRINTERS: a printer, or an MQTT proxy in front of it."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    name: str = Field(min_length=1, max_length=100)
-    host: str = Field(min_length=1, max_length=255)
-    port: int = Field(default=8883, ge=1, le=65535)
-    # The printer's serial, or the alias a proxy uses in its topics.
-    serial: str = Field(pattern=r"^[A-Za-z0-9_-]{1,32}$")
-    access_code: SecretStr = Field(min_length=1, max_length=64)
 
 
 class Settings(BaseSettings):
@@ -67,8 +54,6 @@ class Settings(BaseSettings):
     cookie_secure: bool = True
     # Where the nightly backups go (03:00 in TZ, 14 kept). Unset: no backups.
     backup_dir: Path | None = None
-    # Printers to watch over MQTT, as a JSON list (see PrinterConfig).
-    printers: list[PrinterConfig] = Field(default_factory=list)
     # The tag key-derivation constant (hex), served to devices at /devices/provisioning.
     # Never in the repo, never logged.
     bambu_kdf_salt: SecretStr | None = None
@@ -215,14 +200,6 @@ class Settings(BaseSettings):
         value = value.strip() or "UTC"
         if value not in time_zones():
             raise ValueError("TZ must be a time zone name such as America/New_York or UTC")
-        return value
-
-    @field_validator("printers")
-    @classmethod
-    def _unique_serials(cls, value: list[PrinterConfig]) -> list[PrinterConfig]:
-        serials = [p.serial for p in value]
-        if len(set(serials)) != len(serials):
-            raise ValueError("each printer needs its own serial")
         return value
 
     @field_validator("trusted_networks", "forwarded_allow_ips", mode="before")

@@ -12,7 +12,7 @@ DOC = Path(__file__).parents[2] / "docs" / "configuration.md"
 # For tests only: they point the server at the fakes in server-rs/tests/support.
 UNDOCUMENTED = {"TEST_FCM_URL", "TEST_OAUTH_URL"}
 # Read only by the Rust front door (server-rs/src/settings.rs).
-MOVED = {"WEB_DIR"}
+MOVED = {"WEB_DIR", "PRINTERS"}
 
 
 def _cells(line: str) -> list[str]:

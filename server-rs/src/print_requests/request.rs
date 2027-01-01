@@ -45,6 +45,14 @@ impl PrintRequest {
         caller: &Caller,
         id: i64,
     ) -> Result<Self, Failure> {
+        let found = Self::read(database, id).await?;
+        found
+            .filter(|request| may_see(caller, request.requester_id))
+            .ok_or(Failure::NotFound("no such request"))
+    }
+
+    /// The request with this ID, for what the server does by itself.
+    pub async fn read(database: &mut SqliteConnection, id: i64) -> Result<Option<Self>, Failure> {
         let found = sqlx::query_as!(
             Self,
             r#"SELECT request.id AS "id!", requester_id, username AS requester, title, notes,
@@ -65,9 +73,7 @@ impl PrintRequest {
         )
         .fetch_optional(database)
         .await?;
-        found
-            .filter(|request| may_see(caller, request.requester_id))
-            .ok_or(Failure::NotFound("no such request"))
+        Ok(found)
     }
 }
 
