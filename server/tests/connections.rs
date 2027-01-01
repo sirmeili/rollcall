@@ -77,6 +77,21 @@ async fn a_request_with_two_lengths_does_not_hide_another() {
     assert!(!answers.contains("home_assistant"), "{answers}");
 }
 
+/// Its body can't be told from the next request.
+#[tokio::test]
+async fn a_request_whose_length_is_no_number_is_refused() {
+    let server = Server::start();
+    let mut client = TcpStream::connect(server.program.address()).await.unwrap();
+
+    client
+        .write_all(b"POST /api/v1/scans HTTP/1.1\r\nHost: a\r\nContent-Length: abc\r\n\r\n{}")
+        .await
+        .unwrap();
+
+    let answer = read_to_close(&mut client).await;
+    assert!(answer.starts_with("HTTP/1.1 400"), "{answer}");
+}
+
 /// A client that is still sending would otherwise miss the answer.
 #[tokio::test]
 async fn an_answer_before_the_end_of_an_upload_reaches_the_client() {
