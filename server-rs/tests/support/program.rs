@@ -19,7 +19,7 @@ pub const DATABASE: &str = "rollcall.db";
 /// What the web app's pages hold in the tests.
 pub const WEB_PAGE: &str = "<!doctype html><title>The web app</title>";
 
-/// The setting ADMIN_TOKEN, which the servers accept as an Admin's token.
+/// The setting ADMIN_TOKEN, which the server accepts as an Admin's token.
 pub const ADMIN_TOKEN: &str = "test-admin-token";
 
 pub struct Program {
@@ -29,7 +29,7 @@ pub struct Program {
 }
 
 impl Program {
-    /// Start it on a free port, with the real Python server on a new database.
+    /// Start it on a free port, on a new database.
     pub fn start() -> Self {
         Self::start_with(&["--listen", "127.0.0.1:0"], &[])
     }
@@ -49,7 +49,7 @@ impl Program {
         fs::write(web.join("index.html"), WEB_PAGE).unwrap();
         let process = Command::new(env!("CARGO_BIN_EXE_rollcall"))
             .args(arguments)
-            // Away from any .env file, which both servers would read.
+            // Away from any .env file, which it would read.
             .current_dir(folder.path())
             .env("DATABASE_URL", database)
             .env("CATALOG_SYNC", "off")
@@ -81,15 +81,7 @@ impl Program {
     }
 
     pub fn wait_until_ready(&self) {
-        self.wait_for_log("the Python server is ready", 1);
-    }
-
-    /// The process id of the Python server started last.
-    pub fn python(&self) -> Pid {
-        let log = self.log();
-        let (_, rest) = log.rsplit_once("Started server process [").unwrap();
-        let (id, _) = rest.split_once(']').unwrap();
-        Pid::from_raw(id.parse().unwrap())
+        self.wait_for_log("listening on", 1);
     }
 
     /// The address and port it listens on.
@@ -127,7 +119,7 @@ impl Program {
     }
 }
 
-/// A failed test stops the program, so it can stop its Python server.
+/// A failed test stops the program too.
 impl Drop for Program {
     fn drop(&mut self) {
         if let Ok(None) = self.process.try_wait() {
@@ -135,8 +127,4 @@ impl Drop for Program {
             let _ = self.process.wait();
         }
     }
-}
-
-pub fn is_running(process: Pid) -> bool {
-    kill(process, None).is_ok()
 }

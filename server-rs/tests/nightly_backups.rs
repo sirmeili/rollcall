@@ -77,9 +77,8 @@ async fn at_night(server: Server, settings: &[(&str, &str)], backups: &Path) -> 
     let mut settings = settings.to_vec();
     settings.extend([
         ("TZ", ZONE),
-        // Where the server looks for them, and where the Python server does.
+        // Where the server looks for them.
         ("TZDIR", zones),
-        ("PYTHONTZPATH", zones),
         ("BACKUP_DIR", backups.to_str().unwrap()),
     ]);
     let server = server.start_again(&settings);
@@ -96,7 +95,7 @@ fn names(folder: &Path) -> Vec<String> {
     names
 }
 
-/// A second backup, by the other process or a moment later, would be there by now.
+/// A second backup, a moment later, would be there by now.
 async fn a_moment() {
     tokio::time::sleep(Duration::from_secs(3)).await;
 }

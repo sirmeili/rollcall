@@ -12,7 +12,7 @@ all = "warn"
 
 [package]
 name = "rollcall"
-description = "The RollCall server's front door"
+description = "The RollCall server"
 version = "0.1.0"
 publish = false
 edition.workspace = true
@@ -36,7 +36,7 @@ hmac = "0.13.0"
 # channel: a model file is sent as it is read from the disk.
 http-body-util = { version = "0.1.5", features = ["channel"] }
 httpdate = "1.0.4"
-hyper = { version = "1.13.1", features = ["client", "http1", "server"] }
+hyper = { version = "1.13.1", features = ["http1", "server"] }
 hyper-util = { version = "0.1.22", features = ["http1", "server-graceful", "tokio"] }
 # Only to make a photo smaller, and to write JPEGs. It reads JPEGs that are cut off, so jpeg-decoder
 # reads them.
@@ -47,7 +47,7 @@ jpeg-decoder = { version = "0.3.2", default-features = false }
 # Only for SMTP: `builder`, which writes messages, needs a crate with another licence.
 # native-tls: as for reqwest.
 lettre = { version = "0.11.26", default-features = false, features = ["smtp-transport", "tokio1", "tokio1-native-tls"] }
-nix = { version = "0.31.4", default-features = false, features = ["hostname", "process", "signal", "term"] }
+nix = { version = "0.31.4", default-features = false, features = ["hostname", "term"] }
 openssl = "0.10.82"
 percent-encoding = "2.3.2"
 png = "0.18.1"
@@ -64,18 +64,17 @@ serde = { version = "1.0.229", features = ["derive"] }
 # rc-sim --json shows them in the order the server sent them.
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 sha2 = "0.11.3"
-# What reads dates in the Python server too, inside Pydantic: keep it at Pydantic's version.
+# What read dates in release 1.4.0, inside Pydantic: another version could take other dates.
 speedate = "=0.18.0"
 sqlx = { version = "0.9.1", default-features = false, features = ["macros", "migrate", "runtime-tokio", "sqlite-bundled", "time"] }
 # Only for the texts of speedate's errors.
 strum = { version = "0.28.0", default-features = false }
-tempfile = "3.27.0"
 time = { version = "0.3.55", default-features = false, features = ["formatting", "macros", "std"] }
 tokio = { version = "1.54.2", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tokio-openssl = "0.6.5"
 tower = { version = "0.5.3", features = ["util"] }
 unicode-normalization = { version = "0.1.26", default-features = false }
-# What reads UUIDs in the Python server too, inside Pydantic: keep it at Pydantic's version.
+# What read UUIDs in release 1.4.0, inside Pydantic: another version could take other UUIDs.
 uuid = { version = "=1.23.4", default-features = false, features = ["serde", "std"] }
 # Reads the XML in a 3MF. It refuses what isn't well-formed, as Python's parser does.
 xml = "1.4.0"
@@ -86,10 +85,12 @@ zip = { version = "9.10.1", default-features = false, features = ["deflate-flate
 axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
 insta = { version = "1.49.0", default-features = false, features = ["json"] }
 mail-parser = { version = "1.0.6", default-features = false }
+nix = { version = "0.31.4", default-features = false, features = ["signal"] }
 p256 = { version = "0.14.0", features = ["ecdh", "ecdsa"] }
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 rsa = { version = "0.10.0", features = ["pkcs1v15"] }
 rstest = { version = "0.29.1", default-features = false }
+tempfile = "3.27.0"
 tokio = { version = "1.54.2", features = ["test-util"] }
 
 # Making an RSA key in a test takes several seconds without this.

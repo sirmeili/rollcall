@@ -1,5 +1,4 @@
-//! RollCall's front door: the process that listens on the server's port and answers every request.
-//! It still runs the Python server as its child, which has nothing left to do (ADR-0034).
+//! The RollCall server.
 //!
 //! A request goes from `connections.rs` to `app.rs`, which has every route. README.md says which
 //! file does what.
@@ -10,8 +9,6 @@ mod api_docs;
 pub mod app;
 mod app_settings;
 mod around;
-mod ask_python;
-mod backoff;
 pub mod backups;
 mod body;
 mod callers;
@@ -30,7 +27,7 @@ mod events;
 mod fields;
 mod hash;
 mod headers;
-mod health;
+pub mod health;
 mod holds;
 pub mod home_assistant;
 mod inventory;
@@ -56,7 +53,6 @@ pub mod printer;
 mod products;
 pub mod push;
 pub mod python;
-pub mod python_server;
 mod query;
 mod queue;
 mod random;

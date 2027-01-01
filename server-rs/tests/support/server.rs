@@ -1,5 +1,5 @@
-//! A server to test from outside: the real program and its Python server, on a database of its
-//! own, seeded with SQL and called over HTTP.
+//! A server to test from outside: the real program, on a database of its own,
+//! seeded with SQL and called over HTTP.
 //!
 //! ```ignore
 //! let server = Server::start();

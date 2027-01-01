@@ -4,7 +4,6 @@
 mod support;
 
 use insta::{assert_json_snapshot, assert_snapshot};
-use nix::sys::signal::{Signal, kill};
 use reqwest::Method;
 use serde_json::{Value, json};
 use support::answer::{Answer, send};
@@ -236,17 +235,4 @@ async fn a_large_body_is_refused() {
 
     assert_snapshot!(too_large.summary());
     assert_eq!(ignored.status, 200);
-}
-
-#[tokio::test]
-async fn it_is_still_read_while_the_python_server_restarts() {
-    let stock = Stock::new().await;
-
-    kill(stock.server.program.python(), Signal::SIGKILL).unwrap();
-    stock
-        .server
-        .program
-        .wait_for_log("was killed by SIGKILL", 1);
-
-    assert_eq!(stock.found("?limit=1").await, [7]);
 }

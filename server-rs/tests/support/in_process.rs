@@ -8,11 +8,8 @@
 //! app.clock.pass(Duration::days(30));
 //! let answer = app.send(request).await;
 //! ```
-//!
-//! There is no Python server, so the routes that ask it something, such as health, can't answer.
 
 use std::net::SocketAddr;
-use std::path::Path;
 use std::pin::{Pin, pin};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -175,14 +172,7 @@ impl InProcess {
         variables.push(("DATABASE_URL", &url));
         let settings = Settings::read(&Variables::new(&variables, "")).unwrap();
         let clock = Arc::new(TestClock::start());
-        let no_python = Arc::from(Path::new("no-python.sock"));
-        let app = App::new(
-            no_python,
-            settings,
-            database.clone(),
-            WebApp::default(),
-            clock.clone(),
-        );
+        let app = App::new(settings, database.clone(), WebApp::default(), clock.clone());
         let app = app.await.unwrap();
         Self {
             clock,

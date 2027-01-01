@@ -33,8 +33,7 @@ pub struct VapidKeys {
 }
 
 impl VapidKeys {
-    /// The stored keys, or new ones. Do it before the Python server starts, which would make
-    /// some too.
+    /// The stored keys, or new ones.
     pub async fn read_or_make(
         database: &Database,
         settings: &Settings,

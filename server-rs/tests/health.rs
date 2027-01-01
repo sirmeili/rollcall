@@ -2,10 +2,9 @@
 
 mod support;
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use insta::assert_snapshot;
-use nix::sys::signal::{Signal, kill};
 use reqwest::Method;
 use rstest::rstest;
 use support::answer::send;
@@ -80,50 +79,4 @@ async fn it_can_only_be_read_with_get() {
         assert_eq!(answer.header("allow"), Some("GET"), "{method}");
         assert_eq!(answer.header("x-rollcall"), Some("1"), "{method}");
     }
-}
-
-/// It is a 502, as from a proxy: the app reads a 503 as "no
-/// tag key constant". And it has no X-RollCall header, which tells a phone that the server
-/// itself answered.
-#[tokio::test]
-async fn it_is_unhealthy_while_the_python_server_is_down() {
-    let server = Server::start();
-
-    kill(server.program.python(), Signal::SIGKILL).unwrap();
-    server.program.wait_for_log("was killed by SIGKILL", 1);
-    let down = send(server.get(HEALTH)).await;
-    server.program.wait_for_log("the Python server is ready", 2);
-    let back = send(server.get(HEALTH)).await;
-
-    assert_snapshot!(down.summary());
-    assert_eq!(back.status, 200);
-}
-
-#[tokio::test]
-async fn it_is_unhealthy_while_the_python_server_does_not_answer() {
-    let server = Server::start();
-    let python = server.program.python();
-
-    kill(python, Signal::SIGSTOP).unwrap();
-    let asked = Instant::now();
-    let hung = send(server.get(HEALTH)).await;
-    let waited = asked.elapsed();
-    kill(python, Signal::SIGCONT).unwrap();
-
-    assert_eq!(hung.status, 502);
-    // The container's health check gives up after 4 seconds.
-    assert!(waited < Duration::from_secs(4), "{waited:?}");
-    assert_eq!(send(server.get(HEALTH)).await.status, 200);
-}
-
-/// The front door asks the Python server for part of some answers at paths of its own. For a
-/// client each is a page of the web app, like any other path.
-#[rstest]
-#[tokio::test]
-async fn a_client_cannot_ask_the_python_server_what_the_front_door_asks(
-    #[values("/front-door/alive", "/front-door/email")] path: &str,
-) {
-    let server = Server::start();
-
-    assert_eq!(send(server.get(path)).await.text, WEB_PAGE);
 }

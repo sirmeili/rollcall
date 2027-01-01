@@ -83,7 +83,7 @@ impl Saved {
     /// Every setting of a group, and whether the server's database was found. Without it, only
     /// `.env` and the defaults count.
     pub async fn group(&self, name: &str) -> Result<(Vec<Current>, bool), String> {
-        let starting = Starting::read(&self.variables);
+        let starting = Starting::read(&self.variables)?;
         let open = |key: &str, sealed: &str| self.unseal(key, sealed);
         let Some(mut database) = self.open("setting").await? else {
             let found = current_settings(name, HashMap::new(), &starting, open);

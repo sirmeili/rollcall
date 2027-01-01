@@ -87,11 +87,22 @@ fn migrate(folder: &Path) -> Output {
     rollcall(folder, &["--migrate-only"]).output().unwrap()
 }
 
-/// Start it with a stand-in for the Python server that says so and ends.
+/// Start the server, which should refuse to. `timeout` stops one that doesn't.
 fn start(folder: &Path) -> Output {
-    let python = "echo python was started >&2; exit 7";
-    let arguments = ["--listen", "127.0.0.1:0", "--", "sh", "-c", python];
-    rollcall(folder, &arguments).output().unwrap()
+    let server = rollcall(folder, &["--listen", "127.0.0.1:0"]);
+    let mut command = Command::new("timeout");
+    command
+        .arg("30")
+        .arg(server.get_program())
+        .args(server.get_args())
+        .current_dir(folder)
+        .envs(
+            server
+                .get_envs()
+                .filter_map(|(name, value)| Some((name, value?))),
+        )
+        .stderr(Stdio::piped());
+    command.output().unwrap()
 }
 
 fn log(output: &Output) -> String {
@@ -204,7 +215,7 @@ async fn a_new_install_has_the_schema_of_1_4_0() {
     assert_eq!(rows(&new).await, old_rows);
 }
 
-/// Times, enums, JSON and sealed settings, all as the Python server wrote them.
+/// Times, enums, JSON and sealed settings, all as 1.4.0 wrote them.
 #[tokio::test]
 async fn a_1_4_0_database_is_taken_over_with_every_value_as_it_was() {
     let folder = folder_with("filled.db", DATABASE).await;
@@ -310,37 +321,17 @@ async fn a_password_that_1_4_0_sealed_is_still_used() {
     assert_eq!(email.login, Some((USER.to_owned(), password)));
 }
 
+/// Nobody has to migrate first. Phones register with the push key, so it is there from the start.
 #[tokio::test]
-async fn the_database_is_ready_before_the_python_server_starts() {
-    let folder = tempfile::tempdir().unwrap();
-    let copy = "cp rollcall.db* copy/; exit 7";
-    fs::create_dir(folder.path().join("copy")).unwrap();
+async fn a_server_that_starts_makes_its_database_and_push_key() {
+    let server = Server::start();
 
-    let arguments = ["--listen", "127.0.0.1:0", "--", "sh", "-c", copy];
-    let output = rollcall(folder.path(), &arguments).output().unwrap();
-
-    assert_eq!(output.status.code(), Some(7), "{}", log(&output));
     let (expected, _) = contents("empty.db").await;
-    assert_eq!(
-        schema(&folder.path().join("copy").join(DATABASE)).await,
-        expected
-    );
-}
-
-/// Both servers sign with the one stored key, so there is one before the Python server, which
-/// would make its own, starts.
-#[tokio::test]
-async fn the_push_key_is_made_before_the_python_server_starts() {
-    let folder = tempfile::tempdir().unwrap();
-    let copy = "mkdir copy; cp rollcall.db* copy/; exit 7";
-
-    let arguments = ["--listen", "127.0.0.1:0", "--", "sh", "-c", copy];
-    let output = rollcall(folder.path(), &arguments).output().unwrap();
-
-    assert_eq!(output.status.code(), Some(7), "{}", log(&output));
-    let mut copy = open(&folder.path().join("copy").join(DATABASE)).await;
+    let database = server.program.folder.path().join(DATABASE);
+    assert_eq!(schema(&database).await, expected);
+    let mut database = open(&database).await;
     let keys = "SELECT CAST(id AS TEXT) FROM vapid_key".to_owned();
-    assert_eq!(texts(&mut copy, keys).await, ["1"]);
+    assert_eq!(texts(&mut database, keys).await, ["1"]);
 }
 
 #[rstest]
@@ -380,7 +371,7 @@ async fn any_other_database_is_refused_and_left_as_it_is(
         assert_eq!(refused.status.code(), Some(1), "{log}");
         assert!(log.contains(reason), "{log}");
         assert!(log.contains(&format!("{file} can't be used")), "{log}");
-        assert!(!log.contains("python was started"), "{log}");
+        assert!(!log.contains("listening on"), "{log}");
     }
     assert!(files(folder.path()) == before, "a file was changed");
     let left: Vec<_> = fs::read_dir(folder.path()).unwrap().collect();
@@ -481,7 +472,7 @@ async fn a_move_that_fails_opens_no_new_database() {
         "{}",
         log(&output)
     );
-    assert!(!log(&output).contains("python was started"));
+    assert!(!log(&output).contains("listening on"));
     assert!(folder.path().join(OLD_NAME).exists());
     assert!(!folder.path().join(DATABASE).exists());
 }
@@ -673,7 +664,7 @@ async fn a_database_from_a_newer_release_is_refused() {
     assert_eq!(output.status.code(), Some(1), "{log}");
     assert!(log.contains("could not bring the database"), "{log}");
     assert!(log.contains("migration 999"), "{log}");
-    assert!(!log.contains("python was started"), "{log}");
+    assert!(!log.contains("listening on"), "{log}");
     assert!(files(folder.path()) == before, "a file was changed");
 }
 

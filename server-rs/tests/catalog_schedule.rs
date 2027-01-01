@@ -240,7 +240,6 @@ async fn an_error_does_not_stop_the_schedule() {
     assert_eq!(schedule.syncs().await, ["11-03 04:00"]);
 }
 
-/// Of the two servers, only one may.
 #[test]
 fn the_program_has_one_schedule() {
     let catalog = FakeCatalog::start();

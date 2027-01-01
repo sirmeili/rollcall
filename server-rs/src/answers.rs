@@ -3,7 +3,7 @@
 use std::fmt::Display;
 
 use axum::Json;
-use axum::http::header::{ALLOW, CACHE_CONTROL, WWW_AUTHENTICATE};
+use axum::http::header::{ALLOW, WWW_AUTHENTICATE};
 use axum::http::{HeaderName, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use serde_json::{Map, Value, json};
@@ -53,10 +53,6 @@ pub enum Failure {
     RefusedWith(StatusCode, String),
     /// There is no MCP tool with this name.
     ToolNotFound(String),
-    /// The Python server hasn't started yet, or is down. It is a 502, as from any proxy: the app
-    /// reads a 503 as "no tag key constant". And it has no `X-RollCall` header, which tells a
-    /// paired phone that the server itself answered.
-    Starting,
     /// Something went wrong here. The reason is logged, and not shown to the client.
     Broken(String),
 }
@@ -124,10 +120,6 @@ impl Failure {
                 StatusCode::NOT_FOUND,
                 format!("no tool named {name}").into(),
             ),
-            Self::Starting => (
-                StatusCode::BAD_GATEWAY,
-                "RollCall is starting or restarting. Try again in a moment.".into(),
-            ),
             Self::Broken(reason) => {
                 eprintln!("rollcall: could not answer: {reason}");
                 return None;
@@ -143,7 +135,6 @@ impl Failure {
             Self::TokenFromOutside | Self::SetUpFromOutside => {
                 Some((REFUSED, "local-network-only"))
             }
-            Self::Starting => Some((CACHE_CONTROL, "no-store")),
             _ => None,
         }
     }

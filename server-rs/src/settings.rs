@@ -1,8 +1,8 @@
-//! The settings that Rust uses (docs/configuration.md), read as the Python server reads them:
-//! from the environment, then from a `.env` file in the folder the program runs in.
+//! The settings (docs/configuration.md): read from the environment, then from a `.env` file in the
+//! folder the program runs in.
 //!
-//! The Python server checks every setting when it starts, and ends if one is wrong. So a mistake
-//! here only has to stop the program; it never falls back to a default.
+//! A mistake stops the program; it never falls back to a default. The message names the setting
+//! and never repeats its value, which may be a secret.
 
 use std::path::{Path, PathBuf};
 
@@ -123,7 +123,7 @@ impl Settings {
                 .map(|_| given(variables, "TZ").unwrap_or("UTC".to_owned())),
             currency: variables.get_or("CURRENCY", CURRENCY).trim().to_uppercase(),
             smtp_host: given(variables, "SMTP_HOST"),
-            starting: Starting::read(variables),
+            starting: Starting::read(variables)?,
             has_tag_key_constant: given(variables, "BAMBU_KDF_SALT").is_some(),
             // Empty, it is this folder.
             backup_dir: variables
@@ -164,7 +164,11 @@ fn networks(variables: &Variables, name: &str, default: &str) -> Result<Vec<Netw
         .split(',')
         .map(str::trim)
         .filter(|network| !network.is_empty())
-        .map(|network| Network::parse(network).ok_or(format!("{name}: not a network: {network}")))
+        .map(|network| {
+            Network::parse(network).ok_or(format!(
+                "{name}: use networks such as 192.168.1.0/24, with commas between them"
+            ))
+        })
         .collect()
 }
 
@@ -184,7 +188,7 @@ pub fn database_file(url: &str) -> Result<PathBuf, String> {
         .map(|rest| rest.split('?').next().unwrap_or(rest))
         .map(|file| percent_decode_str(file).decode_utf8_lossy().into_owned())
         .unwrap_or_default();
-    // Two processes can't share a database in memory.
+    // Each connection would have its own database in memory.
     if file.is_empty() || file == ":memory:" || file.starts_with("file:") {
         return Err(
             "DATABASE_URL must be a SQLite file, such as sqlite:////data/rollcall.db".into(),

@@ -1,5 +1,5 @@
-//! Sealing and opening the secrets that are saved in the app (ADR-0007), as the Python server
-//! does (`app_settings/crypto.py`).
+//! Sealing and opening the secrets that are saved in the app (ADR-0007), as the server
+//! did in Python, in release 1.4.0 and before.
 //!
 //! Each is sealed with AES-256-GCM, with what it is for as the associated data, so that a sealed
 //! value copied to another place can't be opened there. Nothing here logs a secret or the key.
@@ -25,8 +25,7 @@ const VERSION: &str = "v1:";
 /// Where the key is, beside the database, when SETTINGS_KEY doesn't hold it.
 const KEY_FILE: &str = "settings.key";
 
-/// What SETTINGS_KEY holds. The server checks it only when it needs it: the Python server does
-/// that when it starts, and ends if it is no key.
+/// What SETTINGS_KEY holds. It is checked when it is used, which the server does when it starts.
 #[derive(Clone)]
 pub struct KeySetting(pub String);
 
@@ -56,8 +55,7 @@ impl SettingsKey {
         Self::parse(&text).map(Some)
     }
 
-    /// Make a key beside the database, unless there is one or SETTINGS_KEY holds it. Do it before
-    /// the Python server starts, which would make one too.
+    /// Make a key beside the database, unless there is one or SETTINGS_KEY holds it.
     pub fn make_file(settings: &Settings) -> Result<(), String> {
         let setting = settings.settings_key.as_ref();
         if setting.is_some_and(|KeySetting(text)| !text.trim().is_empty()) {
@@ -87,7 +85,7 @@ impl SettingsKey {
         let setting = setting.map(|KeySetting(text)| text.as_str());
         Self::read(setting, &settings.database)
             .map_err(|mistake| Failure::broken("the settings key", mistake))?
-            .ok_or(Failure::Starting)
+            .ok_or_else(|| Failure::broken("the settings key", "its file is gone"))
     }
 
     fn parse(text: &str) -> Result<Self, String> {
@@ -192,7 +190,7 @@ mod tests {
             let given = [("DATABASE_URL", url.as_str()), ("SETTINGS_KEY", setting)];
             SettingsKey::of(&Settings::read(&Variables::new(&given, "")).unwrap()).map(|_| ())
         };
-        assert!(matches!(key(""), Err(Failure::Starting)));
+        assert!(matches!(key(""), Err(Failure::Broken(_))));
         assert!(matches!(key("c2hvcnQ="), Err(Failure::Broken(_))));
 
         fs::write(folder.path().join(KEY_FILE), KEY).unwrap();

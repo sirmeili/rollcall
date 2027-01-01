@@ -1,6 +1,5 @@
 //! Who is told of a change of stock after it is saved: Home Assistant, and people by email. The
-//! front door's database poll tells them. It looks in the database every few seconds, so it
-//! doesn't matter which of the two servers made the change (ADR-0009, ADR-0034).
+//! database poll tells them, which looks in the database every few seconds (ADR-0009).
 
 mod support;
 
@@ -9,8 +8,6 @@ use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use nix::sys::signal::{Signal, kill};
-use reqwest::Method;
 use serde_json::{Value, json};
 use support::fake_mail::FakeMail;
 use support::server::Server;
@@ -103,40 +100,4 @@ async fn a_change_is_told_to_home_assistant_and_by_email() {
         (events[2].0.as_str(), &events[2].1["source"]),
         ("rollcall_spool_opened", &json!("ui"))
     );
-}
-
-/// The front door answers on its own while the Python server is down, and what must happen with a
-/// change happens.
-#[tokio::test]
-async fn a_change_is_saved_while_the_python_server_is_down() {
-    let shelf = Shelf::new().await;
-    shelf.scan(&same_tag(1, "000000FF"), "received").await;
-    shelf
-        .server
-        .sql(
-            "INSERT INTO print_request (id, requester_id, title, notes, quantity, priority, status,
-                                        created_at, updated_at)
-             VALUES (1, 1, 'Lamp', '', 1, 'normal', 'waiting_on_filament',
-                     '2026-11-01 08:00:00.000000', '2026-11-01 08:00:00.000000');
-             INSERT INTO filament_choice (id, request_id, position, product_id, note, grams)
-             VALUES (1, 1, 0, 1, '', 1500)",
-        )
-        .await;
-    let program = &shelf.server.program;
-    kill(program.python(), Signal::SIGKILL).unwrap();
-    program.wait_for_log("starting it again", 1);
-
-    shelf.scan(&same_tag(2, "000000FF"), "received").await;
-    let left = json!({"grams_left_g": 900});
-    let path = format!("{SPOOLS}/1");
-    done(shelf.by(&shelf.admin, Method::PATCH, &path, left).await);
-    let health = shelf.server.get("/api/v1/health");
-    let without = support::answer::send(health).await;
-    assert_eq!(without.status, 502);
-
-    let status = "SELECT status FROM print_request";
-    assert_eq!(shelf.server.value(status).await.unwrap(), "queued");
-    program.wait_for_log("the Python server is ready", 2);
-    let request = shelf.read("/api/v1/requests/1").await;
-    assert_eq!(request["status"], "queued");
 }

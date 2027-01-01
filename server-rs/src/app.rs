@@ -1,6 +1,5 @@
 //! What answers each request: the routes, and what they use.
 
-use std::path::Path as FilePath;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -69,16 +68,12 @@ use crate::times::Time;
 use crate::unrouted::web_app_or_nothing;
 use crate::web_app::WebApp;
 
-/// The Unix socket the Python server listens on.
-pub type PythonSocket = Arc<FilePath>;
-
 const TEST_EMAIL_GAP: Duration = Duration::from_secs(30);
 const TEST_PHONE_NOTIFICATION_GAP: Duration = Duration::from_secs(30);
 
 /// What the routes use. Every request gets its own copy, which costs little: the parts are shared.
 #[derive(Clone)]
 pub struct App {
-    pub(crate) python: PythonSocket,
     pub(crate) settings: Arc<Settings>,
     pub(crate) database: Database,
     pub(crate) web: Arc<WebApp>,
@@ -97,12 +92,10 @@ pub struct App {
 }
 
 impl App {
-    /// The database must be up to date (schema.rs), and the Python server not started: this makes
-    /// the settings key and the VAPID keys if there are none, as that server would too, and adds
-    /// the printers in PRINTERS that are new. Writes the setup code to the log if there is no Admin
+    /// The database must be up to date (schema.rs). Makes the settings key and the VAPID keys if
+    /// there are none, and adds the printers in PRINTERS that are new. Writes the setup code to the log if there is no Admin
     /// yet.
     pub async fn new(
-        python: PythonSocket,
         settings: Settings,
         database: Database,
         web: WebApp,
@@ -120,7 +113,6 @@ impl App {
         let settings = Arc::new(settings);
         let gap = TEST_PHONE_NOTIFICATION_GAP;
         Ok(Self {
-            python,
             mail: MailSender::start(database.clone(), settings.clone(), clock.clone()),
             test_emails: Arc::new(Cooldown::new(TEST_EMAIL_GAP, clock.clone())),
             push: PushSender::start(keys, database.clone(), settings.clone(), clock.clone())?,
