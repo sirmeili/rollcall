@@ -89,7 +89,7 @@ async fn a_token_from_outside_the_local_network_is_refused() {
 #[tokio::test]
 async fn nothing_is_answered_without_a_token() {
     let server = Server::start();
-    for method in [Method::GET, Method::POST, Method::DELETE] {
+    for method in [Method::GET, Method::HEAD, Method::POST, Method::DELETE] {
         let answer = send(server.request(method.clone(), MCP).body("{not JSON")).await;
         assert_eq!(answer.status, 401, "{method}");
     }

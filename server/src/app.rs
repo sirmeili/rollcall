@@ -280,13 +280,12 @@ fn mcp_route() -> MethodRouter<App> {
     get(answer_agent)
         .post(answer_agent)
         .delete(answer_agent)
-        .head(wrong_mcp_method)
         .fallback(wrong_mcp_method)
         .layer(from_fn(around))
 }
 
 async fn wrong_mcp_method() -> Response {
-    wrong_method("GET, POST, DELETE")
+    wrong_method("GET, HEAD, POST, DELETE")
 }
 
 /// Deleting the device with this ID, on a route that has no ID in its path.
