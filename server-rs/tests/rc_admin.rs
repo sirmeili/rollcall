@@ -436,6 +436,29 @@ async fn a_database_that_cannot_be_brought_up_to_date_is_left_as_it_was() {
     }
 }
 
+#[tokio::test]
+async fn a_database_that_is_not_a_file_cannot_be_used() {
+    let admin = Admin::new();
+
+    for command in [
+        &["create-user", "frank"] as &[&str],
+        &["reparse-model-files"],
+    ] {
+        let ran = Tool::new("rc-admin", admin.folder.path())
+            .arguments(command)
+            .set("DATABASE_URL", "sqlite://")
+            .run();
+
+        let said = "rollcall: DATABASE_URL must be a SQLite file, such as \
+                    sqlite:////data/rollcall.db\n\
+                    rc-admin: the database could not be brought up to date\n";
+        assert_eq!(
+            (ran.code, ran.stdout.as_str(), ran.stderr.as_str()),
+            (1, "", said)
+        );
+    }
+}
+
 // --- Backups --------------------------------------------------------------------------------
 
 /// A folder with a database of this release holding three spools, and a settings key beside it.
@@ -628,6 +651,29 @@ async fn the_first_backup_after_the_upgrade_moves_the_database_to_its_new_name()
     let (backup, _) = written(&ran, backups.to_str().unwrap());
     assert!(!old.exists());
     assert_eq!(spools(&admin.database()).await, ["3"]);
+    assert_eq!(spools(&backup).await, ["3"]);
+}
+
+#[tokio::test]
+async fn an_old_database_beside_the_new_one_is_left_as_it_was() {
+    let admin = with_a_database().await;
+    let old = admin.folder.path().join("filament.db");
+    fs::write(&old, "the one before the upgrade").unwrap();
+    let backups = admin.folder.path().join("backups");
+
+    let ran = admin
+        .tool(&["backup"])
+        .set("BACKUP_DIR", backups.to_str().unwrap())
+        .run();
+
+    let said = format!(
+        "using {}; {} is left as it was, unused\n",
+        admin.database().display(),
+        old.display()
+    );
+    assert_eq!((ran.code, ran.stderr), (0, said));
+    assert_eq!(fs::read(&old).unwrap(), b"the one before the upgrade");
+    let backup = backups.join(names(&backups).pop().unwrap());
     assert_eq!(spools(&backup).await, ["3"]);
 }
 
