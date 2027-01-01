@@ -1,0 +1,134 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT printer_id, ams_index, tray_index, filament_type, color_rgba,\n                  printer_slot.remaining_pct, updated_at AS \"updated_at: Time\",\n                  spool.id AS \"spool_id?\", spool.state AS \"state?\",\n                  spool.product_id AS \"product_id?\"\n           FROM printer_slot LEFT JOIN spool ON spool.id = spool_id\n           WHERE printer_id IN (SELECT value FROM json_each(?))\n           ORDER BY printer_id, ams_index, tray_index",
+  "describe": {
+    "columns": [
+      {
+        "name": "printer_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "printer_id"
+          }
+        }
+      },
+      {
+        "name": "ams_index",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "ams_index"
+          }
+        }
+      },
+      {
+        "name": "tray_index",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "tray_index"
+          }
+        }
+      },
+      {
+        "name": "filament_type",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "filament_type"
+          }
+        }
+      },
+      {
+        "name": "color_rgba",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "color_rgba"
+          }
+        }
+      },
+      {
+        "name": "remaining_pct",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "remaining_pct"
+          }
+        }
+      },
+      {
+        "name": "updated_at: Time",
+        "ordinal": 6,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "printer_slot",
+            "name": "updated_at"
+          }
+        }
+      },
+      {
+        "name": "spool_id?",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "state?",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "name": "product_id?",
+        "ordinal": 9,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "spool",
+            "name": "product_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "1dd22ff4011825dfd85145b46b34bbc819810f04a4b03d15e9358df2b66859de"
+}

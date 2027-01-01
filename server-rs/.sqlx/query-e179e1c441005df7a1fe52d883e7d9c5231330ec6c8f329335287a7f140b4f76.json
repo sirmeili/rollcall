@@ -1,0 +1,110 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\", name, host, port, serial, access_code, cert_sha256,\n                  last_report_at AS \"last_report_at: Time\"\n           FROM printer WHERE ?1 IS NULL OR id = ?1 ORDER BY name, id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printer",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "host",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printer",
+            "name": "host"
+          }
+        }
+      },
+      {
+        "name": "port",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "printer",
+            "name": "port"
+          }
+        }
+      },
+      {
+        "name": "serial",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printer",
+            "name": "serial"
+          }
+        }
+      },
+      {
+        "name": "access_code",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printer",
+            "name": "access_code"
+          }
+        }
+      },
+      {
+        "name": "cert_sha256",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printer",
+            "name": "cert_sha256"
+          }
+        }
+      },
+      {
+        "name": "last_report_at: Time",
+        "ordinal": 7,
+        "type_info": "Datetime",
+        "origin": {
+          "Table": {
+            "table": "printer",
+            "name": "last_report_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "e179e1c441005df7a1fe52d883e7d9c5231330ec6c8f329335287a7f140b4f76"
+}

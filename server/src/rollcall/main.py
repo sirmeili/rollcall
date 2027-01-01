@@ -5,7 +5,7 @@ from functools import partial
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
-from rollcall.api import print_jobs, printers, requests
+from rollcall.api import requests
 from rollcall.api.errors import validation_error
 from rollcall.api.limits import BodySizeLimitMiddleware
 from rollcall.api.security import SecurityHeadersMiddleware
@@ -23,22 +23,18 @@ from rollcall.mail.transport import MailTransport
 from rollcall.mcp_server.endpoint import MCP_PATH, McpEndpoint
 from rollcall.notifications.backup import backup_failed_sender
 from rollcall.notifications.notifier import Notifier
-from rollcall.print_requests import filament_retry, needs, printer_moves
+from rollcall.print_requests import filament_retry, needs
 from rollcall.print_requests.files import ModelFiles, files_dir
 from rollcall.print_requests.interface import Clock, Parts
 from rollcall.print_requests.job_requests import JOB_REQUESTS
 from rollcall.print_requests.refused import Refused
-from rollcall.printer.manager import PrinterManager
 from rollcall.push.fcm import FCM_URL
 from rollcall.push.firebase import firebase
 from rollcall.push.keys import vapid_keys
 from rollcall.push.sender import PushSender
 from rollcall.push.transport import TOKEN_URL, HttpPushTransport, PushTransport
 from rollcall.services.backup import BackupScheduler
-from rollcall.services.printers import seed_printers
 from rollcall.services.stock_changes import on_change
-
-API_PREFIX = "/api/v1"
 
 
 def _backups(
@@ -76,23 +72,11 @@ def create_app(
         with ExitStack() as stack:
             stack.callback(engine.dispose)
             app.state.session_factory = create_session_factory(engine)
-            # Print jobs move the requests marked Next to print on their printers, then waiting
-            # print requests take filament as soon as stock changes (ADR-0020). What the moves
-            # notify goes to the notifier, made below.
-            stack.callback(
-                printer_moves.wire(
-                    app.state.session_factory, lambda: getattr(app.state, "notifier", None)
-                )
-            )
+            # Waiting print requests take filament as soon as stock changes (ADR-0020). The
+            # printer link, with the moves its print jobs make, is the Rust front door's.
             stack.callback(on_change(app.state.session_factory, filament_retry.retry))
             box = SecretBox(load_key(settings.settings_key, settings.database_url))
             app.state.secret_box = box
-            with app.state.session_factory() as session:
-                seed_printers(session, box, settings.printers)
-            printer_links = PrinterManager(app.state.session_factory, box)
-            app.state.printers = printer_links
-            printer_links.start()
-            stack.callback(printer_links.stop)
             store = SettingsStore(settings, app.state.session_factory, box)
             app.state.settings_store = store
             mail = MailSender(mail_transport, lambda: smtp_server(store))
@@ -132,7 +116,7 @@ def create_app(
     app = FastAPI(title="RollCall", lifespan=lifespan, openapi_url=None)
     app.state.settings = settings
     app.state.model_files = ModelFiles(files_dir(settings.database_url))
-    # The Printer page names the requests its printers and jobs are for through this.
+    # MCP's printer status names the requests its printers' jobs are for through this.
     app.state.job_request_reader = JOB_REQUESTS
     app.state.request_needs_reader = needs.request_needs
     app.add_exception_handler(RequestValidationError, validation_error)
@@ -141,8 +125,6 @@ def create_app(
     app.add_middleware(SessionRenewalMiddleware)
     # Added last, so it runs first: headers go on every response, including a 413.
     app.add_middleware(SecurityHeadersMiddleware)
-    for module in (print_jobs, printers):
-        app.include_router(module.router, prefix=API_PREFIX)
     # For agents with a machine token, always on (ADR-0027).
     app.state.mcp = McpEndpoint()
     app.add_route(

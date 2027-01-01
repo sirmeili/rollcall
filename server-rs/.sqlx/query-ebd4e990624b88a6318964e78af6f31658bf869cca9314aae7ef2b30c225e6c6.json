@@ -1,0 +1,119 @@
+{
+  "db_name": "SQLite",
+  "query": "WITH requests AS (\n               SELECT print_request.*, 1 + (\n                   SELECT count(*) FROM request_history\n                   WHERE request_id = print_request.id AND kind = 'status_changed'\n                     AND from_value = 'failed' AND to_value IN ('queued', 'waiting_on_filament')\n               ) AS attempt\n               FROM print_request\n           )\n           SELECT mark.printer_id, request.id AS \"id!\", title,\n                  status AS \"status: Status\", job_count, username, priority,\n                  count(current.id) AS \"jobs!: i64\",\n                  count(*) FILTER (WHERE current_job.result = 'finished') AS \"finished!: i64\",\n                  count(*) FILTER (WHERE current_job.result = 'failed') AS \"failed!: i64\"\n           FROM next_to_print AS mark\n           JOIN requests AS request ON request.id = mark.request_id\n           JOIN user ON user.id = request.requester_id\n           LEFT JOIN request_print_job AS current\n                ON current.request_id = request.id AND current.attempt = request.attempt\n           LEFT JOIN print_job AS current_job ON current_job.id = current.print_job_id\n           WHERE mark.printer_id IN (SELECT value FROM json_each(?))\n           GROUP BY mark.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "printer_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "next_to_print",
+            "name": "printer_id"
+          }
+        }
+      },
+      {
+        "name": "id!",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "status: Status",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "name": "job_count",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "job_count"
+          }
+        }
+      },
+      {
+        "name": "username",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "priority",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "print_request",
+            "name": "priority"
+          }
+        }
+      },
+      {
+        "name": "jobs!: i64",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "finished!: i64",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "failed!: i64",
+        "ordinal": 9,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "ebd4e990624b88a6318964e78af6f31658bf869cca9314aae7ef2b30c225e6c6"
+}

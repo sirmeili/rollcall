@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT cert_sha256 FROM printer WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "cert_sha256",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printer",
+            "name": "cert_sha256"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "d4a26b6eadefb8f32a6e3242a782db2b759f41b30ddf3a714d6172c6d2e1e7ff"
+}

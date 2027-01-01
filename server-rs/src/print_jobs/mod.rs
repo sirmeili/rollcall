@@ -7,7 +7,7 @@ mod used;
 use crate::fields::Choice;
 
 pub use list::{list_people, list_print_jobs, set_person};
-pub use used::{SpoolUse, set_by_hand, set_estimates, spools_used};
+pub use used::{SpoolUse, measure, set_by_hand, set_estimates, spools_used, start_percent};
 
 /// How a print job ended.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize, serde::Serialize, sqlx::Type)]

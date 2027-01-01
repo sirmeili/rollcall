@@ -13,6 +13,7 @@ use crate::fields::yes_or_no;
 use crate::hash::{Hash, hash};
 use crate::networks::Network;
 use crate::numbers::whole_number;
+use crate::printer::connection::{Printer, printers_in};
 use crate::sealed::KeySetting;
 use crate::spaces::without_spaces;
 use crate::variables::Variables;
@@ -72,6 +73,18 @@ pub struct Settings {
     pub bambustudio_url: String,
     /// The release this server is.
     pub version: String,
+    /// The printers in PRINTERS, which are added to the app once each (`printer/seed.rs`).
+    pub printers: Seeds,
+}
+
+/// The printers in PRINTERS. They have no `Debug`, so their access codes can't be logged.
+#[derive(Clone, Default)]
+pub struct Seeds(pub Vec<Printer>);
+
+impl std::fmt::Debug for Seeds {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "{} printers", self.0.len())
+    }
 }
 
 /// Whose `X-Forwarded-For` is believed, which is decided twice (client.rs).
@@ -123,6 +136,7 @@ impl Settings {
                     .in_environment("ROLLCALL_COMMIT")
                     .unwrap_or_default(),
             ),
+            printers: Seeds(printers_in(&variables.get_or("PRINTERS", "[]"))?),
         })
     }
 }

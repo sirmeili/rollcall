@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE printer_slot\n                 SET tray_uuid = ?, spool_id = ?, filament_type = ?, color_rgba = ?,\n                     remaining_pct = ?, updated_at = ?\n                 WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "a460102189daafdc701a23ecff447aaff204434dd986758fc2680d61a73471e1"
+}

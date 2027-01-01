@@ -7,13 +7,12 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use serde_json::from_str;
 use sqlx::{Connection, FromRow, SqliteConnection};
 
 use crate::app_settings::{Current, Starting, current_settings};
 use crate::database::options;
 use crate::decoder::read_salt;
-use crate::printer::connection::Printer;
+use crate::printer::connection::{Printer, printers_in};
 use crate::sealed::SettingsKey;
 use crate::settings::{DATABASE_URL, database_file};
 use crate::variables::Variables;
@@ -104,7 +103,7 @@ impl Saved {
 
     /// The printers saved in the app, then those in PRINTERS that aren't saved yet.
     pub async fn printers(&self) -> Result<Vec<Printer>, String> {
-        let from_env = printers(&self.variables.get_or("PRINTERS", "[]"))?;
+        let from_env = printers_in(&self.variables.get_or("PRINTERS", "[]"))?;
         let mut found = self.saved_printers().await?;
         let new = |printer: &Printer| found.iter().all(|saved| saved.serial != printer.serial);
         let mut from_env: Vec<Printer> = from_env.into_iter().filter(new).collect();
@@ -184,24 +183,4 @@ fn salt(hex: &str) -> Result<Salt, String> {
     read_salt(hex)
         .map(Salt::Set)
         .ok_or("BAMBU_KDF_SALT must be hex (an even number of digits, at most 128)".to_owned())
-}
-
-/// The messages never repeat the value, which holds access codes.
-fn printers(json: &str) -> Result<Vec<Printer>, String> {
-    let printers: Vec<Printer> = from_str(json).map_err(|error| {
-        let (line, column) = (error.line(), error.column());
-        format!("PRINTERS is not a list of printers: line {line}, column {column}")
-    })?;
-    for (number, printer) in printers.iter().enumerate() {
-        if !printer.is_valid() {
-            return Err(format!("PRINTERS: printer {} is not usable", number + 1));
-        }
-        if printers[..number]
-            .iter()
-            .any(|other| other.serial == printer.serial)
-        {
-            return Err("PRINTERS: each printer needs its own serial".to_owned());
-        }
-    }
-    Ok(printers)
 }

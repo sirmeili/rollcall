@@ -1,6 +1,6 @@
-//! What the print jobs' own routes show of print requests: the request that each job belongs to,
-//! and the collection that it was put in directly. The print jobs name neither (ADR-0014), so they
-//! ask here (ADR-0020).
+//! What the print jobs' and the printers' own routes show of print requests: the request that each
+//! job belongs to, the collection that it was put in directly, and the request marked next to print
+//! on each printer. They name none of these (ADR-0014), so they ask here (ADR-0020).
 
 use std::collections::HashMap;
 
@@ -76,6 +76,58 @@ pub async fn requests_of_jobs(
             priority: row.priority,
         };
         (row.print_job_id, request)
+    });
+    Ok(requests.collect())
+}
+
+/// The request marked next to print on each of these printers, by printer. A printer where none
+/// is marked isn't there.
+pub async fn next_to_print_on(
+    database: &mut SqliteConnection,
+    printers: &[i64],
+) -> Result<HashMap<i64, JobRequest>, Failure> {
+    let printers = json!(printers).to_string();
+    let rows = sqlx::query!(
+        r#"WITH requests AS (
+               SELECT print_request.*, 1 + (
+                   SELECT count(*) FROM request_history
+                   WHERE request_id = print_request.id AND kind = 'status_changed'
+                     AND from_value = 'failed' AND to_value IN ('queued', 'waiting_on_filament')
+               ) AS attempt
+               FROM print_request
+           )
+           SELECT mark.printer_id, request.id AS "id!", title,
+                  status AS "status: Status", job_count, username, priority,
+                  count(current.id) AS "jobs!: i64",
+                  count(*) FILTER (WHERE current_job.result = 'finished') AS "finished!: i64",
+                  count(*) FILTER (WHERE current_job.result = 'failed') AS "failed!: i64"
+           FROM next_to_print AS mark
+           JOIN requests AS request ON request.id = mark.request_id
+           JOIN user ON user.id = request.requester_id
+           LEFT JOIN request_print_job AS current
+                ON current.request_id = request.id AND current.attempt = request.attempt
+           LEFT JOIN print_job AS current_job ON current_job.id = current.print_job_id
+           WHERE mark.printer_id IN (SELECT value FROM json_each(?))
+           GROUP BY mark.id"#,
+        printers
+    )
+    .fetch_all(database)
+    .await?;
+    let requests = rows.into_iter().map(|row| {
+        let progress = (row.jobs > 0).then_some(Progress {
+            finished: row.finished,
+            failed: row.failed,
+            job_count: row.job_count,
+        });
+        let request = JobRequest {
+            id: row.id,
+            title: row.title,
+            status: row.status,
+            progress,
+            requester: row.username,
+            priority: row.priority,
+        };
+        (row.printer_id, request)
     });
     Ok(requests.collect())
 }

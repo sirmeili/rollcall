@@ -3,9 +3,6 @@
 //! An event is never changed or removed: undoing one adds another that says so. After each, the
 //! spool's state and dates are worked out anew. A spool that is no longer in stock then lets go
 //! of the grams held on it, and one that came into stock was perhaps on order.
-//!
-//! The Python server has the same in `services/events.py`, for what the printers report. A change
-//! to one is made in both.
 
 use axum::http::StatusCode;
 use serde_json::{Value, json};
@@ -31,6 +28,8 @@ pub enum Source {
     Ui,
     /// By hand too: a script did what a person does there.
     MachineToken,
+    /// A printer's AMS saw it (`printer/ams.rs`).
+    Ams,
 }
 
 /// Who adds an event.
@@ -109,7 +108,7 @@ pub async fn append(
     // Of two at the same time, the one recorded first counts first.
     let place = times.partition_point(|time| *time <= new.at.time);
     times.insert(place, new.at.time);
-    let by_hand = !matches!(by.source, Source::Scanner);
+    let by_hand = matches!(by.source, Source::Ui | Source::MachineToken);
     events.insert(
         place,
         Happened {
@@ -143,8 +142,10 @@ pub async fn append(
     .execute(&mut **change)
     .await?;
     store(change, spool, &projection).await?;
-    // Received, or opened without ever having been received: the spool is full.
-    if step.outcome == Outcome::Applied && (new.action == Action::Received || step.received_too) {
+    // Received, or opened by a scan or by hand without ever having been received: the spool is
+    // full. One that the AMS sees first takes its grams left from the AMS's percent only.
+    let opened_full = step.received_too && !matches!(by.source, Source::Ams);
+    if step.outcome == Outcome::Applied && (new.action == Action::Received || opened_full) {
         sqlx::query!(
             "UPDATE spool SET grams_left_g = net_weight_g WHERE id = ?",
             spool

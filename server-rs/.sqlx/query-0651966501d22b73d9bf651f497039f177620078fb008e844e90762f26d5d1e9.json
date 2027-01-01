@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE spool SET remaining_pct = ?,\n                 likely_empty_dismissed_at = iif(? > 0, NULL, likely_empty_dismissed_at)\n             WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "0651966501d22b73d9bf651f497039f177620078fb008e844e90762f26d5d1e9"
+}

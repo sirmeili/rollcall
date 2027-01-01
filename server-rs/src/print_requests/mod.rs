@@ -16,14 +16,15 @@
 //!   it back, and `reread.rs` reads those that are stored once more. `files.rs` has their folder.
 //! - Moving one along: `pipeline.rs` says who makes which move, and `moves.rs` does what goes with
 //!   it. `holds_by_hand.rs` changes what a request holds, and `printing.rs` where it is printed.
-//! - Print jobs: `fixing.rs` links, unlinks and corrects them. `estimate.rs` works out what a job
-//!   used, `shares.rs` what it takes of the holds, and `settle.rs` where the request goes then.
+//! - Print jobs: `fixing.rs` links, unlinks and corrects them, and `from_printers.rs` does what the
+//!   printers' jobs do. `estimate.rs` works out what a job used, `shares.rs` what it takes of the
+//!   holds, and `settle.rs` where the request goes then.
 //! - Photos of the print: `photo_routes.rs`, and `photos.rs` for what is stored.
 //! - `collections/`: groups of requests and print jobs (ADR-0031).
 //! - `notices.rs`: what people are told.
 //!
-//! The Python server (`print_requests/`) still has what the printers' print jobs do to requests,
-//! and what is here for its MCP tools. A change to one is made in both.
+//! The Python server (`print_requests/`) still has what is here for its MCP tools. A change to one
+//! is made in both.
 
 mod access;
 mod active;
@@ -37,6 +38,7 @@ mod files;
 mod fixing;
 mod for_inventory;
 mod for_print_jobs;
+mod from_printers;
 mod gates;
 mod history;
 mod holds_by_hand;
@@ -90,8 +92,13 @@ pub use reread::{Reread, reread_model_files};
 // For the stock, the shopping list, the stats and the accounts.
 pub use for_inventory::{HoldingRequest, has_requests, holding, owners_of_jobs};
 
-// For the print jobs' own routes.
-pub use for_print_jobs::{JobCollection, JobRequest, collections_of_jobs, requests_of_jobs};
+// For the print jobs' and the printers' own routes.
+pub use for_print_jobs::{
+    JobCollection, JobRequest, collections_of_jobs, next_to_print_on, requests_of_jobs,
+};
+
+// For the printers' reports.
+pub use from_printers::print_jobs_changed;
 pub use needs::{Short, short_of_products};
 pub use reaction::stock_changed;
 

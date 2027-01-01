@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE print_job SET name = ?1 WHERE id = ?2 AND name IS NOT ?1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "062aa26ca3a6b95c7cd9a7114355bae07719353c29d085d37078755856ad1491"
+}

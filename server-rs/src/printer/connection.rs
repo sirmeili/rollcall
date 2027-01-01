@@ -43,7 +43,7 @@ pub type Connection = Mqtt<SslStream<TcpStream>>;
 pub struct Printer {
     pub name: String,
     pub host: String,
-    #[serde(default = "default_port")]
+    #[serde(default = "default_port", deserialize_with = "port")]
     pub port: u16,
     /// The printer's serial, or the alias a proxy uses in its topics.
     pub serial: String,
@@ -52,6 +52,43 @@ pub struct Printer {
 
 fn default_port() -> u16 {
     8883
+}
+
+/// A whole number, also as a text or with a point, as Python's Pydantic reads one.
+fn port<'de, D: serde::Deserializer<'de>>(given: D) -> Result<u16, D::Error> {
+    let value = serde_json::Value::deserialize(given)?;
+    let number = match &value {
+        serde_json::Value::Bool(flag) => Some(i64::from(*flag)),
+        serde_json::Value::Number(number) => number.as_i64().or_else(|| {
+            let number = number.as_f64()?;
+            (number.fract() == 0.0 && number.abs() < 1e15).then_some(number as i64)
+        }),
+        serde_json::Value::String(text) => text.trim().parse().ok(),
+        _ => None,
+    };
+    let port = number.and_then(|number| u16::try_from(number).ok());
+    port.ok_or_else(|| serde::de::Error::custom("the port must be a whole number up to 65535"))
+}
+
+/// The printers in PRINTERS, which are all usable, each with its own serial. A mistake never
+/// repeats a value, which could be an access code.
+pub fn printers_in(json: &str) -> Result<Vec<Printer>, String> {
+    let printers: Vec<Printer> = serde_json::from_str(json).map_err(|error| {
+        let (line, column) = (error.line(), error.column());
+        format!("PRINTERS is not a list of printers: line {line}, column {column}")
+    })?;
+    for (number, printer) in printers.iter().enumerate() {
+        if !printer.is_valid() {
+            return Err(format!("PRINTERS: printer {} is not usable", number + 1));
+        }
+        if printers[..number]
+            .iter()
+            .any(|other| other.serial == printer.serial)
+        {
+            return Err("PRINTERS: each printer needs its own serial".to_owned());
+        }
+    }
+    Ok(printers)
 }
 
 impl Printer {
