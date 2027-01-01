@@ -19,6 +19,7 @@ from mcp_helpers import machine_token, post_rpc, tool_names
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from rollcall.auth import hash_token
 from rollcall.db.models import MachineToken
 from rollcall.domain.enums import Role
 
@@ -37,6 +38,16 @@ def test_no_token_or_an_unknown_one_is_401(client: TestClient, headers: dict) ->
 
     assert response.status_code == 401
     assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
+def test_a_machine_token_from_before_the_rename_is_accepted(
+    client: TestClient, db: Session
+) -> None:
+    old_token = "ftm_" + "B" * 43  # noqa: S105 - test value
+    db.add(MachineToken(name="Agent", role=Role.EDITOR, token_hash=hash_token(old_token)))
+    db.commit()
+
+    assert "stock_lookup" in tool_names(client, old_token)
 
 
 def test_a_revoked_token_is_401_at_once(client: TestClient) -> None:
